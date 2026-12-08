@@ -47,7 +47,7 @@ DOMAIN="${VPN_DOMAIN:-example.test}"
 TS_HOSTNAME="${TS_HOSTNAME:-vps}"
 PUBKEY_FILE="${PUBKEY_FILE:-$HOME/.ssh/id_ed25519.pub}"
 # Todo ssh do script usa só a chave de PUBKEY_FILE (a privada é a pública sem .pub).
-ssh() { command ssh -i "${PUBKEY_FILE%.pub}" -o IdentitiesOnly=yes "$@"; }
+ssh() { command ssh -o ConnectTimeout=15 -o ServerAliveInterval=15 -i "${PUBKEY_FILE%.pub}" -o IdentitiesOnly=yes "$@"; }
 SECRETS_FILE="${SECRETS_FILE:-$repo/instance/dotfiles/secrets.enc.yaml}"
 BESZEL_ENV_FILE="${BESZEL_ENV_FILE:-$HOME/.config/beszel/.env}"
 BESZEL_DEST=/etc/infra/secrets/beszel/agent.env
@@ -61,8 +61,7 @@ SECRET_MAP=(
 # Gerados na VPS pelo bootstrap.sh gen (nunca saem da VPS).
 GENERATED=(authelia_session_secret authelia_storage_key authelia_reset_jwt_secret
   authelia_oidc_hmac_secret authelia_oidc_jwk.pem headscale_oidc_client_secret
-  headscale_oidc_client_secret_digest photos_oidc_client_secret photos_oidc_client_secret_digest
-  authelia_redis_password redis/requirepass.conf)
+  headscale_oidc_client_secret_digest authelia_redis_password redis/requirepass.conf)
 
 die() { echo "deploy: $*" >&2; exit 1; }
 usage() { awk 'NR==1{next} /^#/{sub(/^# ?/,""); print; next} {exit}' "${BASH_SOURCE[0]}"; }
@@ -81,13 +80,17 @@ ask_sudo_password() {
 # Confere a senha antes de qualquer passo: senha errada para aqui, sem tocar na VPS.
 check_sudo_password() {
   [[ -n "$SUDO_PW" ]] || die "senha do sudo não informada"
+  ssh_admin true >/dev/null 2>&1 \
+    || die "SSH para $ADMIN_USER@$VPS falhou (chave/rota), não é a senha (nada gravado)"
   printf '%s\n' "$SUDO_PW" | ssh_admin "sudo -S -p '' -v" >/dev/null 2>&1 \
     || die "senha do sudo de $ADMIN_USER recusada pela VPS (nada gravado)"
 }
-# Comando remoto com sudo, sem dados no stdin: a senha é a primeira linha.
-sudo_cmd() { printf '%s\n' "$SUDO_PW" | ssh_admin "sudo -S -p '' $1"; }
+# `-k` força o sudo a pedir de novo: o timestamp do `sudo -v` não pode fazer o sudo ignorar a
+# primeira linha e mandar a senha para o tar/segredo. A senha é a primeira linha, sempre.
+# Comando remoto com sudo, sem dados no stdin.
+sudo_cmd() { printf '%s\n' "$SUDO_PW" | ssh_admin "sudo -k -S -p '' $1"; }
 # Comando remoto com sudo que recebe dados no stdin (stdin de cat): a senha vem antes dos dados.
-sudo_pipe() { { printf '%s\n' "$SUDO_PW"; cat; } | ssh_admin "sudo -S -p '' $1"; }
+sudo_pipe() { { printf '%s\n' "$SUDO_PW"; cat; } | ssh_admin "sudo -k -S -p '' $1"; }
 
 mode=deploy
 com_testes=0
@@ -116,11 +119,27 @@ ts_host() { sed -n 's/^vps_tailnet_ip: *\([0-9.]*\).*/\1/p' "$vps/vps.yaml"; }
 # Monta a árvore que vai para a VPS, em um diretório temporário (sem segredos).
 stage_tree() {
   local out="$1" gen="$1/.gen"
+  local extra_media="$repo/extras/media"
+  [[ -d "$extra_media" ]] || extra_media="$repo/../redemoinho-extras/media"
+  local extra_catalog="$extra_media/services.yaml"
+  local extra_args=()
+  [[ -f "$extra_catalog" ]] && extra_args=(--extra-catalog "$extra_catalog")
   mkdir -p "$out/srv/infra/host" "$out/srv/infra/cloud-init" "$out/srv/vpn/caddy" \
            "$out/srv/vpn/apps" "$out/srv/vpn/headscale" "$gen"
   cp -a "$vps/host/." "$out/srv/infra/host/"
   cp -a "$vps/cloud-init/." "$out/srv/infra/cloud-init/"
-  python3 -I "$here/render.py" "$gen" --domain "$DOMAIN" >/dev/null
+  if [[ -f "$extra_media/authelia/access_control.yml" && -f "$extra_media/authelia/oidc-clients.yml" ]]; then
+    python3 -I "$here/merge_extras.py" "$out/srv/infra/host/authelia/configuration.yml" \
+      "$extra_media/authelia/access_control.yml" "$extra_media/authelia/oidc-clients.yml"
+  fi
+  if [[ -f "$extra_media/authelia/gen.sh" ]]; then
+    install -m0755 "$extra_media/authelia/gen.sh" "$out/srv/infra/host/authelia/gen-extras.sh"
+  fi
+  if [[ -d "$extra_media/icons" ]]; then
+    install -d -m0755 "$out/srv/infra/host/apps/static/icons"
+    cp -a "$extra_media/icons/." "$out/srv/infra/host/apps/static/icons/"
+  fi
+  python3 -I "$here/render.py" "$gen" --domain "$DOMAIN" ${extra_args[@]+"${extra_args[@]}"} >/dev/null
   if (( com_testes )); then
     cp "$gen/policy.hujson" "$out/srv/infra/host/headscale/policy.hujson"
   else

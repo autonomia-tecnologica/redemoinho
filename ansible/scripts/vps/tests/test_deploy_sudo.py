@@ -35,7 +35,7 @@ def test_every_remote_sudo_is_sudo_s() -> None:
     # Só conta `sudo` na posição de comando (início, aspas, pipe, `{`), não a palavra em mensagens.
     bad = [
         line for line in _code_lines()
-        if re.search(r"(?:^|[\"'|{;&(]\s*)sudo\b(?! -S -p '')", line.strip())
+        if re.search(r"(?:^|[\"'|{;&(]\s*)sudo\b(?! (?:-k )?-S -p '')", line.strip())
     ]
     assert bad == []
 
@@ -64,7 +64,8 @@ def fake_env(tmp_path: Path) -> dict[str, str]:
         "#!/usr/bin/env bash\n"
         f"printf '%s\\n' \"$@\" > '{argv_file}'\n"
         f"cat > '{in_file}'\n"
-        "exit \"${FAKE_RC:-0}\"\n",
+        "case \"${@: -1}\" in *sudo*) exit \"${FAKE_SUDO_RC:-0}\" ;; esac\n"
+        "exit \"${FAKE_SSH_RC:-0}\"\n",
         encoding="utf-8",
     )
     fake.chmod(0o755)
@@ -80,6 +81,8 @@ def fake_env(tmp_path: Path) -> dict[str, str]:
         IN_FILE=str(in_file),
     )
     env.pop("FAKE_RC", None)
+    env.pop("FAKE_SSH_RC", None)
+    env.pop("FAKE_SUDO_RC", None)
     return env
 
 
@@ -99,7 +102,7 @@ def test_sudo_cmd_sends_password_as_first_stdin_line(fake_env, tmp_path) -> None
     stdin = Path(fake_env["IN_FILE"]).read_text(encoding="utf-8")
     argv = Path(fake_env["ARGV_FILE"]).read_text(encoding="utf-8")
     assert stdin == SECRET + "\n"
-    assert "sudo -S -p '' /srv/infra/cloud-init/bootstrap.sh status" in argv
+    assert "sudo -k -S -p '' /srv/infra/cloud-init/bootstrap.sh status" in argv
     assert SECRET not in argv
 
 
@@ -109,15 +112,23 @@ def test_sudo_pipe_puts_password_before_data(fake_env) -> None:
     stdin = Path(fake_env["IN_FILE"]).read_text(encoding="utf-8")
     argv = Path(fake_env["ARGV_FILE"]).read_text(encoding="utf-8")
     assert stdin == SECRET + "\ndados-do-tar"
-    assert "sudo -S -p '' tar -C / -xf -" in argv
+    assert "sudo -k -S -p '' tar -C / -xf -" in argv
     assert SECRET not in argv
 
 
 def test_check_sudo_password_stops_on_refusal(fake_env) -> None:
-    env = dict(fake_env, FAKE_RC="1")
+    env = dict(fake_env, FAKE_SUDO_RC="1")
     proc = _run(env, "check_sudo_password")
     assert proc.returncode != 0
     assert "recusada" in proc.stderr
+
+
+def test_check_sudo_password_distinguishes_ssh_failure(fake_env) -> None:
+    env = dict(fake_env, FAKE_SSH_RC="1")
+    proc = _run(env, "check_sudo_password")
+    assert proc.returncode != 0
+    assert "SSH" in proc.stderr
+    assert "recusada" not in proc.stderr
 
 
 def test_check_sudo_password_passes_when_accepted(fake_env) -> None:
