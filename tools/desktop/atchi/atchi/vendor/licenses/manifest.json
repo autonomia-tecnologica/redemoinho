@@ -1,0 +1,26 @@
+{
+  "note": "O que o artefato único carrega de fora, e sob quais termos. Este é o lugar ÚNICO que declara isso (§3, Dependência externa): a regra do repositório é que um terceiro só viaja dentro do artefato se a licença permitir, e que o que a licença exigir viaja junto. O artefato é um arquivo só, sem pasta ao lado, então os textos moram dentro dele e saem por `atchi license`. O SBOM gera as linhas de licença daqui e nunca é escrito à mão.",
+  "license_texts": "Cada valor de `text` é um caminho relativo ao repositório que existe. `license` é o identificador SPDX, e cada texto carrega a marca que prova o identificador, conferido por tests/tools/desktop/atchi/test_licenses.py.",
+  "components": {
+    "pyinstaller": {
+      "name": "PyInstaller",
+      "version": "6.22.3",
+      "license": "GPL-2.0-or-later WITH Bootloader-exception",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/vendor/licenses/pyinstaller/COPYING.txt",
+      "note": "It is the bootloader that travels inside the frozen artifact, and the exception is what permits the distribution. The file carries the SPDX identifier itself."
+    },
+    "python": {
+      "name": "Python",
+      "version": "3.14",
+      "license": "PSF-2.0",
+      "artifacts": [
+        "atchi"
+      ],
+      "text": "atchi/vendor/licenses/python/LICENSE.txt",
+      "note": "The frozen artifact carries the interpreter itself, and the PSF licence is the one it is distributed under. The patch level is not declared because it changes with every rebuild of the pinned base and the licence does not."
+    }
+  }
+}

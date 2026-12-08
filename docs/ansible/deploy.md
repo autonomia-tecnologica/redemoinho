@@ -74,22 +74,18 @@ Syncthing) não entra em `admin_user_paths` e não é chownado.
   Rodar `ansible-playbook` da VPS à mão exige o mesmo `-e @`; o caminho suportado é a CLI.
 - O NAS continua lendo o `redemoinho.conf` dentro do role; ele não depende dessas extra-vars.
 
-## Scripts legados
+## Lógica de deploy e scripts de host
 
-`ansible/scripts/nas/deploy.py` (e módulos), `ansible/scripts/vps/deploy.sh`, `deploy_runner.py` e o
-`deploy_runner.py` do desktop são LEGADO. Eles continuam no repositório até a fatia que os apaga
-(item 327 do backlog), depois de o `redemoinho deploy` provar nos três hosts. O `deploy.py` do NAS lê
-o mesmo manifesto e ainda serve de conferência (`--check`, `--apply`, `--rollback`), mas não aplica o
-drop-in que espera o disco nem o sudoers: isso é do role `nas`.
+A lógica executável que os roles chamam no controlador mora em
+`tools/desktop/redemoinho-cli/deploy/`: o render da VPS (`vps/render_vps.py`), o render e os gates do
+Caddy (`desktop/render.py`, `desktop/gates.py`), a edição de guests (`vps/guests.py`), a sonda de
+ACL (`vps/acl-probe.sh`) e a conferência de espelho do NAS
+(`nas/test-mirror.sh`). Os runners legados (`deploy.py`, `deploy_runner.py`, `deploy.sh`) e o
+`tools/deploy-kit/` saíram; o `redemoinho deploy` é o caminho único.
 
-O `deploy.sh` da VPS (legado) também lê o conf único, por `conf_vars.py`, que reutiliza o leitor da
-CLI: `VPS`, `DOMAIN` e `VPS_TAILNET_IP` (mais o IP público, os IPs do desktop/NAS e as listas de
-usuários/apps) vêm de `instance/redemoinho.conf`, não de variável de ambiente nem do `vps.yaml`.
-Chave faltando para o script com mensagem clara antes de qualquer SSH. Ele continua exportando
-`VPN_DOMAIN`/`VPS_TAILNET_IP` ao `bootstrap.sh up`, porque o compose da VPS interpola os dois.
-O `merge_extras.py` (regras/clientes de mídia do extras) é idempotente: identifica o que já está no
-núcleo por domínio/`client_id` e insere só o que falta, sem depender de comentário marcador; um
-núcleo que já tem as regras e o client OIDC de mídia passa sem duplicar.
+Os scripts que rodam na máquina (Caddy do desktop/NAS, alertas, IOMMU, gamer, vigia e migração) ficam
+em `ansible/files/<máquina>/bin/` e são instalados ou copiados pelos roles, como o resto da config da
+máquina.
 
 ## Schema do manifesto do NAS (`version: 1`)
 
@@ -112,15 +108,15 @@ packages:  [...]      # nome ou {name, optional}
 - `repo` aponta o clone no host (`core`, `extras`, `instance`, `media`); `source` é relativo a esse
   clone. O valor real de um arquivo público entra por variável ou pelo `site.env` gerado do
   `instance/redemoinho.conf`, nunca por cópia.
-- `system_files` e `sudoers` são só do Ansible; o `deploy.py` legado ignora as duas seções.
 - O drop-in que espera o disco de mídia não é entrada de manifesto: o role `nas` o gera quando
   `nas_media_mount` está preenchido.
 
 ## Testes
 
 - `make test-ansible` (`tests/ansible`: preflight, roles `nas`, `nas_nut`, `vps_*` e desktop).
-- `make test-ansible/scripts/nas` (`ansible/scripts/nas/tests`: `deploy.py` legado, sem SSH).
-- `pytest ansible/scripts/vps/tests` e `pytest ansible/scripts/desktop/tests`.
+- `make test-tools/desktop/redemoinho-cli/deploy` (`tests/tools/desktop/redemoinho-cli/deploy`:
+  render da VPS e do desktop, gates, guests, sonda do NAS e os testes das máquinas
+  que antes ficavam em `ansible/scripts/*/tests`).
 
 A API do painel que consome o plano é item separado. Aplicar na VPS continua manual pelo comando da
 pessoa; o deploy não substitui o firewall, os segredos nem o bootstrap.

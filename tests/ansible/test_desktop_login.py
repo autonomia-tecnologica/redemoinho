@@ -75,7 +75,7 @@ class LoginStructure(unittest.TestCase):
         self.assertRegex(text, r"(?m)^session\s+optional\s+pam_gnome_keyring\.so auto_start$")
 
     def test_session_wrapper_uses_login_shell(self):
-        path = ROOT / "ansible/scripts/desktop/bin/redemoinho-sway"
+        path = ROOT / "ansible/files/desktop/bin/redemoinho-sway"
         self.assertIn("zsh --login", path.read_text(encoding="utf-8"))
         self.assertTrue(os.access(path, os.X_OK))
         desktop = (ROOT / "ansible/files/desktop/etc/wayland-sessions/redemoinho-sway.desktop").read_text(encoding="utf-8")

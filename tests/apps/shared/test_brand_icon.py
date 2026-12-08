@@ -1,0 +1,219 @@
+"""Testes do rasterizador da marca e do ícone usado pelo painel.apk (sem Android SDK).
+
+O SVG do símbolo passa pela mesma validação de grade do `brand/`: viewBox 108, um `rect` de fundo
+navy, só navy e moon e o desenho inteiro dentro da zona segura.
+Rodar da raiz da worktree (pasta `redemoinho/`): python3 -m unittest tests/apps/shared/test_brand_icon.py
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import pathlib
+import shutil
+import sys
+import unittest
+
+HERE = pathlib.Path(__file__).resolve().parent
+REPO = HERE.parents[2]
+APPS = REPO / "apps"
+SHARED = APPS / "shared"
+BRAND = REPO / "brand"
+CODE = REPO / "apps" / "brand-generator"
+sys.path.insert(0, str(SHARED))
+sys.path.insert(0, str(CODE))
+sys.path.insert(0, str(CODE / "services"))
+
+import brand_icon  # noqa: E402
+import make_services  # noqa: E402
+
+NAVY = (0x10, 0x30, 0x4B)
+MOON = (0xE6, 0xF3, 0xFA)
+SIZE = 72  # pequeno: o ícone real sai em 432
+BBOX_SIZE = 432  # mede a bbox com precisão de 1/108
+SAFE_RADIUS = 33  # brand/README.md: zona segura de 66/108 (diâmetro)
+VISIBLE = 72  # janela visível do adaptativo: 72 de 108
+VISIBLE_FRACTION = VISIBLE / 108
+
+BRAND_SVGS = {
+    "símbolo": BRAND / "redemoinho.svg",
+}
+ICON_SVG = {
+    "panel": "brand/redemoinho.svg",
+}
+
+
+@unittest.skipIf(shutil.which("rsvg-convert") is None, "rsvg-convert ausente")
+class BrandSvgGridTests(unittest.TestCase):
+    """A validação do `apps/brand-generator/services/make_services.py`: grade, cores e zona segura dos dois SVGs."""
+
+    def test_both_svgs_follow_the_brand_grid(self):
+        for nome, path in BRAND_SVGS.items():
+            with self.subTest(svg=nome):
+                make_services.validate_file(path)
+
+
+@unittest.skipIf(shutil.which("rsvg-convert") is None, "rsvg-convert ausente")
+class BrandForegroundTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.images = {
+            nome: brand_icon.brand_foreground(SIZE, path) for nome, path in BRAND_SVGS.items()
+        }
+
+    def test_size_and_mode(self):
+        for nome, image in self.images.items():
+            with self.subTest(svg=nome):
+                self.assertEqual(image.size, (SIZE, SIZE))
+                self.assertEqual(image.mode, "RGBA")
+
+    def test_background_is_transparent_and_navy_composite(self):
+        # O rect de fundo sai do SVG: o canto é transparente e o fundo do ícone é o navy do
+        # ic_launcher.xml, não um desenho.
+        from PIL import Image
+
+        for nome, image in self.images.items():
+            with self.subTest(svg=nome):
+                self.assertEqual(image.getpixel((0, 0))[3], 0)
+                fundo = Image.new("RGBA", image.size, NAVY + (255,))
+                composto = Image.alpha_composite(fundo, image)
+                self.assertEqual(composto.getpixel((0, 0)), NAVY + (255,))
+
+    def test_stroke_is_moon(self):
+        for nome, image in self.images.items():
+            with self.subTest(svg=nome):
+                px = image.load()
+                full = 0
+                for y in range(SIZE):
+                    for x in range(SIZE):
+                        r, g, b, a = px[x, y]
+                        if a == 255:
+                            full += 1
+                            self.assertLessEqual(
+                                max(abs(r - MOON[0]), abs(g - MOON[1]), abs(b - MOON[2])), 3,
+                                f"{nome}: pixel opaco fora do traço moon em {(x, y)}",
+                            )
+                self.assertGreater(full, 200, f"{nome}: traço moon ausente ou fino demais")
+
+    def test_drawing_stays_inside_safe_zone(self):
+        for nome, image in self.images.items():
+            with self.subTest(svg=nome):
+                px = image.load()
+                limite = SAFE_RADIUS * SIZE / 108 + 0.5  # folga de meio pixel para o antisserrilhado
+                fora = []
+                for y in range(SIZE):
+                    for x in range(SIZE):
+                        if px[x, y][3] > 0:
+                            d = math.hypot(x + 0.5 - SIZE / 2, y + 0.5 - SIZE / 2)
+                            if d > limite:
+                                fora.append((x, y, round(d, 2)))
+                self.assertEqual(
+                    fora, [],
+                    f"{nome}: desenho fora da zona segura (raio {SAFE_RADIUS}/108): {fora[:5]}",
+                )
+
+
+def alpha_bbox(image, threshold: int = 16) -> tuple[int, int, int, int]:
+    """Caixa do alfa visível (ignora a franja de antisserrilhado abaixo de `threshold`)."""
+    px = image.load()
+    xs: list[int] = []
+    ys: list[int] = []
+    for y in range(image.height):
+        for x in range(image.width):
+            if px[x, y][3] > threshold:
+                xs.append(x)
+                ys.append(y)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+@unittest.skipIf(shutil.which("rsvg-convert") is None, "rsvg-convert ausente")
+class OpticalSizeTests(unittest.TestCase):
+    """O glifo ocupa no adaptativo a mesma fração da janela visível que ocupa no portal."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.images = {
+            nome: {
+                "sem": brand_icon.brand_foreground(BBOX_SIZE, path),
+                "com": brand_icon.brand_foreground(
+                    BBOX_SIZE, path, scale=brand_icon.OPTICAL_SCALE
+                ),
+            }
+            for nome, path in BRAND_SVGS.items()
+        }
+
+    @staticmethod
+    def _width(image) -> int:
+        left, _, right, _ = alpha_bbox(image)
+        return right - left + 1
+
+    def test_optical_scale_is_72_of_108(self):
+        self.assertAlmostEqual(brand_icon.OPTICAL_SCALE, 72 / 108)
+
+    def test_default_scale_is_the_unscaled_drawing(self):
+        for nome, path in BRAND_SVGS.items():
+            with self.subTest(svg=nome):
+                self.assertEqual(
+                    alpha_bbox(brand_icon.brand_foreground(BBOX_SIZE, path)),
+                    alpha_bbox(brand_icon.brand_foreground(BBOX_SIZE, path, scale=1.0)),
+                )
+
+    def test_glyph_keeps_the_same_visible_proportion(self):
+        # A janela visível é 72 de 108: a bbox encolhe por 72/108, mas a fração vista é a do tile.
+        for nome, par in self.images.items():
+            with self.subTest(svg=nome):
+                sem = self._width(par["sem"]) / BBOX_SIZE
+                com = self._width(par["com"]) / (BBOX_SIZE * VISIBLE_FRACTION)
+                self.assertAlmostEqual(
+                    com, sem, delta=0.01,
+                    msg=f"{nome}: {com:.4f} da janela visível contra {sem:.4f} do tile",
+                )
+
+    def test_scaled_drawing_uses_the_center_pivot_and_safe_zone(self):
+        limite = SAFE_RADIUS * BBOX_SIZE / 108 + 0.5  # folga de meio pixel para o antisserrilhado
+
+        def center(box):
+            left, top, right, bottom = box
+            return (left + right) / 2, (top + bottom) / 2
+
+        for nome, par in self.images.items():
+            with self.subTest(svg=nome):
+                image = par["com"]
+                # A escala é em torno de (54, 54): o centro da bbox obedece 54 + s·(c − 54).
+                sem_x, sem_y = center(alpha_bbox(par["sem"]))
+                com_x, com_y = center(alpha_bbox(image))
+                meio = BBOX_SIZE / 2
+                self.assertAlmostEqual(
+                    com_x, meio + brand_icon.OPTICAL_SCALE * (sem_x - meio), delta=1.5
+                )
+                self.assertAlmostEqual(
+                    com_y, meio + brand_icon.OPTICAL_SCALE * (sem_y - meio), delta=1.5
+                )
+                px = image.load()
+                fora = []
+                for y in range(BBOX_SIZE):
+                    for x in range(BBOX_SIZE):
+                        if px[x, y][3] > 0:
+                            d = math.hypot(x + 0.5 - meio, y + 0.5 - meio)
+                            if d > limite:
+                                fora.append((x, y, round(d, 2)))
+                self.assertEqual(fora, [], f"{nome}: fora da zona segura: {fora[:5]}")
+
+
+class IconConfigTests(unittest.TestCase):
+    def _config(self, nome: str) -> dict:
+        return json.loads((APPS / nome / "config.example.json").read_text(encoding="utf-8"))
+
+    def test_panel_uses_the_brand_navy(self):
+        self.assertEqual(self._config("panel")["icon_color"].lower(), "#10304b")
+
+    def test_icon_svg_points_to_the_expected_brand_file(self):
+        for nome, esperado in ICON_SVG.items():
+            with self.subTest(app=nome):
+                cfg = self._config(nome)
+                self.assertEqual(cfg["icon_svg"], esperado)
+                self.assertTrue((REPO / cfg["icon_svg"]).is_file(), f"{nome}: {cfg['icon_svg']}")
+
+
+if __name__ == "__main__":
+    unittest.main()

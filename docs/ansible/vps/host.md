@@ -17,7 +17,7 @@ dono do host (o NAS), e os de mídia pelo mesmo Caddy, a partir do catálogo ext
 | `services/vps/edge/authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, 2FA das rotas admin; `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). A sessão vive no Redis local. Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `<IP-tailnet>:9091` (forward_auth do desktop). |
 | `redis/redis.conf` | Redis da sessão: só `127.0.0.1:6379`, AOF com `appendfsync everysec` em `$VPN_ROOT/redis`, `noeviction`, `maxmemory 64mb`. A senha vem do `include /run/secrets/redis_requirepass.conf` (sem valor no repo). |
 | `headscale/config.yaml` | Headscale em `127.0.0.1:8080`, OIDC, DERP embutido, `base_domain` `ts.<dominio>`. |
-| `headscale/policy.hujson` | Policy completa. **Gerada** por `scripts/render.py`; não editar à mão. |
+| `headscale/policy.hujson` | Policy completa. **Gerada** por `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`; não editar à mão. |
 | `apps/` | App Python (stdlib) de aplicações, `Dockerfile` e testes. O dado é só `/api/apps` (lista filtrada pelo IP, em JSON); o front em `static/` (HTML, JS, CSS, `sw.js`, manifest, ícones) é estático, igual para todos, e é o mesmo do painel Android (`apps/panel`, aba Apps numa WebView). PWA instalável. |
 | `bin/node-map.sh` | Gera `node-map.json` (IP da tailnet -> user; nó com tag do catálogo `tags:` -> a tag) para o app. |
 | `bin/guest-add.sh` | Cria um visitante, rodado no desktop: usuário no Authelia (dentro do sops) e `people:` em `../people.yaml`; senha aleatória mostrada uma vez. |
@@ -32,15 +32,15 @@ Os dados ficam em três lugares, cada um com dono (um sentido só):
 - `../people.yaml` (dono: esta pasta): pessoas, grupos e tags (`tag:homedesktop` -> `admins`).
 - `../vps.yaml` (dono: esta pasta): IP da VPS na tailnet e os apps que rodam nela (`apps`).
 
-O gerador daqui é `../scripts/render.py`. Ele gera a policy, os grants, o `extra-records.json`, o `apps.json`
-e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `ansible/scripts/desktop/render.py`.
+O gerador daqui é `../../../../../tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`. Ele gera a policy, os grants, o `extra-records.json`, o `apps.json`
+e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py`.
 
 ## Domínio
 
 - Padrão `<dominio>`. Em `services/vps/edge/compose.yaml`, `VPN_DOMAIN` (default esse valor) entra no
   Caddy, no Authelia (template) e no Headscale (`HEADSCALE_*`). Os arquivos `config.yaml` e
   `policy.hujson` trazem o valor padrão.
-- Para trocar o domínio: `domain` em `../../desktop/services.yaml`, `render.py --domain` e `VPN_DOMAIN`.
+- Para trocar o domínio: `domain` em `../../desktop/services.yaml`, `render_vps.py --domain` e `VPN_DOMAIN`.
   A policy e o `config.yaml` do Headscale precisam ser regerados ou editados também.
 - DNS (à mão, Cloudflare; sem proxy): `vpn.` e `auth.` com A para o IP público `<IP-publico-VPS>`;
   **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS); o `painel` A para
@@ -67,7 +67,7 @@ o grant `tag:homedesktop` -> `tag:proxy:9091` libera). Não há mais transporte 
 Caddy do desktop escuta no IP da tailnet do próprio desktop.
 
 Gate de IP: só o de admin, `admin-ips.caddy` (nós de `group:admins`), com uma linha `remote_ip ...`. Ele é
-gerado no desktop por `ansible/scripts/desktop/gates.py`, não aqui. Sem nó no grupo, a linha vira `192.0.2.1`
+gerado no desktop por `tools/desktop/redemoinho-cli/deploy/desktop/gates.py`, não aqui. Sem nó no grupo, a linha vira `192.0.2.1`
 (fecha por padrão). Serviço guest não tem gate de IP: a porta é a tailnet e a ACL
 decide (`group:guest` e `group:admins`). Não há mais grupo `files` nem `files-ips.caddy`.
 
@@ -84,7 +84,7 @@ Enter abre o item destacado ou, sem destaque, o primeiro visível. Cada app most
 
 ## Grupos e policy
 
-`render.py` gera `policy.hujson` (JSON estrito, para o `jq`) a partir de `people.yaml` e do catálogo do desktop:
+`render_vps.py` gera `policy.hujson` (JSON estrito, para o `jq`) a partir de `people.yaml` e do catálogo do desktop:
 
 - `group:admins` (`<usuario>@`): `*` para `*`. Tudo.
 - `group:guest`: `tcp:443` para `tag:homedesktop` (serviços do desktop), `tcp:443` para `tag:homenas` (NAS) e `tcp:443` para `tag:proxy` (só `apps`).
@@ -123,7 +123,7 @@ config muda) ou reboot da VPS deslogava todo mundo. Agora `session.redis` aponta
   nova no force-recreate seguinte).
 - **Backup**: `$VPN_ROOT/redis` não entra no tar da VPS. Sessão é descartável: numa restauração o
   `gen` regera a senha (os dois arquivos) e todo mundo loga de novo.
-- Teste: `ansible/scripts/vps/tests/test_redis_session.py`.
+- Teste: `tests/tools/desktop/redemoinho-cli/deploy/vps/test_redis_session.py`.
 
 ## Agente do Beszel
 
@@ -131,17 +131,16 @@ config muda) ou reboot da VPS deslogava todo mundo. Agora `session.redis` aponta
   `vps_tailnet_ip` em `../vps.yaml`), `user: 65534:65534` (sem root), `group_add: ["988"]` (o grupo docker desta
   VPS, só para ler o socket), socket `:ro`, `mem_limit: 128m`, `no-new-privileges`.
 - Chave: `BESZEL_KEY` (a linha pública do hub) vai para `/etc/infra/secrets/beszel/agent.env` (0400, root), que é o
-  `env_file` do agente. O `deploy.sh` grava esse arquivo por pipe, a partir de `~/.config/beszel/.env` do desktop
-  (`BESZEL_ENV_FILE`); não entra no cofre sops, então a chave não muda o `secrets.enc.yaml`. Sem esse arquivo o deploy para antes.
+  `env_file` do agente. O role `vps_host` grava esse arquivo por pipe, a partir de `~/.config/beszel/.env` do desktop
+  (`vps_host_beszel_env_file`); não entra no cofre sops, então a chave não muda o `secrets.enc.yaml`. Sem esse arquivo o deploy para antes.
 - Quem sobe é o `bootstrap.sh up` (depois da stack), com `docker compose up -d beszel-agent`. A policy só deixa
-  `tag:homenas` alcançar `45876` (grant em `../scripts/render.py`).
-- Ver `ansible/scripts/vps/tests/test_beszel_agent.py` e `docs/services/beszel.md` (seção dos agentes).
+  `tag:homenas` alcançar `45876` (grant em `../../../../../tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`).
+- Ver `tests/tools/desktop/redemoinho-cli/deploy/vps/test_beszel_agent.py` e `docs/services/beszel.md` (seção dos agentes).
 
 ## Segredos (só nomes; valores fora do repo)
 
 Segredos em `SECRETS_ROOT` (padrão `/etc/infra/secrets`, dono root, 0700); dados em `VPN_ROOT`
-(padrão `/srv/vpn`, 0711). Nenhum valor no repo. Gravados pelo `scripts/deploy.sh` por pipe, ou
-gerados na VPS pelo `cloud-init/bootstrap.sh gen`. Os nomes abaixo são os arquivos que o compose monta:
+(padrão `/srv/vpn`, 0711). Nenhum valor no repo. Gravados pelo role `secrets` por pipe, ou gerados na VPS pelo `cloud-init/bootstrap.sh gen`. Os nomes abaixo são os arquivos que o compose monta:
 
 - `caddy/`: `cloudflare_dns01_token` (DNS-01 da Cloudflare, do cofre; o certificado de `apps.`, cujo nome
   aponta para o IP da tailnet).
@@ -153,7 +152,7 @@ gerados na VPS pelo `cloud-init/bootstrap.sh gen`. Os nomes abaixo são os arqui
   pelo `gen`; 0444 para o `redis-server`, que roda sem root). É o `include` do `redis.conf`.
 - `headscale/`: `headscale_oidc_client_secret` (valor em claro, gerado na VPS pelo `gen`, só se faltar;
   o Headscale o lê).
-- `beszel/`: `agent.env` (uma linha `KEY=<linha pública do hub>`), gravado pelo `deploy.sh` a partir de
+- `beszel/`: `agent.env` (uma linha `KEY=<linha pública do hub>`), gravado pelo role `vps_host` a partir de
   `~/.config/beszel/.env` do desktop; o agente o lê como `env_file`.
 - Segredos de clientes OIDC de mídia: ver `extras/media/docs/` (gerados pelo fluxo do extras).
 
@@ -186,10 +185,10 @@ Criar usuário novo: adicione o bloco com hash no `users.yml`; a senha vai ao vi
 - O sudoers do `admin` é gerado pelo `cloud-init/bootstrap.sh` (`create-admin`, `sudoers-admin`), não por um
   arquivo em `host/`. Tudo pede a senha do admin; a única regra sem senha é `bootstrap.sh status`, por
   caminho absoluto, e fica depois da regra geral (o sudo usa a última que casa). `visudo -c` roda antes de trocar o arquivo.
-- O deploy pede a senha uma vez e a usa por `sudo -S`; o passo a passo, a ordem de aplicação numa VPS que já
-  tem o `NOPASSWD:ALL` antigo e o comando de reaplicação estão em [`scripts.md`](scripts.md), "Sudo do admin".
-- Teste: `ansible/scripts/vps/tests/test_bootstrap_sudoers.py` (sudoers gerado) e `test_deploy_sudo.py` (o deploy não
-  usa `sudo` fora do `-S`, a senha nunca vai em argv e vem antes dos dados no stdin).
+- O deploy pede a senha do `become` uma vez, no terminal, pelo próprio Ansible; a ordem de aplicação e o
+  comando de reaplicação do sudoers estão em [`deploy.md`](../deploy.md).
+- Teste: `tests/tools/desktop/redemoinho-cli/deploy/vps/test_bootstrap_sudoers.py` (sudoers gerado pela role
+  `bootstrap`; a senha nunca vai em argv nem em ambiente).
 
 ## Pendências fora desta fatia
 
@@ -214,14 +213,14 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - `pytest scripts/tests` e `pytest host/apps`: 90 testes verdes (incluindo os de node-map e admin-ips com tag) (filtro do app, render, policy
   versionada igual ao render, drift Authelia/Caddy/Headscale). (só o repo; nada implantado):
 
-- `pytest ansible/scripts/desktop/tests`: 39 passando. `pytest ansible/scripts/vps/tests`: 99 passando.
+- `pytest tests/tools/desktop/redemoinho-cli/deploy/desktop`: 39 passando. `pytest tests/tools/desktop/redemoinho-cli/deploy/vps`: 99 passando.
   `pytest ansible/files/vps/host/apps`: 21 passando.
-- `python3 -I ansible/scripts/desktop/render.py --lint`: ok (o lint de portas é do desktop).
+- `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint`: ok (o lint de portas é do desktop).
 - `caddy validate` com a imagem `infra/caddy:2.11.9-cf0.2.4`: `desktop.caddy` (com `admin-ips.caddy` de teste
   e token fictício de 40 caracteres) e `Caddyfile` + `internal.caddy` gerados
   (com o token de teste em `/run/secrets/cloudflare_dns01_token`): `Valid configuration` nos dois.
 - `MACHINE_CONFIG="$PWD/ansible/files/vps/host" docker compose -f services/vps/edge/compose.yaml config -q`: ok.
-- `scripts/acl-probe.sh --dry-run`: 0 FALHA.
+- `tools/desktop/redemoinho-cli/deploy/vps/acl-probe.sh --dry-run`: 0 FALHA.
 - Não rodado: `headscale policy check`, `authelia validate-config` e o resto que depende de
   VPS ou desktop real (e deploy).
 
@@ -248,14 +247,14 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - Validação:
   - `pytest` em `ansible/files/vps` (scripts/tests e host/apps): 120 passando. Antes: 120.
   - `pytest` em `ansible/files/desktop`: 78 passando. Antes: 75.
-  - `python3 -I ansible/scripts/desktop/render.py --lint`: ok.
+  - `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint`: ok.
   - `caddy validate` com a imagem oficial `caddy:2.11.9` (sem a linha `acme_dns`, que só o plugin entende; a
     linha foi tirada só na cópia de teste): `desktop.caddy` (com `admin-ips.caddy` gerado por `gates.py` a partir de
     um `tailscale status` falso) e `Caddyfile` + `internal.caddy` da VPS: `Valid configuration` nos dois.
   - Varredura de segredos com `gitleaks` em `ansible/files/vps`, `ansible/files/desktop` e `Infra/filebrowser`: 1 achado, a
     constante `SEGREDO-NAO-PODE-VAZAR-12345` de `scripts/tests/test_config_restart.py` (marcador de teste, não é
     segredo). Nenhum valor real.
-- Não rodado: `headscale policy check`, `authelia validate-config`, `acl-probe.sh --ao-vivo`, `deploy.sh`
+- Não rodado: `headscale policy check`, `authelia validate-config`, `acl-probe.sh --ao-vivo`, `redemoinho deploy vps`
   (nenhum ssh, nenhum pkexec, nenhum deploy nesta fatia).
 - Resíduo na VPS real (fora do repo): `/srv/vpn/caddy/admin-ips.caddy` e `files-ips.caddy` gerados antes desta
   fatia continuam lá. Nenhum Caddy da VPS os importa, então podem ser apagados à mão quando o deploy rodar.
@@ -274,14 +273,14 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   Cópia do `~/.config/alerts-app/public-topic` do desktop; o valor nunca vai ao repo nem ao chat.
 - O comando com privilégio passa por sudo, e `sudoers.d/watch-nas` libera só as duas linhas exatas.
 - `bootstrap.sh prepare` instala tudo isso (usuário, `install -d` da pasta de segredos, sudoers com `visudo -c`,
-  units, `daemon-reload`) e liga o timer só se o tópico já existir. O `deploy.sh` leva os arquivos para
+  units, `daemon-reload`) e liga o timer só se o tópico já existir. O role `vps_sync` leva os arquivos para
   `/srv/infra/` (`host/bin/watch-nas.sh`, `host/sudoers.d/watch-nas`, `cloud-init/units/watch-nas.*`).
   Depois de um deploy novo, rode `sudo systemctl daemon-reload` se a unit mudou.
 - Estado: `/var/lib/watch-nas/state` (sem segredo). A chave `falhas` do desenho antigo é ignorada; se o estado
   era `fail` na hora do deploy, o primeiro run com heartbeat fresco manda um "NAS voltou" (migração única).
   Journal: `journalctl -u watch-nas.service`.
-- Teste (local, sem VPS): `python3 -m unittest discover -s ansible/scripts/vps/tests -p 'test_watch.py'`
-  (ou `pytest ansible/scripts/vps/tests/test_watch.py`).
+- Teste (local, sem VPS): `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli/deploy/vps -p 'test_watch.py'`
+  (ou `pytest tests/tools/desktop/redemoinho-cli/deploy/vps/test_watch.py`).
 - Teste real, a cargo do <usuario> (derruba o tailscaled do NAS por 15 min; o ssh por tailnet cai com a parada,
   por isso o start vai agendado no próprio systemd):
 
@@ -292,24 +291,23 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 
 ## Agente do Beszel na VPS (só o repo, nada implantado)
 
-- `pytest ansible/scripts/vps/tests`: 139 passando (129 antes; +10 em `test_beszel_agent.py`).
-- `python3 -I ansible/scripts/desktop/render.py --lint`: ok.
-- `bash -n` em `deploy.sh` e `bootstrap.sh`: ok (`shellcheck` não está instalado na máquina).
+- `pytest tests/tools/desktop/redemoinho-cli/deploy/vps`: 139 passando (129 antes; +10 em `test_beszel_agent.py`).
+- `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint`: ok.
+- `bash -n` em `bootstrap.sh`: ok (`shellcheck` não está instalado na máquina).
 - `MACHINE_CONFIG="$PWD/ansible/files/vps/host" docker compose -f services/vps/edge/compose.yaml config beszel-agent` com `SECRETS_ROOT` de teste (env file fictício): ok.
   Atenção: `config` sem `-q` imprime o `env_file` resolvido, ou seja, a chave. Com o arquivo real, use `config -q`.
-- `deploy.sh --dry-run`: lista `BESZEL_KEY [presente]` e o passo `beszel (agent.env)`; nada enviado à VPS.
+- `redemoinho deploy vps --check`: simula o role `vps_host` (inclui o `agent.env` do Beszel); nada enviado à VPS.
 
 ## Sessão do Authelia no Redis (só o repo, nada implantado)
 
-- `pytest ansible/scripts/vps/tests`: 174 passando (148 antes; +25 em `test_redis_session.py` e +1
+- `pytest tests/tools/desktop/redemoinho-cli/deploy/vps`: 174 passando (148 antes; +25 em `test_redis_session.py` e +1
   caso em `test_config_restart.py`).
-- `python3 -I ansible/scripts/desktop/render.py --lint`: ok.
-- `bash -n` em `bootstrap.sh`, `config-restart.sh` e `deploy.sh`: ok (`shellcheck` não está instalado).
+- `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint`: ok.
+- `bash -n` em `bootstrap.sh` e `config-restart.sh`: ok (`shellcheck` não está instalado).
 - `MACHINE_CONFIG="$PWD/ansible/files/vps/host" docker compose -f services/vps/edge/compose.yaml config -q` com `SECRETS_ROOT`/`VPN_ROOT` de teste: ok; `config` mostra o
   healthcheck com `$$(...)` (o Compose entrega `$(...)` ao shell do container, conferido num `compose run`
   descartável).
 - `authelia validate-config` (imagem `4.39.28` local, `X_AUTHELIA_CONFIG_FILTERS=template`, segredos de
   teste): `Configuration parsed and loaded successfully without errors.`
 - Derivação da senha conferida num diretório falso: `requirepass` do snippet == raw sem a quebra de linha,
-  e um uid não-root lê o arquivo 0444. `deploy.sh --dry-run` lista `authelia_redis_password` e
-  `redis/requirepass.conf`. Sem deploy na VPS.
+  e um uid não-root lê o arquivo 0444. `redemoinho deploy vps --check` simula a senha do Redis e o `redis/requirepass.conf`. Sem deploy na VPS.

@@ -5,10 +5,11 @@ Esta pasta é a fonte única da identidade visual das duas marcas próprias do p
 - **Autonomia Tecnológica (AT)**, a teoria;
 - **Redemoinho**, a prática da teoria.
 
-O `brand/` inteiro continua sendo o montante das superfícies visuais. O tema de interface
-(`tokens.json`, temas de plataforma, ícones e papéis de parede) mora na raiz de `brand/`; esta pasta
-guarda a **marca**: símbolo, assinatura horizontal, favicon, paleta e tipografia. Quem desenha uma
-peça nova parte daqui, e não do PDF da apresentação nem da pasta de Downloads.
+O `brand/` inteiro continua sendo o dado montante das superfícies visuais. O tema de interface
+(`tokens.json`, ícones e artefatos) mora na raiz de `brand/`; esta pasta guarda a **marca**: símbolo,
+assinatura horizontal, favicon, paleta e tipografia. O código que gera tema, ícones e prévias mora em
+`apps/brand-generator/`. Quem desenha uma peça nova parte daqui, e não do PDF da apresentação nem da
+pasta de Downloads.
 
 ## Como as duas conversam
 
@@ -81,23 +82,23 @@ serviços.
 
 ```sh
 # gerar ou conferir a assinatura do Redemoinho a partir da fórmula
-python3 brand/identity/redemoinho/make_logo.py
-python3 brand/identity/redemoinho/make_logo.py --check
+python3 apps/brand-generator/identity/redemoinho/make_logo.py
+python3 apps/brand-generator/identity/redemoinho/make_logo.py --check
 
 # gerar ou conferir a assinatura da AT a partir do vetor oficial
-python3 brand/identity/autonomia/make_logo.py
-python3 brand/identity/autonomia/make_logo.py --check
+python3 apps/brand-generator/identity/autonomia/make_logo.py
+python3 apps/brand-generator/identity/autonomia/make_logo.py --check
 
 # gerar ou conferir a arte de aplicação da AT (PNG em brand/dist)
-python3 brand/identity/autonomia/make_applications.py
-python3 brand/identity/autonomia/make_applications.py --check
+python3 apps/brand-generator/identity/autonomia/make_applications.py
+python3 apps/brand-generator/identity/autonomia/make_applications.py --check
 
 # regerar a palavra contornada do Redemoinho (precisa de python-fonttools)
-python3 brand/identity/typography/make_wordmark.py
-python3 brand/identity/typography/make_wordmark.py --check
+python3 apps/brand-generator/identity/typography/make_wordmark.py
+python3 apps/brand-generator/identity/typography/make_wordmark.py --check
 
 # testes da identidade (os dois contratos juntos)
-python3 -m unittest discover -s brand/identity/tests -p 'test_*.py'
+python3 -m unittest discover -s tests/brand/identity -p 'test_*.py'
 ```
 
 Os arquivos de `svg/` são **fonte**, não saída descartável: ficam no git e o `--check` prova que a

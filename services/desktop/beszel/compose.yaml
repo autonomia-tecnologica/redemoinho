@@ -1,6 +1,6 @@
 # Agente do Beszel no desktop: só agente, sem hub. O hub é o do NAS (services/nas/beszel/compose.yaml).
 # Escuta só no IP da tailnet do desktop (192.0.2.8:45876): o hub alcança pela ACL (grant tag:homenas ->
-# tag:homedesktop:45876, em ansible/scripts/vps/render.py). Não responde fora da tailnet.
+# tag:homedesktop:45876, em tools/desktop/redemoinho-cli/deploy/vps/render_vps.py). Não responde fora da tailnet.
 #
 # Rede do host (network_mode: host), como o agente do NAS. Sem root: uid 1000 (desktop). Os containers vêm
 # do docker-socket-proxy (só leitura, 127.0.0.1:2375); o agente não monta socket (risco em docs/services/beszel.md).

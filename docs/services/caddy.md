@@ -15,11 +15,11 @@ cada host é o `node` do `ansible/files/desktop/services.yaml`.
 Esta pasta guarda só a imagem e o compose. A config não mora aqui:
 
 - `~/.config/caddy/site/` (montada em `/etc/caddy`): `desktop-nas.caddy` e `admin-ips.caddy` (o único
-  gate de IP; `files-ips.caddy` saiu). Gerados por `ansible/scripts/desktop/bin/caddy-sync.sh` a partir de
+  gate de IP; `files-ips.caddy` saiu). Gerados por `ansible/files/desktop/bin/caddy-sync.sh` a partir de
   `ansible/files/desktop/services.yaml` (render) e do `tailscale status` + grupos de `people.yaml` (gates).
   Não editar à mão.
 - `~/.config/caddy/.env` (0600): `CLOUDFLARE_API_TOKEN`, o token DNS-01 do curinga. Gravado por
-  `ansible/scripts/desktop/bin/caddy-env.sh` a partir do cofre sops. Nunca no repo, nunca em argv.
+  `ansible/files/desktop/bin/caddy-env.sh` a partir do cofre sops. Nunca no repo, nunca em argv.
 - `~/.config/caddy/internal-auth.env` (0600, opcional): senhas internas que o Caddy injeta no serviço,
   como um token de serviço interno. O ntfy e o Syncthing saíram do Caddy no 401.
 - `~/.local/share/caddy` → `/data` (certificados).
@@ -36,15 +36,15 @@ Esta pasta guarda só a imagem e o compose. A config não mora aqui:
 `Dockerfile` (cópia de `ansible/files/vps/host/caddy/Dockerfile`, que continua na VPS): Caddy 2.11.9
 com `caddy-dns/cloudflare v0.2.4`. Tag: `infra/caddy:2.11.9-cf0.2.4` (fixa, sem `latest`).
 
-    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml build
+    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml build
 
 ## Operação
 
 Primeiro uso, subida e a ordem completa estão em `docs/ansible/files/nas.md`.
 Resumo do dia a dia:
 
-    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml up -d      # sobe
-    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml logs -f    # logs
+    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml up -d      # sobe
+    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml logs -f    # logs
     systemctl --user status caddy-sync.timer                           # gates a cada 2 min
 
 A rodada `caddy-sync.sh` valida com a imagem antes de trocar qualquer arquivo e só recarrega o
@@ -52,5 +52,5 @@ Caddy (`caddy reload`, sem reiniciar o container) quando algum arquivo mudou.
 
 ## Checagem sem subir nada
 
-    python3 -I ~/Repos/redemoinho/ansible/scripts/desktop/render.py --lint
-    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml config -q
+    python3 -I ~/Repos/redemoinho/tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint
+    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml config -q

@@ -6,7 +6,7 @@ import os
 import subprocess
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[4] / "services" / "nut" / "bin" / "ntfy-token.sh"
+SCRIPT = Path(__file__).resolve().parents[4] / "services" / "nas" / "nut" / "bin" / "ntfy-token.sh"
 TOKEN = "tk_AbC123def456GhI789"  # gitleaks:allow (token falso de teste)
 
 DOCKER = """#!/usr/bin/env bash

@@ -154,6 +154,14 @@ def entries(state):
     return out
 
 
+def first_actionable(entries):
+    """A única entrada que a ordem estrita deixa agir: a primeira que não está `done` nem `waiting`.
+
+    Um comando que falhou continua sendo a primeira: é ele que precisa rodar de novo antes de a fila
+    andar. `entries` pode incluir as concluídas; elas são puladas."""
+    return next((e for e in entries if e["status"] in ("ready", "failed")), None)
+
+
 def next_entry(state):
     """The entry the person should look at first, or None when nothing is ready."""
     return next((e for e in entries(state) if e["next"]), None)

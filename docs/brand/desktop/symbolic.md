@@ -11,7 +11,7 @@ logo oficial: o ícone colorido oficial continua sendo o principal.
 - só `currentColor` em `fill`/`stroke`; nenhum hex;
 - viewBox 16, 24 ou 108, traço/junta redondos quando for traço;
 - sem texto, filtro, imagem, script ou referência externa;
-- o validador do `desktop/make_icon_theme.py` recusa o que sai da regra.
+- o validador do `apps/brand-generator/desktop/make_icon_theme.py` recusa o que sai da regra.
 
 No manifesto:
 

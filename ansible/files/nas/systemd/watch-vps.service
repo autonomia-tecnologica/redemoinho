@@ -12,4 +12,4 @@ Type=oneshot
 User=admin
 StateDirectory=watch-vps
 EnvironmentFile=/home/admin/.config/watch-vps/site.env
-ExecStart=/usr/bin/bash /srv/redemoinho/ansible/scripts/nas/bin/watch-vps.sh
+ExecStart=/usr/bin/bash /srv/redemoinho/ansible/files/nas/bin/watch-vps.sh

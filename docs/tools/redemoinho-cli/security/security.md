@@ -2,7 +2,7 @@
 
 `security/` é a camada de freio da CLI `redemoinho`: o motor instalado que transforma a regra declarada
 em bloqueio. É código, não texto de regra. O texto que a LLM lê mora em `docs/harness/`; a política, as
-garantias e os riscos aceitos estão em [`SECURITY.md`](../SECURITY.md).
+garantias e os riscos aceitos estão em [`SECURITY.md`](../../../../SECURITY.md).
 
 Este arquivo é índice, não motor: descreve o que existe e aponta o dono de cada arquivo. Quando um
 arquivo muda de dono, a linha correspondente muda junto.
@@ -11,10 +11,10 @@ arquivo muda de dono, a linha correspondente muda junto.
 
 | caminho | o que é | dono | prova |
 |---|---|---|---|
-| [`gate.py`](../../../../tools/desktop/redemoinho-cli/security/gate.py) | Hook do Claude Code e renderizador das settings; também contém o ask gate. Lê `enforced.yaml` (e o `HARNESS.md` legado, quando existir), usa só a biblioteca padrão e não importa `src/` nem `tests/`. | camada Freio (`security/`) | [`tests/test_harness.py`](../../../../tools/desktop/redemoinho-cli/tests/test_harness.py), [`tests/test_ask_gate.py`](../../../../tools/desktop/redemoinho-cli/tests/test_ask_gate.py), [`tests/test_admin_rule.py`](../../../../tools/desktop/redemoinho-cli/tests/test_admin_rule.py) |
-| [`settings.json`](../../../../tools/desktop/redemoinho-cli/security/settings.json) | Settings renderizadas do `enforced.yaml`: hooks e `permissions.deny`. É o render versionado e o fallback quando o harness instalado não existe; a fonte é o `enforced.yaml`. | render de `gate.py` a partir de [`docs/harness/enforced.yaml`](../../../harness/enforced.yaml) | [`tests/test_harness.py`](../../../../tools/desktop/redemoinho-cli/tests/test_harness.py) (`test_repository_settings_is_the_rendered_production_harness`) |
-| [`docs/harness/enforced.yaml`](../../../harness/enforced.yaml) | Lista declarativa dos bloqueios (`hook`, `deny`, `check`, `lembrete`) e das listas de dados; a categoria administrativa é a lista `@admin`. | camada Regra (`docs/harness/`) | [`tests/test_admin_rule.py`](../../../../tools/desktop/redemoinho-cli/tests/test_admin_rule.py), [`tests/test_harness.py`](../../../../tools/desktop/redemoinho-cli/tests/test_harness.py) |
-| [`tests/test_architecture.py`](../../../../tools/desktop/redemoinho-cli/tests/test_architecture.py) | Freio de desenho: camadas, direção de dependência, dono único, ausência de efeito de terminal e de socket; allowlists vazias. | camada Freios (`tests/`) | `python3 -m unittest tests.test_architecture` |
+| [`gate.py`](../../../../tools/desktop/redemoinho-cli/security/gate.py) | Ponto de entrada do hook do Claude Code e do renderizador das settings. Os módulos `gate_common.py`, `gate_dispatch.py`, `gate_security.py`, `gate_ask.py` e `gate_render.py` ficam ao lado e são carregados por caminho: a regra `F07`/`F15`, o gate de segurança, o ask gate e o render. Lê `enforced.yaml` (e o `HARNESS.md` legado, quando existir), usa só a biblioteca padrão e não importa `src/` nem `tests/`. | camada Freio (`security/`) | [`tests/test_harness.py`](../../../../tests/tools/desktop/redemoinho-cli/test_harness.py), [`tests/test_ask_gate.py`](../../../../tests/tools/desktop/redemoinho-cli/test_ask_gate.py), [`tests/test_admin_rule.py`](../../../../tests/tools/desktop/redemoinho-cli/test_admin_rule.py) |
+| [`settings.json`](../../../../tools/desktop/redemoinho-cli/security/settings.json) | Settings renderizadas do `enforced.yaml`: hooks e `permissions.deny`. É o render versionado e o fallback quando o harness instalado não existe; a fonte é o `enforced.yaml`. | render de `gate.py` a partir de [`docs/harness/enforced.yaml`](../../../harness/enforced.yaml) | [`tests/test_harness.py`](../../../../tests/tools/desktop/redemoinho-cli/test_harness.py) (`test_repository_settings_is_the_rendered_production_harness`) |
+| [`docs/harness/enforced.yaml`](../../../harness/enforced.yaml) | Lista declarativa dos bloqueios (`hook`, `deny`, `check`, `lembrete`) e das listas de dados; a categoria administrativa é a lista `@admin`. | camada Regra (`docs/harness/`) | [`tests/test_admin_rule.py`](../../../../tests/tools/desktop/redemoinho-cli/test_admin_rule.py), [`tests/test_harness.py`](../../../../tests/tools/desktop/redemoinho-cli/test_harness.py) |
+| [`tests/test_architecture.py`](../../../../tests/tools/desktop/redemoinho-cli/test_architecture.py) e [`tests/test_architecture_package.py`](../../../../tests/tools/desktop/redemoinho-cli/test_architecture_package.py) | Freio de desenho: camadas, direção de dependência, dono único, ausência de efeito de terminal e de socket, camadas do pacote, aliases, dispatcher preguiçoso e pasta por comando; allowlists vazias. | camada Freios (`tests/`) | `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli -p 'test_architecture*.py'` |
 | [`security.md`](security.md) | Este índice do freio; não acrescenta regra. | camada Freio (`security/`) | leitura; links conferidos |
 | [`checklist.md`](checklist.md) | Checklist de uma fatia nova, item a item com a prova; não acrescenta regra. | camada Freio (`security/`) | leitura; links conferidos |
 
@@ -35,7 +35,7 @@ arquivo muda de dono, a linha correspondente muda junto.
 ## Limites declarados
 
 O gate de leitura é atrito, não barreira: ele falha aberto e não cobre `Bash` nem toda forma de
-escrita. A garantia e os riscos aceitos estão em [`SECURITY.md`](../SECURITY.md), seção "Harness:
+escrita. A garantia e os riscos aceitos estão em [`SECURITY.md`](../../../../SECURITY.md), seção "Harness:
 forçado e recomendado". Este índice não promete mais do que o texto já declara.
 
 ## Antes de fechar uma fatia

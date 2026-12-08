@@ -3,9 +3,9 @@
 #
 # Este arquivo só cria a base que o SSH precisa: pacotes e o usuário `admin`.
 # A chave pública do admin NÃO vai aqui (é do Fulano, fica fora do repo): entra
-# por `deploy.sh --bootstrap`, que chama `cloud-init/bootstrap.sh create-admin`.
+# pelo role `bootstrap`, que chama `cloud-init/bootstrap.sh create-admin`.
 # Todo o resto (docker, nftables, fail2ban, sshd, timers, stack) é aplicado por
-# `deploy.sh`, de forma idempotente. Se o cloud-init da VPS for usado no
+# o role `bootstrap`, de forma idempotente. Se o cloud-init da VPS for usado no
 # (re)install, este arquivo sozinho não basta: rode o deploy depois.
 hostname: redemoinho-vps
 manage_etc_hosts: true

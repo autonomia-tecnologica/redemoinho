@@ -14,7 +14,7 @@ if ! REDEMOINHO_ROOT="$repo" \
   echo "provision-user: o tema não foi aplicado; o Sway usa as cores do payload" >&2
 fi
 # O make_theme não gera o papel de parede 3840x2160 que o sway-wallpaper lê.
-if ! python3 "$repo/brand/desktop/make_wallpaper.py" >/dev/null 2>&1; then
+if ! python3 "$repo/apps/brand-generator/desktop/make_wallpaper.py" >/dev/null 2>&1; then
   echo "provision-user: sem papel de parede (swaybg usa a cor de fundo)" >&2
 fi
 

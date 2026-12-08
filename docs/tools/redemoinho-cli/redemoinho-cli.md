@@ -4,7 +4,7 @@
 completion. Não existem `workspace`, `ai-workspace` nem scripts `redemoinho-*`. O despacho é uma
 allowlist: o nome do subcomando nunca vira busca no `PATH`, glob ou descoberta de arquivos, e só
 existe o que está escrito em `commands.json`. Contrato descritivo: [`architecture.md`](../../architecture.md); decisões canônicas no JSONL;
-política de segurança: [`SECURITY.md`](SECURITY.md).
+política de segurança: [`SECURITY.md`](../../../SECURITY.md).
 
 ## Uso
 
@@ -88,7 +88,7 @@ ficam como estão.
 sessões (sessões que uma sessão de IA deixou) de cada repo próprio. Existe porque coisa importante
 se perde no texto longo da IA (`MANIFESTO.md`, item 7): pedido vai em texto aberto; decisão, comando
 e diff para avaliar chegam aqui, numa fila. A CLI é em inglês (comando e flags); a tela é interface para a pessoa e fala pt-BR, com os
-textos de `i18n/pt-BR.json`. Formato da sessão e do backlog: `docs/harness/rules/sessoes.md` e
+textos de `i18n/pt-BR.json`. Formato da sessão e do backlog: `docs/harness/rules/sessions.md` e
 `docs/harness/rules/backlog.md`.
 
 ```text
@@ -168,16 +168,16 @@ fora do dotfiles); `--body` imprime só a função gerada, que é o que o shim g
 
 A árvore da CLI segue o comando que a pessoa roda:
 
-- `redemoinho <nome>` → `tools/desktop/redemoinho-cli/<nome>/`: script, testes e assets daquele comando
-  ficam dentro da pasta dele (`vm/`, `emulation/`, `3d/`, `web-helper/`, `waydroid-helper/`,
-  `pii-scan/`, `secrets/`).
+- `redemoinho <nome>` → `tools/desktop/redemoinho-cli/<nome>/`: script e assets daquele comando ficam
+  dentro da pasta dele (`vm/`, `emulation/`, `3d/`, `web-helper/`, `waydroid-helper/`, `pii-scan/`,
+  `secrets/`); os testes moram no espelho `tests/tools/desktop/redemoinho-cli/<nome>/`.
 - Sinônimos (`set`, `get` e `unset`) não ganham pasta própria: o campo `folder` do `commands.json`
   aponta para a pasta do dono (`vars/`).
 - `list`, `help` e `version` são meta do dispatcher e não contam como subcomando.
 - `redemoinho_cli/` guarda o dispatcher, com `base/` (stdlib, caminhos e i18n) e `app/` (allowlist,
   builtins e `main.py`). O que ainda está em `src/` é dívida de migração; a pasta homônima é o destino.
 
-O freio é `tools/desktop/redemoinho-cli/tests/test_architecture.py::CommandFolderTest`: ele lê o
+O freio é `tests/tools/desktop/redemoinho-cli/test_architecture.py::CommandFolderTest`: ele lê o
 `commands.json` e exige a pasta de cada comando, ignorando só os meta.
 
 ## Allowlist
@@ -238,14 +238,14 @@ continuar declarada como dívida.
 
 | pasta pendente | motivo |
 |---|---|
-| `atchi/` | extensão externa ainda declara `tools/atchi` como caminho |
+| `atchi/` | extensão externa ainda declara `tools/desktop/atchi` como caminho |
 | `backlog/` | tela, store e sessões ainda em `src/backlog*.py` |
-| `claude-statusline/` | script ainda em `brand/desktop/claude-statusline.py` |
+| `claude-statusline/` | script ainda em `apps/brand-generator/desktop/claude-statusline.py` |
 | `completion/` | comando ainda em `src/completion.py` |
 | `decisions/` | revisão, validação e importação ainda em `src/decisions*.py` |
 | `deploy/` | casca do Ansible ainda em `src/deploy_cmd.py` e `src/deploy_vars.py` |
 | `doctor/` | conferência de drift ainda em `src/drift.py` |
-| `harness/` | instalador e config ainda em `src/installer.py` e `src/config_cmd.py` |
+| `harness/` | instalador ainda em `src/installer.py`; a config já está dividida em `src/config_cmd.py` (etapas) e `src/config_merge.py` (merge do texto) |
 | `hooks/` | registro de hooks ainda em `src/installer.py` |
 | `install/` | link da CLI ainda em `src/links.py` |
 | `theme/` | gerador do tema ainda em `src/theme_cmd.py` |

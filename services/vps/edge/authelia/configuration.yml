@@ -88,7 +88,7 @@ regulation:
 # Rotas com forward_auth do Caddy (login authelia no catálogo). As exceções vêm primeiro (a primeira
 # regra que casa vence): aqui só o radicale (um fator). Serviço guest com login authelia (mídia...) tem
 # a regra nominal no fragmento do repo extras (extras/media/authelia/access_control.yml); o deploy da
-# VPS mescla só o que faltar quando o extras está presente (`ansible/scripts/vps/deploy.sh`), sem
+# VPS mescla só o que faltar quando o extras está presente (lógica de deploy em `tools/desktop/redemoinho-cli/deploy/vps/`), sem
 # duplicar o que já estiver aqui. No fim, o curinga:
 # qualquer outro host do domínio é só group:admins com 2FA, então serviço admin novo não pede deploy da
 # VPS. vpn., auth. e apps. não usam forward_auth, então o curinga não os toca. Serviço com login oidc não

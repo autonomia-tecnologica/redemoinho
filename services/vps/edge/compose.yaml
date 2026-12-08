@@ -32,7 +32,7 @@ name: host
 
 services:
   caddy:
-    build: ${MACHINE_CONFIG:?defina MACHINE_CONFIG}
+    build: ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/caddy
     image: infra/caddy:2.11.9-cf0.2.4
     container_name: caddy
     restart: unless-stopped

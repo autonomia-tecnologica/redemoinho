@@ -60,9 +60,9 @@ continua branca.
 | arquivo | o que é |
 |---|---|
 | `source/logo-official.svg` | o vetor oficial, com o degradê e a palavra preta; referência, não usar direto na peça nova |
-| `make_logo.py` | lê o vetor oficial e escreve as variantes chapadas |
-| `applications.py` | monta a arte de aplicação (avatar quadrado e wordmark) a partir do vetor oficial |
-| `make_applications.py` | rasteriza a arte de aplicação em `brand/dist/identity/autonomia/` |
+| `apps/brand-generator/identity/autonomia/make_logo.py` | lê o vetor oficial e escreve as variantes chapadas |
+| `apps/brand-generator/identity/autonomia/applications.py` | monta a arte de aplicação (avatar quadrado e wordmark) a partir do vetor oficial |
+| `apps/brand-generator/identity/autonomia/make_applications.py` | rasteriza a arte de aplicação em `brand/dist/identity/autonomia/` |
 | `svg/logo-horizontal.svg` | assinatura horizontal roxa, fundo claro |
 | `svg/logo-horizontal-dark.svg` | assinatura horizontal, palavra clara, fundo escuro |
 | `svg/symbol.svg` | só o disco |
@@ -70,7 +70,7 @@ continua branca.
 
 ## Aplicações
 
-As artes de aplicação saem do mesmo vetor e são rasterizadas por `make_applications.py`; o PNG vai
+As artes de aplicação saem do mesmo vetor e são rasterizadas por `apps/brand-generator/identity/autonomia/make_applications.py`; o PNG vai
 para `brand/dist/identity/autonomia/`, nunca para o git.
 
 | arquivo | uso |
@@ -105,11 +105,11 @@ autorização. O vetor oficial é um ativo de marca, não um asset FOSS.
 ## Comandos
 
 ```sh
-python3 brand/identity/autonomia/make_logo.py
-python3 brand/identity/autonomia/make_logo.py --check
-python3 brand/identity/autonomia/make_applications.py
-python3 brand/identity/autonomia/make_applications.py --check
-python3 -m unittest discover -s brand/identity/tests -p 'test_*.py'
+python3 apps/brand-generator/identity/autonomia/make_logo.py
+python3 apps/brand-generator/identity/autonomia/make_logo.py --check
+python3 apps/brand-generator/identity/autonomia/make_applications.py
+python3 apps/brand-generator/identity/autonomia/make_applications.py --check
+python3 -m unittest discover -s tests/brand/identity -p 'test_*.py'
 ```
 
 Se o vetor oficial for atualizado, troque `source/logo-official.svg`, rode o gerador e confira o

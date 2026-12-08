@@ -271,6 +271,15 @@ class DetailScreen(TabNavigation, Screen):
         if index is None or event.list_view.id != "queue-list" or index >= len(self.queue):
             return
         entry = self.queue[index]
+        first = queue.first_actionable(self.queue)
+        if first is None:
+            self.notify(t("sessions.strict.none"), severity="warning")
+            return
+        if entry["node"] != first["node"]:
+            self.notify(t("sessions.strict.first", title=queue.title(self.state, first["node"])),
+                        severity="warning")
+            self.focus_item(first["node"])
+            return
         if entry["kind"] != "command":
             item = entry["item"]
             if item.get("locked"):

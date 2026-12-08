@@ -3,7 +3,7 @@
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
-SERVICE = REPO / "services" / "backup"
+SERVICE = REPO / "services" / "nas" / "backup"
 
 
 def test_backup_b2_reads_extra_excludes() -> None:

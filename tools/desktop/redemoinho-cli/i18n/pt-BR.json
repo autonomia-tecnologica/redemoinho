@@ -484,6 +484,8 @@
   "sessions.status.waiting": "esperando",
   "sessions.status.failed": "falhou",
   "sessions.queue.next": "▶ próximo",
+  "sessions.strict.first": "Só o primeiro disponível: {title}.",
+  "sessions.strict.none": "Nada disponível agora: o primeiro da fila está esperando.",
   "sessions.queue.why": "por que aqui: {why}",
   "sessions.queue.after": "vem depois de: {items}",
   "sessions.queue.unlocks": "destrava: {items}",

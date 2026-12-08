@@ -15,7 +15,7 @@ LAYER_ALLOWED_DIRS: dict[str, set[str]] = {}
 LAYER_FORBIDDEN_DIRS = {"tests"}
 BRAND_CORE = "núcleo da identidade"
 LAYER_ROOT_ALLOWLIST: dict[str, str] = {
-    "brand/Makefile": BRAND_CORE,
+    "brand/readme.md": "índice humano da camada de marca; o dado continua nas pastas de assunto",
     "brand/manifest.json": BRAND_CORE,
     "brand/redemoinho.svg": BRAND_CORE,
     "brand/tokens.json": BRAND_CORE,

@@ -3,7 +3,7 @@
 Desenho proposto por uma sessão de IA (modelo Opus) a pedido do arquiteto, que o aprovou (decisão no
 `ARCH.md` da raiz), para a CLI crescer sem virar uma
 pasta de arquivos soltos e sem carregar dentro dela os comandos que gerenciam o ambiente. O estado
-atual está no [`architecture.md`](../architecture.md); este documento é o alvo, e a ordem da migração está nos itens
+atual está no [`architecture.md`](../../architecture.md); este documento é o alvo, e a ordem da migração está nos itens
 no backlog. Quando uma fatia fecha, o `docs/architecture.md` passa a descrever o novo estado.
 
 ## Ideia em uma frase
@@ -80,7 +80,7 @@ o servidor só em `127.0.0.1` vira capacidade declarada da extensão; as chaves 
 2. `app/`: o dispatcher fica fino e os comandos internos são importados só quando rodam.
 3. Sessões em `features/backlog/` (a fatia que libera 360 a 362).
 4. `core/`: `lib.py` e `agents/`.
-5. Harness: `installer.py` (1598 linhas) e `config_cmd.py` (598) quebrados em módulos coesos (risco alto: instalação real; validar com `--dry-run`).
+5. Harness: `installer.py` (1598 linhas) quebrado em módulos coesos (risco alto: instalação real; validar com `--dry-run`); o `config_cmd.py` já foi quebrado, com o merge do texto em `config_merge.py` e as etapas em `config_cmd.py`.
 6. Backlog, statusline e completion para features e app.
 7. `ext/`: API, manifesto, loader, `commands.json` schema 2 e uma extensão de fixture nos testes.
 8. Piloto: `3d`.

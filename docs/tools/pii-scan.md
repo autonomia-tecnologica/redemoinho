@@ -103,7 +103,7 @@ Limites: a árvore é só o que o `git grep` enxerga (arquivos rastreados, sem `
 ignorados); os embutidos leem os mesmos arquivos rastreados, sem binário; o nome de arquivo é impresso, então um caminho que contenha o dado aparece na saída, como
 lugar. Subrepos (`media/`, `games/`) não entram na varredura do pai: rode o script em cada um.
 
-Testes: `python3 -m unittest discover -s tools/desktop/redemoinho-cli/pii-scan/tests`. Eles criam repos git temporários e
+Testes: `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli/pii-scan`. Eles criam repos git temporários e
 usam valores fictícios; não leem a config real.
 
 ## Ferramenta madura antes de detector próprio
@@ -268,5 +268,5 @@ ensaio não empurra, não apaga o repo antigo e não roda no checkout real: o pu
 remoto são da pessoa (379/424).
 
 O roteiro nunca imprime valor; o JSON de valores fica fora do repo e a checagem de vazamento é por
-comparação, sem ecoar o achado. Teste: `python3 -m unittest discover -s tools/desktop/redemoinho-cli/pii-scan/tests`; ele
+comparação, sem ecoar o achado. Teste: `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli/pii-scan`; ele
 pula se o `git-filter-repo` não estiver instalado.

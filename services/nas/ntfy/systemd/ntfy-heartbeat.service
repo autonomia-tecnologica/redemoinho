@@ -1,0 +1,12 @@
+# Heartbeat da central de alertas: publica em alerts-heartbeat. Disparado pelo timer de 5 min.
+# Roda como admin (dono do token em ~admin/.config/ntfy/heartbeat.token). Chama o script com /usr/bin/bash:
+# o Syncthing grava 0644, então exec direto falha (203/EXEC). O deploy também garante `User=admin` por drop-in. Ver services/nas/ntfy/README.md.
+[Unit]
+Description=Heartbeat da central de alertas (ntfy alerts-heartbeat)
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=admin
+ExecStart=/usr/bin/bash /srv/redemoinho/services/nas/ntfy/bin/heartbeat.sh

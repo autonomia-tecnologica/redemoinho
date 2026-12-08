@@ -99,6 +99,9 @@
       environment:
         # O compose da borda monta a config da maquina (caddy, headscale, apps, redis) daqui.
         MACHINE_CONFIG: "{{ stacks_src_dir }}/host"
+        # Valores da casa que o compose interpola; nem todo .env de stack os traz.
+        VPN_DOMAIN: "{{ vps_domain }}"
+        VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
       loop: "{{ stacks_selected }}"
       register: stacks_up
       changed_when: (stacks_up.stderr ~ stacks_up.stdout) is search('Created|Recreated|Started|Built')
@@ -108,7 +111,7 @@
       ansible.builtin.command:
         argv: [bash, -c, '. "$1" && restart_changed', _, "{{ stacks_config_restart_script }}"]
       environment:
-        # O config-restart.sh herdou INFRA=/srv/infra do deploy legado (deploy.sh); o deploy
+        # O config-restart.sh herdou INFRA=/srv/infra do deploy antigo; o deploy
         # pelo Ansible usa stacks_src_dir (vps_infra, /srv/redemoinho/ansible/files/vps). Sem este
         # override ele compara o hash no caminho errado e nunca reinicia o Headscale quando a
         # policy.hujson muda, então a policy nova (admin@) não entra.

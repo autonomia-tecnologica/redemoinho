@@ -56,25 +56,29 @@ TAXONOMY: dict[str, tuple[str, str | None]] = {
 MARKDOWN_ALLOWLIST = {
     "MANIFESTO.md": "visão do dono, de onde o resto deriva",
     "ARCH.md": "entrada de arquitetura e segurança da raiz",
-    "docs/architecture.md": "mapa descritivo do repositório",
     "README.md": "índice e entrada do projeto",
     "SECURITY.md": "modelo de ameaça do ambiente",
     "AGENTS.md": "entrypoint dos agentes; só aponta para o MANIFESTO, o ARCH e o README",
     "CLAUDE.md": "entrypoint exigido pelo Claude Code; só aponta para o AGENTS.md",
-    "dotfiles/home/.claude/CLAUDE.md": "entrypoint do kit de restauração; só aponta para o HARNESS.md",
-    "services/netmap/proto/README.md": "protótipo isolado do mapa isométrico; instruções ao lado do código",
+    "dotfiles/home/.claude/claude.md": "entrypoint do kit de restauração; só aponta para o HARNESS.md",
+    "brand/readme.md": "índice da camada de marca, ao lado do dado que descreve",
+    "brand/identity/readme.md": "índice da identidade, ao lado dos SVGs e do dado",
+    "brand/identity/autonomia/readme.md": "documento da marca Autonomia ao lado do dado dela",
+    "brand/identity/redemoinho/readme.md": "documento da marca Redemoinho ao lado do dado dela",
+    "brand/identity/typography/readme.md": "documento da tipografia ao lado do dado dela",
+    "services/nas/netmap/proto/readme.md": "protótipo isolado do mapa isométrico; instruções ao lado do código",
 }
 
 # Caminho fixo de usuário ou de máquina. `/srv/` é caminho da máquina e o
-# `ansible/files/` e `ansible/scripts/` são os donos dele; fora deles a exceção fica declarada aqui.
+# `ansible/files/` é o dono dele; fora disso a exceção fica declarada aqui.
 # `~` literal em Python não expande sozinho, então também entra na conta; em
 # shell o `~` expande e não vira caminho fixo. Entrada obsoleta reprova.
 FIXED_PATH_ALLOWLIST = {
     "ansible/files/vps/cloud-init/bootstrap.sh": "cria o usuário admin da VPS em /home/admin",
-    "ansible/scripts/nas/test-mirror.sh": "compara as user units reais em /home/admin",
-    "services/backup/bin/backup-vps-remote.py": "roda na VPS, onde /srv é a raiz do deploy",
-    "services/cups/bin/install.sh": "mensagem de erro cita o clone em /srv/redemoinho",
-    "ansible/scripts/desktop/bin/alerts-daemon.py": "o shell gerado expande ~ no ambiente do usuário",
+    "tools/desktop/redemoinho-cli/deploy/nas/test-mirror.sh": "compara as user units reais em /home/admin",
+    "services/nas/backup/bin/backup-vps-remote.py": "roda na VPS, onde /srv é a raiz do deploy",
+    "services/nas/cups/bin/install.sh": "mensagem de erro cita o clone em /srv/redemoinho",
+    "ansible/files/desktop/bin/alerts-daemon.py": "o shell gerado expande ~ no ambiente do usuário",
 }
 
 # Nome de segredo versionado. Nenhuma exceção: cofre, cifrado ou não, mora na instância.
@@ -265,7 +269,7 @@ def fixed_path_hits(base: Path, relative: str) -> list[tuple[int, str]]:
         hits = shell_fixed_hits(text)
     else:
         hits = []
-    if relative.startswith(("ansible/files/", "ansible/scripts/")):
+    if relative.startswith("ansible/files/"):
         hits = [item for item in hits if item[1] != "srv"]
     return hits
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bootstrap da VPS (VPS, <IP-publico-VPS>).
-# Roda NA VPS, como root. O scripts/deploy.sh copia a árvore para /srv/infra/ e
+# Roda NA VPS, como root. O deploy sincroniza a árvore para /srv/infra/ e
 # chama este arquivo com um comando por vez. Idempotente: pode rodar de novo.
 #
 # Comandos:
@@ -9,7 +9,7 @@
 #                           pastas e placeholders de gate; por último carrega o nftables SEM
 #                           persistir no boot e arma o reversor (NFT_REVERT_SECS)
 #   confirm-firewall        cancela o reversor e grava o nftables no boot (só depois de um
-#                           ssh novo de fora ter funcionado; o deploy.sh faz isso)
+#                           ssh novo de fora ter funcionado; o deploy faz isso)
 #   gen                     gera os segredos que não vêm do repo (só os que faltam), inclusive
 #                           os clientes OIDC do núcleo, os digests deles e a senha
 #                           do Redis da sessão (com o snippet `requirepass`)
@@ -20,7 +20,7 @@
 #   lock-ssh                sshd e nftables só pela tailnet; 22 pública fechada
 #   status                  checagens locais (containers, nft, fail2ban, /health)
 #
-# Segredos NUNCA vêm por argv: o deploy.sh os envia por stdin ao `cat` remoto, e
+# Segredos NUNCA vêm por argv: o role `secrets` os envia por stdin ao `cat` remoto, e
 # este script só lê arquivos já gravados em /etc/infra/secrets.
 set -euo pipefail
 
@@ -327,7 +327,7 @@ up() {
   docker compose -f compose.yaml up -d --build authelia
   docker compose -f compose.yaml up -d --build caddy
   docker compose -f compose.yaml up -d --build headscale apps
-  # Agente do Beszel: precisa de $SECRETS/beszel/agent.env (o deploy.sh grava antes do up).
+  # Agente do Beszel: precisa de $SECRETS/beszel/agent.env (o role `vps_host` grava antes do up).
   docker compose -f compose.yaml up -d beszel-agent
   # Authelia e Headscale leem a config só na subida: o compose não recria por mudança de
   # bind mount. Reinicia só o que mudou (Authelia primeiro), espera /health e grava o registro.

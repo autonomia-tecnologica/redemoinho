@@ -2,7 +2,7 @@
 
 Este documento define o formato único dos alertas operacionais do Redemoinho. Ele vale para a API do
 painel, para os testes e para qualquer fonte que publique um alerta. O código que aplica o esquema é
-`apps/panel/backend/alert.py` e os testes ficam em `apps/panel/backend/tests/test_alert.py`.
+`apps/panel/backend/alert.py` e os testes ficam em `tests/apps/panel/backend/test_alert.py`.
 
 Escopo desta versão: somente alertas operacionais. Alerta de segurança não é inventado aqui; quando
 existir, entra como tipo e fonte próprios, com revisão e critério de segurança separados.
@@ -186,8 +186,8 @@ O que falta:
 ## Validação
 
 ```sh
-python3 -m pytest -q apps/panel/backend/tests/test_alert.py
-python3 -m pytest -q apps/panel/backend/tests/test_store.py
+python3 -m pytest -q tests/apps/panel/backend/test_alert.py
+python3 -m pytest -q tests/apps/panel/backend/test_store.py
 python3 -m pytest -q apps/panel/backend
 ```
 

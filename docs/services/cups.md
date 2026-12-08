@@ -22,9 +22,9 @@ A fila **não** é espelhada: o PPD e o estado moram em `/etc/cups` (`printers.c
 
 ## Instalação
 
-O NAS roda o clone `/srv/redemoinho` (atualizado por `python3 ansible/scripts/nas/deploy.py --apply` depois do push no repo público), então o script roda de lá:
+O NAS roda o clone `/srv/redemoinho` (atualizado por `redemoinho deploy nas` depois do push no repo público), então o script roda de lá:
 
-    ssh -t nas 'sudo /srv/redemoinho/services/cups/bin/install.sh'   # lê /etc/redemoinho/cups.env
+    ssh -t nas 'sudo /srv/redemoinho/services/nas/cups/bin/install.sh'   # lê /etc/redemoinho/cups.env
 
 Os valores pessoais (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) ficam em `instance/redemoinho.conf`; o role
 `nas` gera `/etc/redemoinho/cups.env` no deploy. Os marcadores `<...>` do exemplo são placeholders.

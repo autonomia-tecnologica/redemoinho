@@ -1,10 +1,10 @@
 # threat-model
 
 Modelo de ameaça determinístico do redemoinho, em cima do MITRE ATT&CK (matrizes Enterprise e
-Mobile). A ferramenta mora em [`tools/threat-model/`](../../tools/threat-model/) e responde, para
+Mobile). A ferramenta mora em [`tools/desktop/threat-model/`](../../tools/desktop/threat-model/) e responde, para
 cada técnica e subtécnica do ATT&CK, três perguntas sobre o **estado definido** no repo: dá para
 saber pelo estado (estado definido), está mitigada e onde falta estado (lacuna). Termos de base
-estão no [glossário](../glossario.md#modelo-de-ameaça).
+estão no [glossário](../glossary.md#modelo-de-ameaça).
 
 O princípio vem das decisões do arquiteto no [`architecture.md`](../architecture.md): o modelo nunca é feito por
 IA. A IA pesquisa e escreve a análise de cada técnica; o que entra como verdade é o que o código
@@ -19,7 +19,7 @@ poucos, por tática.
 deps/pins/mitre-attack.txt ──fetch──▶ frameworks/mitre-attack/<versão>/*.json   (não versionado)
                                         │ import (confere sha256 e versão)
                                         ▼
-                       tools/threat-model/catalog/<domínio>/*.yaml      (gerado, versionado)
+                       tools/desktop/threat-model/catalog/<domínio>/*.yaml      (gerado, versionado)
 
 model/<domínio>/T*.yaml ─┐
 state-sources.yaml ──────┼─▶ validate ─▶ levantador ─▶ JSON por técnica
@@ -30,24 +30,24 @@ i18n/pt-BR.yaml ─────────┘                           └─�
 |---|---|---|
 | `deps/pins/mitre-attack.txt` | pin buscado declarado: arquivo, versão (tag fixa), URL da release e sha256, com a linha de aprovação | a pessoa aprova; a sessão propõe |
 | `frameworks/mitre-attack/<versão>/` | o STIX 2.1 baixado e o `SHA256SUMS`; não versionado (o Enterprise tem 55 MB) | `make threat-model-fetch` |
-| `tools/threat-model/catalog/` | catálogo derivado e compacto, um arquivo por tática | `make threat-model-catalog`; nunca à mão |
-| `tools/threat-model/state-sources.yaml` | inventário das fontes de estado que as regras podem ler | a sessão, revisado pelo arquiteto |
-| `tools/threat-model/model/<domínio>/T*.yaml` | estado da modelagem: triagem, ids de mitigação e detecção, regras e decisão do arquiteto; sem prosa | a sessão (itens 413 e 415), aprovado pelo arquiteto |
-| `tools/threat-model/i18n/pt-BR.yaml` | traduções pt-BR por id (domínio, tática, técnica, mitigação e texto curto da entrada) | a IA uma vez, revisada pelo arquiteto por exceção |
-| `tools/threat-model/attack-terms.txt` | licença do ATT&CK como a MITRE publica, copiada em todo arquivo do catálogo | fixo |
+| `tools/desktop/threat-model/catalog/` | catálogo derivado e compacto, um arquivo por tática | `make threat-model-catalog`; nunca à mão |
+| `tools/desktop/threat-model/state-sources.yaml` | inventário das fontes de estado que as regras podem ler | a sessão, revisado pelo arquiteto |
+| `tools/desktop/threat-model/model/<domínio>/T*.yaml` | estado da modelagem: triagem, ids de mitigação e detecção, regras e decisão do arquiteto; sem prosa | a sessão (itens 413 e 415), aprovado pelo arquiteto |
+| `tools/desktop/threat-model/i18n/pt-BR.yaml` | traduções pt-BR por id (domínio, tática, técnica, mitigação e texto curto da entrada) | a IA uma vez, revisada pelo arquiteto por exceção |
+| `tools/desktop/threat-model/attack-terms.txt` | licença do ATT&CK como a MITRE publica, copiada em todo arquivo do catálogo | fixo |
 
 ## Comandos
 
 ```sh
 make threat-model-fetch     # baixa o STIX fixado, confere o hash; idempotente
-make threat-model-catalog   # STIX -> catálogo (python3 tools/threat-model/cli.py import)
-make test-threat-model      # suíte da ferramenta (atalho de test-tools/threat-model)
-python3 tools/threat-model/cli.py import --check   # sai 1 se o catálogo versionado divergir
-python3 tools/threat-model/cli.py validate         # inventário de estado e arquivos do modelo
-python3 tools/threat-model/cli.py validate --complete   # e exige triagem de toda entrada do catálogo
-python3 tools/threat-model/cli.py triage           # contagem das entradas por aplicabilidade
-python3 tools/threat-model/cli.py evaluate         # JSON do levantador, por técnica
-python3 tools/threat-model/cli.py report           # relatório pt-BR do estado e das traduções
+make threat-model-catalog   # STIX -> catálogo (python3 tools/desktop/threat-model/cli.py import)
+make test-threat-model      # suíte da ferramenta (atalho de test-tools/desktop/threat-model)
+python3 tools/desktop/threat-model/cli.py import --check   # sai 1 se o catálogo versionado divergir
+python3 tools/desktop/threat-model/cli.py validate         # inventário de estado e arquivos do modelo
+python3 tools/desktop/threat-model/cli.py validate --complete   # e exige triagem de toda entrada do catálogo
+python3 tools/desktop/threat-model/cli.py triage           # contagem das entradas por aplicabilidade
+python3 tools/desktop/threat-model/cli.py evaluate         # JSON do levantador, por técnica
+python3 tools/desktop/threat-model/cli.py report           # relatório pt-BR do estado e das traduções
 ```
 
 O `fetch` é o único passo com rede. Abre só as URLs do `deps/pins/mitre-attack.txt` (HTTPS) e grava em
@@ -95,7 +95,7 @@ Na v20.1 o catálogo tem 227 técnicas e 479 subtécnicas no Enterprise (15 tát
 
 ## Estado: um arquivo por técnica-mãe
 
-`tools/threat-model/model/<domínio>/T1234.yaml` guarda o estado da técnica e de todas as
+`tools/desktop/threat-model/model/<domínio>/T1234.yaml` guarda o estado da técnica e de todas as
 subtécnicas dela. A modelagem é salva como estado (ids, enums, regras e a decisão do arquiteto),
 nunca como prosa; o texto pt-BR que o arquiteto lê é gerado do estado e do catálogo de traduções.
 Por que por técnica-mãe e não por tática nem por subtécnica:
@@ -147,24 +147,24 @@ O texto que explica a triagem (o antigo `reason`), os procedimentos e o "como" d
 não ficam no estado: ficam no catálogo de traduções, na seção `entries` (ou `mitigations`), pelo
 id. Assim a modelagem é determinística e o relatório é sempre gerado, nunca editado à mão.
 
-Regras do esquema (o freio é `tools/threat-model/threatmodel/schema.py`): `pending` e
+Regras do esquema (o freio é `tools/desktop/threat-model/threatmodel/schema.py`): `pending` e
 `not_applicable` não levam análise nem regra; `uncontrollable` não leva `mitigations` nem
 `detection`, só `reduce`; `reduce` é só de `uncontrollable`; mitigação não adotada é
 `not_adopted: true` e não tem regra; `decision` é só de entrada aplicável e contada (subtécnica,
 ou técnica-mãe sem subtécnica), exige `decision_reason` e nunca é escrita pelo código; lacuna
 aponta um item do backlog; campo desconhecido reprova. O exemplo completo e fictício (T9001) está
 em
-[`tests/fixtures/model/`](../../tools/threat-model/tests/fixtures/model/enterprise-attack/T9001.yaml).
+[`tests/tools/desktop/threat-model/fixtures/model/`](../../tests/tools/desktop/threat-model/fixtures/model/enterprise-attack/T9001.yaml).
 
 ### Triagem (fase 2)
 
 Os valores de `applicability` ficam em inglês, como o esquema define: `applicable` (aplicável),
 `not_applicable` (não aplicável) e `uncontrollable` (não controlável). A triagem de toda entrada
 está nos arquivos do estado, só com o valor; o motivo de uma linha fica em
-`tools/threat-model/i18n/pt-BR.yaml`, na seção `entries`, pelo id. O freio é
-`tools/threat-model/tests/test_coverage.py`: entrada do catálogo sem arquivo no modelo, ou com
+`tools/desktop/threat-model/i18n/pt-BR.yaml`, na seção `entries`, pelo id. O freio é
+`tests/tools/desktop/threat-model/test_coverage.py`: entrada do catálogo sem arquivo no modelo, ou com
 `pending`, reprova a suíte (a mesma conferência sai em `validate --complete`); entrada sem
-tradução reprova `tests/test_i18n.py` e o comando `report`.
+tradução reprova `tests/tools/desktop/threat-model/test_i18n.py` e o comando `report`.
 
 Critérios usados na primeira passada:
 
@@ -184,13 +184,13 @@ Critérios usados na primeira passada:
 - na dúvida entre aplicável e não, a entrada fica aplicável e o motivo diz "dúvida"; fato que o
   repo não afirma aparece como "suposição".
 
-Para revisar por exceção: `grep -rl "applicability: applicable" tools/threat-model/model/` lista os
-arquivos com aplicáveis, e `grep -n "dúvida\|suposição" tools/threat-model/i18n/pt-BR.yaml` lista
+Para revisar por exceção: `grep -rl "applicability: applicable" tools/desktop/threat-model/model/` lista os
+arquivos com aplicáveis, e `grep -n "dúvida\|suposição" tools/desktop/threat-model/i18n/pt-BR.yaml` lista
 as entradas incertas.
 
 ## Traduções e relatório
 
-O catálogo de traduções [`i18n/pt-BR.yaml`](../../tools/threat-model/i18n/pt-BR.yaml) tem as
+O catálogo de traduções [`i18n/pt-BR.yaml`](../../tools/desktop/threat-model/i18n/pt-BR.yaml) tem as
 seções `domains`, `tactics`, `techniques`, `mitigations` e `entries`, todas por id. O relatório
 (`cli.py report`) junta o estado, o catálogo do ATT&CK e as traduções, e mostra, por tática,
 técnica e subtécnica, a triagem, o que o levantador encontrou (estado definido, detecção,
@@ -204,7 +204,7 @@ nunca é editado à mão.
 
 O estado já entregue pela triagem migra para esse formato sem perder nada: o valor de
 `applicability` continua no `model/`, e o motivo de uma linha de cada entrada (831 no total) foi
-movido para `i18n/pt-BR.yaml`, pelo id. `tests/test_report.py` e `tests/test_i18n.py` cobrem a
+movido para `i18n/pt-BR.yaml`, pelo id. `tests/tools/desktop/threat-model/test_report.py` e `tests/tools/desktop/threat-model/test_i18n.py` cobrem a
 migração e a cobertura das traduções.
 
 ## Linguagem das regras
@@ -222,8 +222,8 @@ chave ou o padrão que lê, e isso é a evidência que o levantador mostra.
 | `source` | `id` | depende de uma fonte do inventário; fonte `undefined` torna a regra não avaliável |
 
 Caminho é relativo à raiz do repo, sem `..`, e nunca dentro de `instance/` (a instância entra só
-pela forma), de `frameworks/` ou do próprio `tools/threat-model/`. A gramática é validada em
-`tools/threat-model/threatmodel/rules.py`; o avaliador (`threatmodel/evaluator.py`, item 414) usa a
+pela forma), de `frameworks/` ou do próprio `tools/desktop/threat-model/`. A gramática é validada em
+`tools/desktop/threat-model/threatmodel/rules.py`; o avaliador (`threatmodel/evaluator.py`, item 414) usa a
 mesma gramática.
 
 ## Definições
@@ -297,13 +297,13 @@ publicação são do item 417). Os limites são a decisão do arquiteto:
 
 ## Fontes de estado de hoje
 
-O inventário versionado é [`state-sources.yaml`](../../tools/threat-model/state-sources.yaml); o
+O inventário versionado é [`state-sources.yaml`](../../tools/desktop/threat-model/state-sources.yaml); o
 teste reprova caminho que não existe. Resumo:
 
 | fonte | status | onde |
 |---|---|---|
 | roles do Ansible | definida | `ansible/playbooks/site.yml`, `ansible/roles/*/` |
-| forma da instância | definida | `*_required_vars` dos roles, `ansible/files/nas/deploy.example.yaml`, `services/*/env.example` |
+| forma da instância | definida | `*_required_vars` dos roles, `ansible/files/nas/deploy.example.yaml`, `services/*/*/env.example` |
 | catálogo de serviços | definida | `ansible/files/desktop/services.yaml` |
 | valores da VPS, pessoas e grupos | definida | `ansible/files/vps/vps.yaml`, `ansible/files/vps/people.yaml` |
 | ACL da tailnet | definida | `ansible/files/vps/host/headscale/policy.hujson`, `config.yaml` |
@@ -313,7 +313,7 @@ teste reprova caminho que não existe. Resumo:
 | firewall | definida | `nftables` da VPS, do NAS e do desktop; roles `firewall` e `desktop_firewall` |
 | fail2ban, SSH, sudoers | definida | `ansible/files/vps/host/fail2ban/`, `sshd_config.d`, role `ssh_lock`, sudoers dos roles |
 | containers | definida | `compose.yaml` dos stacks, `daemon.json` do NAS |
-| units, cloud-init | definida | `ansible/files/*/systemd/`, `services/*/systemd/`, `ansible/files/vps/cloud-init/` |
+| units, cloud-init | definida | `ansible/files/*/systemd/`, `services/*/*/systemd/`, `ansible/files/vps/cloud-init/` |
 | cifra de disco | parcial | `ansible/files/nas/etc/crypttab`; o NVMe com LUKS2 é planejado; o desktop não tem |
 | login do desktop | definida | greetd, PAM, Sunshine |
 | backup | parcial | rotinas do NAS; o lado do B2 (retenção, escopo da chave) não é estado |
@@ -367,7 +367,7 @@ analisado (fase 4), então o estado definido e o mitigado estão em 0%.
 Os termos de uso do ATT&CK permitem uso livre (pesquisa, desenvolvimento, uso comercial) desde que
 toda cópia reproduza o aviso de copyright da MITRE e a licença. Por isso todo arquivo do catálogo
 leva `notice` (o aviso do próprio STIX, tirado da `marking-definition` do bundle) e `license` (o
-texto de [`attack-terms.txt`](../../tools/threat-model/attack-terms.txt), copiado da página de termos
+texto de [`attack-terms.txt`](../../tools/desktop/threat-model/attack-terms.txt), copiado da página de termos
 de uso do ATT&CK). O aviso traz o ano porque é o texto exigido pela licença; ano de licença ou
 copyright exigido por terceiro é dado válido em arquivo versionado, e a proibição do harness vale
 para metadado de autoria ou de quando algo foi feito, que é papel do commit.

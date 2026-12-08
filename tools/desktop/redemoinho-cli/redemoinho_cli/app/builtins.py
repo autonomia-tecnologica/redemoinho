@@ -34,7 +34,7 @@ import waydroid_cmd     # noqa: E402
 import web_helper_cmd   # noqa: E402
 
 PROGRAM = "redemoinho"
-STATUSLINE_SCRIPT = Path("brand", "desktop", "claude-statusline.py")
+STATUSLINE_SCRIPT = Path("apps", "brand-generator", "desktop", "claude-statusline.py")
 
 
 def version():

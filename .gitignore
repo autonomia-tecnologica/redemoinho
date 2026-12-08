@@ -17,7 +17,7 @@ node_modules/
 dist/
 *.apk
 
-# Saída do gerador de ícones (brand/apps/make_icons.py): regenerável do SVG
+# Saída do gerador de ícones (apps/brand-generator/apps/make_icons.py): regenerável do SVG
 brand/dist/
 
 # Instância privada: repo próprio dentro do checkout, não commitado
@@ -35,10 +35,10 @@ instance/
 ROADMAP.md
 
 # Artefato gerado com dado real (netmap): sai do git; o NAS gera com NETMAP_DATA.
-services/netmap/app/index.html
+services/nas/netmap/app/index.html
 
 # Demonstração do protótipo isométrico: regenerável do script.
-services/netmap/proto/out/
+services/nas/netmap/proto/out/
 
 # Frameworks baixados (ATT&CK em STIX, ~60 MB), uma pasta por fonte, como no repo metodologia;
 # vêm de pacote declarado em deps/ e nunca são versionados.

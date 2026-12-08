@@ -52,15 +52,15 @@ instância e entram por referência. O arquivo público descreve a forma; o valo
 | `extras/media/services.yaml` | repo `redemoinho-extras` | só a lista `services` de mídia; entra por `--extra-catalog` | os stacks de mídia são runtime |
 | `ansible/files/vps/people.yaml` | `ansible/files/vps/` | pessoas, grupos `admins` e `guest`, tags `tag:homedesktop`, `tag:homenas` e `tag:proxy`, e o mapa `node_tags` | os usuários e nós reais do Headscale são runtime |
 | `ansible/files/vps/vps.yaml` | `ansible/files/vps/` | IP da VPS na tailnet, apps da VPS e `suite_apps` | os containers e o portal são runtime |
-| `ansible/files/vps/host/headscale/policy.hujson` | artefato gerado por `ansible/scripts/vps/render.py` | grupos, donos de tag, grants e testes de ACL | o Headscale aplica a policy; a membership real é medida |
+| `ansible/files/vps/host/headscale/policy.hujson` | artefato gerado por `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py` | grupos, donos de tag, grants e testes de ACL | o Headscale aplica a policy; a membership real é medida |
 | `ansible/files/*/etc/nftables.conf` | `ansible/files/` | firewall de entrada de desktop e NAS, com `lan_net` da instância | o `nft` do host aplica; não há coleta de contador no modelo |
 | `ansible/roles/ssh_lock/` e `ansible/files/nas/etc/ssh/sshd_config.d/10-sem-senha.conf` | `ansible/roles/` e `ansible/files/nas/` | SSH só por chave e só pela tailnet, com reversor e confirmação por conexão nova | `authorized_keys` real e chaves instaladas são runtime |
 | `ansible/roles/vps_host/` | `ansible/roles/vps_host/` | chave do NAS no `authorized_keys` da VPS com `command=` e `from=` | a chave pública real vem da instância |
 | `SECURITY.md` | raiz | invariantes, ativos, fronteiras de confiança e ameaças MITRE ATT&CK | não é fonte de máquina; é o modelo de ameaça narrativo |
-| `services/netmap/` | `services/netmap/` | lê catálogo, `people.yaml` e `vps.yaml` e gera a página textual v1 | não tem estado em tempo real nem sonda |
+| `services/nas/netmap/` | `services/nas/netmap/` | lê catálogo, `people.yaml` e `vps.yaml` e gera a página textual v1 | não tem estado em tempo real nem sonda |
 | `instance/hosts/*` e `instance/ansible/inventory/` | instância | manifesto de deploy, features e variáveis de cada host | o deploy aplica; o estado dos containers e units é runtime |
 | `instance/redemoinho.conf` | instância | valor real de IP, LAN, domínio, DNS, nobreak, impressora e mídia | não é modelo; é a origem dos `ref:` |
-| `ansible/scripts/vps/acl-probe.sh` | `ansible/scripts/vps/` | confere a ACL contra a policy e, ao vivo, contra a tailnet | é sonda, não fonte |
+| `tools/desktop/redemoinho-cli/deploy/vps/acl-probe.sh` | `tools/desktop/redemoinho-cli/deploy/vps/` | confere a ACL contra a policy e, ao vivo, contra a tailnet | é sonda, não fonte |
 
 ### O que está definido e o que só vive na máquina
 
@@ -579,7 +579,7 @@ O netmap atual já tem o essencial: `build.py` lê três caminhos, `load.py` val
 
 O modelo não deve nascer em `ansible/files/network/`, porque a regra `layer-032` limita
 `ansible/files/` a desktop, nas e vps. Também não deve nascer dentro de `ansible/roles/`, porque não
-é role. A casa natural do arquivo é o stack que o consome: `services/netmap/topology.example.yaml`
+é role. A casa natural do arquivo é o stack que o consome: `services/nas/netmap/topology.example.yaml`
 como template público e o valor real na instância. A localização definitiva é decisão de arquitetura
 e vira item próprio; até lá, este documento e o exemplo são a referência.
 
