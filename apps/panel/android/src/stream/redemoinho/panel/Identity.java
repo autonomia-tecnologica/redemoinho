@@ -138,6 +138,30 @@ final class Identity {
         vault.save(state);
     }
 
+    /**
+     * Esquece o certificado e o pedido deste aparelho, para inscrever de novo depois de revogado.
+     * A chave biométrica do gate fica; a chave do aparelho é refeita no próximo enrollment.
+     */
+    void reset() {
+        try {
+            if (store.containsAlias(DEVICE_ALIAS)) {
+                store.deleteEntry(DEVICE_ALIAS);
+            }
+        } catch (Exception e) {
+            // sem a chave antiga o próximo CSR gera outra; o estado selado é o que importa
+        }
+        JSONObject state = vault.load();
+        state.remove("nonce");
+        state.remove("csr");
+        state.remove("device");
+        state.remove("spki");
+        state.remove("certificate");
+        state.remove("state");
+        state.remove("gate_ready");
+        state.remove("revoked");
+        vault.save(state);
+    }
+
     /** Assinatura do desbloqueio: o CryptoObject do BiometricPrompt autoriza esta operação. */
     Signature gateSignature() throws Exception {
         try {

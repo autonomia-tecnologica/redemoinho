@@ -1,0 +1,168 @@
+# API do painel no NAS: pacote, compose, certificados e Caddy.
+#
+# O Caddy do NAS termina o mTLS de aparelho e repassa o certificado do cliente
+# à API em 127.0.0.1:{{ panel_port }} (`X-Painel-Client-Cert`, base64 DER). A API
+# só confia no cabeçalho vindo do loopback e reconfere cadeia, validade e
+# revogação (apps/panel/backend/proxy.py).
+- name: API do painel no NAS
+  when: panel_enabled | bool
+  tags: [panel]
+  block:
+    - name: Variaveis obrigatorias
+      ansible.builtin.include_tasks: required.yml
+
+    - name: "painel: pastas"
+      become: true
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner | default(omit) }}"
+        group: "{{ item.group | default(omit) }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - {path: "{{ panel_root }}", mode: "0755"}
+        - {path: "{{ panel_root }}/backend", mode: "0755"}
+        - {path: "{{ panel_root }}/certs", mode: "0750", group: "10002"}
+        - {path: "{{ panel_root }}/etc", mode: "0750"}
+        - {path: "{{ panel_root }}/data", mode: "0750", owner: "10002", group: "10002"}
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: "painel: pacote da API vem do clone do NAS"
+      become: true
+      ansible.builtin.copy:
+        src: "{{ panel_src_dir }}/"
+        dest: "{{ panel_root }}/backend/"
+        remote_src: true
+        mode: "0644"
+        directory_mode: "0755"
+
+    - name: "painel: Dockerfile"
+      become: true
+      ansible.builtin.copy:
+        src: Dockerfile
+        dest: "{{ panel_root }}/Dockerfile"
+        mode: "0644"
+
+    - name: "painel: contexto de build sem dados, certs e env"
+      become: true
+      ansible.builtin.copy:
+        src: dockerignore
+        dest: "{{ panel_root }}/.dockerignore"
+        mode: "0644"
+
+    - name: "painel: compose"
+      become: true
+      ansible.builtin.template:
+        src: compose.yaml.j2
+        dest: "{{ panel_root }}/compose.yaml"
+        mode: "0644"
+
+    - name: "painel: pacote de deploy preparado no desktop"
+      ansible.builtin.stat:
+        path: "{{ panel_deploy_dir }}/{{ item }}"
+      loop: [ca.pem, revoked.txt, server.pem, server.key, upstream.env]
+      register: panel_deploy_files
+      delegate_to: localhost
+      become: false
+      run_once: true
+
+    - name: "painel: pacote completo"
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+        fail_msg: >-
+          Falta {{ item.item }} em {{ panel_deploy_dir }}. Rode
+          ansible/roles/panel/files/prepare-deploy.sh no desktop.
+        quiet: true
+      loop: "{{ panel_deploy_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      run_once: true
+
+    - name: "painel: CA, revogacao e certificado do servidor"
+      become: true
+      ansible.builtin.copy:
+        src: "{{ panel_deploy_dir }}/{{ item.src }}"
+        dest: "{{ panel_root }}/certs/{{ item.dest }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - {src: ca.pem, dest: ca.pem, mode: "0444"}
+        - {src: revoked.txt, dest: revoked.txt, mode: "0444"}
+        - {src: server.pem, dest: server.pem, mode: "0444"}
+        - {src: server.key, dest: server.key, mode: "0440"}
+      loop_control:
+        label: "{{ item.dest }}"
+      no_log: true
+
+    - name: "painel: upstream.env (Beszel e ntfy no loopback)"
+      become: true
+      ansible.builtin.copy:
+        src: "{{ panel_deploy_dir }}/upstream.env"
+        dest: "{{ panel_root }}/etc/upstream.env"
+        mode: "0440"
+      no_log: true
+
+    - name: "painel: site do Caddy do NAS"
+      ansible.builtin.file:
+        path: "{{ panel_caddy_site }}"
+        state: directory
+        mode: "0700"
+
+    - name: "painel: TLS que o Caddyfile do NAS referencia"
+      ansible.builtin.copy:
+        src: "{{ panel_deploy_dir }}/{{ item.src }}"
+        dest: "{{ panel_caddy_site }}/{{ item.dest }}"
+        owner: "{{ ansible_facts['user_id'] | default('nas') }}"
+        group: "{{ panel_caddy_group }}"
+        mode: "{{ item.mode }}"
+      become: true
+      loop:
+        - {src: ca.pem, dest: painel-ca.pem, mode: "0644"}
+        - {src: server.pem, dest: painel-server.pem, mode: "0644"}
+        - {src: server.key, dest: painel-server.key, mode: "0640"}
+      loop_control:
+        label: "{{ item.dest }}"
+      no_log: true
+
+    - name: "painel: compose resolve"
+      become: true
+      ansible.builtin.command:
+        argv:
+          - "{{ panel_docker_cmd }}"
+          - compose
+          - -f
+          - "{{ panel_root }}/compose.yaml"
+          - --env-file
+          - "{{ panel_root }}/etc/upstream.env"
+          - config
+          - --quiet
+      register: panel_compose_config
+      changed_when: false
+      check_mode: false
+
+    - name: "painel: up -d"
+      become: true
+      ansible.builtin.command:
+        argv:
+          - "{{ panel_docker_cmd }}"
+          - compose
+          - -f
+          - "{{ panel_root }}/compose.yaml"
+          - --env-file
+          - "{{ panel_root }}/etc/upstream.env"
+          - up
+          - -d
+          - --build
+      register: panel_compose_up
+      changed_when: >-
+        (panel_compose_up.stderr ~ panel_compose_up.stdout)
+        is search('(Started|Recreated|Created|Building|Built|Pulled)')
+      when: not ansible_check_mode
+
+    - name: "painel: Caddy regera o Caddyfile do NAS no proximo timer"
+      ansible.builtin.debug:
+        msg: >-
+          Rode `systemctl --user start caddy-sync.service` como o dono do Caddy
+          para aplicar painel.<dominio> agora; o timer tambem o faz.
+      when: not ansible_check_mode

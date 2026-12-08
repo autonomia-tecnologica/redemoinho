@@ -2,7 +2,7 @@
 # Depende do cabo USB ligado e cria o publicador no ntfy.
 nas_nut_enabled: false
 nas_nut_required_vars: [nas_nut_src, nas_nut_name, nas_nut_vendorid, nas_nut_listen]
-# Pasta `services/nut` do clone da instancia, no host (tem bin/install.sh e bin/ntfy-token.sh).
+# Pasta `services/nas/nut` do clone da instancia, no host (tem bin/install.sh e bin/ntfy-token.sh).
 nas_nut_src: ""
 nas_nut_name: nobreak
 nas_nut_desc: nobreak

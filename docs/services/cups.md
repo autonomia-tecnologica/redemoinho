@@ -22,9 +22,9 @@ A fila **não** é espelhada: o PPD e o estado moram em `/etc/cups` (`printers.c
 
 ## Instalação
 
-O NAS roda o clone `/srv/redemoinho` (atualizado por `python3 ansible/scripts/nas/deploy.py --apply` depois do push no repo público), então o script roda de lá:
+O NAS roda o clone `/srv/redemoinho` (atualizado por `redemoinho deploy nas` depois do push no repo público), então o script roda de lá:
 
-    ssh -t nas 'sudo /srv/redemoinho/services/cups/bin/install.sh'   # lê /etc/redemoinho/cups.env
+    ssh -t nas 'sudo /srv/redemoinho/services/nas/cups/bin/install.sh'   # lê /etc/redemoinho/cups.env
 
 Os valores pessoais (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) ficam em `instance/redemoinho.conf`; o role
 `nas` gera `/etc/redemoinho/cups.env` no deploy. Os marcadores `<...>` do exemplo são placeholders.
@@ -32,7 +32,7 @@ Os valores pessoais (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) ficam em `instance/re
 O `install.sh` é idempotente e faz, nesta ordem:
 
 1. `apt-get install` do que faltar: `cups` (2.4.10) e `printer-driver-brlaser` (6.2.7);
-2. põe o `nas` no grupo `lpadmin` (o admin é `lpadmin` por SSH);
+2. põe o `admin` no grupo `lpadmin` (o admin é `lpadmin` por SSH);
 3. instala os dois arquivos acima; guarda a primeira cópia do Debian do `cupsd.conf` em
    `/etc/cups/cupsd.conf.debian-orig`;
 4. `systemctl enable --now` e `restart` de `cups`; desliga o `cups-browsed` (vem com o `cups-filters` e

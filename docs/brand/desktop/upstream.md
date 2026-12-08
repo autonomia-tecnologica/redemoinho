@@ -13,7 +13,7 @@ Regra:
 5. não recolora, não redesenhe, não converta PNG para SVG.
 
 O hash se calcula com `sha256sum desktop/upstream/<id>.svg` e entra também no `SHA256SUMS`
-desta pasta: o `desktop/make_icon_theme.py --check` confere a soma de todo arquivo versionado e falha
+desta pasta: o `apps/brand-generator/desktop/make_icon_theme.py --check` confere a soma de todo arquivo versionado e falha
 se faltar linha, se a soma não bater ou se aparecer arquivo fora da lista. Regerar depois de
 adicionar ou trocar um logo:
 

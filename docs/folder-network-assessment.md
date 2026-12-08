@@ -32,7 +32,7 @@ O que falta para ser "rede em pasta":
   sem eles (itens 336, 337, 338).
 - **O desktop ainda não é uma "distro".** Pacotes de ícone, cursor, fonte e menu dependem da lista
   pessoal da instância; não existe uma prova de que "Arch base + playbook = desktop completo"
-  (itens 326 e 342; a VM do `tools/desktop-vm` serve de banco de prova).
+  (itens 326 e 342; a VM do `tools/desktop/redemoinho-cli/emulation` serve de banco de prova).
 - **Valores da máquina em mais de um lugar** (item 338) e nenhum comando para mudá-los sem editar
   YAML (item 339, `redemoinho set`/`secret`).
 - **Firmware e aparelhos** (roteador, KVM, nobreak, impressora) estão no MANIFESTO e não estão no
@@ -76,7 +76,7 @@ Removidos (13), conferidos no código e nos commits:
 | 328 | `.zshrc` fora do público (`e61b9f11`), snippet `dotfiles/shell/redemoinho.zsh`, `~/.zshrc` já aponta para a instância |
 | 329 | só `arch-base.txt` no público; o snapshot grava na instância |
 | 330 | manifesto público só com `input-method` e afins; o pessoal está na instância |
-| 303 | CLI única entregue (`tools/redemoinho-cli`); o resto (nome das pastas `ai-workspace`) virou o 347 |
+| 303 | CLI única entregue (`tools/desktop/redemoinho-cli`); o resto (nome das pastas `ai-workspace`) virou o 347 |
 | 331 | a pasta do desktop virou `ansible/files/desktop`; nenhum nome de arquivo ou projeto com o nome do usuário |
 | 289 | `nwg-menu` e `qt6ct` instalados (`pacman -Q`) |
 | 193 | VM vitrine entregue (`1c8c8b9a`, `tools/desktop-vm`) |
@@ -109,7 +109,7 @@ dependências entre categorias diferentes desfeitas; `redemoinho backlog check` 
   `~/Torrents`.
 - As três units que falam com o NAS por ssh param depois de 5 falhas em 10 minutos: chave recusada
   não vira mais um loop que enche o NAS.
-- Testes novos (`ansible/scripts/desktop/tests/test_deploy_plan.py`): reprovam home fixa no estado do
+- Testes novos (`tests/tools/desktop/redemoinho-cli/deploy/desktop/test_deploy_plan.py`): reprovam home fixa no estado do
   desktop, reprovam unit de ssh sem teto de reinício e conferem o `~` local e a recusa por ssh.
 - `docs/ansible/files/desktop.md` explica o teto e o `~`.
 - Validação: `ansible/scripts/desktop` 213 ok; `root` 70 ok; `ansible` 51 ok; `ansible/files/nas` 1 falha de

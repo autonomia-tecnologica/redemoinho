@@ -1,4 +1,4 @@
-# Gerado por brand/theme/make_theme.py a partir de brand/tokens.json; não editar à mão.
+# Gerado por apps/brand-generator/theme/make_theme.py a partir de brand/tokens.json; não editar à mão.
 
 background = #08161f
 foreground = #e6f3fa

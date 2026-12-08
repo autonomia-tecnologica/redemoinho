@@ -1,0 +1,467 @@
+# Gerado por tools/desktop/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: enterprise-attack
+  version: v20.1
+  file: enterprise-attack.json
+  sha256: 539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/enterprise-attack.json
+tactic:
+  id: TA0010
+  name: Exfiltration
+  shortname: exfiltration
+  url: https://attack.mitre.org/tactics/TA0010
+techniques:
+- id: T1011
+  name: Exfiltration Over Other Network Medium
+  tactics:
+  - TA0010
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1028
+  - M1042
+  detection_strategies:
+  - DET0077
+  data_components:
+  - DC0018
+  - DC0032
+  - DC0039
+  - DC0064
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1011
+- id: T1011.001
+  name: Exfiltration Over Bluetooth
+  parent: T1011
+  tactics:
+  - TA0010
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1028
+  - M1042
+  detection_strategies:
+  - DET0554
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0064
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1011/001
+- id: T1020
+  name: Automated Exfiltration
+  tactics:
+  - TA0010
+  platforms:
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations: []
+  detection_strategies:
+  - DET0397
+  data_components:
+  - DC0001
+  - DC0032
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1020
+- id: T1020.001
+  name: Traffic Duplication
+  parent: T1020
+  tactics:
+  - TA0010
+  platforms:
+  - IaaS
+  - Network Devices
+  mitigations:
+  - M1018
+  - M1041
+  - M1057
+  detection_strategies:
+  - DET0403
+  data_components:
+  - DC0078
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1020/001
+- id: T1029
+  name: Scheduled Transfer
+  tactics:
+  - TA0010
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1031
+  detection_strategies:
+  - DET0399
+  data_components:
+  - DC0005
+  - DC0032
+  - DC0078
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1029
+- id: T1030
+  name: Data Transfer Size Limits
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1031
+  detection_strategies:
+  - DET0213
+  data_components:
+  - DC0078
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1030
+- id: T1041
+  name: Exfiltration Over C2 Channel
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1031
+  - M1057
+  detection_strategies:
+  - DET0348
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1041
+- id: T1048
+  name: Exfiltration Over Alternative Protocol
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - IaaS
+  - Linux
+  - Network Devices
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1018
+  - M1022
+  - M1030
+  - M1031
+  - M1037
+  - M1057
+  detection_strategies:
+  - DET0131
+  data_components:
+  - DC0025
+  - DC0032
+  - DC0039
+  - DC0055
+  - DC0061
+  - DC0064
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1048
+- id: T1048.001
+  name: Exfiltration Over Symmetric Encrypted Non-C2 Protocol
+  parent: T1048
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1030
+  - M1031
+  - M1037
+  detection_strategies:
+  - DET0503
+  data_components:
+  - DC0032
+  - DC0064
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1048/001
+- id: T1048.002
+  name: Exfiltration Over Asymmetric Encrypted Non-C2 Protocol
+  parent: T1048
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1030
+  - M1031
+  - M1037
+  - M1057
+  detection_strategies:
+  - DET0512
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0064
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1048/002
+- id: T1048.003
+  name: Exfiltration Over Unencrypted Non-C2 Protocol
+  parent: T1048
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - Linux
+  - Network Devices
+  - Windows
+  - macOS
+  mitigations:
+  - M1030
+  - M1031
+  - M1037
+  - M1057
+  detection_strategies:
+  - DET0149
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0064
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1048/003
+- id: T1052
+  name: Exfiltration Over Physical Medium
+  tactics:
+  - TA0010
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1034
+  - M1042
+  - M1057
+  detection_strategies:
+  - DET0123
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0042
+  - DC0055
+  - DC0064
+  url: https://attack.mitre.org/techniques/T1052
+- id: T1052.001
+  name: Exfiltration over USB
+  parent: T1052
+  tactics:
+  - TA0010
+  platforms:
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1034
+  - M1042
+  - M1057
+  detection_strategies:
+  - DET0220
+  data_components:
+  - DC0032
+  - DC0039
+  - DC0042
+  - DC0055
+  url: https://attack.mitre.org/techniques/T1052/001
+- id: T1537
+  name: Transfer Data to Cloud Account
+  tactics:
+  - TA0010
+  platforms:
+  - IaaS
+  - Office Suite
+  - SaaS
+  mitigations:
+  - M1018
+  - M1037
+  - M1054
+  - M1057
+  detection_strategies:
+  - DET0573
+  data_components:
+  - DC0023
+  - DC0027
+  - DC0038
+  - DC0057
+  - DC0058
+  - DC0062
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1537
+- id: T1567
+  name: Exfiltration Over Web Service
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - Linux
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1021
+  - M1057
+  detection_strategies:
+  - DET0548
+  data_components:
+  - DC0032
+  - DC0038
+  - DC0039
+  - DC0055
+  - DC0064
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1567
+- id: T1567.001
+  name: Exfiltration to Code Repository
+  parent: T1567
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1021
+  detection_strategies:
+  - DET0318
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0064
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1567/001
+- id: T1567.002
+  name: Exfiltration to Cloud Storage
+  parent: T1567
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1021
+  detection_strategies:
+  - DET0570
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0064
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1567/002
+- id: T1567.003
+  name: Exfiltration to Text Storage Sites
+  parent: T1567
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - Linux
+  - Windows
+  - macOS
+  mitigations:
+  - M1021
+  detection_strategies:
+  - DET0284
+  data_components:
+  - DC0032
+  - DC0055
+  - DC0064
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1567/003
+- id: T1567.004
+  name: Exfiltration Over Webhook
+  parent: T1567
+  tactics:
+  - TA0010
+  platforms:
+  - ESXi
+  - Linux
+  - Office Suite
+  - SaaS
+  - Windows
+  - macOS
+  mitigations:
+  - M1057
+  detection_strategies:
+  - DET0153
+  data_components:
+  - DC0032
+  - DC0038
+  - DC0055
+  - DC0064
+  - DC0078
+  - DC0082
+  - DC0085
+  url: https://attack.mitre.org/techniques/T1567/004
+- id: T1700
+  name: AI-Enabled Exfiltration
+  tactics:
+  - TA0010
+  platforms:
+  - SaaS
+  - Windows
+  mitigations:
+  - M1017
+  - M1022
+  - M1048
+  detection_strategies:
+  - DET0927
+  data_components:
+  - DC0029
+  - DC0032
+  - DC0038
+  - DC0055
+  - DC0082
+  url: https://attack.mitre.org/techniques/T1700

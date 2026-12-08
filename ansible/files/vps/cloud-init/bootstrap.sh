@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bootstrap da VPS (VPS, <IP-publico-VPS>).
-# Roda NA VPS, como root. O scripts/deploy.sh copia a árvore para /srv/infra/ e
+# Roda NA VPS, como root. O deploy sincroniza a árvore para /srv/infra/ e
 # chama este arquivo com um comando por vez. Idempotente: pode rodar de novo.
 #
 # Comandos:
@@ -9,7 +9,7 @@
 #                           pastas e placeholders de gate; por último carrega o nftables SEM
 #                           persistir no boot e arma o reversor (NFT_REVERT_SECS)
 #   confirm-firewall        cancela o reversor e grava o nftables no boot (só depois de um
-#                           ssh novo de fora ter funcionado; o deploy.sh faz isso)
+#                           ssh novo de fora ter funcionado; o deploy faz isso)
 #   gen                     gera os segredos que não vêm do repo (só os que faltam), inclusive
 #                           os clientes OIDC do núcleo, os digests deles e a senha
 #                           do Redis da sessão (com o snippet `requirepass`)
@@ -20,11 +20,15 @@
 #   lock-ssh                sshd e nftables só pela tailnet; 22 pública fechada
 #   status                  checagens locais (containers, nft, fail2ban, /health)
 #
-# Segredos NUNCA vêm por argv: o deploy.sh os envia por stdin ao `cat` remoto, e
+# Segredos NUNCA vêm por argv: o role `secrets` os envia por stdin ao `cat` remoto, e
 # este script só lê arquivos já gravados em /etc/infra/secrets.
 set -euo pipefail
 
 INFRA=/srv/infra
+# The edge stack (compose + Authelia config) is staged in $INFRA/edge; the machine config it
+# mounts lives in $INFRA/host (MACHINE_CONFIG).
+EDGE="${EDGE:-$INFRA/edge}"
+export MACHINE_CONFIG="${MACHINE_CONFIG:-$INFRA/host}"
 VPN_ROOT=/srv/vpn
 SECRETS=/etc/infra/secrets
 NFT_DIR=/etc/infra/nftables
@@ -273,9 +277,9 @@ gen() {
   oidc_secret_pair "$SECRETS/headscale/headscale_oidc_client_secret" \
     "$SECRETS/authelia/headscale_oidc_client_secret_digest"
   # Clientes OIDC de mídia (fragmento de extras): o deploy copia o gerador como gen-extras.sh.
-  if [[ -f "$INFRA/host/authelia/gen-extras.sh" ]]; then
+  if [[ -f "$EDGE/authelia/gen-extras.sh" ]]; then
     # shellcheck source=/dev/null
-    . "$INFRA/host/authelia/gen-extras.sh"
+    . "$EDGE/authelia/gen-extras.sh"
   fi
   chmod 0400 "$SECRETS"/*/* 2>/dev/null || true
   # O snippet do Redis volta a 0444: ele é montado direto no container e o redis-server roda como
@@ -312,7 +316,7 @@ ensure_docker_chains() {
 up() {
   need_root
   ensure_docker_chains
-  cd "$INFRA/host"
+  cd "$EDGE"
   # Redis da sessão antes do Authelia. O force-recreate aplica o redis.conf e a senha
   # sem depender de o Compose detectar mudança no bind mount; o AOF guarda as sessões, então o
   # login sobrevive ao restart (por isso recriar o Redis não desloga ninguém).
@@ -323,7 +327,7 @@ up() {
   docker compose -f compose.yaml up -d --build authelia
   docker compose -f compose.yaml up -d --build caddy
   docker compose -f compose.yaml up -d --build headscale apps
-  # Agente do Beszel: precisa de $SECRETS/beszel/agent.env (o deploy.sh grava antes do up).
+  # Agente do Beszel: precisa de $SECRETS/beszel/agent.env (o role `vps_host` grava antes do up).
   docker compose -f compose.yaml up -d beszel-agent
   # Authelia e Headscale leem a config só na subida: o compose não recria por mudança de
   # bind mount. Reinicia só o que mudou (Authelia primeiro), espera /health e grava o registro.
@@ -383,7 +387,7 @@ lock_ssh() {
 }
 
 status() {
-  docker compose -f "$INFRA/host/compose.yaml" ps || true
+  docker compose -f "$EDGE/compose.yaml" ps || true
   nft list table inet infra | head -n 3 || true
   fail2ban-client status || true
   tailscale status --json 2>/dev/null | jq -r '"tailscale: " + (.BackendState // "?") + " tags=" + ((.Self.Tags // []) | join(","))' || true

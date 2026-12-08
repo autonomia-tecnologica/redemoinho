@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import shutil
 import subprocess
 import unittest
 from pathlib import Path
@@ -20,7 +21,7 @@ PROJECT_WORDS = {
     "greetd", "gtk", "headless", "headscale", "ide", "iommu", "jev",
     "jsonl", "kuma", "languagetool", "lan", "makefile", "manifesto", "mitre", "mtls", "nas",
     "nft", "nftables", "nlu", "nwg", "ntfy", "pem", "pii", "pkg",
-    "pt", "br", "en", "us", "pyinstaller", "pyproject", "pytest", "radicale",
+    "pt", "br", "en", "us", "pyinstaller", "pyproject", "pytest", "quickget", "radicale",
     "readme", "redemoinho", "regreet", "rofi", "rofidmenu", "ruff", "smb", "spotdl", "sso",
     "quicksand", "wordmark", "woff2",
     "stignore", "svg", "syncthing", "systemd", "tui", "uptime", "vaultwarden", "vcs", "vimeo",
@@ -81,6 +82,8 @@ class FileNameSpelling(unittest.TestCase):
             words_by_path[path] = tokens
             all_words.update(token for token in tokens if token not in PROJECT_WORDS)
 
+        if shutil.which("aspell") is None:
+            self.skipTest("aspell ausente (deps/arch/dev.txt): ortografia de nomes pulada")
         result = subprocess.run(
             ["aspell", "list", "--lang=en"],
             input="\n".join(sorted(all_words)) + "\n",

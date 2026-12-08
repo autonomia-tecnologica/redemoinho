@@ -17,8 +17,9 @@ VALUES_FILE = Path("instance") / "redemoinho.conf"
 MIN_VALUE_LENGTH = 6
 
 # Ajuste genérico, não dado do dono: o fuso sozinho não identifica a casa e aparece em compose
-# público como padrão. Continua em `redemoinho.conf` e nos valores da instância.
-NOT_IDENTIFYING = {"TZ", "PRINTER_DRV_MODEL"}
+# público como padrão. `CADDY_CONFIG` é o nome do artefato do nó, e o compose público traz o mesmo
+# padrão de propósito. Ambos continuam em `redemoinho.conf` e nos valores da instância.
+NOT_IDENTIFYING = {"TZ", "PRINTER_DRV_MODEL", "CADDY_CONFIG"}
 
 # Caminho de disco não identifica a casa; o freio procura IP, domínio, usuário, UUID e afins.
 PATH_PREFIXES = ("/mnt/", "/srv/", "/home/", "/var/", "/etc/")

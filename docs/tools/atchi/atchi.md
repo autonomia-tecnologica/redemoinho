@@ -31,16 +31,16 @@ núcleo. Espere mudanças que quebram.
 
 O produto é biblioteca padrão e mais nada: não há dependência de runtime.
 
-    python3 -m unittest discover -t .
+    PYTHONPATH=tools/desktop/atchi python3 -m unittest discover -s tests/tools/desktop/atchi
 
 Com o `.venv` do repo:
 
-    PYTHONPATH=. .venv/bin/python -m unittest discover -t .
+    PYTHONPATH=tools/desktop/atchi tools/desktop/atchi/.venv/bin/python -m unittest discover -s tests/tools/desktop/atchi
 
 O `ruff` e o `mypy` são opcionais (`.[dev]`); sem eles, `test_lint` pula com o
 motivo.
 
 ## Licença
 
-Código e arte sob a [MIT](../../../tools/atchi/LICENSE). O nome e a identidade visual não: veja
-[TRADEMARK.md](TRADEMARK.md).
+Código e arte sob a [MIT](../../../tools/desktop/atchi/LICENSE). O nome e a identidade visual não: veja
+[trademark.md](trademark.md).

@@ -1,0 +1,211 @@
+"""O terceiro eixo do Jev: a INTENÇÃO (conversa), saudação, agradecimento,
+ajuda… Tudo com um `transport` FALSO; nada toca a rede.
+
+A intenção só vale quando ação e tabela dão `none`; abaixo do piso (0.7) é a
+recusa orientadora de sempre; o cache lê a entrada antiga e a nova; e toda
+chave `intent.*` existe nas duas trilhas.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from datetime import datetime
+from unittest import mock
+
+from atchi import i18n, nlu
+from atchi.core import assist, boot, jev
+from atchi.core import io as core_io
+from atchi.data import schema, store
+import declared
+from atchi.ui import ask as door
+
+NOW = datetime(2026, 10, 23, 10, 0)
+
+
+def answers(action="none", table="none", intent="none", intent_confidence=0.0,
+            subintent="none", confidence=0.9) -> bytes:
+    def choice(value, conf):
+        return {"type": "choice", "choice": value, "probabilities": {}, "confidence": conf}
+
+    body = {
+        "action": choice(action, confidence),
+        "table": choice(table, confidence),
+        "intent": choice(intent, intent_confidence),
+        "subintent": choice(f"{intent}.{subintent}" if intent != "none" and subintent != "none"
+                            else "none", intent_confidence),
+    }
+    return json.dumps({"answers": body}).encode("utf-8")
+
+
+class IntentCase(unittest.TestCase):
+    def setUp(self):
+        self.scratch = tempfile.TemporaryDirectory()
+        self.env = mock.patch.dict(
+            os.environ, {"ATCHI_ROOT": self.scratch.name}
+        )
+        self.env.start()
+        i18n.reset()
+        schema.reset()
+        with redirect_stdout(io.StringIO()):
+            boot.create_working_folder()
+        store.reset()
+        declared.install(declared.ITEM, declared.PROJETO)
+
+    def tearDown(self):
+        self.env.stop()
+        i18n.reset()
+        schema.reset()
+        store.reset()
+        self.scratch.cleanup()
+
+    def decide(self, text, raw, language="pt_BR"):
+        with mock.patch.object(assist, "_credential", return_value="k"):
+            return assist.decide(text, language=language, now=NOW,
+                                 transport=lambda *a: raw)
+
+
+class TheOutcome(IntentCase):
+    def test_a_greeting_becomes_an_intent_with_its_message(self):
+        found = self.decide("oi", answers(intent="greeting", intent_confidence=0.95,
+                                          subintent="morning"))
+        self.assertIsInstance(found, nlu.Intent)
+        self.assertEqual((found.intent, found.subintent), ("greeting", "morning"))
+        self.assertEqual(found.key, "intent.greeting.morning")
+        self.assertTrue(i18n.tr(found.key).startswith("Bom dia"))
+
+    def test_an_unknown_subintent_falls_to_plain(self):
+        found = self.decide("oi", answers(intent="thanks", intent_confidence=0.9))
+        self.assertEqual(found.key, "intent.thanks.plain")
+
+
+    def test_below_the_floor_it_is_no_intent(self):
+        found = self.decide("oi", answers(intent="greeting", intent_confidence=0.6))
+        self.assertIsNone(found)
+
+    def test_an_undeclared_intent_is_no_intent(self):
+        found = self.decide("oi", answers(intent="banana", intent_confidence=0.99))
+        self.assertIsNone(found)
+
+
+    def test_an_action_wins_over_an_intent(self):
+        # A sentence that asks for an action is the action's: the intent question
+        # only answers when action and table both come back `none`.
+        found = self.decide("lista item", answers(action="list", table="item",
+                                                  intent="greeting", intent_confidence=0.95))
+        self.assertIsInstance(found, nlu.Proposal)
+        self.assertEqual((found.action, found.table), ("list", "item"))
+
+    def test_below_the_floor_the_refusal_guides_and_writes_nothing(self):
+        with mock.patch.object(assist, "_credential", return_value=None):
+            result = door.ask("oi", now=NOW)
+        self.assertEqual(result.kind, "refused")
+        self.assertEqual(store.load("item"), [])
+
+    def test_the_door_answers_an_intent_not_a_refusal(self):
+        intent = nlu.Intent("greeting", "plain", "intent.greeting.plain")
+        with mock.patch.object(nlu, "propose", return_value=intent):
+            result = door.ask("oi")
+        self.assertEqual(result.kind, "intent")
+        self.assertEqual(result.code, door.OK)
+        self.assertEqual((result.intent, result.subintent), ("greeting", "plain"))
+        self.assertTrue(result.text.startswith("Oi!"))
+
+
+class TheCache(IntentCase):
+    def test_the_intent_is_kept_and_served_without_the_network(self):
+        raw = answers(intent="farewell", intent_confidence=0.9, subintent="plain")
+        self.decide("tchau", raw)
+        calls = []
+
+        def boom(*args):
+            calls.append(1)
+            raise jev.JevError("sem rede")
+
+        with mock.patch.object(assist, "_credential", return_value=None):
+            found = assist.decide("tchau", language="pt_BR", now=NOW, transport=boom)
+        self.assertEqual(calls, [])
+        self.assertEqual(found.key, "intent.farewell.plain")
+
+    def test_an_old_entry_without_intent_still_reads(self):
+        # An entry written before the intent axis has no `intent` key: it reads as
+        # `none`, and the action it kept still answers.
+        entry = {"action": "list", "action_confidence": 0.9, "table": "item",
+                 "table_confidence": 0.9, "action_span": "", "table_span": "",
+                 "day_span": "none", "time_span": "none"}
+        core_io.atomic_write_text(assist.cache_file(),
+                                json.dumps({assist._key("lista item", "pt_BR"): entry}))
+        guess = assist._cached(assist._key("lista item", "pt_BR"))
+        self.assertEqual((guess.intent, guess.intent_confidence, guess.subintent),
+                         ("none", 0.0, "none"))
+        self.assertEqual((guess.action, guess.table), ("list", "item"))
+
+
+class TheActs(IntentCase):
+    """A intenção `act`: objeto.ação, com a fala humana de `intent.act.*`.
+
+    The table's own message wins when it has one, and the ACTION's message answers
+    for every other table, so a declared table of the instance's own is spoken
+    for by the six generic messages and needs none of its own.
+    """
+
+    ACTIONS = ("list", "view", "create", "edit", "cancel", "delete")
+
+    def test_every_action_has_a_generic_message(self):
+        for action in self.ACTIONS + ("list.empty",):
+            key = f"intent.act.{action}"
+            self.assertNotEqual(i18n.tr(key), key, key)
+
+    def test_act_is_never_an_option_of_the_intent_question(self):
+        self.assertNotIn(jev.ACT, jev.intents("pt_BR"))
+        self.assertNotIn(jev.ACT, jev.intent_criteria("pt_BR"))
+        self.assertFalse([k for k in jev.subintent_criteria("pt_BR")
+                          if k.startswith("act.")])
+
+    def test_listing_answers_the_lead_of_list_and_the_act_intent(self):
+        door.ask("cria item comprar pão", now=NOW, confirmed=True)
+        result = door.ask("lista item", now=NOW)
+        self.assertEqual(result.lead, "Aqui está o que encontrei.")
+        self.assertEqual((result.intent, result.subintent), ("act", "item.list"))
+
+    def test_an_empty_list_answers_the_empty_message(self):
+        result = door.ask("lista item", now=NOW)
+        self.assertEqual(result.lead, "Não achei nada por aqui.")
+
+    def test_create_answers_the_create_message_with_the_id(self):
+        result = door.ask("cria item comprar pão", now=NOW, confirmed=True)
+        self.assertEqual(result.lead, "Pronto, criei ITEM-1. Ficou assim:")
+        self.assertEqual((result.intent, result.subintent), ("act", "item.create"))
+
+    def test_without_its_own_message_the_action_one_answers(self):
+        self.assertEqual(door.say("item", "view", id="ITEM-1"),
+                         i18n.tr("intent.act.view", id="ITEM-1"))
+        self.assertEqual(door.say("item", "list.empty"), i18n.tr("intent.act.list.empty"))
+
+
+class TheCatalogue(unittest.TestCase):
+    def test_every_intent_has_a_message_and_a_description(self):
+        intents = jev.intents("pt_BR")
+        self.assertEqual(
+            set(intents),
+            {"greeting", "thanks", "farewell", "help", "complaint", "out_of_scope"},
+        )
+        for name in intents:
+            subs = jev.subintents(name, "pt_BR")
+            self.assertIn(assist.PLAIN, subs)
+            for sub in subs:
+                key = f"intent.{name}.{sub}"
+                self.assertNotEqual(i18n.tr(key), key, key)
+
+    def test_the_criteria_carry_the_none_option(self):
+        self.assertIn(jev.NONE, jev.intent_criteria("pt_BR"))
+        self.assertIn("greeting.morning", jev.subintent_criteria("pt_BR"))
+
+
+
+if __name__ == "__main__":
+    unittest.main()

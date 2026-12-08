@@ -60,11 +60,30 @@ continua branca.
 | arquivo | o que é |
 |---|---|
 | `source/logo-official.svg` | o vetor oficial, com o degradê e a palavra preta; referência, não usar direto na peça nova |
-| `make_logo.py` | lê o vetor oficial e escreve as variantes chapadas |
+| `apps/brand-generator/identity/autonomia/make_logo.py` | lê o vetor oficial e escreve as variantes chapadas |
+| `apps/brand-generator/identity/autonomia/applications.py` | monta a arte de aplicação (avatar quadrado e wordmark) a partir do vetor oficial |
+| `apps/brand-generator/identity/autonomia/make_applications.py` | rasteriza a arte de aplicação em `brand/dist/identity/autonomia/` |
 | `svg/logo-horizontal.svg` | assinatura horizontal roxa, fundo claro |
 | `svg/logo-horizontal-dark.svg` | assinatura horizontal, palavra clara, fundo escuro |
 | `svg/symbol.svg` | só o disco |
 | `svg/favicon.svg` | o disco para favicon |
+
+## Aplicações
+
+As artes de aplicação saem do mesmo vetor e são rasterizadas por `apps/brand-generator/identity/autonomia/make_applications.py`; o PNG vai
+para `brand/dist/identity/autonomia/`, nunca para o git.
+
+| arquivo | uso |
+|---|---|
+| `github/avatar-512.png` e `github/avatar-1024.png` | avatar do GitHub, quadrado cheio em Roxo Principal |
+| `youtube/avatar-800.png` | avatar do YouTube, mesmo quadrado cheio |
+| `substack/wordmark-1344x256.png` | wordmark do Substack, disco chapado e palavra branca em fundo transparente |
+
+O avatar é um quadrado roxo de borda a borda com a fita branca em 450/512 do lado, deslocada 16/512
+para baixo. O recorte circular da plataforma fica só roxo, sem canto branco ou transparente, e a
+massa branca do A/T fica opticamente centrada. O banner do YouTube ainda não é gerado: a referência
+de desenho fica na Biblioteca, e ele entra quando o layout tiver uma regra própria.
+
 
 ## Como usar
 
@@ -86,9 +105,11 @@ autorização. O vetor oficial é um ativo de marca, não um asset FOSS.
 ## Comandos
 
 ```sh
-python3 brand/identity/autonomia/make_logo.py
-python3 brand/identity/autonomia/make_logo.py --check
-python3 -m unittest discover -s brand/identity/tests -p 'test_*.py'
+python3 apps/brand-generator/identity/autonomia/make_logo.py
+python3 apps/brand-generator/identity/autonomia/make_logo.py --check
+python3 apps/brand-generator/identity/autonomia/make_applications.py
+python3 apps/brand-generator/identity/autonomia/make_applications.py --check
+python3 -m unittest discover -s tests/brand/identity -p 'test_*.py'
 ```
 
 Se o vetor oficial for atualizado, troque `source/logo-official.svg`, rode o gerador e confira o

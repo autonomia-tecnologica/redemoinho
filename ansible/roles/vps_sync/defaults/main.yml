@@ -6,10 +6,17 @@ vps_sync_dest: ""
 vps_sync_legacy: "{{ vps_sync_dest | dirname }}/contabo"
 # Só o que o servidor usa do checkout público: host/ e cloud-init/.
 vps_sync_kinds: [host, cloud-init]
+# Árvore que não mora em ansible/files/vps mas o servidor usa (compose da borda em services/vps).
+# Vazio = não copia; a instância aponta para o repo local.
+vps_sync_services_src: ""
+vps_sync_services_dest: "{{ vps_sync_dest | dirname | dirname | dirname }}/services/vps"
 # Caches de teste não viajam: não são artefato e mudam sem o conteúdo mudar.
 vps_sync_excludes: [__pycache__, .pytest_cache, .mypy_cache, .ruff_cache, "*.pyc"]
 # O selo guarda o sha256 do conteúdo publicado; igual = pula a transferência.
 vps_sync_stamp: "{{ vps_sync_dest }}/.sync-sha256"
+# Arquivos que precisam existir no destino para o selo valer; se um sumiu, o próximo deploy
+# reenvia mesmo com o checksum igual. Vazio = confia só no selo (compatível com o teste).
+vps_sync_sentinels: []
 vps_sync_owner: root
 vps_sync_group: root
 vps_sync_mode: "0755"

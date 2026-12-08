@@ -1,0 +1,6 @@
+# gerado por redemoinho/services/nas/nut (bin/install.sh)
+# loopback sempre; fora dele só o IP que o --listen declarou (a LAN do nobreak), e o firewall limita
+# quem alcança a porta. Nada na tailnet (SECURITY.md).
+LISTEN 127.0.0.1 3493
+{{LISTEN_LINE}}
+MAXAGE 15

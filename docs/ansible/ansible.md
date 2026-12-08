@@ -5,9 +5,10 @@ instância guarda **só valor**: a config unificada `instance/redemoinho.conf`, 
 o manifesto do NAS e o cofre. Não há playbook, role, compose, unit, configuração nem pasta por stack
 na instância; quando um arquivo público precisa de um dado da casa, o role lê o `redemoinho.conf` e gera
 no host o `.env`/`site.env` da stack ou o arquivo de `/etc` (`nas_media_mount`, `nas_apps_root`). Nada é aplicado sozinho: o comando é da
-pessoa e o Ansible só conecta onde ela apontar. Os scripts legados da VPS
-(`ansible/scripts/vps/deploy.sh`, `deploy_runner.py` e `deploy.yaml`) são LEGADO, substituídos por
-`ansible/` e saem depois da prova.
+pessoa e o Ansible só conecta onde ela apontar. `ansible/` só declara a máquina: playbook, role,
+task, template e a config/estado em `files/`. A lógica executável de deploy que os roles chamam no
+controlador mora em `tools/desktop/redemoinho-cli/deploy/`; os scripts de apoio de cada máquina ficam
+em `ansible/files/<máquina>/bin/`.
 
 ## Layout
 
@@ -15,12 +16,16 @@ pessoa e o Ansible só conecta onde ela apontar. Os scripts legados da VPS
 |---|---|
 | `ansible/playbooks/` | os playbooks (`site.yml`, `nas.yml`) |
 | `ansible/roles/` | os roles genéricos, um por assunto, todos opt-in |
-| `ansible/files/<máquina>/` | a config estática da máquina (units, `/etc`, compose, catálogo, cloud-init) |
-| `ansible/scripts/<máquina>/` | os scripts do host (render, gates, deploy legado, testes da máquina) |
-| `ansible/tests/` | a suíte do próprio Ansible |
+| `ansible/files/<máquina>/` | a config estática da máquina (units, `/etc`, catálogo, cloud-init e scripts de apoio em `bin/`) |
+| `tools/desktop/redemoinho-cli/deploy/` | a lógica executável de deploy chamada no controlador (render, gates, guests, sonda do NAS) |
+| `tests/ansible/` | a suíte do próprio Ansible (espelho em `tests/` na raiz) |
 
-`ansible/files/` e `ansible/scripts/` são o antigo `hosts/`: a config da máquina não é uma camada à
-parte; ela é parte do `ansible/` e é aplicada pelos roles.
+`ansible/files/` é o antigo `hosts/`: a config da máquina não é uma camada à
+parte; ela é parte do `ansible/` e é aplicada pelos roles. A definição do serviço — `compose.yaml`,
+units e config do app, inclusive a variante que roda numa máquina — fica em
+`services/<local>/<stack>/` (`nas`, `desktop` ou `vps`);
+`ansible/files/<máquina>/` guarda só o que é da máquina (cloud-init, units do sistema, `/etc`,
+`services.yaml`, nftables e scripts de apoio).
 
 ## Como optar (opt-in)
 
@@ -70,6 +75,8 @@ do provedor, com a data do teste) antes de deixar o `ssh_lock` rodar.
 O NAS usa o playbook próprio `ansible/playbooks/nas.yml` (hosts `nas`), com os roles `nas` (repos, units,
 drop-ins, arquivos, `/etc`, sudoers, symlinks, stacks compose e `.env` por stack vindo de
 `instance/redemoinho.conf`) e `nas_nut` (nobreak; desligado por `nas_nut_enabled: false`, sem tag `never`).
+O role público `admin_user` roda antes (`--tags identity` na primeira vez) e converge o login para
+`admin` com GID, home, chave, sudoers e dono dos clones preservados; ver [`deploy.md`](deploy.md).
 Os dados são o manifesto `instance/hosts/nas/deploy.yaml`, o `host_vars` em
 `instance/ansible/inventory/host_vars/nas/` e a config unificada `instance/redemoinho.conf` (o role gera
 a partir dela o `site.env` de cada stack e os arquivos de valor do host). O drop-in que espera o
@@ -77,8 +84,7 @@ disco de mídia e o sudoers vêm de templates do role, preenchidos por `nas_medi
 `nas_apps_root`. Tags `packages`, `repos`,
 `units`, `dropins`, `files`, `system`, `sudoers`, `symlinks`, `stacks`, `firewall` e `nut`. O
 `firewall` só age com `nas_firewall_src` declarado; o `nut` só roda com `nas_nut_enabled: true` na
-instância. As tags só estreitam. Detalhes, comandos e lacunas frente ao `deploy.py` legado:
-[`docs/ansible/nas.md`](nas.md).
+instância. As tags só estreitam. Detalhes e comandos: [`docs/ansible/nas.md`](nas.md).
 
 ## Variáveis e segredos
 
@@ -114,7 +120,7 @@ Além dos roles comuns, a VPS tem o `vps_host` (`ansible/roles/vps_host/`): Cadd
 digests OIDC derivados, `agent.env` do Beszel, vigia do NAS e lado da VPS do backup. Tags `vps_host`,
 `vps_config`, `vps_derived`, `vps_beszel`, `vps_watch`, `vps_backup`; sem `never`. Mapa completo,
 ordem de aplicação e pendências em [`vps.md`](vps.md). Teste:
-`ansible/tests/test_vps_host.py`.
+`tests/ansible/test_vps_host.py`.
 
 ## Desktop
 
@@ -141,7 +147,7 @@ vale: defaults desligados e `<role>_required_vars`.
 
 ## Testes
 
-`make test-ansible` (`ansible/tests/`, `unittest`; pula sem `ansible-playbook`). Provam: inventário
+`make test-ansible` (`tests/ansible/`, `unittest`; pula sem `ansible-playbook`). Provam: inventário
 vazio ou sem marca reprova o preflight; com `features: [firewall]` só as tarefas do firewall existem;
 nenhuma tarefa de role fora da lista aparece; roles de teste (`debug`, conexão `local`) mostram que só
 a feature declarada roda; a ação perigosa não lista tarefa sem a tag.

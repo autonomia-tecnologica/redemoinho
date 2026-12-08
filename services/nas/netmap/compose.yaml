@@ -1,0 +1,24 @@
+# Mapa textual da rede, servido no NAS em 127.0.0.1:8094, sem rota no Caddy desde o item 475
+# (o mapa vira tela do painel). Container caddy:2.11.9-alpine só de arquivo estático: a página é
+# app/index.html, artefato gerado por build.py a partir dos YAMLs do repo, fora do git.
+# Sem estado em tempo real.
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/nas/netmap/compose.yaml up -d
+# Ver services/nas/netmap/README.md.
+
+name: netmap
+
+services:
+  netmap:
+    # Tag exata (README.md da raiz: nunca latest nem só o major).
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    network_mode: host
+    # uid/gid nobody: só lê o diretório montado, sem escrita.
+    user: "65534:65534"
+    command: caddy file-server --listen 127.0.0.1:8094 --root /srv
+    volumes:
+      - /srv/redemoinho/services/nas/netmap/app:/srv:ro
+    mem_limit: 64m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

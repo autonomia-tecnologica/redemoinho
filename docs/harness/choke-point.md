@@ -21,7 +21,7 @@ DRY fala de forma do código ("não copie linhas"). A LLM sempre consegue argume
 "parecido, não igual": é uma regra não falsificável. "Quem pode produzir este efeito?" se confere por
 grep e vira freio em código.
 
-## Efeitos da CLI `redemoinho` (`tools/redemoinho-cli/`)
+## Efeitos da CLI `redemoinho` (`tools/desktop/redemoinho-cli/`)
 
 | efeito | dono | como pedir |
 |---|---|---|

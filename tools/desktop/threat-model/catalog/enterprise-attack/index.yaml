@@ -1,0 +1,99 @@
+# Gerado por tools/desktop/threat-model (import) a partir do STIX fixado; não edite à mão.
+notice: Copyright 2015-2026, The MITRE Corporation. MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
+license: |-
+  LICENSE
+
+  The MITRE Corporation (MITRE) hereby grants you a non-exclusive, royalty-free license to use ATT&CK® for research, development, and commercial purposes. Any copy you make for such purposes is authorized provided that you reproduce MITRE's copyright designation and this license in any such copy.
+
+  "© 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation."
+
+  Source: https://attack.mitre.org/resources/legal-and-branding/terms-of-use/
+source:
+  framework: mitre-attack
+  domain: enterprise-attack
+  version: v20.1
+  file: enterprise-attack.json
+  sha256: 539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5
+  url: https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/enterprise-attack.json
+counts:
+  techniques: 227
+  subtechniques: 479
+  mitigations: 44
+  detection_strategies: 706
+  data_components: 106
+tactics:
+- file: 01-reconnaissance.yaml
+  id: TA0043
+  name: Reconnaissance
+  techniques: 12
+  subtechniques: 34
+- file: 02-resource-development.yaml
+  id: TA0042
+  name: Resource Development
+  techniques: 9
+  subtechniques: 42
+- file: 03-initial-access.yaml
+  id: TA0001
+  name: Initial Access
+  techniques: 11
+  subtechniques: 11
+- file: 04-execution.yaml
+  id: TA0002
+  name: Execution
+  techniques: 22
+  subtechniques: 44
+- file: 05-persistence.yaml
+  id: TA0003
+  name: Persistence
+  techniques: 22
+  subtechniques: 91
+- file: 06-privilege-escalation.yaml
+  id: TA0004
+  name: Privilege Escalation
+  techniques: 13
+  subtechniques: 83
+- file: 07-stealth.yaml
+  id: TA0005
+  name: Stealth
+  techniques: 31
+  subtechniques: 120
+- file: 08-defense-impairment.yaml
+  id: TA0112
+  name: Defense Impairment
+  techniques: 18
+  subtechniques: 39
+- file: 09-credential-access.yaml
+  id: TA0006
+  name: Credential Access
+  techniques: 18
+  subtechniques: 50
+- file: 10-discovery.yaml
+  id: TA0007
+  name: Discovery
+  techniques: 34
+  subtechniques: 15
+- file: 11-lateral-movement.yaml
+  id: TA0008
+  name: Lateral Movement
+  techniques: 9
+  subtechniques: 14
+- file: 12-collection.yaml
+  id: TA0009
+  name: Collection
+  techniques: 17
+  subtechniques: 24
+- file: 13-command-and-control.yaml
+  id: TA0011
+  name: Command and Control
+  techniques: 18
+  subtechniques: 27
+- file: 14-exfiltration.yaml
+  id: TA0010
+  name: Exfiltration
+  techniques: 10
+  subtechniques: 10
+- file: 15-impact.yaml
+  id: TA0040
+  name: Impact
+  techniques: 15
+  subtechniques: 18

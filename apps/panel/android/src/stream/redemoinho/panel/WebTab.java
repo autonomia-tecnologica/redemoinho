@@ -118,6 +118,9 @@ final class WebTab {
         return "<!doctype html><html lang=\"pt-BR\"><meta charset=\"utf-8\">"
                 + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
                 + "<style>" + Luna.offlineStyle() + "</style>"
+                + "<h1 style=\"" + Ui.displayCss()
+                + ";margin:0;padding:" + Luna.SPACE_32 + "px " + Luna.SPACE_24 + "px 0\">"
+                + activity.getString(R.string.web_offline_title) + "</h1>"
                 + "<p>" + activity.getString(R.string.web_offline) + "</p>";
     }
 }

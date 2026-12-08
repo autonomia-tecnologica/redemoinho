@@ -73,9 +73,9 @@ letra é o contorno da Quicksand, não uma aproximação desenhada à mão.
 
 | arquivo | uso |
 |---|---|
-| `symbol.py` | a fórmula, o disco, o símbolo monocromático e a montagem da assinatura |
-| `wordmark.py` | a palavra contornada (gerada por `../typography/make_wordmark.py`) |
-| `make_logo.py` | escreve os SVG e confere com `--check` |
+| `apps/brand-generator/identity/redemoinho/symbol.py` | a fórmula, o disco, o símbolo monocromático e a montagem da assinatura |
+| `apps/brand-generator/identity/redemoinho/wordmark.py` | a palavra contornada (gerada por `apps/brand-generator/identity/typography/make_wordmark.py`) |
+| `apps/brand-generator/identity/redemoinho/make_logo.py` | escreve os SVG e confere com `--check` |
 | `svg/logo-horizontal.svg` | disco azul + palavra azul, fundo claro |
 | `svg/logo-horizontal-dark.svg` | disco azul + palavra `#93C5FD`, fundo escuro |
 | `svg/symbol.svg` | disco azul com a espiral branca |
@@ -113,9 +113,9 @@ símbolo; em impressão, 15 mm para o símbolo e 25 mm para o bordado (traço de
 ## Comandos
 
 ```sh
-python3 brand/identity/redemoinho/make_logo.py
-python3 brand/identity/redemoinho/make_logo.py --check
-python3 -m unittest discover -s brand/identity/tests -p 'test_*.py'
+python3 apps/brand-generator/identity/redemoinho/make_logo.py
+python3 apps/brand-generator/identity/redemoinho/make_logo.py --check
+python3 -m unittest discover -s tests/brand/identity -p 'test_*.py'
 ```
 
 O `--check` compara byte a byte; se a fórmula mudou, ele falha até os SVG serem regerados e

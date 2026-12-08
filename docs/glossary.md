@@ -37,7 +37,6 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [Comando administrativo](#comando-administrativo)
 - [CUPS](#cups)
 - [deploy](#deploy)
-- [deploy-kit](#deploy-kit)
 - [deploy.yaml](#deployyaml)
 - [Desktop (máquina)](#desktop-máquina)
 - [Desktop VM](#desktop-vm)
@@ -112,7 +111,7 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [VPS](#vps)
 - [Waybar](#waybar)
 - [Waydroid](#waydroid)
-- [web-test](#web-test)
+- [web-helper](#web-helper)
 - [WireGuard](#wireguard)
 
 ## Conceitos do projeto
@@ -168,7 +167,7 @@ Aprofundar: [`harness/rules/backlog.md`](harness/rules/backlog.md).
 Regra de organização: cada efeito (escrever um arquivo, formatar um caminho, mostrar um texto ao
 usuário, chamar um serviço externo) tem um único trecho de código que o produz, e o resto pede a ele.
 Assim uma mudança fica num lugar só e não se espalha. Na CLI `redemoinho`, por exemplo, o texto ao
-usuário sai só de `tools/redemoinho-cli/src/i18n.py`.
+usuário sai só de `tools/desktop/redemoinho-cli/src/i18n.py`.
 
 Aprofundar: [`harness/choke-point.md`](harness/choke-point.md).
 
@@ -202,7 +201,7 @@ A forma da sessão: uma lista só, com decisões, comandos e revisões de diff, 
 recomenda. Cada item diz a posição, por que está ali, o que precisa vir antes e o que ele destrava; o
 primeiro item pronto aparece como "próximo". A tela nunca põe um item antes do que ele espera.
 
-Aprofundar: [`harness/rules/sessoes.md`](harness/rules/sessoes.md).
+Aprofundar: [`harness/rules/sessions.md`](harness/rules/sessions.md).
 
 ### Freio
 
@@ -252,7 +251,7 @@ e uma fila de decisões, comandos e revisões de diff (dado, sem código). A tel
 próprio tem as suas; a pessoa pode descartar uma sessão que não faz mais sentido, e a tela mostra há
 quanto tempo cada uma está parada.
 
-Aprofundar: [`harness/rules/sessoes.md`](harness/rules/sessoes.md).
+Aprofundar: [`harness/rules/sessions.md`](harness/rules/sessions.md).
 
 ### Princípio de Kerckhoffs
 
@@ -284,7 +283,7 @@ Item da fila de sessões em que a pessoa lê uma mudança de código (o diff) e 
 "pedir mudança". Só entra o que é relevante (segurança, arquitetura, o que muda a máquina). A tela mostra
 o diff com o git, só lendo; um comando pode esperar a aprovação para rodar.
 
-Aprofundar: [`harness/rules/sessoes.md`](harness/rules/sessoes.md).
+Aprofundar: [`harness/rules/sessions.md`](harness/rules/sessions.md).
 
 ### Repo público
 
@@ -393,10 +392,10 @@ Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 ### WireGuard
 
 Protocolo de VPN usado para túneis entre máquinas. No repo aparece nos scripts de geração e importação
-de chave (`tools/secrets/generate-wireguard-key.sh` e `import-wireguard-conf.sh`); as chaves reais ficam
+de chave (`tools/desktop/redemoinho-cli/secrets/generate-wireguard-key.sh` e `import-wireguard-conf.sh`); as chaves reais ficam
 na instância, nunca no repo.
 
-Aprofundar: [`../tools/secrets/generate-wireguard-key.sh`](../tools/secrets/generate-wireguard-key.sh).
+Aprofundar: [`../tools/desktop/redemoinho-cli/secrets/generate-wireguard-key.sh`](../tools/desktop/redemoinho-cli/secrets/generate-wireguard-key.sh).
 
 ## Automação e deploy
 
@@ -410,17 +409,16 @@ Aprofundar: [`ansible/ansible.md`](ansible/ansible.md) e [Ansible](https://docs.
 
 ### deploy
 
-Comando que aplica o estado declarado numa máquina. O `redemoinho deploy` chama o Ansible; o runner
-`ansible/scripts/nas/deploy.py` tem `--check` (só confere o que difere, sem mudar nada) e `--apply` (aplica o que
-difere). Assim dá para ver o que vai mudar antes de aplicar.
+Comando que aplica o estado declarado numa máquina. O `redemoinho deploy` chama o Ansible com
+`--check` (só mostra o que difere, sem mudar nada) ou aplica. Assim dá para ver o que vai mudar antes de aplicar.
 
 Aprofundar: [`ansible/deploy.md`](ansible/deploy.md).
 
 ### deploy.yaml
 
 Arquivo que descreve o que uma máquina deve ter (repos, units, stacks, links). Cada host tem o seu. No
-NAS há um modelo (`ansible/files/nas/deploy.example.yaml`) e o real fica na instância; o da VPS é legado. Ele
-declara só o que tem dono no Ansible, e não contém comando.
+NAS há um modelo (`ansible/files/nas/deploy.example.yaml`) e o real fica na instância. Ele declara só
+o que tem dono no Ansible, e não contém comando.
 
 Aprofundar: [`ansible/deploy.md`](ansible/deploy.md).
 
@@ -589,7 +587,7 @@ Aprofundar: [sops](https://github.com/getsops/sops) e [`../SECURITY.md`](../SECU
 ### AdGuard Home
 
 DNS da casa com bloqueio de anúncio e de telemetria de TV. Roda no NAS, responde na porta 53 só para a
-LAN e a tailnet, e o firewall barra o resto. O stack está em `services/adguard/`.
+LAN e a tailnet, e o firewall barra o resto. O stack está em `services/nas/adguard/`.
 
 Aprofundar: [`services/adguard.md`](services/adguard.md).
 
@@ -597,7 +595,7 @@ Aprofundar: [`services/adguard.md`](services/adguard.md).
 
 Porta de login: antes de um serviço de admin abrir, o Authelia pede usuário e segundo fator. Roda na
 VPS, e o Caddy consulta a ele (`forward_auth`) antes de repassar o pedido. A configuração mora em
-`ansible/files/vps/host/authelia/`.
+`services/vps/edge/authelia/`.
 
 Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 
@@ -610,7 +608,7 @@ Aprofundar: [`services/backup.md`](services/backup.md).
 
 ### Backup
 
-Cópia de segurança dos dados. O stack `services/backup/` tem a unit `nas-backup` (timer às 03:30) que
+Cópia de segurança dos dados. O stack `services/nas/backup/` tem a unit `nas-backup` (timer às 03:30) que
 copia Radicale, Vaultwarden e o Git para o HD, guardando os 30 arquivos mais novos de cada um.
 
 Aprofundar: [`services/backup.md`](services/backup.md).
@@ -625,7 +623,7 @@ Aprofundar: [`services/beszel.md`](services/beszel.md).
 ### Caddy
 
 Servidor web e proxy reverso: recebe o pedido de `nome.dominio`, confere o login e o gate de IP admin,
-e repassa para o serviço certo. A entrada da rede é o do NAS (alternativa: a VPS); o compose é `services/caddy/`, e os hosts são declarados em
+e repassa para o serviço certo. A entrada da rede é o do NAS (alternativa: a VPS); o compose é `services/nas/caddy/`, e os hosts são declarados em
 `ansible/files/desktop/services.yaml`.
 
 Aprofundar: [`services/caddy.md`](services/caddy.md).
@@ -662,7 +660,8 @@ Aprofundar: [`services/languagetool.md`](services/languagetool.md).
 ### Mapa da rede
 
 Página estática que lista nós, serviços e portas da casa, lendo os YAMLs do repo. Não tem estado em
-tempo real: é um retrato do que está declarado. Roda no NAS e só o admin na tailnet a acessa.
+tempo real: é um retrato do que está declarado. Saiu da rota e do catálogo; o mapa vira tela do
+painel.
 
 Aprofundar: [`services/netmap.md`](services/netmap.md).
 
@@ -721,7 +720,7 @@ Aprofundar: [`services/vaultwarden.md`](services/vaultwarden.md).
 ### Arch Linux
 
 Distribuição Linux que é o alvo do desktop: a instalação base mínima, e o resto vem do repo. O
-`deps/arch.txt` lista os pacotes de sistema necessários, e o `make deps` os instala quando a pessoa
+`deps/arch/core.txt` lista os pacotes de sistema necessários, e o `make deps` os instala quando a pessoa
 tem permissão de root.
 
 Aprofundar: [Arch Linux](https://wiki.archlinux.org/).
@@ -750,7 +749,7 @@ Aprofundar: [`ansible/desktop.md`](ansible/desktop.md) e [Flatpak](https://flatp
 
 ### Pacman
 
-Gerenciador de pacotes do Arch: instala, atualiza e remove programas. O `deps/arch.txt` lista o que o
+Gerenciador de pacotes do Arch: instala, atualiza e remove programas. O `deps/arch/core.txt` lista o que o
 repo precisa, e o `make deps` roda `pacman -S --needed` só quando já é root; fora disso, imprime o
 comando.
 
@@ -766,7 +765,7 @@ Aprofundar: [Sway](https://swaywm.org/) e [`linux-ide.md`](linux-ide.md).
 ### Tema e ícones
 
 Conjunto visual da marca (símbolo, ícones de serviço e tema de cores) usado no desktop, na web e no
-Android. As regras ficam em `docs/brand/rules.md`, e os geradores de tema em `brand/theme/`.
+Android. As regras ficam em `docs/brand/rules.md`, e os geradores de tema em `apps/brand-generator/theme/`.
 
 Aprofundar: [`brand/brand.md`](brand/brand.md) e [`brand/design.md`](brand/design.md).
 
@@ -796,14 +795,14 @@ Aprofundar: [`apps/apps.md`](apps/apps.md).
 ### atchi
 
 Assistente de linha de comando que organiza arquivos e tabelas JSON. Ele usa o Jev como único serviço
-externo; a leitura determinística é feita pelo próprio atchi. Fica em `tools/atchi/`.
+externo; a leitura determinística é feita pelo próprio atchi. Fica em `tools/desktop/atchi/`.
 
 Aprofundar: [`tools/atchi/atchi.md`](tools/atchi/atchi.md).
 
 ### bitwarden-helper
 
 Dois scripts que arrumam um cofre do Bitwarden pela CLI `bw` (duplicatas, nomes, URLs). Por padrão rodam
-a seco e nunca imprimem senha. Ficam em `tools/bitwarden-helper/`.
+a seco e nunca imprimem senha. Ficam em `tools/desktop/bitwarden-helper/`.
 
 Aprofundar: [`tools/bitwarden-helper.md`](tools/bitwarden-helper.md).
 
@@ -814,20 +813,13 @@ do repo e o `HARNESS.md`, e as configurações dela ficam em `.claude/`.
 
 Aprofundar: [`harness/readme.md`](harness/readme.md).
 
-### deploy-kit
-
-Pacote Python com o schema comum do manifesto de deploy e o comando `--plan --json` dos hosts. É legado:
-o Ansible o substitui, e ele sai do repo depois que o Ansible provar nas máquinas. Fica em
-`tools/deploy-kit/`.
-
-Aprofundar: [`ansible/deploy.md`](ansible/deploy.md).
-
 ### Desktop VM
 
 Máquina virtual de demonstração do desktop, para abrir em Windows ou macOS, feita com QEMU. Ela não é
-suporte nem a máquina da casa. Os scripts `build.sh` e `run.sh` ficam em `tools/desktop-vm/`.
+suporte nem a máquina da casa. Os scripts `build.sh` e `run.sh` ficam em
+`tools/desktop/redemoinho-cli/emulation/`.
 
-Aprofundar: [`tools/desktop-vm.md`](tools/desktop-vm.md) e [QEMU](https://www.qemu.org/).
+Aprofundar: [`tools/redemoinho-emulation.md`](tools/redemoinho-emulation.md) e [QEMU](https://www.qemu.org/).
 
 ### Git
 
@@ -866,18 +858,19 @@ Ele conversa com a API do painel, e o celular se cadastra nela por um certificad
 
 Aprofundar: [`apps/panel.md`](apps/panel.md).
 
-### painel-enroll
+### painel-pki
 
 Autoridade certificadora local do desktop, que emite o certificado de 180 dias do celular a partir do
-pedido (CSR) que ele gera. Os comandos são `init`, `sign`, `revoke` e `verify`, e a chave da CA é cifrada
-com senha.
+pedido (CSR) que ele gera e entrega o certificado pela API com o certificado de admin. Os comandos
+são `init`, `sign`, `approve`, `server`, `admin`, `revoke` e `verify`, e a chave da CA é cifrada com
+senha. O código mora em `apps/panel/backend/`.
 
-Aprofundar: [`tools/panel-enroll.md`](tools/panel-enroll.md).
+Aprofundar: [`apps/panel-pki.md`](apps/panel-pki.md).
 
 ### Pedido de segredo
 
 Ferramenta que abre um popup para a pessoa digitar um segredo e o grava cifrado em
-`instance/dotfiles/secrets.enc.yaml`. Fica em `tools/secrets/request-secret.sh`.
+`instance/dotfiles/secrets.enc.yaml`. O comando é `redemoinho secrets request`.
 
 Aprofundar: [`development.md`](development.md).
 
@@ -891,14 +884,15 @@ Aprofundar: [`development.md`](development.md) e [pytest](https://docs.pytest.or
 ### Python
 
 Linguagem em que a maior parte dos scripts e ferramentas do repo está escrita (a CLI `redemoinho`, os
-testes, os runners de deploy). A versão e as bibliotecas estão listadas em `deps/python.txt`.
+testes, os runners de deploy). A versão e as bibliotecas estão listadas em `deps/arch/core.txt` e
+`deps/python/cad.txt`.
 
 Aprofundar: [`deps.md`](deps.md) e [Python](https://docs.python.org/).
 
 ### redemoinho CLI
 
 Comando único do ambiente, `redemoinho`: um despachante que só roda os nomes listados em `commands.json`.
-Ele cuida do harness e dos ganchos, do `doctor`, do backlog e do tema. Fica em `tools/redemoinho-cli/`.
+Ele cuida do harness e dos ganchos, do `doctor`, do backlog e do tema. Fica em `tools/desktop/redemoinho-cli/`.
 
 Aprofundar: [`tools/redemoinho-cli/redemoinho-cli.md`](tools/redemoinho-cli/redemoinho-cli.md).
 
@@ -919,14 +913,14 @@ Aprofundar: [`development.md`](development.md) e [ShellCheck](https://www.shellc
 ### Waydroid
 
 Forma de rodar apps Android dentro do Linux, sem root. O `waydroid-helper` instala e abre os APKs da
-suíte nele, rodando como o usuário comum. Fica em `tools/waydroid-helper/`.
+suíte nele, rodando como o usuário comum. Fica em `tools/desktop/redemoinho-cli/waydroid-helper/`.
 
 Aprofundar: [`tools/waydroid-helper.md`](tools/waydroid-helper.md) e [Waydroid](https://waydroid.net/).
 
-### web-test
+### web-helper
 
 Ferramenta que abre uma página num Chromium headless isolado, com perfil temporário, para teste e para
 agente. Nunca usa o navegador pessoal da pessoa, nem o perfil, o cache ou o chaveiro. Fica em
-`tools/web-test/`.
+`tools/desktop/redemoinho-cli/web-helper/`.
 
-Aprofundar: [`tools/web-test.md`](tools/web-test.md).
+Aprofundar: [`tools/web-helper.md`](tools/web-helper.md).

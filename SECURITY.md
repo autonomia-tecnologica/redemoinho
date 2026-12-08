@@ -105,8 +105,8 @@ Caddy e o firewall continuam donos do acesso.
 **S11: Dependência é FOSS e fixa.** Ferramenta de build (`rsvg-convert`, ImageMagick) é local e
 não recebe dado sensível. Nada de fonte, app ou asset fechado. Versão e commit ficam registrados.
 
-**S12: Revisão contínua.** `brand/desktop/tests/test_security.py` roda no `make check`, e o fuzzer do SVG
-(`brand/desktop/tests/fuzz/fuzz_svg.py`) roda junto; o CI roda `make -C brand check` e `gitleaks`. A
+**S12: Revisão contínua.** `tests/brand/desktop/test_security.py` roda no `make check`, e o fuzzer do SVG
+(`tests/brand/desktop/fuzz/fuzz_svg.py`) roda junto; o CI roda `make -C apps/brand-generator check` e `gitleaks`. A
 política é revisada quando muda o modelo de ameaça, o gerador ou o instalador.
 
 ## SVG: a fronteira
@@ -129,20 +129,20 @@ opt-in e continua sem rede, sem script e sem referência externa.
 
 ## Fuzzing e checksums
 
-O validador tem fuzzer determinístico: `brand/desktop/tests/fuzz/fuzz_svg.py` lê o corpus pequeno em
-`brand/desktop/tests/fuzz/corpus/`, injeta token hostil e muta o resto com semente fixa. O contrato é
+O validador tem fuzzer determinístico: `tests/brand/desktop/fuzz/fuzz_svg.py` lê o corpus pequeno em
+`tests/brand/desktop/fuzz/corpus/`, injeta token hostil e muta o resto com semente fixa. O contrato é
 falha fechado: token hostil aceito, veredito instável, corpus vazio ou exceção que não seja
-`ValueError` derrubam a rodada. O `make -C brand check` roda 120 iterações; rodada maior é manual:
+`ValueError` derrubam a rodada. O `make -C apps/brand-generator check` roda 120 iterações; rodada maior é manual:
 
 ```sh
-python3 brand/desktop/tests/fuzz/fuzz_svg.py --iterations 1000 --seed 194
-make -C brand fuzz FUZZ_ITERATIONS=5000
+python3 tests/brand/desktop/fuzz/fuzz_svg.py --iterations 1000 --seed 194
+make -C apps/brand-generator fuzz FUZZ_ITERATIONS=5000
 ```
 
 Logo versionado em `brand/desktop/upstream/` tem soma no `SHA256SUMS` da própria pasta. O
 `desktop/make_icon_theme.py --check` confere a soma de todo arquivo (menos `README.md` e o próprio
 `SHA256SUMS`) e recusa arquivo sem linha, linha sem arquivo, soma diferente, caminho absoluto,
-`..` e symlink. O CI gera e confere (`make -C brand generate` e `make -C brand check`) e roda
+`..` e symlink. O CI gera e confere (`make -C apps/brand-generator generate` e `make -C apps/brand-generator check`) e roda
 `gitleaks` no histórico.
 
 ## Instalador
@@ -258,7 +258,7 @@ existente, risco residual e dono.
 | E-13 | Privilege Escalation | `sudoers`, polkit ou unit de sistema mal configurada eleva usuário comum | média | alto | arquivo de `sudoers` estreito no repo (pendente de aplicar no `nas`), polkit só para o helper de VM e unit de usuário | até o `sudoers` estreito ser aplicado, o `nas` tem `NOPASSWD` amplo; alto, aberto | `admin`, `nas` e `desktop` |
 | E-14 | Privilege Escalation | processo sem privilégio lê token, chave ou passphrase da CA no `desktop` | média | alto | arquivos 0600 e 0700, cofre `sops`, segredo por pipe e sem argv | o mesmo usuário que roda o agente lê os segredos; alto, aberto | `admin` e `desktop` |
 | E-15 | Defense Evasion | atacante desliga alerta, apaga log ou esconde processo ou container | média | médio | journald, Uptime Kuma, heartbeat externo no ntfy público, log de acesso 0640 e log sem segredo | sem log imutável, SIEM ou EDR; alerta pode cair junto com o host; médio, aberto | `admin` |
-| E-16 | Defense Evasion | configuração aplicada à mão diverge do repo e esconde mudança | média | médio | `redemoinho deploy <host> --check` (o `deploy.py` do NAS é legado), testes de drift, render versionado e README de máquina | `/etc` manual e estado de container não são todos conferidos; médio, aberto | `admin` e host |
+| E-16 | Defense Evasion | configuração aplicada à mão diverge do repo e esconde mudança | média | médio | `redemoinho deploy <host> --check`, testes de drift, render versionado e README de máquina | `/etc` manual e estado de container não são todos conferidos; médio, aberto | `admin` e host |
 | E-17 | Credential Access | token de ntfy, Beszel, Kuma, B2, DNS ou senha interna é lido do `nas` | média | alto | 0600 e 0700, root no backup, token por escopo, injeção no Caddy e sem valor no repo | root ou usuário `nas` comprometido lê todos; alto, aberto | `admin` e `nas` |
 | E-18 | Credential Access | cookie de sessão ou Redis do Authelia é roubado e reutilizado | baixa | alto | HTTPS, cookie de domínio, Redis só em loopback com senha, rotação de segredo e `forward_auth` | cookie replay até expirar, sem vínculo com dispositivo; médio, aceito | `admin` e `gateway` |
 | E-19 | Credential Access | chave SSH do deploy ou do backup é roubada | média | alto | chave só pela tailnet, `known_hosts` fixo, comando forçado no backup e `authorized_keys` revisado | chave do `admin` dá deploy; sem hardware token; alto, aberto | `admin` |
@@ -402,19 +402,19 @@ mesmo canal privado. Se o tema for o vetor da identidade, ele continua dentro do
 ## Testes e comandos
 
 ```sh
-make -C brand check          # gera/conferem e roda os testes, inclusive segurança
-make -C brand test           # só os testes
-make -C brand fuzz           # fuzzer do SVG (FUZZ_ITERATIONS, padrão 1000)
-python3 brand/desktop/tests/fuzz/fuzz_svg.py --iterations 1000 --seed 194
-python3 brand/desktop/make_icon_theme.py --check
+make -C apps/brand-generator check          # gera/conferem e roda os testes, inclusive segurança
+make -C apps/brand-generator test           # só os testes
+make -C apps/brand-generator fuzz           # fuzzer do SVG (FUZZ_ITERATIONS, padrão 1000)
+python3 tests/brand/desktop/fuzz/fuzz_svg.py --iterations 1000 --seed 194
+python3 apps/brand-generator/desktop/make_icon_theme.py --check
 gitleaks dir --redact .      # aviso de segredo, nunca o valor
 ```
 
-`brand/desktop/tests/test_security.py` cobre: política presente e com todas as invariantes, SVG hostil
+`tests/brand/desktop/test_security.py` cobre: política presente e com todas as invariantes, SVG hostil
 recusado, ausência de rede nos scripts da identidade, ausência de segredo de alto sinal,
 instalador preso a `$HOME`, manifesto sem caminho absoluto e `SHA256SUMS` do upstream (soma certa,
 arquivo fora da lista, linha inválida, caminho absoluto, `..` e symlink recusados). O
-`brand/desktop/tests/test_fuzz.py` roda o fuzzer com semente fixa e falha se um token hostil passar.
+`tests/brand/desktop/test_fuzz.py` roda o fuzzer com semente fixa e falha se um token hostil passar.
 
 ## Lacunas conhecidas
 

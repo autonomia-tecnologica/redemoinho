@@ -2,8 +2,8 @@
 
 O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Pela decisão do arquiteto (`docs/architecture.md`),
 o desktop não roda Caddy: a entrada da rede é o Caddy do NAS, e a alternativa cai na VPS. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
-`radicale.` (Radicale), `syncthing.` (Syncthing), `vault.` (Vaultwarden), `languagetool.`, `adguard.` e `map.` pelo próprio Caddy (`desktop-nas.caddy`,
-`caddy-sync --node nas`). Os hosts de mídia vêm do catálogo extra (`extras/media/services.yaml`) pelo mesmo
+`radicale.` (Radicale), `syncthing.` (Syncthing), `vault.` (Vaultwarden), `languagetool.` e `adguard.` pelo próprio Caddy (`desktop-nas.caddy`,
+`caddy-sync --node nas`). O `map.` saiu: o mapa vira tela do painel. Os hosts de mídia vêm do catálogo extra (`extras/media/services.yaml`) pelo mesmo
 render, com `--extra-catalog`. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `ansible/files/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
@@ -13,10 +13,14 @@ DNS (à mão, na Cloudflare, sem proxy): `*` A `<IP-tailnet>` (NAS); `apps` A `<
 
 Esta pasta é dona do que roda nesta máquina:
 
+O login padrão é `admin` e o hostname real é `desktop` (o valor mora no `host_vars` da instância; o
+role `admin_user` migra a conta antiga do host_vars e grava o hostname/Tailscale, ver
+[`deploy.md`](deploy.md)). Os caminhos da home são escritos como `~/`; a definição não fixa usuário.
+
 - `services.yaml`: o catálogo dos serviços do desktop (host, porta, login, exposure, label).
-- `scripts/render.py`: gera o Caddyfile do nó a partir do catálogo (`--node nas` gera `desktop-nas.caddy` só
+- `tools/desktop/redemoinho-cli/deploy/desktop/render.py`: gera o Caddyfile do nó a partir do catálogo (`--node nas` gera `desktop-nas.caddy` só
   com os serviços desse nó), e faz o lint de portas.
-- `scripts/gates.py`: calcula o gate de IP de admin (`admin-ips.caddy`) a partir da tailnet.
+- `tools/desktop/redemoinho-cli/deploy/desktop/gates.py`: calcula o gate de IP de admin (`admin-ips.caddy`) a partir da tailnet.
 - `bin/caddy-env.sh`: grava `~/.config/caddy/.env` (0600) com o token da Cloudflare, lido do cofre.
 - `bin/caddy-sync.sh`: a rodada completa (render, gates, validação, instalação, reload). `--node NOME` escolhe o
   nó (padrão `desktop`); o nó `nas` grava `desktop-nas.caddy`, que o compose sobe com `CADDY_CONFIG=desktop-nas.caddy`.
@@ -44,8 +48,8 @@ Esta pasta é dona do que roda nesta máquina:
   quando o gamescope sobe; o Sunshine deixa de rodar como `user`.
 - `etc/sunshine/`: `sunshine.conf` e `apps.json` do gamer (só "Steam Big Picture", sem Desktop, sem shell).
 
-O container do Caddy (compose, Dockerfile) é de `services/caddy/` e roda no NAS (ver o README de lá). A VPS só
-**lê** o `services.yaml` daqui (um sentido: `ansible/scripts/vps/render.py` gera a policy, os
+O container do Caddy (compose, Dockerfile) é de `services/nas/caddy/` e roda no NAS (ver o README de lá). A VPS só
+**lê** o `services.yaml` daqui (um sentido: `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py` gera a policy, os
 grants, o `extra-records.json`, o `apps.json` e o `internal.caddy`). Nenhum script desta pasta importa nada de
 `ansible/files/vps/`: o único contato é ler `ansible/files/vps/people.yaml` como dado (grupos e tags), e o
 daemon de alertas não fala com a VPS (lê o ntfy do NAS e o tópico de fora; o backup, que fala por ssh, roda no NAS).
@@ -70,7 +74,7 @@ Diagnóstico, com `iommu=pt` já ativo: 25 grupos IOMMU. A VL805 (`06:00.0`) est
 ou `pcie_acs_override` (risco de segurança; decisão do arquiteto). Nada disso entrou nesta fatia.
 
 Validar depois do boot: `dmesg | grep -i iommu`, `lspci -nnk -s 06:00.0` (driver `vfio-pci`), `ls
-/sys/kernel/iommu_groups/*/devices`, `ansible/scripts/desktop/bin/iommu-groups.sh` e, na VM, `lsusb` com um
+/sys/kernel/iommu_groups/*/devices`, `ansible/files/desktop/bin/iommu-groups.sh` e, na VM, `lsusb` com um
 pendrive na VL805.
 
 **Anotar em `~/Documents/Biblioteca/Tecnologia/Desktop.md`** (pasta de leitura para a sessão): a VL805 é
@@ -87,8 +91,8 @@ Arquivos de `~/.config/caddy/` (fora do repo):
 | arquivo | conteúdo | quem grava |
 |---|---|---|
 | `.env` (0600) | `CLOUDFLARE_API_TOKEN=...` (DNS-01 do curinga) | `bin/caddy-env.sh` |
-| `site/desktop-nas.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `render.py`) |
-| `site/admin-ips.caddy` | `remote_ip` dos nós do grupo `admins` | `bin/caddy-sync.sh` (via `gates.py`) |
+| `site/desktop-nas.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `deploy/desktop/render.py`) |
+| `site/admin-ips.caddy` | `remote_ip` dos nós do grupo `admins` | `bin/caddy-sync.sh` (via `deploy/desktop/gates.py`) |
 
 Serviço guest não tem gate de IP: a porta é a tailnet e a ACL (grupo `guest` ou
 `admins`, em `ansible/files/vps/`) decide quem chega. O gate de admin segue a regra: nó com tag pertence à
@@ -127,14 +131,14 @@ ao docker). Confirmar no NAS com `diag5_401_origem` (sem 401 nas chamadas `/api`
 
 Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):
 
-    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml build          # 1. imagem infra/caddy:2.11.9-cf0.2.4
-    bash ~/Repos/redemoinho/ansible/scripts/desktop/bin/caddy-env.sh                      # 2. grava ~/.config/caddy/.env (0600)
+    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml build          # 1. imagem infra/caddy:2.11.9-cf0.2.4
+    bash ~/Repos/redemoinho/ansible/files/desktop/bin/caddy-env.sh                      # 2. grava ~/.config/caddy/.env (0600)
     mkdir -p ~/.local/state/caddy ~/.local/share/caddy ~/.config/caddy/site
     systemctl --user link ~/Repos/redemoinho/ansible/files/desktop/systemd/caddy-sync.service \
       ~/Repos/redemoinho/ansible/files/desktop/systemd/caddy-sync.timer
     systemctl --user enable --now caddy-sync.timer                         # 3. timer: gates a cada 2 min
     systemctl --user start caddy-sync.service                              # 3b. primeira rodada já (gera desktop-nas.caddy)
-    docker compose -f ~/Repos/redemoinho/services/caddy/compose.yaml up -d          # 4. sobe o Caddy
+    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml up -d          # 4. sobe o Caddy
 
 Sem a imagem (passo 1), a rodada do `caddy-sync.sh` falha na validação e não troca nada. Sem o
 `desktop-nas.caddy` no `site/` (passo 3b), o Caddy não sobe.
@@ -144,7 +148,7 @@ Validação do Caddy (sem subir nada; é o que o `caddy-sync.sh` faz antes de tr
     docker run --rm -e CLOUDFLARE_API_TOKEN=validar -v <pasta>:/etc/caddy:ro infra/caddy:2.11.9-cf0.2.4 \
       caddy validate --config /etc/caddy/desktop-nas.caddy --adapter caddyfile
 
-O `desktop-nas.caddy` é gerado com `python3 -I ansible/scripts/desktop/render.py "$(mktemp -d)" --node nas`.
+O `desktop-nas.caddy` é gerado com `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py "$(mktemp -d)" --node nas`.
 
 ## Serviços de mídia
 
@@ -155,7 +159,7 @@ render do Caddy com `--extra-catalog`, e o SSO do servidor de mídia está em
 
 ## Backup da VPS: saiu do desktop
 
-O backup diário da VPS roda no **NAS** (`services/backup/bin/backup-vps.sh`, na unit
+O backup diário da VPS roda no **NAS** (`services/nas/backup/bin/backup-vps.sh`, na unit
 `nas-backup`, com cópia no HD de backup e no B2). Os arquivos `bin/backup-vps*` e os units
 `vps-backup.{service,timer}` saíram deste repo; nada mais agenda o backup pelo desktop. Para a
 descrição, a restauração e o ensaio, ver `docs/services/backup.md`, seção "Backup da VPS".
@@ -166,7 +170,7 @@ descrição, a restauração e o ensaio, ver `docs/services/backup.md`, seção 
 APK antigo fazia no A17 (removido do repo), com as mesmas regras:
 
 - Fontes: o NAS, por `ssh nas`, que roda `curl -sN` no loopback do ntfy com o token **só de leitura** de `alerts*`
-  (usuário `desktop`; `~nas/.config/ntfy/desktop.token`, 0600; o token é lido e usado dentro do NAS, nunca passa por
+  (usuário `desktop`; `~admin/.config/ntfy/desktop.token`, 0600; o token é lido e usado dentro do NAS, nunca passa por
   argv ou log daqui; criado como o `alerts-heartbeat`, ver `docs/services/ntfy.md`). E o tópico de fora, em
   `https://ntfy.sh`, com o tópico lido de `~/.config/alerts-app/public-topic` (fora do repo).
 - Heartbeat (`alerts-heartbeat`, só do NAS) nunca vira notificação; alimenta o vigia.
@@ -183,7 +187,7 @@ Instalar (usuário, sem root):
 Ver: `systemctl --user status alerts-daemon.service` e `journalctl --user -u alerts-daemon.service`.
 
 Os checks do antigo `vps-monitor` (health, certificado, nó homedesktop, disco da VPS) saíram com o script; viram
-monitores do Uptime Kuma (`services/uptime-kuma/`).
+monitores do Uptime Kuma (`services/nas/uptime-kuma/`).
 
 ## Syncthing do desktop
 
@@ -196,7 +200,7 @@ Par do Syncthing do NAS (`docs/services/syncthing.md`, que tem a configuração 
 - Protocolo em `tcp://<IP-tailnet>:22000` (só tailnet), sem descoberta global nem relay. Nó NAS:
   `tcp://<IP-tailnet>:22000`, ID `3Q6AC34-27STJ2Z-7X5REZQ-6X5OUVQ-X6QFG4J-JYAZJAV-3NXLCVO-RWYNOQA`.
 - Pasta `biblioteca`: `~/Documents/Biblioteca` (send & receive, compartilhada com o NAS). `.stignore` na raiz (cópia
-  de `services/syncthing/stignore`, que não sincroniza): sem filtro, a pasta inteira.
+  de `services/nas/syncthing/stignore`, que não sincroniza): sem filtro, a pasta inteira.
 - Se a unit cair ao subir antes da tailnet (o `<IP-tailnet>` ainda não existe), `systemctl --user restart syncthing`.
 
 ## Deploy do desktop (Ansible)
@@ -228,15 +232,15 @@ do `deploy.yaml`. O opt-in é a instância listar o role, não a tag.
 
 ## Lint e testes
 
-    python3 -I ansible/scripts/desktop/render.py --lint          # toda porta publicada em services/* e ansible/files/* está no catálogo
-    pytest ansible/scripts/desktop/tests                          # venv de scratch; pytest não vem no sistema
+    python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint          # toda porta publicada em services/<local>/<stack> e ansible/files/<host> está no catálogo
+    pytest tests/tools/desktop/redemoinho-cli/deploy/desktop                          # venv de scratch; pytest não vem no sistema
 
 Os testes cobrem o catálogo, o Caddyfile do nó, o lint, os grupos e IPs dos gates, a instalação
 atômica, os scripts `bin/` do Caddy, o daemon de alertas (relógio e notify injetados, sem rede).
  tem testes próprios: as units e a config do Sunshine são lidas (usuário `gamer`, VT2,
 PAM, só o Steam na lista) e o `bin/setup-gamer.sh` roda com `getent`, `id`, `systemctl` e `sudo` de
 stub no PATH, sem criar usuário nem tocar em `/etc`.
-O backup da VPS tem os seus testes em `services/backup/tests/`.
+O backup da VPS tem os seus testes em `tests/services/nas/backup/`.
 
 O lint ignora `ansible/files/vps` (VPS). Os demais compose e `.service` são lidos.
 
@@ -248,8 +252,8 @@ Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
 | serviço | onde está o bind | estado |
 |---|---|---|
 | serviços de mídia | ver `extras/media/` (stack próprio, fora do núcleo) | bind e exposição documentados no extras |
-| Radicale `5232` | `services/radicale/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
-| LanguageTool `8081` | `services/languagetool/compose.yaml`, **no NAS** (saiu do desktop) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
+| Radicale `5232` | `services/nas/radicale/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
+| LanguageTool `8081` | `services/nas/languagetool/compose.yaml`, **no NAS** (saiu do desktop) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
 | **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | sessão do `gamer` (gamescope no VT2), escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); o processo roda como `gamer`, não como `user`; ver "Firewall do desktop" |
 | KDE Connect `1716`, `sdb` da TV `26097`/`26099`, Steam `27036` | nativos no desktop, escutam em `0.0.0.0` | **fechados pelo nftables** na LAN (KDE Connect não usado, só fechado, não desinstalado) |
 
@@ -328,8 +332,8 @@ do `/dev/uinput`). A instalação de pacote não é feita pela sessão de IA.
 O `bin/setup-gamer.sh` só mede e imprime; ele não chama sudo, não cria usuário e
 não escreve em disco. Rodar de novo mostra apenas o que falta.
 
-    bash ~/Repos/redemoinho/ansible/scripts/desktop/bin/setup-gamer.sh          # 1. vê o plano
-    bash ~/Repos/redemoinho/ansible/scripts/desktop/bin/setup-gamer.sh --check  # 2. sai 1 enquanto faltar algo
+    bash ~/Repos/redemoinho/ansible/files/desktop/bin/setup-gamer.sh          # 1. vê o plano
+    bash ~/Repos/redemoinho/ansible/files/desktop/bin/setup-gamer.sh --check  # 2. sai 1 enquanto faltar algo
 
 Rode os comandos do plano na ordem. Eles criam o `gamer` (sem senha: a sessão
 PAM é aberta pelo systemd, não por um login no getty), a pasta da biblioteca, a
@@ -427,7 +431,7 @@ antiga, troque o link `steamapps` por `steamapps.antes-103`.
 ## Agente do Beszel
 
 `beszel/compose.yaml`: agente `henrygd/beszel-agent:0.21.2` (tag exata), o mesmo do NAS, só agente (o hub é o do
-NAS, `services/beszel/`). Escuta em `<IP-tailnet>:45876` (`LISTEN`, só a tailnet). Uid `1000:1000`, sem grupo docker:
+NAS, `services/nas/beszel/`). Escuta em `<IP-tailnet>:45876` (`LISTEN`, só a tailnet). Uid `1000:1000`, sem grupo docker:
 os containers vêm do `docker-socket-proxy` (`127.0.0.1:2375`, só leitura, `POST=0`, socket `:ro` só no proxy). Rede do host. A chave pública do hub fica em `~/.config/beszel/.env` (0600,
 fora do repo), lida com `--env-file`. Ela sai de `ssh nas sudo -n ssh-keygen -y -f ~/Apps/beszel/id_ed25519`
 e nunca é impressa.
@@ -441,10 +445,10 @@ stack em `desktop_stack_selected`; lista vazia falha de propósito. Subir:
     ansible-playbook -i instance/hosts/desktop/ansible/inventory playbooks/site.yml --tags desktop_stack --check
     ansible-playbook -i instance/hosts/desktop/ansible/inventory playbooks/site.yml --tags desktop_stack
 
-À mão, o equivalente é `docker compose -f ~/Repos/redemoinho/ansible/files/desktop/beszel/compose.yaml --env-file
+À mão, o equivalente é `docker compose -f ~/Repos/redemoinho/services/desktop/beszel/compose.yaml --env-file
 ~/.config/beszel/.env up -d`.
 
-O hub alcança este agente pelo grant `tag:homenas` -> `tag:homedesktop:45876` (`ansible/scripts/vps/render.py`).
+O hub alcança este agente pelo grant `tag:homenas` -> `tag:homedesktop:45876` (`tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`).
 Enquanto a policy com esse grant não for deployada na VPS, o hub mostra o desktop como `down`.
 
 ## Deploy do desktop por Ansible
@@ -487,7 +491,7 @@ isso (ver lacunas em `docs/ansible/ansible.md`).
 ## O que o `deploy.yaml` declara
 
 Cada entrada de `ansible/files/desktop/deploy.yaml` tem dono no Ansible (o role que aplica) ou fica marcada como
-fora do playbook, de propósito. O teste `ansible/tests/test_desktop.py` (`ManifestOwnership`) reprova entrada
+fora do playbook, de propósito. O teste `tests/ansible/test_desktop.py` (`ManifestOwnership`) reprova entrada
 sem dono e obriga a linha do "fora" aqui. O `deploy.yaml` segue sendo lido pelo motor antigo até o item 327.
 
 | entrada | dono | nota |
@@ -504,7 +508,7 @@ sem dono e obriga a linha do "fora" aqui. O `deploy.yaml` segue sendo lido pelo 
 | stack `caddy` | fora do playbook, de propósito | o `caddy.service` é dono do compose; o stack fica só declarado no manifesto |
 | pacote `steam` | fora do playbook, de propósito | app que a pessoa instala por conta própria (a visão deixa Steam e Flatpak de fora) |
 | pacote `sunshine-bin` (opcional) | fora do playbook, de propósito | pacote do AUR; a pessoa instala e o playbook só avisa |
-| stack `beszel` | `desktop_stack` (tag `desktop_stack`; só se a instância lista o role) | sobe `ansible/files/desktop/beszel/compose.yaml` como o usuário, sem root; o `.env` fica em `~/.config/beszel/.env` (só a existência é conferida). Não usa o role `stacks`, que é da VPS e roda como root |
+| stack `beszel` | `desktop_stack` (tag `desktop_stack`; só se a instância lista o role) | sobe `services/desktop/beszel/compose.yaml` como o usuário, sem root; o `.env` fica em `~/.config/beszel/.env` (só a existência é conferida). Não usa o role `stacks`, que é da VPS e roda como root |
 
 Perguntas abertas (o item 336 segue aberto até elas):
 

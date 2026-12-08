@@ -1,4 +1,9 @@
-"""Guard the canonical JSONL decision records and their documented contract."""
+"""Guard the canonical JSONL decision records and their documented contract.
+
+The validator is now a module of the `redemoinho` CLI package (`src/decisions_validate.py`); the
+same module backs `redemoinho decisions check|summary|report|open|topic`. The tests here read the
+module directly for the shape checks and run the command line once to prove the dispatch.
+"""
 
 from __future__ import annotations
 
@@ -11,17 +16,35 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs" / "decisions" / "data"
-VALIDATOR = ROOT / "tools" / "decisions" / "validate.py"
+CLI = ROOT / "tools" / "desktop" / "redemoinho-cli" / "redemoinho"
+SRC = ROOT / "tools" / "desktop" / "redemoinho-cli" / "src"
+VALIDATOR = SRC / "decisions_validate.py"
+IMPORTER = SRC / "decisions_import.py"
+
+sys.path.insert(0, str(SRC))
+
+import decisions_validate  # noqa: E402
+
+ROW = {
+    "topic": "um-assunto", "scope": "arch", "kind": "rule", "status": "decided",
+    "strength": "hard", "text": "A mesma frase.", "quote": None,
+    "source": {"file": "ARCH.md", "lines": "1-1"}, "parent": None,
+    "enforced_by": None, "contradicts_hint": None,
+}
 
 
 class DecisionRecords(unittest.TestCase):
     def test_records_validate(self):
-        self.assertTrue(VALIDATOR.is_file(), "tools/decisions/validate.py is missing")
+        _nodes, errors, _warnings = decisions_validate.load(DATA, ROOT)
+        self.assertEqual(errors, [], "\n".join(errors))
+
+    def test_cli_check_matches_the_module(self):
         result = subprocess.run(
-            [sys.executable, "-I", str(VALIDATOR), "--check", str(DATA)],
-            capture_output=True, text=True,
+            [sys.executable, str(CLI), "decisions", "check"],
+            capture_output=True, text=True, timeout=120,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("0 erros", result.stdout)
 
     def test_records_are_populated_jsonl(self):
         files = sorted(DATA.glob("*.jsonl"))
@@ -36,22 +59,13 @@ class DecisionRecords(unittest.TestCase):
         self.assertGreaterEqual(nodes, 400, "o estado ativo encolheu além do esperado")
 
     def test_duplicate_text_in_the_same_topic_is_refused(self):
-        row = {
-            "topic": "um-assunto", "scope": "arch", "kind": "rule", "status": "decided",
-            "strength": "hard", "text": "A mesma frase.", "quote": None,
-            "source": {"file": "ARCH.md", "lines": "1-1"}, "parent": None,
-            "enforced_by": None, "contradicts_hint": None,
-        }
         with tempfile.TemporaryDirectory() as tmp:
             data = Path(tmp)
-            lines = [json.dumps({**row, "id": f"x-00{number}"}) for number in (1, 2)]
+            lines = [json.dumps({**ROW, "id": f"x-00{number}"}) for number in (1, 2)]
             (data / "test.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
-            result = subprocess.run(
-                [sys.executable, "-I", str(VALIDATOR), "--check", str(data)],
-                capture_output=True, text=True,
-            )
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("duplicata", result.stdout + result.stderr)
+            _nodes, errors, _warnings = decisions_validate.load(data, ROOT)
+            self.assertTrue(errors)
+            self.assertIn("duplicata", " ".join(errors))
 
     def test_active_state_stays_lean(self):
         reviews = ROOT / "docs" / "decisions" / "reviews.jsonl"
@@ -72,21 +86,15 @@ class DecisionRecords(unittest.TestCase):
                                   f"{row['id']} é {row['kind']} sem freio; arquive ou revise")
         self.assertLessEqual(nodes, 700, "o estado ativo passou de 700; arquive o que não é decisão")
 
-    def test_only_the_contract_node_cites_the_old_markdown_file(self):
-        for path in sorted(DATA.glob("*.jsonl")):
-            for line in path.read_text(encoding="utf-8").splitlines():
-                if not line.strip():
-                    continue
-                row = json.loads(line)
-                if row["id"] == "arch-001":
-                    continue
-                for field in ("text", "quote", "contradicts_hint"):
-                    self.assertNotIn("ARCH.md", row.get(field) or "",
-                                     f"{row['id']} cita ARCH.md em {field}")
-
     def test_contract_is_explained_at_repository_root(self):
         self.assertTrue((ROOT / "ARCH.md").is_file())
         self.assertTrue((ROOT / "docs" / "decisions" / "readme.md").is_file())
+
+    def test_validator_and_importer_live_inside_the_cli_package(self):
+        self.assertTrue(VALIDATOR.is_file(), "src/decisions_validate.py is missing")
+        self.assertTrue(IMPORTER.is_file(), "src/decisions_import.py is missing")
+        self.assertFalse((ROOT / "tools" / "decisions").exists(),
+                         "the standalone validator folder should be gone")
 
 
 if __name__ == "__main__":

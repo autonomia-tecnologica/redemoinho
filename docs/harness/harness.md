@@ -147,7 +147,7 @@ Termo ou motivo: `rules/glossary.md`, quando não estiver claro.
   sessão do ambiente, com as regras e os pontos dele. Pedido dela sobre um deles autoriza a sessão a
   trabalhar ali (ler, editar, testar, preparar); tudo que for remoto ou que só ela roda (push, deploy,
   acesso externo) vai para a fila.
-- Antes de perguntar, ler o `Decidido` do item e consultar `docs/decisions/data/*.jsonl` com `python3 tools/decisions/validate.py --topic <assunto>`; JSONL é a fonte canônica, Markdown é documentação e não substitui decisões.
+- Antes de perguntar, ler o `Decidido` do item e consultar `docs/decisions/data/*.jsonl` com `redemoinho decisions topic <assunto>`; JSONL é a fonte canônica, Markdown é documentação e não substitui decisões.
 - Decisão nova da pessoa que valha além do item entra no arquivo de decisões na hora.
 - Decidir pelo conjunto, não por "não foi esta sessão".
 

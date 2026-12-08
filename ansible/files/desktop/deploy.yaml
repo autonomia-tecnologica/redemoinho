@@ -1,10 +1,9 @@
-# Manifesto do desktop. Schema comum em `tools/deploy-kit/deploy_kit/`.
+# Manifesto do desktop. Schema YAML lido pelos testes de dono; o deploy é o Ansible.
 # Dono de cada entrada (role do Ansible ou "fora do playbook, de proposito"): docs/ansible/files/desktop.md,
-# secao "O que o deploy.yaml declara". `ansible/tests/test_desktop.py` reprova entrada sem dono.
+# secao "O que o deploy.yaml declara". `tests/ansible/test_desktop.py` reprova entrada sem dono.
 #
-# `transport: local`: o runner roda na propria maquina. `manage: false` porque o
-# checkout e a fonte (o repo e atualizado pelo git da pessoa, nao por este
-# runner). Segredo so por caminho (`~/.config/...`), nunca valor. `~/` e a home de quem roda
+# `manage: false` porque o checkout e a fonte (o repo e atualizado pelo git da pessoa).
+# Segredo so por caminho (`~/.config/...`), nunca valor. `~/` e a home de quem roda
 # (`$HOME`): o manifesto nao fixa o usuario da maquina.
 version: 1
 transport: local
@@ -139,7 +138,7 @@ stacks:
   # Agente do Beszel: env_file so por caminho, fora do repo.
   - name: beszel
     repo: core
-    file: ansible/files/desktop/beszel/compose.yaml
+    file: services/desktop/beszel/compose.yaml
     project: beszel-desktop
     env_file: ~/.config/beszel/.env
 

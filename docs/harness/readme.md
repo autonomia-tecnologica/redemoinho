@@ -2,7 +2,10 @@
 
 Este diretório reúne documentação para leitura humana sobre o harness. As decisões e regras
 canônicas ficam em [`../decisions/data/`](../decisions/data/), e o formato dos registros está
-explicado no [`ARCH.md` da raiz](../../ARCH.md).
+explicado no [`docs/decisions/readme.md`](../decisions/readme.md).
+
+O `HARNESS.md` está em retirada: a entrada do repositório é o [`ARCH.md`](../../ARCH.md) e o controle
+determinístico é o [`forced-harness`](../tools/forced-harness.md).
 
 ## Documentos
 

@@ -1,0 +1,154 @@
+"""Dispatcher da CLI `redemoinho`: valida o nome contra a allowlist e roda o comando.
+
+Ajuda, `list`, `--version` e comandos externos não importam nenhum comando interno. Os internos
+(`app/builtins.py`) são importados só quando um deles roda; assim o `--help` não carrega a árvore.
+"""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+
+from redemoinho_cli.app.allowlist import NAME_RE, ROOT, ConfigError, load_commands
+
+PROGRAM = "redemoinho"
+
+
+def version() -> str:
+    """Revisão do checkout, ou `dev` quando não há repositório Git."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(ROOT), "describe", "--tags", "--always"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return "dev"
+    if result.returncode != 0:
+        return "dev"
+    return result.stdout.strip() or "dev"
+
+
+def _command_lines(commands: dict[str, dict]) -> list[str]:
+    names = sorted(commands)
+    if not names:
+        return ["  (nenhum comando definido)"]
+    width = max(len(name) for name in names)
+    return [f"  {name:<{width}}  {commands[name]['description']}" for name in names]
+
+
+def help_text(commands: dict[str, dict]) -> str:
+    lines = [
+        f"{PROGRAM}: a CLI única do ambiente (comandos em tools/desktop/redemoinho-cli/commands.json)",
+        "",
+        "Uso:",
+        f"  {PROGRAM}                    mostra esta ajuda",
+        f"  {PROGRAM} --help | -h        idem",
+        f"  {PROGRAM} --version | -V     versão do checkout",
+        f"  {PROGRAM} list               lista os comandos permitidos",
+        f"  {PROGRAM} <nome> [args...]   executa o comando <nome>",
+        "",
+        "Comandos permitidos:",
+    ]
+    lines.extend(_command_lines(commands))
+    return "\n".join(lines)
+
+
+def list_text(commands: dict[str, dict]) -> str:
+    return "\n".join(_command_lines(commands))
+
+
+def unknown(token: str, commands: dict[str, dict], invalid: bool = False) -> int:
+    label = "nome de comando inválido" if invalid else "comando desconhecido"
+    shown = token if NAME_RE.match(token) else repr(token)
+    print(f"{PROGRAM}: {label}: {shown}", file=sys.stderr)
+    names = ", ".join(sorted(commands)) or "(nenhum)"
+    print(f"Comandos permitidos: {names}", file=sys.stderr)
+    return 2
+
+
+def _exec(argv: list[str]) -> int:
+    """Substitui o processo pelo alvo; o exit code do alvo é preservado."""
+    try:
+        os.execvpe(argv[0], argv, os.environ)
+    except OSError as error:
+        print(f"{PROGRAM}: falha ao executar {argv[0]}: {error}", file=sys.stderr)
+        return 127
+    return 127  # inalcançável: execvpe bem-sucedido não retorna
+
+
+def run_builtin(name: str, rest: list[str]) -> int:
+    """Roda um comando interno. O import é feito aqui, só quando o comando roda."""
+    try:
+        from redemoinho_cli.app import builtins
+    except ImportError as error:
+        print(f"{PROGRAM}: comando interno indisponível: {error}", file=sys.stderr)
+        return 2
+    return builtins.run(name, rest)
+
+
+def run_command(name: str, rest: list[str], commands: dict[str, dict]) -> int:
+    entry = commands[name]
+    if entry["builtin"]:
+        return run_builtin(name, rest)
+
+    cwd = entry["cwd"]
+    if cwd is not None:
+        if not cwd.is_dir():
+            print(f"{PROGRAM}: diretório de trabalho inexistente: {cwd}", file=sys.stderr)
+            return 2
+        try:
+            os.chdir(cwd)
+        except OSError as error:
+            print(f"{PROGRAM}: falha ao entrar em {cwd}: {error}", file=sys.stderr)
+            return 2
+
+    target = entry["path"]
+    if target.exists():
+        if not target.is_file():
+            print(f"{PROGRAM}: alvo não é arquivo: {target}", file=sys.stderr)
+            return 2
+        if not os.access(target, os.X_OK):
+            print(f"{PROGRAM}: alvo não é executável: {target}", file=sys.stderr)
+            return 2
+        return _exec([str(target), *rest])
+
+    fallback = entry["fallback"]
+    if fallback:
+        return _exec([*fallback, *rest])
+
+    print(f"{PROGRAM}: comando indisponível, alvo não existe: {target}", file=sys.stderr)
+    return 2
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+
+    try:
+        commands = load_commands()
+    except ConfigError as error:
+        print(f"{PROGRAM}: {error}", file=sys.stderr)
+        return 2
+
+    if not args:
+        print(help_text(commands))
+        return 0
+
+    token = args[0]
+    if token in ("--help", "-h"):
+        print(help_text(commands))
+        return 0
+    if token in ("--version", "-V"):
+        print(version())
+        return 0
+    if token == "list":
+        print(list_text(commands))
+        return 0
+
+    if not NAME_RE.match(token):
+        return unknown(token, commands, invalid=True)
+    if token not in commands:
+        return unknown(token, commands)
+    return run_command(token, args[1:], commands)
