@@ -158,6 +158,10 @@ done
 if (( json )) && [[ "$mode" != dry ]]; then
   die "--json só vale com --dry-run (plano JSON fora do shell: deploy_runner.py)"
 fi
+# O plano offline só lê o manifesto público: não depende das chaves da instância.
+if [[ "${DEPLOY_SOURCE_ONLY:-0}" != 1 ]] && (( json )); then
+  exec python3 -I "$here/deploy_runner.py" --plan --json --offline
+fi
 
 # Valores da casa, do conf único. `--help` já saiu acima; todo modo real precisa deles.
 VPS="$(conf_var VPS)"
@@ -277,10 +281,6 @@ put_secrets() {
 if [[ "${DEPLOY_SOURCE_ONLY:-0}" != 1 ]]; then
 case "$mode" in
   dry)
-    if (( json )); then
-      # Plano do manifesto comum, sem falar com a VPS e sem valor de segredo.
-      exec python3 -I "$here/deploy_runner.py" --plan --json --offline
-    fi
     tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
     stage_tree "$tmp"
     echo "== arquivos (origem local -> destino na VPS)"

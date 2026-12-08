@@ -9,7 +9,7 @@ desktop e o celular sincronizam com ele. A primeira pasta é a `Biblioteca/`, in
   tag no `compose.yaml` e as duas pontas no mesmo dia (versões diferentes do Syncthing podem não conversar).
 - Dono `947:944` (grupo `media`). Sem auto-upgrade (`STNOUPGRADE=1` e `autoUpgradeIntervalH` 0).
 - **Config** (chave de API, device ID, senha da GUI): `~/Apps/syncthing/config`. Não vai para o repo.
-- **Dados**: `$APPS_ROOT/syncthing/Biblioteca` (`/mnt/Media/Apps/syncthing/Biblioteca`, bind de
+- **Dados**: `$APPS_ROOT/syncthing/Biblioteca` (`/CAMINHO/DO/DISCO-DE-MIDIA/Apps/syncthing/Biblioteca`, bind de
   `/mnt/Protected/Apps/syncthing/Biblioteca`, no LV cifrado).
 - **Pasta** `biblioteca` (rótulo "Biblioteca"): `/data/Biblioteca` no container, tipo *send & receive*,
   compartilhada com `desktop` e com o próprio NAS. `ignorePerms` ligado: os arquivos recebidos ficam `0644`.
