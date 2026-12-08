@@ -8,7 +8,7 @@
 # Uso:
 #   bash tools/redemoinho-vm/guest/provision-sway.sh                 # usa o repo onde o script está
 #   bash tools/redemoinho-vm/guest/provision-sway.sh --repo ~/Repos/redemoinho
-#   bash tools/redemoinho-vm/guest/provision-sway.sh --clone-from nas:/mnt/Media/Apps/git/redemoinho.git
+#   bash tools/redemoinho-vm/guest/provision-sway.sh --clone-from nas:/CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho.git
 #   bash tools/redemoinho-vm/guest/provision-sway.sh --dry-run       # só mostra o que faria
 #
 # Opções:
@@ -31,7 +31,7 @@
 # de desktop listadas abaixo entram em ~/.config.
 set -euo pipefail
 
-readonly DEFAULT_CLONE_FROM="nas:/mnt/Media/Apps/git/redemoinho.git"
+readonly DEFAULT_CLONE_FROM="nas:/CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho.git"
 readonly DEFAULT_CLONE_DIR="$HOME/Repos/redemoinho"
 
 repo="${REDEMOINHO_REPO:-}"

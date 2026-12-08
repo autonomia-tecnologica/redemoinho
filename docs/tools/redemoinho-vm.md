@@ -169,7 +169,7 @@ conferido pela própria linha de comando.
     redemoinho vm install eos --disk-size 30G --ram 16G --cpus 8
     redemoinho vm install eos --disk-size 30G \
       --mount ~/Repos/larp-amd:larp-amd \
-      --mount /mnt/Media/Torrents/data:torrents-data:ro
+      --mount /CAMINHO/DO/DISCO-DE-MIDIA/Torrents/data:torrents-data:ro
     redemoinho vm start eos
     redemoinho vm start eos --ephemeral
     redemoinho vm snapshot eos create antes-do-teste
@@ -193,7 +193,7 @@ conferido pela própria linha de comando.
     redemoinho vm stop --force
     redemoinho vm status
     redemoinho vm list
-    redemoinho vm path /mnt/Media/VMs
+    redemoinho vm path /CAMINHO/DO/DISCO-DE-MIDIA/VMs
     redemoinho vm path
 
 `live`, `install` e `start` voltam ao terminal assim que a janela abre; a VM segue em segundo
@@ -303,7 +303,7 @@ Quando a VM precisa de uma pasta do host que não é a shared (um repo, um dado 
 `--mount` abre essa pasta como **outra tag 9p**, sem misturar com a shared:
 
     redemoinho vm start arch --mount ~/Repos/larp-amd:larp-amd \
-                     --mount /mnt/Media/Torrents/data:torrents-data:ro
+                     --mount /CAMINHO/DO/DISCO-DE-MIDIA/Torrents/data:torrents-data:ro
     redemoinho vm mounts arch
 
 - `HOST[:TAG[:ro]]`: `HOST` é caminho absoluto de diretório (sem vírgula, `..` nem `:`); `TAG` é
@@ -428,7 +428,7 @@ foi renomeado e serve à VM genérica. `surfshark_wireguard_addresses` não tem 
 - ISO de qualquer lugar que o usuário lê, sem download nem verificação de assinatura.
 - Vírgula no caminho do ISO é recusada: o QEMU a leria como separador de opção.
 - Disco persistente só com `install` (VM própria, pasta própria); `live` continua sem disco.
-- Pasta base em `~/.local/share/redemoinho-vm/` por padrão; `redemoinho vm path` troca (ex.: `/mnt/Media/VMs`).
+- Pasta base em `~/.local/share/redemoinho-vm/` por padrão; `redemoinho vm path` troca (ex.: `/CAMINHO/DO/DISCO-DE-MIDIA/VMs`).
 - BIOS (SeaBIOS), sem UEFI; disco virtio, qcow2; RAM e CPUs por VM (`--ram`, `--cpus`), padrão 8G e 4 (4 GB faltava no live do EndeavourOS).
 - RAM e CPUs no `vm.json` da VM, não fixos: `start` lê de lá; `live` e `install` aceitam os mesmos flags.
 - `--iso` é opcional no `install`: sem ISO, o disco vazio só tenta boot.
