@@ -2,7 +2,7 @@
 # `firewall_revert_secs` s. ACAO PERIGOSA, com reversor: roda no deploy inteiro quando a instancia lista o role.
 firewall_enabled: false
 firewall_required_vars: [firewall_src]
-# Arquivo infra.nft na maquina (do clone). Nao vem com valor: quem declara e a instancia.
+# Arquivo infra.nft na maquina (do artefato). Nao vem com valor: quem declara e a instancia.
 firewall_src: ""
 firewall_dir: /etc/infra/nftables
 firewall_table: inet infra

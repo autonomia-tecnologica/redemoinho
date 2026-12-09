@@ -1,5 +1,5 @@
 # Arquivos de /etc (secao `system_files`, so do Ansible): daemon.json do Docker, sshd, resolv.conf.head
-# etc. Cada um e copia root:root do clone do host, com `validate` opcional (%s = arquivo temporario).
+# etc. Cada um e copia root:root da arvore publicada, com `validate` opcional (%s = arquivo temporario).
 # `reload` (nome de servico) so recarrega se o arquivo mudou; sem `reload` nada reinicia (o Docker pede
 # janela da pessoa).
 - name: Arquivos de sistema

@@ -7,12 +7,12 @@
 ## Ansible (padrão da VPS)
 
 Features da VPS, na ordem (`instance/ansible/inventory/host_vars/vps/features.yml`): `bootstrap`,
-`checkout`, `base`, `secrets`, `vps_host`, `firewall`, `stacks`, `tailnet`, `ssh_lock`.
+`vps_sync`, `base`, `secrets`, `vps_host`, `firewall`, `stacks`, `tailnet`, `ssh_lock`.
 
 | Antes (`bootstrap.sh` / script manual) | Agora |
 |---|---|
 | `create-admin` | role `bootstrap` (`--tags bootstrap`, 1.ª vez como root) |
-| `prepare`: pacotes, docker, tailscale, sshd só com chave, fail2ban, timer, pastas | roles `checkout` e `base` (`base_dirs`, `base_files`, `base_units` na instância) |
+| `prepare`: pacotes, docker, tailscale, sshd só com chave, fail2ban, timer, pastas | roles `vps_sync` (artefato do desktop) e `base` (`base_dirs`, `base_files`, `base_units` na instância) |
 | segredos do cofre e gerados (`gen`) | role `secrets` (sops no controlador) |
 | Caddyfile, senha do Redis, `requirepass.conf`, digests OIDC, `agent.env` do Beszel, vigia do NAS | role **`vps_host`**; backup é opt-in por `vps_host_backup_enabled` |
 | nftables com reversor de 120 s e confirmação por conexão nova | role `firewall` (tag `firewall`, sem `never`: roda no deploy inteiro quando a instância lista o role; a tag só estreita) |
@@ -37,9 +37,9 @@ Ordem de aplicação (da pessoa, da pasta pública `ansible/`; `-C`/`--check --d
 ```sh
 INV=../instance/ansible/inventory
 P=playbooks/site.yml
-ANSIBLE_INVENTORY=$INV ansible-playbook $P --check --diff --tags base,checkout,secrets,vps_host
+ANSIBLE_INVENTORY=$INV ansible-playbook $P --check --diff --tags base,vps_sync,secrets,vps_host
 ANSIBLE_INVENTORY=$INV ansible-playbook $P -e ansible_host=<ip-publico> -e ansible_user=root --tags bootstrap -k
-ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags checkout,base,secrets,vps_host
+ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags vps_sync,base,secrets,vps_host
 ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags firewall
 ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags stacks
 ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags tailnet
@@ -47,7 +47,7 @@ ANSIBLE_INVENTORY=$INV ansible-playbook $P -K --tags ssh_lock
 ```
 
 Pendências na instância (valores `CHANGEME`, o preflight reprova até preencher):
-`checkout_repo_url`, `vps_host_nas_ip` (`host_vars/vps/vars.yml`) e os campos de `versions.lock.yml`.
+`vps_infra`, `vps_host_nas_ip` (`host_vars/vps/vars.yml`) e os campos de `versions.lock.yml`.
 O backup fica desligado até a chave pública do NAS ser configurada e `vps_host_backup_enabled` ativado.
 Antes do `ssh_lock`: `vps_recovery_path`
 (texto do caminho de volta pelo console do provedor, com a data do teste; sem ele o preflight recusa).

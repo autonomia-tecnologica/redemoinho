@@ -36,32 +36,32 @@
       ansible.builtin.import_tasks: repos.yml
       tags: [repos]
 
-    # `--check` nao clona: sem clone nao ha origem para comparar. Avisa e encerra o host aqui; o
-    # apply clona e continua.
-    - name: Clones presentes
+    # `--check` nao escreve: sem a arvore publicada nao ha arquivo para comparar. Avisa e encerra o
+    # host aqui; o apply publica o artefato e continua.
+    - name: Artefatos presentes
       ansible.builtin.stat:
-        path: "{{ item.path }}/.git"
-      register: nas_clones
+        path: "{{ item.path }}"
+      register: nas_artifacts
       loop: "{{ nas_m.repos }}"
       loop_control:
         label: "{{ item.name }}"
       when: item.manage | default(true)
       tags: [always]
 
-    - name: Clones ausentes
+    - name: Artefatos ausentes
       ansible.builtin.set_fact:
-        nas_missing: "{{ nas_clones.results | rejectattr('skipped', 'defined') | rejectattr('stat.exists') | map(attribute='item') | map(attribute='name') | list }}"
+        nas_artifacts_missing: "{{ nas_artifacts.results | rejectattr('skipped', 'defined') | rejectattr('stat.exists') | map(attribute='item') | map(attribute='name') | list }}"
       tags: [always]
 
-    - name: Aviso do check sem clone
+    - name: Aviso do check sem artefato
       ansible.builtin.debug:
-        msg: "clone ausente no host ({{ nas_missing | join(', ') }}): o --check para aqui; o apply clona e continua"
-      when: ansible_check_mode and nas_missing | length > 0
+        msg: "artefato ausente no host ({{ nas_artifacts_missing | join(', ') }}): o --check para aqui; o apply publica e continua"
+      when: ansible_check_mode and nas_artifacts_missing | length > 0
       tags: [always]
 
-    - name: Encerra o check sem clone
+    - name: Encerra o check sem artefato
       ansible.builtin.meta: end_host
-      when: ansible_check_mode and nas_missing | length > 0
+      when: ansible_check_mode and nas_artifacts_missing | length > 0
       tags: [always]
 
     # Arquivos antes das units: unit com EnvironmentFile (valores da instancia) precisa dele ao subir.

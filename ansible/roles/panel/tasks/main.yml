@@ -28,7 +28,7 @@
       loop_control:
         label: "{{ item.path }}"
 
-    - name: "painel: pacote da API vem do clone do NAS"
+    - name: "painel: pacote da API vem do artefato do NAS"
       become: true
       ansible.builtin.copy:
         src: "{{ panel_src_dir }}/"
