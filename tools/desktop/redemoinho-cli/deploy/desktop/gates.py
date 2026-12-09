@@ -44,11 +44,30 @@ class InstallError(RuntimeError):
 # ---------------------------------------------------------------- pessoas e tags
 
 
-def load_people(path: Path) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
-    """people.yaml -> ({pessoa: grupos}, {tag: grupos}). Usuário Headscale = `name`."""
+def _users(value, key: str) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, list) or any(not isinstance(user, str) or not user.strip() for user in value):
+        raise ValueError(f"{key} precisa ser uma lista de nomes")
+    return [user.strip() for user in value]
+
+
+def load_people(path: Path, config: Path | None = None) -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    """people.yaml -> ({pessoa: grupos}, {tag: grupos}); nomes vêm do config da instância.
+
+    O `people.yaml` público guarda só `tags`/`node_tags`/formato. `config` é o
+    `instance/redemoinho.yaml`: `values.VPS_ADMIN_USERS` e `values.VPS_GUEST_USERS` preenchem
+    a lista de pessoas. Nome real é valor da instância, não do repo público.
+    """
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
     people = {str(p["name"]): set(p.get("groups") or []) for p in data.get("people") or []}
     tags = {str(t): set(g or []) for t, g in (data.get("tags") or {}).items()}
+    if config is not None:
+        values = (yaml.safe_load(config.read_text(encoding="utf-8")) or {}).get("values") or {}
+        for user in _users(values.get("VPS_ADMIN_USERS"), "VPS_ADMIN_USERS"):
+            people[user] = {"admins"}
+        for user in _users(values.get("VPS_GUEST_USERS"), "VPS_GUEST_USERS"):
+            people[user] = {"guest"}
     return people, tags
 
 
@@ -120,6 +139,11 @@ def install(stage: Path, dest: Path, config: str = "desktop.caddy") -> list[str]
     if missing:
         raise InstallError(f"falta em {stage}: {', '.join(missing)}")  # antes de copiar qualquer coisa
     dest.mkdir(parents=True, exist_ok=True)
+    # O container do Caddy monta esta pasta em /etc/caddy e roda sem capability alguma: `other`
+    # precisa atravessar, senao o reload le o Caddyfile como "permission denied". Corrige tambem
+    # pasta criada antes com 0700 (umask 077).
+    if dest.stat().st_mode & 0o777 != 0o755:
+        os.chmod(dest, 0o755)
     changed: list[str] = []
     for name in files:
         content = (stage / name).read_bytes()
@@ -148,7 +172,10 @@ def main(argv: list[str] | None = None) -> int:
 
     gates = sub.add_parser("gates", help="calcula admin-ips.caddy e files-ips.caddy")
     gates.add_argument("--status", required=True, help="JSON do tailscale status (arquivo ou -)")
-    gates.add_argument("--people", required=True, type=Path, help="people.yaml (só leitura)")
+    gates.add_argument("--people", required=True, type=Path,
+                       help="people.yaml público (tags/node_tags/formato; só leitura)")
+    gates.add_argument("--config", type=Path,
+                       help="instance/redemoinho.yaml com VPS_ADMIN_USERS/VPS_GUEST_USERS")
     gates.add_argument("--out", required=True, type=Path, help="pasta de saída")
 
     inst = sub.add_parser("install", help="copia para o destino só o que mudou")
@@ -163,7 +190,7 @@ def main(argv: list[str] | None = None) -> int:
             status = json.loads(raw)
             if not isinstance(status, dict):
                 raise ValueError("o status da tailnet precisa ser um objeto JSON")
-            people, tags = load_people(args.people)
+            people, tags = load_people(args.people, args.config)
             write_gates(status, people, tags, args.out)
             return 0
         print(" ".join(install(args.stage, args.dest, args.config)))

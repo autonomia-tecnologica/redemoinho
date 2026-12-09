@@ -28,12 +28,12 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
    visual. A máquina é só o
    recipiente desse estado: o Ansible aplica a definição e a CLI `redemoinho` gerencia. O que a
    pessoa mudar à mão na máquina pode se perder na próxima aplicação, e isso é esperado.
-2. **Tudo que define o estado é público**, inclusive o código administrativo que usa `sudo` ou
-   root: não dá para publicar o estado da rede sem publicar o código que o aplica. A única coisa que
-   não entra no repo público é o **dado individual**: dado pessoal, chave, senha e segredo, e os valores
+2. **Tudo que define o estado é versionado no repo de definição**, inclusive o código administrativo que usa `sudo` ou
+   root. A única coisa que
+   não entra no repo de definição é o **dado individual**: dado pessoal, chave, senha e segredo, e os valores
    da casa (IP, usuário, UUID de disco, domínio, impressora e afins). Esse dado mora na instância
-   (`instance/`, privada): os valores em `instance/redemoinho.conf` e os segredos cifrados em
-   `instance/dotfiles/secrets.enc.yaml`. O código público lê esses valores; nunca os traz escritos.
+   (`instance/`, privada): os valores em `instance/redemoinho.yaml` e os segredos cifrados em
+   `instance/dotfiles/secrets.enc.yaml`. O código do repo de definição lê esses valores; nunca os traz escritos.
 3. **`sudo` é normal; a pessoa decide quando rodar.** A regra não é "não ter `sudo` no repo", é a
    pessoa saber quando executar. A sessão de IA nunca executa `sudo` ou root e nunca acessa a máquina
    solta: quem roda é a pessoa. O repo existe para expor o risco, e a pessoa aceita ou recusa: toda
@@ -45,7 +45,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
    O JSONL é a fonte de decisão; estes documentos são projeções e guias operacionais. Se divergirem,
    prevalece o registro e corrigem-se as projeções e a implementação.
 5. **A proteção está na chave, não no código** (princípio de Kerckhoffs, item 3 do `MANIFESTO.md`).
-   Como o estado inteiro é público, o sistema precisa continuar seguro mesmo que todos conheçam
+   Como a definição não depende de sigilo, o sistema precisa continuar seguro mesmo que todos conheçam
    como ele funciona; a arquitetura aberta serve para medir o risco contra o modelo de ameaça. A
    segurança depende de autenticação e autorização correta no acesso à informação, com chaves,
    senhas e frases-senha fora do repo. O idealizador assume o risco de expor a definição da própria rede. Coação física
@@ -58,8 +58,8 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 
 | o quê | onde | quem mexe |
 |---|---|---|
-| a definição da rede (máquinas, regras, apps, tema, configuração e firmware dos aparelhos, regras de IA) | este repositório, público; o checkout fica em `~/Repos/redemoinho` | a sessão propõe, a pessoa decide e publica |
-| valores pessoais (IP, usuário, domínio, UUID de disco, impressora) | `instance/redemoinho.conf`, privado | a pessoa, com `redemoinho set` e `redemoinho unset` |
+| a definição da rede (máquinas, regras, apps, tema, configuração e firmware dos aparelhos, regras de IA) | este repositório de definição; o checkout fica em `~/Repos/redemoinho` | a sessão propõe, a pessoa decide e publica |
+| valores pessoais (IP, usuário, domínio, UUID de disco, impressora) | `instance/redemoinho.yaml`, privado | a pessoa, com `redemoinho set` e `redemoinho unset` |
 | senhas, chaves e tokens das máquinas | cofre cifrado `instance/dotfiles/secrets.enc.yaml` ([sops + age](glossary.md)); a chave que abre o cofre fica em `~/.config/sops/age/keys.txt`, fora do repo | a pessoa; `tools/desktop/redemoinho-cli/secrets/` grava cifrado |
 | login dos serviços web da casa | Authelia, na VPS (`auth.<domínio>`); a configuração está em `services/vps/edge/authelia/` e os usuários e senhas ficam no cofre | a pessoa |
 | senhas pessoais (sites e contas) | Vaultwarden no NAS (compatível com o Bitwarden), em `vault.<domínio>`, só pela [tailnet](glossary.md), com senha mestra e TOTP; nada disso fica no repo | a pessoa |
@@ -68,7 +68,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | o que a pessoa precisa fazer | sessão em `backlog/sessao-<slug>.json` na raiz do checkout (gitignorada, criada sob demanda; `redemoinho backlog` abre); antes de aplicar numa máquina, `redemoinho deploy <host> --check` mostra o que muda | a pessoa roda; a sessão escreve o arquivo da sessão |
 | trabalho em aberto | `backlog/backlog.jsonl`, local e fora do git | a sessão principal |
 | repos e ferramentas próprias da pessoa | `instance/repos/` e `instance/tools/`; repo de terceiro fica em `/mnt/Data/Codes`, só leitura para a IA | a pessoa |
-| o que é útil mas não é a definição da rede (mídia, jogos e afins) | repo `redemoinho-extras`, com o clone em `extras/` (fora do git do público); até a migração, os clones antigos `media/` e `games/` na instância | a pessoa decide a migração |
+| o que é útil mas não é a definição da rede (mídia, jogos e afins) | extensão declarada pela instância, com o clone em `extras/` (fora do git do repo de definição); até a migração, os clones antigos `media/` e `games/` na instância | a pessoa decide a migração |
 | documentos pessoais (compras, garantias, notas) | `~/Documents/Biblioteca`, fora do repo | a pessoa |
 
 ## Camadas
@@ -212,35 +212,38 @@ tem um único ponto de chamada, declarado no doc do stack (`docs/services/<stack
 fora dele. Papéis e endpoints nas fichas de [`ansible/`](ansible/ansible.md) e [`services/`](services/services.md).
 O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobile) está em [`SECURITY.md`](../SECURITY.md), na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)**; host, serviço ou API nova cita o modelo antes de existir.
 
-## Instância e público
+## Instância e definição
 
-- O repo público é o estado da rede por padrão (ver Princípio): toda definição entra nele, inclusive
+- O repo de definição é o estado da rede por padrão (ver Princípio): toda definição entra nele, inclusive
   script administrativo com `sudo` ou root, unit de sistema, arquivo de `/etc`, cloud-init e role do
   Ansible. O que muda de uma casa para outra (o dado individual) não entra: vira variável lida da
   instância.
-- O deploy executa somente arquivos públicos versionados. `instance/` fornece inventário, host_vars, valores e segredos; esses dados chegam ao código público por variáveis de ambiente ou parâmetros explícitos. Nenhum arquivo executável ou configuração da instância pode sobrescrever o público.
-- A instância guarda **só valor**, num arquivo unificado: `instance/redemoinho.conf` (valores pessoais,
+- O deploy executa a árvore de trabalho declarada, sem exigir commit. `instance/` fornece inventário, host_vars, valores e segredos; esses dados chegam ao código do núcleo ou da extensão por variáveis de ambiente ou parâmetros explícitos. Nenhum arquivo executável ou configuração da instância pode sobrescrever o núcleo. Commit, push e visibilidade do repo são publicação, não deploy.
+- A instância guarda **valor e composição**, num arquivo unificado: `instance/redemoinho.yaml` (values, env e extensions; valores pessoais,
   não secretos; escrito à mão ou por `redemoinho set/unset`). Além dele, só o inventário/`host_vars`
   em `instance/ansible/inventory` e o manifesto do NAS `instance/hosts/nas/deploy.yaml`. Playbook,
   role, compose, unit, script e configuração não são copiados para lá: o role gera no host o
   `.env`/`site.env` de cada stack e os arquivos de `/etc` (DNS, firewall, CUPS) a partir do
-  `redemoinho.conf`; o `.env` do host com segredo nunca é sobrescrito. A exceção temporária (o que ainda
+  `redemoinho.yaml`; o `.env` do host com segredo nunca é sobrescrito. A exceção temporária (o que ainda
   espera migração) está nomeada em `tests/test_instance_variables.py` e só encolhe.
-- A instância (`instance/`) fica fora do git do público (`.gitignore`) e tem repo próprio no NAS
+- A composição das extensões fica em `extensions` do `redemoinho.yaml`: `path` relativo ao checkout
+  e `targets`. O fragmento `deploy/<host>.yaml` mora no repo da extensão; o deploy funde no manifesto
+  do host e passa o catálogo `services.yaml` ao render. A instância não guarda cópia do fragmento.
+- A instância (`instance/`) fica fora do git do repo de definição (`.gitignore`) e tem repo próprio no NAS
   (`redemoinho-instancia.git`). Nela fica só o dado individual: o cofre cifrado, os valores pessoais, o
   dado pessoal e o inventário das máquinas; os repos e scripts próprios da pessoa também moram lá.
-  Config de tema e de app não é dado pessoal e mora no público.
+  Config de tema e de app não é dado individual e mora no repo de definição.
 - Playbooks e lógica de provedor de nuvem (cloud-init, bootstrap da VPS) são definição e ficam no
-  público: os playbooks no `ansible/`; o inventário e os `host_vars` ficam na instância. Só o nome
+  repo de definição: os playbooks no `ansible/`; o inventário e os `host_vars` ficam na instância. Só o nome
   do provedor, o domínio, o IP e a credencial são valores da instância.
 - Ainda estão na instância, à espera de migração (nomeados no freio, item do backlog): o playbook e
   as units legacy do desktop; o vigia da TV; e o `visualizer`
   (decisão: só a pessoa pode rever).
-- O que é útil mas não é a definição da rede (mídia, jogos e afins) mora num repo só,
-  `redemoinho-extras`, com o clone de trabalho em `extras/`, repo aninhado fora do git do público
+- O que é útil mas não é a definição da rede (mídia, jogos e afins) mora em extensão declarada pela instância,
+  com o clone de trabalho em `extras/`, repo aninhado fora do git do repo de definição
   (não é submodule). Os clones antigos `media/` e `games/` ficam até a migração, que mexe em
   histórico, é irreversível e depende do idealizador.
-- Freios: `HouseValues` (valor de `instance/redemoinho.conf` escrito em arquivo público),
+- Freios: `HouseValues` (valor de `instance/redemoinho.yaml` escrito em arquivo do repo de definição),
   `VersionedSecrets` (arquivo de segredo versionado), o `gitleaks` no pre-commit e na CI, e o
   `tools/desktop/redemoinho-cli/pii-scan`, com os padrões fora do git, para dado pessoal em texto livre.
 - Publicar é ato da pessoa: a sessão prepara local e remoto juntos (GitHub e NAS, para não
@@ -258,7 +261,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `dotfiles/env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
 | `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/desktop/redemoinho-cli/secrets/*` e `services/nas/backup` |
 | `ansible/files/<máquina>/*.yaml` | `tools/desktop/redemoinho-cli/deploy/*/render*.py` | a pessoa |
-| `instance/redemoinho.conf` (valores pessoais que não são segredo) | `tools/desktop/redemoinho-cli` (`values_cmd.py`) | a pessoa e `redemoinho set`/`unset` |
+| `instance/redemoinho.yaml` (valores pessoais que não são segredo) | `tools/desktop/redemoinho-cli` (`values_cmd.py`) | a pessoa e `redemoinho set`/`unset` |
 | `~/.config/ai-workspace/config.yaml` | `tools/desktop/redemoinho-cli` | a pessoa |
 | `~/.config/ai-workspace/state/` | `tools/desktop/redemoinho-cli` | a ferramenta |
 | backlog local (não versionado) | `tools/desktop/redemoinho-cli`, ids globais | a sessão principal |
@@ -289,6 +292,9 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 - Nome antigo só como constante `LEGACY_*`, para leitura e migração.
 
 ## Backlog
+
+- A **Fila** é a aba `queue` da sessão, distinta do backlog (o banco de tarefas). "Bota na fila" é
+  registrar o item no backlog e ordenar a Fila da sessão.
 
 - Um arquivo local e não versionado, `backlog/backlog.jsonl`, com id global e o próximo id na linha
   de metadados; entrega concluída sai do arquivo.
@@ -345,7 +351,7 @@ encolhe: entrada obsoleta reprova no mesmo commit.
 | `ansible/` declara a máquina, não carrega lógica de deploy | `tests/test_architecture.py::AnsibleIsDeclaration` | `test_no_deploy_code_under_ansible` | allowlist: ANSIBLE_CODE_ALLOWLIST |
 | escrita fora do próprio dono | `tests/test_arch_contract.py::WriteOwnership` | `test_no_cross_layer_write` | allowlist: WRITE_ALLOWLIST |
 | arquivo-fonte até 600 linhas | `tests/test_architecture.py::FileSize` | `test_no_source_file_over_limit` | allowlist: SIZE_EXCEPTIONS |
-| valor da casa (`instance/redemoinho.conf`) fora do público | `tests/test_arch_contract.py::HouseValues` | `test_no_house_value_in_public` | ok |
+| valor da casa (`instance/redemoinho.yaml`) fora do público | `tests/test_arch_contract.py::HouseValues` | `test_no_house_value_in_public` | ok |
 | instância guarda só valor, nunca definição copiada | `tests/test_instance_variables.py::InstanceVariablesOnly` | `test_instance_keeps_only_values` | ok |
 | dado pessoal em texto livre fora do público | - | - | texto: coberto pelo `gitleaks` (pre-commit e CI) e pelo `tools/desktop/redemoinho-cli/pii-scan`, com os padrões fora do git; não existe lista pública desses valores para um teste ler |
 | pasta de topo classificada e com doc do tipo | `tests/test_arch_contract.py::LayoutTaxonomy` | `test_top_level_dirs_classified` | ok |

@@ -48,7 +48,7 @@ mesclado por `redemoinho theme`.
 ## Valores da casa
 
 Para IP, nomes e outras variáveis que **não são segredo**, a CLI guarda tudo num arquivo só da instância,
-`instance/redemoinho.conf`; ninguém precisa editar arquivo à mão.
+`instance/redemoinho.yaml`; ninguém precisa editar arquivo à mão.
 
 ```sh
 redemoinho set DNS_LL fe80::1        # guarda o valor
@@ -61,7 +61,7 @@ redemoinho unset DNS_LL              # apaga
 
 Depois de mudar um valor que vai para uma máquina, rode o deploy (`redemoinho deploy nas --tags files`).
 
-O formato do `instance/redemoinho.conf`:
+O formato do `instance/redemoinho.yaml`:
 
 ```yaml
 values:        # valores pessoais (NAS, stacks, impressora, ...)

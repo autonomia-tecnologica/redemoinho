@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Teste de espelho: compara, byte a byte, cada arquivo instalado no NAS com a sua fonte no repo, e confere
-# que a arvore publicada em /srv/redemoinho tem o sha256 do que este checkout publicaria (HEAD commitado),
+# que a arvore publicada em /srv/redemoinho tem o sha256 do que este checkout publicaria (arvore de trabalho),
 # sem clone nem git no NAS.
 # Lê o NAS por `ssh nas` (só leitura: `sudo cat`). Não grava nada no NAS e não imprime conteúdo:
 # só o caminho e o veredito. Segredo (.env, rclone.conf, credencial de app) não está na lista, de propósito.
@@ -69,15 +69,19 @@ for par in "${PAIRS[@]}"; do
   fi
 done
 
-# A arvore publicada: o selo `.redemoinho-artifact` guarda o sha256 do `git archive HEAD` e o commit.
-local_sum="$(git -C "$REPO" archive --format=tar HEAD | sha256sum | cut -d' ' -f1)"
+# A arvore publicada: o selo `.redemoinho-artifact` guarda o sha256 da arvore de trabalho.
+local_sum="$(tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu \
+  --exclude=.git --exclude=.venv --exclude=instance --exclude=extras --exclude=backlog --exclude=dist \
+  --exclude=backups --exclude=repos --exclude=models --exclude=__pycache__ --exclude=.pytest_cache \
+  --exclude=.mypy_cache --exclude=.ruff_cache --exclude='*.pyc' \
+  -cf - -C "$REPO" . | sha256sum | cut -d' ' -f1)"
 nas_stamp="$(ssh -o BatchMode=yes nas 'cat /srv/redemoinho/.redemoinho-artifact 2>/dev/null' || true)"
 nas_sum="$(sed -n 1p <<<"$nas_stamp")"
-nas_commit="$(sed -n 2p <<<"$nas_stamp")"
+nas_note="$(sed -n 2p <<<"$nas_stamp")"
 if [[ -z "$nas_sum" ]]; then
   echo "ERRO    /srv/redemoinho  (sem selo do artefato; rode: redemoinho deploy nas)"; erro=$((erro+1))
 elif [[ "$nas_sum" == "$local_sum" ]]; then
-  echo "IGUAL   /srv/redemoinho  (HEAD ${nas_commit:0:12})"; ok=$((ok+1))
+  echo "IGUAL   /srv/redemoinho  (${nas_note:-worktree})"; ok=$((ok+1))
 else
   echo "DIFERE  /srv/redemoinho  (NAS ${nas_sum:0:12}, local ${local_sum:0:12})"
   diff=$((diff+1))

@@ -281,7 +281,7 @@ files:
     mode: "0755"
 
   # Os arquivos de valor do NAS (nas-dns-ll.env, cups.env, watch-vps/site.env, nftables-lan.nft)
-  # NÃO entram aqui: o role `nas` os gera a partir da config unificada `instance/redemoinho.conf`
+  # NÃO entram aqui: o role `nas` os gera a partir da config unificada `instance/redemoinho.yaml`
   # (chaves DNS_LL, PRINTER_*, DOMAIN, LAN_NET, NUT_CLIENT). O mesmo vale para o `site.env` de cada
   # stack e para o drop-in do disco.
 

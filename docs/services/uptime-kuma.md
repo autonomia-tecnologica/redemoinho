@@ -155,7 +155,7 @@ administrador (linha de `nas-backup.service` em `docs/ansible/files/nas.md`, com
 ## O que acrescentar ao `.env` no NAS
 
 Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
-(os valores reais ficam em `instance/redemoinho.conf`, fora do git):
+(os valores reais ficam em `instance/redemoinho.yaml`, fora do git):
 
     echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/uptime-kuma/.env
 

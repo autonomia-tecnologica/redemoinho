@@ -27,7 +27,7 @@
       "builtin": true
     },
     "backlog": {
-      "description": "Tela única de tarefas (backlog/backlog.jsonl) e sessões de cada repo próprio; sem argumento abre a tela (--plain imprime, --check valida, --wait espera, --repo escolhe o repo)",
+      "description": "Tela única de tarefas (backlog/backlog.jsonl) e sessões de cada repo próprio; sem argumento abre a tela (--plain imprime, --check valida, --wait espera, --repo escolhe o repo). A Fila é a aba queue da sessão; o backlog é o banco de tarefas.",
       "builtin": true,
       "subcommands": {
         "spaces": "repos próprios com tarefas, sessões e falhas",
@@ -42,6 +42,7 @@
         "release": "libera a reserva",
         "done": "fecha o item (sai do arquivo)",
         "discard": "descarta uma sessão, ou as paradas (--stale), com confirmação digitada",
+        "queue": "imprime a Fila da sessão exatamente como a tela lista",
         "handoff": "passagem de contexto para a próxima ferramenta de IA (texto puro, só dos arquivos do repo)"
       }
     },

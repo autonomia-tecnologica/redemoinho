@@ -53,7 +53,8 @@ sem abrir arquivo por arquivo.
     [`scripts`](ansible/vps/scripts.md).
 - **tools**: [`waydroid-helper`](tools/waydroid-helper.md),
   [`atchi`](tools/atchi/atchi.md), [`redemoinho-cli`](tools/redemoinho-cli/redemoinho-cli.md),
-  [`redemoinho emulation`](tools/redemoinho-emulation.md).
+  [`redemoinho emulation`](tools/redemoinho-emulation.md),
+  [`redemoinho lab`](tools/redemoinho-lab.md).
 - **dotfiles**: [`dotfiles`](dotfiles/dotfiles.md), [`pkg/recommended-apps`](dotfiles/pkg/recommended-apps.md).
 - **workshop**: [`electronics`](workshop/electronics.md), [`soldering`](workshop/soldering.md).
 

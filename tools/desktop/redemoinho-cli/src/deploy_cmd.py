@@ -2,14 +2,14 @@
 
 The engine is Ansible; this module is only the shell around it. It checks the preconditions and runs the
 host playbook with the administrator password asked once (`-K`: in memory, never in argv, environment or
-log). There is no git in the server path: the playbook publishes the committed artifact from this
+log). There is no git in the server path: the playbook publishes the working-tree artifact from this
 checkout, so the desktop is the only machine that clones.
 
 Layout: the playbooks and roles are the public `ansible/`; the instance (`<deploy.root>/ansible/inventory`)
 supplies only inventory, `host_vars`, `group_vars` and the NAS manifest. `tools/` does not import
 `ansible/files/`; the playbook is run as a subprocess.
 
-The VPS house values (domain, IPs, users and suite apps) are read from `instance/redemoinho.conf`
+The VPS house values (domain, IPs, users and suite apps) are read from `instance/redemoinho.yaml`
 and passed as `-e @<temporary file>`; the instance host_vars keeps only structure. The temporary
 file is 0600, lives outside the repository and is removed after the playbook.
 
@@ -34,6 +34,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import deploy_plan
 import deploy_vars
 import lib
 import values_cmd
@@ -144,7 +145,7 @@ def agent_ready():
 
 
 def house_extra_vars():
-    """(extra-vars dict, error code): the VPS values rendered from `instance/redemoinho.conf`.
+    """(extra-vars dict, error code): the VPS values rendered from `instance/redemoinho.yaml`.
 
     The instance root follows `redemoinho vars` (REDEMOINHO_ROOT + `deploy.root`), so the conf
     is the same file the CLI writes. A missing key stops before the playbook and names only the key.
@@ -205,10 +206,39 @@ def run(host, check, tags, login_user=None, ask_become=True):
         return 1
     # The VPS values live only in the conf; render them before touching the host.
     extra = None
+    plan_file = None
     if host == "vps":
         extra, code = house_extra_vars()
         if code:
             return code
+    # The instance may declare extensions. The catalogs feed the render; the NAS manifest is
+    # merged in memory and passed as a temporary file, so the extension fragment is never copied
+    # into the instance.
+    instance = values_cmd.instance_root()
+    try:
+        catalog_paths = deploy_plan.catalogs(root, instance)
+        if host == "vps" and catalog_paths:
+            extra = extra or {}
+            extra["stacks_render_args"] = [
+                arg for path in catalog_paths for arg in ("--extra-catalog", str(path))
+            ]
+        icon_paths = deploy_plan.icon_dirs(root, instance)
+        if host == "vps" and icon_paths:
+            extra = extra or {}
+            extra["vps_extra_icons"] = [str(path) for path in icon_paths]
+        if host == "nas":
+            manifest_path = instance / "hosts" / host / "deploy.yaml"
+            merged, _ = deploy_plan.merge_host(root, instance, host, manifest_path)
+            if merged is not None:
+                plan_file = deploy_plan.write_manifest(merged)
+                extra = extra or {}
+                extra["nas_manifest_file"] = str(plan_file)
+    except deploy_plan.PlanError as error:
+        warn("deploy.plan_error", message=str(error))
+        return 1
+    except OSError:
+        warn("deploy.extra_vars_write_failed")
+        return 1
     argv = ["ansible-playbook", "-i", str(inventory), str(playbook)]
     # A senha do become é lida do terminal pelo próprio Ansible (`--ask-become-pass`); nunca vai
     # em argv, ambiente ou arquivo. Vale também no `--check`; `--no-ask-become-pass` só para
@@ -243,6 +273,11 @@ def run(host, check, tags, login_user=None, ask_become=True):
         if extra_file is not None:
             try:
                 extra_file.unlink()
+            except OSError:
+                pass
+        if plan_file is not None:
+            try:
+                plan_file.unlink()
             except OSError:
                 pass
 

@@ -1,4 +1,4 @@
-# Arquivos de valor gerados a partir da config unificada (`instance/redemoinho.conf`): o host nao
+# Arquivos de valor gerados a partir da config unificada (`instance/redemoinho.yaml`): o host nao
 # recebe mais um arquivo por stack vindo da instancia, e sim o `.env`/`site.env` e os arquivos de
 # `/etc` renderizados pelo role. Nenhum valor aparece no `--diff`.
 - name: Pasta /etc/redemoinho
@@ -26,7 +26,7 @@
     - nas_values.NUT_CLIENT is defined
   ansible.builtin.copy:
     content: |
-      # Gerado pelo role `nas` a partir de instance/redemoinho.conf.
+      # Gerado pelo role `nas` a partir de instance/redemoinho.yaml.
       define lan_net = {{ nas_values.LAN_NET }}
       define nut_client = {{ nas_values.NUT_CLIENT }}
     dest: "{{ nas_etc_root }}/nftables-lan.nft"
@@ -64,7 +64,7 @@
     - nas_values.VPS_TAILNET_IP is defined
   ansible.builtin.copy:
     content: |
-      # Gerado pelo role `nas` a partir de instance/redemoinho.conf.
+      # Gerado pelo role `nas` a partir de instance/redemoinho.yaml.
       VPN_DOMAIN={{ nas_values.DOMAIN }}
       DESKTOP_TAILNET_IP={{ nas_values.TAILNET_IP_PC }}
       NAS_TAILNET_IP={{ nas_values.TAILNET_IP_NAS }}

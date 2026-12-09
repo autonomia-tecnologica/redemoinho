@@ -77,7 +77,7 @@ sozinho: cada modo é um comando seu.
 | `cloud-init/units/` | `infra-sync.{service,timer}` (roda o `node-map.sh` a cada minuto) e `watch-nas.{service,timer}` (vigia do NAS). |
 | `host/` | A config da máquina que a stack monta: `caddy/`, `headscale/`, `apps/`, `redis/`, `nftables/`, `fail2ban/`, `bin/` e `sudoers.d/`. A definição do stack e a config do Authelia estão em `services/vps/edge/`. Ver [`vps/host.md`](vps/host.md). |
 | `ansible/files/vps/bin/` e `cloud-init/` | scripts de host (bootstrap, config-restart, guest, node-map, vigia); a lógica de render/ACL mora em `tools/desktop/redemoinho-cli/deploy/vps/`. Ver [`vps/scripts.md`](vps/scripts.md). |
-| `vps.yaml` | Catálogo de apps da VPS (placeholder de IP `192.0.2.6`); o IP real vem de `instance/redemoinho.conf` (`VPS_TAILNET_IP`), passado ao render pelo deploy. |
+| `vps.yaml` | Catálogo de apps da VPS (placeholder de IP `192.0.2.6`); o IP real vem de `instance/redemoinho.yaml` (`VPS_TAILNET_IP`), passado ao render pelo deploy. |
 | `people.yaml` | Pessoas, grupos (`admins`, `guest`) e tags (`tag:homedesktop` e `tag:homenas` -> `admins`). |
 
 ## Entradas e deploy

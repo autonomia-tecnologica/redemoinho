@@ -53,7 +53,7 @@ class ValuesCommandTest(unittest.TestCase):
         self.assertNotIn("DNS_LL=", env_file.read_text())
 
     def test_set_preserves_other_config_sections(self):
-        conf = self.instance / "redemoinho.conf"
+        conf = self.instance / "redemoinho.yaml"
         conf.write_text("env:\n  REDEMOINHO_LT_URL: https://lt.example.test\nvalues:\n  A: 1\n", encoding="utf-8")
         result = self.run_cli("set", "B", "2")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -64,7 +64,7 @@ class ValuesCommandTest(unittest.TestCase):
         self.assertIn("B:", text)
 
     def test_set_keeps_structured_values(self):
-        conf = self.instance / "redemoinho.conf"
+        conf = self.instance / "redemoinho.yaml"
         conf.write_text(
             "values:\n"
             "  VPS_ADMIN_USERS: [alice]\n"
@@ -84,7 +84,7 @@ class ValuesCommandTest(unittest.TestCase):
 
     def test_files_are_private(self):
         self.run_cli("set", "A", "1", "--export", "x.env")
-        for path in (self.instance / "redemoinho.conf", self.instance / "x.env"):
+        for path in (self.instance / "redemoinho.yaml", self.instance / "x.env"):
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
         self.assertEqual([p.name for p in self.instance.iterdir() if p.name.startswith(".")], [])
 
@@ -93,7 +93,7 @@ class ValuesCommandTest(unittest.TestCase):
             result = self.run_cli("set", name, "x")
             self.assertEqual(result.returncode, 2)
             self.assertIn("cofre", result.stderr)
-        self.assertFalse((self.instance / "redemoinho.conf").exists())
+        self.assertFalse((self.instance / "redemoinho.yaml").exists())
 
     def test_bad_name_value_and_export_are_usage_errors(self):
         self.assertEqual(self.run_cli("set", "minusculo", "x").returncode, 2)
@@ -101,14 +101,14 @@ class ValuesCommandTest(unittest.TestCase):
         for bad in ("../fora.env", "/etc/x.env"):
             self.assertEqual(self.run_cli("set", "A", "x", "--export", bad).returncode, 2)
         self.assertEqual(self.run_cli("set", "A").returncode, 2)
-        self.assertFalse((self.instance / "redemoinho.conf").exists())
+        self.assertFalse((self.instance / "redemoinho.yaml").exists())
 
     def test_broken_file_is_reported_and_left_alone(self):
-        path = self.instance / "redemoinho.conf"
+        path = self.instance / "redemoinho.yaml"
         path.write_text("values: [\n")
         result = self.run_cli("set", "A", "1")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("redemoinho.conf", result.stderr)
+        self.assertIn("redemoinho.yaml", result.stderr)
         self.assertEqual(path.read_text(), "values: [\n")
 
     def test_vars_without_subcommand_shows_help(self):
