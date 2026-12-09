@@ -59,6 +59,11 @@ for arg in "$@"; do
   fi
   prev="$arg"
 done
+# O plano do NAS é um arquivo temporário que a CLI remove depois; copia antes.
+if [ -f "$LOG/extra_vars" ]; then
+  plan=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("nas_manifest_file",""))' "$LOG/extra_vars" 2>/dev/null || true)
+  if [ -n "$plan" ] && [ -f "$plan" ]; then cp "$plan" "$LOG/nas_manifest"; fi
+fi
 exit "${FAKE_ANSIBLE_RC:-0}"
 """
 SSH_ADD = """#!/usr/bin/env bash
@@ -84,7 +89,7 @@ class DeployCommandTest(unittest.TestCase):
         (self.checkout / "ansible/ansible.cfg").write_text("[defaults]\n")
         (self.checkout / "instance/ansible/inventory").mkdir(parents=True)
         (self.checkout / "instance/ansible/inventory/hosts.yml").write_text("all: {}\n")
-        (self.checkout / "instance/redemoinho.conf").write_text(HOUSE_CONF)
+        (self.checkout / "instance/redemoinho.yaml").write_text(HOUSE_CONF)
         # Desktop still uses the instance host folder (legacy layout).
         (self.checkout / "instance/hosts/desktop/ansible/inventory").mkdir(parents=True)
         (self.checkout / "instance/hosts/desktop/ansible/inventory/hosts.yml").write_text("all: {}\n")
@@ -117,6 +122,47 @@ class DeployCommandTest(unittest.TestCase):
 
     def extra_vars(self):
         return json.loads((self.log / "extra_vars").read_text())
+
+    def with_extension(self):
+        """Cria a extensão de fixture e a declara no `redemoinho.yaml` da instância."""
+        conf = self.checkout / "instance/redemoinho.yaml"
+        conf.write_text(HOUSE_CONF + "extensions:\n  - path: extras/media\n    targets: [nas]\n",
+                        encoding="utf-8")
+        media = self.checkout / "extras/media"
+        (media / "deploy").mkdir(parents=True)
+        (media / "services.yaml").write_text("services: []\n", encoding="utf-8")
+        (media / "icons").mkdir()
+        (media / "icons" / "jellyfin.svg").write_text("<svg/>\n", encoding="utf-8")
+        (media / "deploy/nas.yaml").write_text(
+            "units:\n"
+            "  - name: media-watch.service\n"
+            "    repo: extras\n"
+            "    source: media/watch.service\n"
+            "    dest: /etc/systemd/system/media-watch.service\n"
+            "stacks:\n"
+            "  - name: media\n"
+            "    repo: extras\n"
+            "    file: media/compose.yaml\n"
+            "    project: media\n",
+            encoding="utf-8",
+        )
+        manifest = self.checkout / "instance/hosts/nas/deploy.yaml"
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(
+            "version: 1\n"
+            "ssh: nas\n"
+            "repos:\n"
+            "  - name: extras\n"
+            "    local: extras\n"
+            "    path: /srv/redemoinho-extras\n"
+            "stacks:\n"
+            "  - name: core\n"
+            "    repo: extras\n"
+            "    file: core/compose.yaml\n"
+            "    project: core\n",
+            encoding="utf-8",
+        )
+        return manifest
 
     # --- uso --------------------------------------------------------------------------------
     def test_help(self):
@@ -304,7 +350,7 @@ class DeployCommandTest(unittest.TestCase):
         self.assertFalse(path.exists(), "o arquivo temporário sai depois do deploy")
 
     def test_vps_missing_conf_key_stops_before_the_playbook_and_names_only_the_key(self):
-        (self.checkout / "instance/redemoinho.conf").write_text(
+        (self.checkout / "instance/redemoinho.yaml").write_text(
             "values:\n  DOMAIN: example.test\n  VPS_TAILNET_IP: 198.51.100.11\n"
         )
         result = self.deploy("vps", FAKE_AHEAD_INSTANCE="1")
@@ -313,14 +359,14 @@ class DeployCommandTest(unittest.TestCase):
         self.assertEqual(self.calls(), ["ssh-add"])
 
     def test_vps_broken_conf_fails_with_the_path(self):
-        (self.checkout / "instance/redemoinho.conf").write_text("values: [\n")
+        (self.checkout / "instance/redemoinho.yaml").write_text("values: [\n")
         result = self.deploy("vps")
         self.assertEqual(result.returncode, 1)
-        self.assertIn("redemoinho.conf", result.stderr)
+        self.assertIn("redemoinho.yaml", result.stderr)
         self.assertNotIn("ansible-playbook", self.calls())
 
     def test_nas_does_not_need_the_vps_values(self):
-        (self.checkout / "instance/redemoinho.conf").unlink()
+        (self.checkout / "instance/redemoinho.yaml").unlink()
         result = self.deploy("nas")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertNotIn("-e", self.ansible_argv())
@@ -358,6 +404,50 @@ class DeployCommandTest(unittest.TestCase):
         argv = self.ansible_argv()
         self.assertEqual(argv[argv.index("-i") + 1],
                          str(self.checkout / "instance/ansible/inventory"))
+
+
+    # --- extensões --------------------------------------------------------------------------
+    def test_vps_receives_the_extension_catalog(self):
+        self.with_extension()
+        result = self.deploy("vps")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        values = self.extra_vars()
+        self.assertEqual(values["stacks_render_args"], [
+            "--extra-catalog", str(self.checkout / "extras/media/services.yaml"),
+        ])
+        self.assertEqual(values["vps_extra_icons"], [
+            str(self.checkout / "extras/media/icons"),
+        ])
+
+    def test_nas_receives_the_merged_manifest(self):
+        self.with_extension()
+        result = self.deploy("nas")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        values = self.extra_vars()
+        self.assertIn("nas_manifest_file", values)
+        merged = (self.log / "nas_manifest").read_text(encoding="utf-8")
+        self.assertIn("core", merged)
+        self.assertIn("media", merged)
+        self.assertIn("media-watch.service", merged)
+
+    def test_nas_duplicate_manual_entry_stops_before_ansible(self):
+        manifest = self.with_extension()
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8")
+            + "  - name: media\n"
+              "    repo: extras\n"
+              "    file: media/compose.yaml\n"
+              "    project: outro\n",
+            encoding="utf-8",
+        )
+        result = self.deploy("nas")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("já existe", result.stderr)
+        self.assertNotIn("ansible-playbook", self.calls())
+
+    def test_vps_without_extension_has_no_render_args(self):
+        self.deploy("vps")
+        self.assertNotIn("stacks_render_args", self.extra_vars())
 
 
 class DeployRegistryTest(unittest.TestCase):

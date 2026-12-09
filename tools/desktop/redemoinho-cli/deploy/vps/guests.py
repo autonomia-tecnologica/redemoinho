@@ -73,6 +73,30 @@ def _ensure_newline(lines: list[str]) -> list[str]:
     return lines
 
 
+def _unfold_empty_people(lines: list[str]) -> list[str]:
+    """`people: []` (a forma pública vazia) vira o cabeçalho `people:` antes de incluir alguém."""
+    for i, line in enumerate(lines):
+        if line.strip() == "people: []":
+            lines[i] = line[: len(line) - len(line.lstrip())] + "people:\n"
+            return lines
+    return lines
+
+
+def _fold_empty_people(text: str) -> str:
+    """Bloco `people:` que ficou sem ninguém volta à forma inline `people: []`."""
+    lines = _ensure_newline(text.splitlines(keepends=True))
+    start = next((i for i, line in enumerate(lines) if line.rstrip("\n") == "people:"), None)
+    if start is None:
+        return text
+    end = len(lines)
+    while end > start + 1 and lines[end - 1].strip() == "":
+        end -= 1
+    if any(ENTRY_RE.match(line.rstrip("\n")) for line in lines[start + 1:end]):
+        return text
+    head = lines[start].rstrip("\n").rstrip()
+    return "".join(lines[:start] + [head + " []\n"] + lines[end:])
+
+
 def catalog_groups(text: str, name: str) -> list[str]:
     for p in (yaml.safe_load(text) or {}).get("people") or []:
         if p["name"] == name:
@@ -87,7 +111,7 @@ def catalog_add(text: str, name: str, groups: list[str]) -> str:
     bad = [g for g in groups if g not in GROUPS_OK]
     if not groups or bad:
         die(f"grupos inválidos: {bad or 'vazio'} (permitidos: {', '.join(GROUPS_OK)})")
-    lines = _ensure_newline(text.splitlines(keepends=True))
+    lines = _unfold_empty_people(_ensure_newline(text.splitlines(keepends=True)))
     start, end = _people_span(lines)
     entry = f"  - name: {name}\n    groups: [{', '.join(groups)}]\n"
     out = "".join(_ensure_newline(lines[:end]) + [entry] + lines[end:])
@@ -112,7 +136,7 @@ def catalog_remove(text: str, name: str) -> str:
     j = idx + 1
     while j < end and not ENTRY_RE.match(lines[j].rstrip("\n")):
         j += 1
-    out = "".join(lines[:idx] + lines[j:])
+    out = _fold_empty_people("".join(lines[:idx] + lines[j:]))
     if name in people_names(out):
         die("falha ao tirar de people: (catálogo não foi escrito)")
     return out

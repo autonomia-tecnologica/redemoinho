@@ -81,7 +81,7 @@ class ManifestTests(unittest.TestCase):
 
     def test_config_env_is_read_from_redemoinho_conf(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = pathlib.Path(tmp) / "redemoinho.conf"
+            path = pathlib.Path(tmp) / "redemoinho.yaml"
             path.write_text("env:\n  REDEMOINHO_LT_URL: https://lt.example.org\n", encoding="utf-8")
             self.assertEqual(apply_env.load_config(path), {"REDEMOINHO_LT_URL": "https://lt.example.org"})
 

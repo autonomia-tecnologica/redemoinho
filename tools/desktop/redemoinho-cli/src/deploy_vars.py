@@ -1,6 +1,6 @@
 """House values -> Ansible extra-vars for `redemoinho deploy vps`.
 
-`instance/redemoinho.conf` is the only source of the house values. The Ansible inventory keeps
+`instance/redemoinho.yaml` is the only source of the house values. The Ansible inventory keeps
 only structure (paths, unit/file lists, catalog selection); the values that used to be copied into
 `host_vars/vps/vars.yml` are rendered here, in a temporary JSON file passed as `-e @file`.
 

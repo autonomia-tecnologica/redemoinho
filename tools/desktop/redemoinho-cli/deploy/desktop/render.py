@@ -160,7 +160,7 @@ def _load_extra_services(path: Path, data: dict, names: set[str], hosts: set[str
 def _env_overrides(data: dict) -> None:
     """Troca os placeholders do catálogo público pelos valores da casa, se vierem no ambiente.
 
-    O deploy grava `/etc/redemoinho/caddy.env` a partir de `instance/redemoinho.conf`; o
+    O deploy grava `/etc/redemoinho/caddy.env` a partir de `instance/redemoinho.yaml`; o
     `caddy-sync.sh` do nó carrega esse arquivo. Sem as variáveis, o catálogo público continua
     valendo (exemplo/teste). O catálogo em si não guarda IP ou domínio da casa.
     """

@@ -9,7 +9,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - Uma rede inteira em uma pasta: máquinas, serviços, apps, tema, regras e segurança declarados aqui.
 - A máquina é só o recipiente; o Ansible aplica e a CLI `redemoinho` gerencia.
 - O que a pessoa mudar à mão pode se perder na próxima aplicação, e isso é esperado.
-- A definição é pública; o dado individual fica em `instance/`, privada.
+- A definição é versionada; o dado individual fica em `instance/`.
 - A proteção está na chave, não no código.
 
 ## Ordem de leitura e fonte de verdade
@@ -62,8 +62,8 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 
 ## Sessão de IA e harness
 
-- A forma padrão de estruturar ação e decisão é `redemoinho backlog`: decisão, comando e diff vão
-  para a fila, sempre, nunca soltos no chat.
+- A forma padrão de estruturar ação e decisão é a **Fila** da sessão no `redemoinho backlog`: decisão,
+  comando e diff vão para a Fila, sempre, nunca soltos no chat. O backlog é o banco de tarefas.
 - As regras são o conjunto de decisões em `redemoinho decisions`; consulte o estado completo antes
   de trabalhar.
 - O controle determinístico é o `forced-harness`; texto de harness é inferência, não garantia.
@@ -74,11 +74,11 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - Teste nasce com o código e a IA roda a validação; teste roda headless.
 - O contrato entre sessão e pessoa é arquivo e CLI, igual para toda ferramenta.
 
-## Público e instância
+## Definição e instância
 
-- O repo público recebe toda a definição, inclusive o que usa `sudo`.
-- `instance/` guarda só valor individual: `redemoinho.conf`, inventário, cofre e manifesto do NAS.
-- O que não é definição da rede mora em `redemoinho-extras`.
+- O repo de definição recebe toda a definição, inclusive o que usa `sudo`.
+- `instance/` guarda valor e composição: `redemoinho.yaml` (`values`, `env` e `extensions`), inventário, cofre e manifesto do NAS.
+- O que não é definição da rede mora em extensão declarada pela instância.
 - O desktop é a única máquina que clona; VPS e NAS recebem artefato do deploy.
 - Push, deploy e acesso remoto são da pessoa.
 

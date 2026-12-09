@@ -19,6 +19,7 @@ import backlog
 import backlog_store as store
 import backlog_view as view
 import session as sessions
+import session_queue as queue
 import spaces
 from i18n import t
 
@@ -272,6 +273,35 @@ def cmd_done(space, more, session, force, **_):
     return 0
 
 
+def cmd_queue(space, more, session, **_):
+    """Print the Fila of one session exactly as the screen lists it."""
+    entries = sessions.discover(space.sessions)
+    if len(more) > 1:
+        raise ValueError("queue")
+    slug = more[0] if more else session
+    if slug:
+        chosen = [e for e in entries if sessions.session_of(e) == slug]
+        if not chosen:
+            print(t("backlog.queue.unknown", session=slug), file=sys.stderr)
+            return 2
+        entry = chosen[0]
+    else:
+        if not entries:
+            print(t("backlog.queue.empty"))
+            return 0
+        entry = max(entries, key=lambda e: e.path.stat().st_mtime)
+    if entry.state is None:
+        print(t("backlog.queue.invalid", session=sessions.session_of(entry),
+                problem=entry.problem or ""), file=sys.stderr)
+        return 1
+    items = queue.entries(entry.state)
+    print(t("backlog.queue.header", session=sessions.session_of(entry), count=len(items)))
+    for item in items:
+        print(t("backlog.queue.line", position=item["position"], kind=item["kind"],
+                status=item["status"], title=queue.title(entry.state, item["node"])))
+    return 0
+
+
 def cmd_discard(space, more, hours, reader, interactive, **_):
     """Drops sessions the person no longer wants: lists what goes, asks for the typed word on a terminal,
     never alone. Without a terminal (an agent's shell) it refuses: discarding is the person's call; a
@@ -310,5 +340,5 @@ def cmd_discard(space, more, hours, reader, interactive, **_):
 SUBCOMMANDS = {
     "list": cmd_list, "check": cmd_check, "parallel": cmd_parallel, "show": cmd_show,
     "spaces": cmd_spaces, "dir": cmd_dir, "handoff": cmd_handoff, "add": cmd_add, "set": cmd_set, "take": cmd_take,
-    "release": cmd_release, "done": cmd_done, "discard": cmd_discard,
+    "release": cmd_release, "done": cmd_done, "discard": cmd_discard, "queue": cmd_queue,
 }

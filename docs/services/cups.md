@@ -13,7 +13,7 @@ que chega por IP (`http://<ip-nas-lan>:631/printers/<fila-impressora>`). O Linux
 | No NAS | Fonte no repo | O que é |
 |---|---|---|
 | `/etc/cups/cupsd.conf` | `etc/cups/cupsd.conf.in` | modelo do scheduler (`Listen`, ACLs, políticas); o `install.sh` troca o IP e a rede da LAN pelos da instância |
-| `/etc/redemoinho/cups.env` | `cups.env.example` (gerado pelo role `nas` a partir de `instance/redemoinho.conf`) | IP e rede da LAN, fila, URI, descrição e PPD: nada disso mora no repo |
+| `/etc/redemoinho/cups.env` | `cups.env.example` (gerado pelo role `nas` a partir de `instance/redemoinho.yaml`) | IP e rede da LAN, fila, URI, descrição e PPD: nada disso mora no repo |
 | `/usr/share/cups/drv/<arquivo-driver>.drv` | `etc/cups/drv/<arquivo-driver>.drv` (opcional, `DRV_LOCAL`) | modelo <modelo-driver> do brlaser 6.2.8 para o pacote 6.2.7 (ver abaixo) |
 | (instalador) | `bin/install.sh` | roda de `/srv/redemoinho`; lê o `cups.env`, renderiza o `cupsd.conf` e cria a fila |
 
@@ -26,7 +26,7 @@ O NAS roda o clone `/srv/redemoinho` (atualizado por `redemoinho deploy nas` dep
 
     ssh -t nas 'sudo /srv/redemoinho/services/nas/cups/bin/install.sh'   # lê /etc/redemoinho/cups.env
 
-Os valores pessoais (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) ficam em `instance/redemoinho.conf`; o role
+Os valores pessoais (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) ficam em `instance/redemoinho.yaml`; o role
 `nas` gera `/etc/redemoinho/cups.env` no deploy. Os marcadores `<...>` do exemplo são placeholders.
 
 O `install.sh` é idempotente e faz, nesta ordem:
@@ -93,7 +93,7 @@ Cliente Linux (desktop, notebook), com CUPS instalado:
 - `Browsing No` + `BrowseLocalProtocols none`: nada de mDNS/DNS-SD. O Avahi não está instalado e o UDP
   5353 não é liberado; não há anúncio para descobrir. Quem imprime precisa saber o endereço.
 - O nftables repete a regra (defesa em profundidade): só TCP 631 de `<rede-lan>` na `enp3s0`
-  (`ansible/files/nas/etc/nftables.conf`, com `lan_net` vindo de `/etc/nftables-lan.nft`, gerado do `instance/redemoinho.conf`).
+  (`ansible/files/nas/etc/nftables.conf`, com `lan_net` vindo de `/etc/nftables-lan.nft`, gerado do `instance/redemoinho.yaml`).
 
 ## Diagnóstico
 

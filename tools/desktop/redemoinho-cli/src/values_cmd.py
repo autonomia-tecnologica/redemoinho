@@ -1,6 +1,6 @@
 """`redemoinho vars` (and the `set`, `get`, `unset` shortcuts): the values of the house, not secrets.
 
-Storage is one file in the instance, `instance/redemoinho.conf`:
+Storage is one file in the instance, `instance/redemoinho.yaml`:
 
     exports:                                  # optional: env files rendered from the values
       ansible/files/nas/etc/nas-dns-ll.env: [DNS_LL]  # path inside the instance -> keys written there
@@ -27,7 +27,7 @@ PROGRAM = "redemoinho"
 CLI_ROOT = Path(__file__).resolve().parent.parent
 KEY_RE = re.compile(r"[A-Z][A-Z0-9_]*")
 SECRET_LIKE = re.compile(r"PASS|SENHA|SECRET|SEGREDO|TOKEN|KEY|CHAVE")
-FILE_NAME = "redemoinho.conf"
+FILE_NAME = "redemoinho.yaml"
 HEADER = "# Gerado por `redemoinho set`; não edite à mão (use `redemoinho set`/`unset`).\n"
 
 

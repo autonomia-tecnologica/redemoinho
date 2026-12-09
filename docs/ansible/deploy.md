@@ -7,8 +7,8 @@ instância.
 
 | host | playbook público | inventário e valores | transporte |
 |---|---|---|---|
-| nas | `ansible/playbooks/nas.yml` | `instance/redemoinho.conf`, `instance/ansible/inventory` e `instance/hosts/nas/deploy.yaml` | `ssh nas` |
-| vps | `ansible/playbooks/site.yml` (`--limit vps`) | `instance/ansible/inventory` + `instance/redemoinho.conf` | `ssh vps` |
+| nas | `ansible/playbooks/nas.yml` | `instance/redemoinho.yaml`, `instance/ansible/inventory` e `instance/hosts/nas/deploy.yaml` | `ssh nas` |
+| vps | `ansible/playbooks/site.yml` (`--limit vps`) | `instance/ansible/inventory` + `instance/redemoinho.yaml` | `ssh vps` |
 | desktop | `ansible/playbooks/site.yml` | `instance/hosts/desktop/ansible/inventory` (roles públicos) | local |
 
 - `redemoinho deploy <host> --check` só simula (`--check --diff`); `--tags` estreita o que roda. A
@@ -21,10 +21,10 @@ instância.
   `--limit vps` para rodar um host por vez.
 - O NAS tem o role `nas` (repos, units, drop-ins, arquivos, `/etc`, sudoers, symlinks, stacks e
   firewall) e o `nas_nut` (nobreak, desligado por padrão). O manifesto
-  `instance/hosts/nas/deploy.yaml` diz o que instalar; `instance/redemoinho.conf` diz os valores pessoais
+  `instance/hosts/nas/deploy.yaml` diz o que instalar; `instance/redemoinho.yaml` diz os valores pessoais
   (rede, domínio, caminhos, UIDs) e o `host_vars` diz os do host (`nas_media_mount`, `nas_apps_root`,
   `nas_firewall_src`, `nas_nut_*`). O role gera o `site.env`/`.env` de cada stack e os arquivos de
-  `/etc` a partir do `redemoinho.conf`; o `.env` do host com segredo nunca é sobrescrito.
+  `/etc` a partir do `redemoinho.yaml`; o `.env` do host com segredo nunca é sobrescrito.
 
 ## Login e nome da máquina
 
@@ -53,7 +53,7 @@ instância e o deploy remove a conta antiga. Dado de container (UID/GID numéric
 Syncthing) não entra em `admin_user_paths` e não é chownado.
 - A VPS usa o `site.yml` com as features listadas em
   `instance/ansible/inventory/host_vars/vps/features.yml`. Os **valores da casa** não ficam no
-  `vars.yml`: `redemoinho deploy vps` lê a seção `values` de `instance/redemoinho.conf`, grava um
+  `vars.yml`: `redemoinho deploy vps` lê a seção `values` de `instance/redemoinho.yaml`, grava um
   JSON 0600 fora do repositório e o passa ao playbook como `-e @arquivo`. O `host_vars` guarda só
   estrutura (caminhos, listas de units/arquivos, catálogo, seleção de stacks).
 
@@ -72,7 +72,7 @@ Syncthing) não entra em `admin_user_paths` e não é chownado.
   do `vars.yml`. Chave ausente/vazia no host `vps` interrompe o deploy antes da conexão,
   citando só o nome da chave. O arquivo temporário é removido ao fim (inclusive no `--check`).
   Rodar `ansible-playbook` da VPS à mão exige o mesmo `-e @`; o caminho suportado é a CLI.
-- O NAS continua lendo o `redemoinho.conf` dentro do role; ele não depende dessas extra-vars.
+- O NAS continua lendo o `redemoinho.yaml` dentro do role; ele não depende dessas extra-vars.
 
 ## Lógica de deploy e scripts de host
 
@@ -92,7 +92,7 @@ máquina.
 ```yaml
 version: 1
 ssh: nas
-repos:     [...]      # artefato commitado do desktop -> `path`; manage: false so declara
+repos:     [...]      # árvore de trabalho do desktop -> `path`; manage: false so declara
 units:     [...]      # systemd, cópia ou link
 dropins:   [...]      # systemd, sem restart do pai por padrão
 files:     [...]      # arquivo de configuração fora do systemd
@@ -106,12 +106,35 @@ packages:  [...]      # nome ou {name, optional}
 - Segredo nunca entra no manifesto: `env_file`, caminhos de segredo e afins carregam só o caminho (ex.:
   `~/.config/beszel/.env`).
 - `repo` aponta a árvore publicada no host (`core`, `extras`, `instance`, `media`); `source` é
-  relativo a essa árvore. O deploy publica o `git archive HEAD` do `local` (o que está commitado no
-  desktop, sem `.git`): o servidor não clona, não faz `pull` e não precisa de deploy key. O selo
-  `.redemoinho-artifact` em `path` guarda o sha256 e o commit publicados. O valor real de um arquivo
-  público entra por variável ou pelo `site.env` gerado do `instance/redemoinho.conf`, nunca por cópia.
+  relativo a essa árvore. O deploy publica a árvore de trabalho do `local` (sem `.git`, sem os outros
+  repos e sem o backlog privado): o servidor não clona, não faz `pull` e não precisa de deploy key.
+  O selo `.redemoinho-artifact` em `path` guarda o sha256 e `worktree`. Commit e push são publicação
+  de código, não deploy. O valor real de um arquivo público entra por variável ou pelo `site.env`
+  gerado do `instance/redemoinho.yaml`, nunca por cópia.
 - O drop-in que espera o disco de mídia não é entrada de manifesto: o role `nas` o gera quando
   `nas_media_mount` está preenchido.
+
+## Extensões de deploy
+
+O núcleo não conhece o repo de extras. A instância declara a composição no `redemoinho.yaml`:
+
+```yaml
+extensions:
+  - path: extras/media
+    targets: [nas]
+```
+
+`path` é relativo à raiz do checkout. Para cada host em `targets`, a extensão precisa de
+`<path>/deploy/<host>.yaml` com as mesmas seções do manifesto (`units`, `dropins`, `files`,
+`system_files`, `sudoers`, `symlinks`, `stacks`, `packages`). O resolvedor funde as listas, reprova
+nome repetido e escreve o manifesto efetivo num arquivo 0600 fora do repo, passado ao Ansible como
+`-e nas_manifest_file=<arquivo>`. O catálogo `<path>/services.yaml` entra no render de apps e rotas
+(`--extra-catalog`), independente do host de deploy.
+
+O fragmento do extras é versionado no repo da extensão; a instância não guarda cópia. Extensão
+habilitada e ausente, ou sem `deploy/<host>.yaml`, falha antes de tocar a máquina. A extensão não
+sobrescreve o núcleo: nome repetido é erro, e a cópia manual sai do manifesto do host no mesmo
+commit em que a extensão é habilitada.
 
 ## Testes
 
