@@ -1,7 +1,7 @@
 # Stacks de compose. Cada uma sobe so se a pessoa a listar em `stacks_selected`.
 stacks_enabled: false
 stacks_required_vars: [stacks_src_dir, stacks_selected, stacks_env_root, stacks_secrets_root]
-# Pasta, na maquina, com a config da maquina que as stacks montam (clone); o compose da
+# Pasta, na maquina, com a config da maquina que as stacks montam (arvore do artefato); o compose da
 # borda fica em services/vps/edge/ e recebe esta pasta por MACHINE_CONFIG.
 stacks_src_dir: ""
 # Nomes do catalogo, na ordem de subida. Vazio nao sobe nada.

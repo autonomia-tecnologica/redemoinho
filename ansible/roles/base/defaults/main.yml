@@ -1,7 +1,7 @@
 # Base da maquina: pacotes, docker, tailscale, sshd so com chave, fail2ban, units e pastas.
 base_enabled: false
 base_required_vars: [base_src_dir, base_admin_user]
-# Pasta, na maquina, com os arquivos do repo (clone do role `checkout`).
+# Pasta, na maquina, com os arquivos do repo publicados pelo deploy (artefato, nunca clone).
 base_src_dir: ""
 # Usuario administrador: o sshd so fecha senha se ele ja tiver chave (trava de lockout).
 base_admin_user: ""

@@ -1,127 +1,222 @@
-# Um repo do manifesto (`repo`). Em --check nada e buscado nem escrito: a revisao do remote vem de
-# `ls-remote` (leitura) e o que avancaria aparece como aviso.
-- name: "{{ repo.name }}: tem remote declarado"
-  ansible.builtin.assert:
-    that: repo.remote is string and repo.remote | length > 0
-    fail_msg: "{{ repo.name }}: remote vazio no manifesto; o apply para aqui"
-    quiet: true
+# Um repo do manifesto (`repo`). O servidor nao clona nem puxa: o deploy publica o artefato do que
+# esta commitado no checkout do desktop (`git archive HEAD`, sem `.git`). `local` e o caminho no
+# controlador, relativo a raiz do checkout ou absoluto; `path` e onde a arvore vive no NAS. O selo
+# `.redemoinho-artifact` (sha256 + commit) e a versao que a maquina reporta e o que pula a copia.
+- name: "{{ repo.name }}: artefato"
+  block:
+    - name: "{{ repo.name }}: local e path declarados"
+      ansible.builtin.assert:
+        that:
+          - repo.local is string and repo.local | length > 0
+          - repo.path is string and repo.path | length > 0 and repo.path != '/'
+        fail_msg: "{{ repo.name }}: `local` e `path` obrigatorios no manifesto; o apply para aqui"
+        quiet: true
 
-- name: "{{ repo.name }}: clone existe"
-  ansible.builtin.stat:
-    path: "{{ repo.path }}/.git"
-  register: nas_repo_git
+    # Substituir a arvore apaga o que estiver la; caminho de dado nunca entra no manifesto.
+    - name: "{{ repo.name }}: path seguro para substituir"
+      ansible.builtin.assert:
+        that:
+          - repo.path not in ['/', '/srv', '/home', '/root', '/etc', '/usr', '/var', '/mnt']
+          - (nas_media_mount | length == 0)
+            or not (repo.path == nas_media_mount or repo.path.startswith(nas_media_mount ~ '/'))
+        fail_msg: "{{ repo.path }}: caminho protegido no manifesto; o deploy substitui a arvore"
+        quiet: true
 
-- name: "{{ repo.name }}: clona"
-  ansible.builtin.git:
-    repo: "{{ repo.remote }}"
-    dest: "{{ repo.path }}"
-    version: "{{ repo.branch | default('main') }}"
-    update: false
-    key_file: "{{ repo.ssh_key | default(omit) }}"
-    accept_newhostkey: true
-  when: not nas_repo_git.stat.exists
+    - name: "{{ repo.name }}: caminho no controlador"
+      ansible.builtin.set_fact:
+        nas_repo_local: >-
+          {{ repo.local if repo.local.startswith('/') else nas_repo_root ~ '/' ~ repo.local }}
+      changed_when: false
 
-# O clone por HTTPS não usa deploy key; remove um core.sshCommand antigo que tenha ficado.
-- name: "{{ repo.name }}: remove core.sshCommand antigo"
-  ansible.builtin.command:
-    argv: [git, -C, "{{ repo.path }}", config, --unset, core.sshCommand]
-  register: nas_repo_ssh_unset
-  failed_when: nas_repo_ssh_unset.rc not in [0, 5]
-  changed_when: nas_repo_ssh_unset.rc == 0
-  when:
-    - repo.ssh_key is not defined
-    - nas_repo_git.stat.exists
+    - name: "{{ repo.name }}: fonte no controlador"
+      ansible.builtin.stat:
+        path: "{{ nas_repo_local }}"
+      delegate_to: localhost
+      become: false
+      register: nas_repo_src
+      changed_when: false
+      check_mode: false
 
-# Deploy key fixada no clone (a chave privada fica fora do repo; aqui so o caminho).
-- name: "{{ repo.name }}: core.sshCommand atual"
-  ansible.builtin.command: git -C {{ repo.path | quote }} config --get core.sshCommand
-  register: nas_repo_ssh
-  changed_when: false
-  failed_when: nas_repo_ssh.rc not in [0, 1]
-  check_mode: false
-  when: repo.ssh_key is defined and nas_repo_git.stat.exists
+    - name: "{{ repo.name }}: fonte presente"
+      ansible.builtin.assert:
+        that: nas_repo_src.stat.isdir | default(false)
+        fail_msg: "{{ nas_repo_local }}: pasta `local` do manifesto ausente no controlador"
+        quiet: true
 
-- name: "{{ repo.name }}: fixa core.sshCommand"
-  ansible.builtin.command:
-    argv: [git, -C, "{{ repo.path }}", config, core.sshCommand, "ssh -i {{ repo.ssh_key }} -o IdentitiesOnly=yes"]
-  when:
-    - repo.ssh_key is defined
-    - nas_repo_git.stat.exists
-    - nas_repo_ssh.stdout | trim != 'ssh -i ' ~ repo.ssh_key ~ ' -o IdentitiesOnly=yes'
-  changed_when: true
+    # git no controlador e git como objeto: `archive` publica o que esta commitado, sem `.git`.
+    - name: "{{ repo.name }}: e repositorio git"
+      ansible.builtin.stat:
+        path: "{{ nas_repo_local }}/.git"
+      delegate_to: localhost
+      become: false
+      register: nas_repo_gitdir
+      changed_when: false
+      check_mode: false
 
-- name: "{{ repo.name }}: estado do clone"
-  ansible.builtin.command: git -C {{ repo.path | quote }} status --porcelain
-  register: nas_repo_dirty
-  changed_when: false
-  check_mode: false
-  when: nas_repo_git.stat.exists
+    - name: "{{ repo.name }}: working tree modificado"
+      ansible.builtin.command:
+        argv: [git, -C, "{{ nas_repo_local }}", status, --porcelain, --untracked-files=no]
+      delegate_to: localhost
+      become: false
+      register: nas_repo_dirty
+      changed_when: false
+      check_mode: false
+      when: nas_repo_gitdir.stat.exists
 
-- name: "{{ repo.name }}: clone sujo"
-  ansible.builtin.fail:
-    msg: "{{ repo.path }}: clone sujo; o deploy espelha o remote (arrume ou descarte as mudancas no host)"
-  when: nas_repo_git.stat.exists and nas_repo_dirty.stdout | trim | length > 0
+    - name: "{{ repo.name }}: aviso do working tree ignorado"
+      ansible.builtin.debug:
+        msg: >-
+          {{ repo.name }}: {{ nas_repo_dirty.stdout_lines | length }} arquivo(s) modificado(s) e nao
+          commitado(s) no controlador; o deploy publica o HEAD e ignora o working tree
+      when: nas_repo_gitdir.stat.exists and nas_repo_dirty.stdout_lines | length > 0
 
-- name: "{{ repo.name }}: branch atual"
-  ansible.builtin.command: git -C {{ repo.path | quote }} rev-parse --abbrev-ref HEAD
-  register: nas_repo_branch
-  changed_when: false
-  check_mode: false
-  when: nas_repo_git.stat.exists
+    - name: "{{ repo.name }}: commit publicado"
+      ansible.builtin.command:
+        argv: [git, -C, "{{ nas_repo_local }}", rev-parse, HEAD]
+      delegate_to: localhost
+      become: false
+      register: nas_repo_commit
+      changed_when: false
+      check_mode: false
+      when: nas_repo_gitdir.stat.exists
 
-# O clone no servidor e espelho do que o desktop empurrou: busca antes de trocar de branch, porque
-# o branch do manifesto pode nao existir no clone antigo (o caso do core saindo de main para uma
-# branch de trabalho). Em --check o comando nao roda.
-- name: "{{ repo.name }}: busca o branch do manifesto"
-  ansible.builtin.command:
-    argv: [git, -C, "{{ repo.path }}", fetch, --prune, origin, "{{ repo.branch | default('main') }}"]
-  when: nas_repo_git.stat.exists
-  changed_when: false
+    - name: "{{ repo.name }}: pasta temporaria do artefato"
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: redemoinho-artifact-
+      delegate_to: localhost
+      become: false
+      register: nas_repo_tmp
+      changed_when: false
+      check_mode: false
 
-- name: "{{ repo.name }}: volta para o branch"
-  ansible.builtin.command:
-    argv: [git, -C, "{{ repo.path }}", checkout, -B, "{{ repo.branch | default('main') }}", "origin/{{ repo.branch | default('main') }}"]
-  when:
-    - nas_repo_git.stat.exists
-    - nas_repo_branch.stdout | trim != (repo.branch | default('main'))
-  changed_when: true
+    - name: "{{ repo.name }}: caminho do arquivo"
+      ansible.builtin.set_fact:
+        nas_repo_archive: "{{ nas_repo_tmp.path }}/{{ repo.name }}.tar"
+      changed_when: false
 
-- name: "{{ repo.name }}: revisao local"
-  ansible.builtin.command: git -C {{ repo.path | quote }} rev-parse --verify HEAD
-  register: nas_repo_local
-  changed_when: false
-  check_mode: false
-  when: nas_repo_git.stat.exists
+    - name: "{{ repo.name }}: arquivo do que esta commitado"
+      ansible.builtin.command:
+        argv: [git, -C, "{{ nas_repo_local }}", archive, --format=tar, -o, "{{ nas_repo_archive }}", HEAD]
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+      when: nas_repo_gitdir.stat.exists
 
-- name: "{{ repo.name }}: revisao no remote"
-  ansible.builtin.command:
-    argv: [git, -C, "{{ repo.path }}", ls-remote, origin, "refs/heads/{{ repo.branch | default('main') }}"]
-  register: nas_repo_remote
-  changed_when: false
-  check_mode: false
-  when: nas_repo_git.stat.exists
+    # Sem git, o artefato e a arvore inteira: o `.git` nunca viaja e o cache de teste nao muda o selo.
+    - name: "{{ repo.name }}: arquivo da arvore sem git"
+      ansible.builtin.command:
+        argv: >-
+          {{ ['tar', '--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner',
+              '--format=gnu', '--exclude=.git', '--exclude=__pycache__', '--exclude=.pytest_cache',
+              '--exclude=.mypy_cache', '--exclude=.ruff_cache', '--exclude=*.pyc',
+              '-cf', nas_repo_archive, '-C', nas_repo_local, '.'] }}
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+      when: not nas_repo_gitdir.stat.exists
 
-- name: "{{ repo.name }}: atrasado em relacao ao remote"
-  ansible.builtin.set_fact:
-    nas_repo_behind: >-
-      {{ nas_repo_git.stat.exists and (nas_repo_remote.stdout | trim | length > 0)
-         and (nas_repo_remote.stdout.split()[0] != nas_repo_local.stdout | trim) }}
+    - name: "{{ repo.name }}: selo do que seria publicado"
+      ansible.builtin.stat:
+        path: "{{ nas_repo_archive }}"
+        get_checksum: true
+        checksum_algorithm: sha256
+      delegate_to: localhost
+      become: false
+      register: nas_repo_archive_stat
+      changed_when: false
+      check_mode: false
 
-- name: "{{ repo.name }}: avancaria (check)"
-  ansible.builtin.debug:
-    msg: "{{ repo.name }}: o apply espelha o remote ({{ nas_repo_local.stdout | trim | truncate(8, true, '') }} -> {{ nas_repo_remote.stdout.split()[0] | truncate(8, true, '') }}); commit local no servidor e descartado"
-  when: ansible_check_mode and nas_repo_behind | bool
+    - name: "{{ repo.name }}: selo publicado no host"
+      ansible.builtin.slurp:
+        src: "{{ repo.path }}/.redemoinho-artifact"
+      register: nas_repo_stamp
+      failed_when: false
+      check_mode: false
+      become: false
 
-# O clone no servidor e espelho do que o desktop empurrou, nunca fonte: fetch + reset --hard.
-# Commit local no servidor nao e historico, e sobra; a fonte e o checkout do desktop.
-- name: "{{ repo.name }}: busca o remote"
-  ansible.builtin.command:
-    argv: [git, -C, "{{ repo.path }}", fetch, --prune, origin, "{{ repo.branch | default('main') }}"]
-  when: nas_repo_behind | bool
-  changed_when: true
+    - name: "{{ repo.name }}: conteudo do selo"
+      ansible.builtin.set_fact:
+        nas_repo_stamp_content: "{{ nas_repo_stamp.content | default('') | b64decode }}"
+        nas_repo_commit_published: "{{ nas_repo_commit.stdout | default('-') | trim }}"
+      changed_when: false
 
-- name: "{{ repo.name }}: espelha o remote (reset --hard)"
-  ansible.builtin.command:
-    argv: [git, -C, "{{ repo.path }}", reset, --hard, FETCH_HEAD]
-  when: nas_repo_behind | bool
-  changed_when: true
+    - name: "{{ repo.name }}: ja publicado"
+      ansible.builtin.set_fact:
+        nas_repo_uptodate: >-
+          {{ ((nas_repo_stamp_content | trim).split('\n') | first | default(''))
+             == nas_repo_archive_stat.stat.checksum }}
+      changed_when: false
+
+    - name: "{{ repo.name }}: publicaria (check)"
+      ansible.builtin.debug:
+        msg: >-
+          {{ repo.name }}: publicaria {{ nas_repo_archive_stat.stat.checksum | truncate(12, true, '') }}
+          em {{ repo.path }} (HEAD {{ nas_repo_commit_published | truncate(12, true, '') }})
+      changed_when: true
+      when:
+        - not (nas_repo_uptodate | bool)
+        - ansible_check_mode
+
+    # A raiz fica (o dono dela e o `admin`, e `/srv` e root): limpa o conteudo e extrai por cima.
+    - name: "{{ repo.name }}: pasta do artefato"
+      ansible.builtin.file:
+        path: "{{ repo.path }}"
+        state: directory
+        mode: "0755"
+      when:
+        - not (nas_repo_uptodate | bool)
+        - not ansible_check_mode
+
+    - name: "{{ repo.name }}: conteudo atual"
+      ansible.builtin.find:
+        paths: "{{ repo.path }}"
+        file_type: any
+        hidden: true
+        recurse: false
+      register: nas_repo_entries
+      when:
+        - not (nas_repo_uptodate | bool)
+        - not ansible_check_mode
+
+    - name: "{{ repo.name }}: limpa a arvore antiga"
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      loop: "{{ nas_repo_entries.files | default([]) }}"
+      loop_control:
+        label: "{{ item.path }}"
+      when:
+        - not (nas_repo_uptodate | bool)
+        - not ansible_check_mode
+
+    - name: "{{ repo.name }}: publica o artefato"
+      ansible.builtin.unarchive:
+        src: "{{ nas_repo_archive }}"
+        dest: "{{ repo.path }}"
+        remote_src: false
+      when:
+        - not (nas_repo_uptodate | bool)
+        - not ansible_check_mode
+
+    - name: "{{ repo.name }}: grava o selo"
+      ansible.builtin.copy:
+        content: "{{ nas_repo_archive_stat.stat.checksum }}\n{{ nas_repo_commit_published }}\n"
+        dest: "{{ repo.path }}/.redemoinho-artifact"
+        mode: "0644"
+      when:
+        - not (nas_repo_uptodate | bool)
+        - not ansible_check_mode
+
+  always:
+    - name: "{{ repo.name }}: pasta temporaria removida"
+      ansible.builtin.file:
+        path: "{{ nas_repo_tmp.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      check_mode: false
+      when: nas_repo_tmp is defined and nas_repo_tmp.path is defined

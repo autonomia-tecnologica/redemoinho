@@ -1,9 +1,9 @@
 """`redemoinho deploy <host>`: one command for the whole deploy of a machine.
 
-The engine is Ansible; this module is only the shell around it. It does what used to be typed by hand
-before each deploy: check the preconditions, push the instance, make sure the core is on GitHub, and run
-the host playbook with the administrator password asked once (`-K`: in memory, never in argv,
-environment or log).
+The engine is Ansible; this module is only the shell around it. It checks the preconditions and runs the
+host playbook with the administrator password asked once (`-K`: in memory, never in argv, environment or
+log). There is no git in the server path: the playbook publishes the committed artifact from this
+checkout, so the desktop is the only machine that clones.
 
 Layout: the playbooks and roles are the public `ansible/`; the instance (`<deploy.root>/ansible/inventory`)
 supplies only inventory, `host_vars`, `group_vars` and the NAS manifest. `tools/` does not import
@@ -24,9 +24,6 @@ Config (`~/.config/ai-workspace/config.yaml`), all optional:
           workdir: ansible                       # cwd of ansible-playbook, relative to the checkout
           limit: nas                             # --limit, so the shared inventory runs one host
           ssh: true                              # false = local connection, no SSH agent needed
-          repos:                                 # instance: pushed before apply; core: on GitHub
-            - instance
-            - core
           # With `dir`, `inventory` is relative to <root>/<dir>/ansible (the legacy host layout).
 
 Environment: REDEMOINHO_ROOT (default: the checkout this CLI runs from).
@@ -49,15 +46,14 @@ DEFAULT_ROOT = "instance"
 DEFAULT_HOSTS = {
     # The NAS and the VPS are pure Ansible: public playbook, instance inventory and variables only.
     "nas": {"playbook": "ansible/playbooks/nas.yml", "inventory": "instance/ansible/inventory",
-            "workdir": "ansible", "limit": "nas", "ssh": True, "repos": ["instance", "core"]},
+            "workdir": "ansible", "limit": "nas", "ssh": True},
     "vps": {"playbook": "ansible/playbooks/site.yml", "inventory": "instance/ansible/inventory",
-            "workdir": "ansible", "limit": "vps", "ssh": True, "repos": []},
+            "workdir": "ansible", "limit": "vps", "ssh": True},
     # The desktop still keeps its inventory folder in the instance host tree.
-    "desktop": {"dir": "hosts/desktop", "ssh": False, "repos": [],
+    "desktop": {"dir": "hosts/desktop", "ssh": False,
                 "playbook": "ansible/playbooks/site.yml", "inventory": "inventory",
                 "workdir": "ansible"},
 }
-REPOS = ("instance", "core")
 # Reuse one SSH connection for the whole run (and the next few minutes); not a secret.
 SSH_ARGS = "-o ControlMaster=auto -o ControlPersist=10m"
 
@@ -76,7 +72,7 @@ def settings():
     if isinstance(custom, dict):
         for name, spec in custom.items():
             if isinstance(spec, dict):
-                merged = {"dir": f"hosts/{name}", "ssh": True, "repos": []}
+                merged = {"dir": f"hosts/{name}", "ssh": True}
                 merged.update(hosts.get(name, {}))
                 merged.update(spec)
                 # A host moved back to the legacy `<root>/<dir>/ansible` layout keeps its own
@@ -95,18 +91,6 @@ def say(key, **kw):
 
 def warn(key, **kw):
     print(t(key, **kw), file=sys.stderr)
-
-
-def git(path, *args, capture=True):
-    return subprocess.run(["git", "-C", str(path), *args], capture_output=capture, text=True,
-                          check=False)
-
-
-def ahead(path):
-    """Commits not yet on the upstream, or None when it cannot be told (no upstream, not a repo)."""
-    result = git(path, "rev-list", "--count", "@{u}..HEAD")
-    text = result.stdout.strip()
-    return int(text) if result.returncode == 0 and text.isdigit() else None
 
 
 def parse(argv):
@@ -159,27 +143,11 @@ def agent_ready():
         return False
 
 
-def verify_repos(repos, paths, check):
-    """Stop before touching anything when the core is not on GitHub; warn on uncommitted work."""
-    for repo in repos:
-        dirty = [line for line in git(paths[repo], "status", "--porcelain",
-                                      "--untracked-files=no").stdout.splitlines() if line.strip()]
-        if dirty:
-            warn("deploy.dirty", repo=repo, count=len(dirty))
-        count = ahead(paths[repo]) if repo == "core" else None
-        if repo == "core" and count:
-            if not check:
-                warn("deploy.core_ahead", count=count)
-                return 1
-            warn("deploy.core_ahead_check", count=count)
-    return 0
-
-
 def house_extra_vars():
     """(extra-vars dict, error code): the VPS values rendered from `instance/redemoinho.conf`.
 
     The instance root follows `redemoinho vars` (REDEMOINHO_ROOT + `deploy.root`), so the conf
-    is the same file the CLI writes. A missing key stops before the push and names only the key.
+    is the same file the CLI writes. A missing key stops before the playbook and names only the key.
     """
     instance = values_cmd.instance_root()
     conf = instance / values_cmd.FILE_NAME
@@ -202,22 +170,6 @@ def write_extra_vars(mapping):
     except OSError:
         warn("deploy.extra_vars_write_failed")
         return None, 1
-
-
-def push_instance(repos, paths, check):
-    """Push the instance so the host can `pull --ff-only`; a check never writes, so it only reports."""
-    if "instance" not in repos:
-        return 0
-    count = ahead(paths["instance"])
-    if check:
-        if count:
-            say("deploy.push_skipped_check", count=count)
-        return 0
-    say("deploy.pushing", count=count if count is not None else "?")
-    if git(paths["instance"], "push", capture=False).returncode != 0:
-        warn("deploy.push_failed")
-        return 1
-    return 0
 
 
 def run(host, check, tags, login_user=None, ask_become=True):
@@ -251,17 +203,12 @@ def run(host, check, tags, login_user=None, ask_become=True):
     if spec.get("ssh", True) and not agent_ready():
         warn("deploy.no_agent")
         return 1
-    # The VPS values live only in the conf; render them before touching git or the host.
+    # The VPS values live only in the conf; render them before touching the host.
     extra = None
     if host == "vps":
         extra, code = house_extra_vars()
         if code:
             return code
-    repos = [r for r in spec.get("repos", []) if r in REPOS]
-    paths = {"instance": root / deploy_root, "core": root}
-    code = verify_repos(repos, paths, check) or push_instance(repos, paths, check)
-    if code:
-        return code
     argv = ["ansible-playbook", "-i", str(inventory), str(playbook)]
     # A senha do become é lida do terminal pelo próprio Ansible (`--ask-become-pass`); nunca vai
     # em argv, ambiente ou arquivo. Vale também no `--check`; `--no-ask-become-pass` só para
