@@ -1,4 +1,4 @@
-# Symlinks fora do systemd (secao `symlinks`): o destino aponta para o arquivo do clone do host.
+# Symlinks fora do systemd (secao `symlinks`): o destino aponta para o arquivo da arvore publicada.
 - name: Pastas dos symlinks
   ansible.builtin.file:
     path: "{{ l.dest | dirname }}"

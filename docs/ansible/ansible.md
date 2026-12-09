@@ -55,11 +55,11 @@ por exemplo, roda no deploy inteiro quando a instância lista o role, sem tag `n
 ```sh
 cd ansible
 ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --list-tasks --tags tailnet   # só lista
-ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --check --tags base,checkout   # simula
+ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --check --tags base,vps_sync   # simula
 ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --tags tailnet -K            # aplica (da pessoa)
 ```
 
-Ordem da VPS: `bootstrap` (`-u root`, 1.ª vez) -> `checkout`, `base`, `secrets` -> `firewall` ->
+Ordem da VPS: `bootstrap` (`-u root`, 1.ª vez) -> `vps_sync`, `base`, `secrets` -> `firewall` ->
 `stacks` -> `tailnet` -> `ssh_lock`. O `firewall` carrega o nftables depois de `nft -c -f`, arma um
 reversor (`systemd-run`, 120 s), fecha a conexão reaproveitada, exige uma **conexão nova** e só então
 cancela o reversor e grava para o boot; sem a conexão nova a tabela some sozinha. O `ssh_lock` confere

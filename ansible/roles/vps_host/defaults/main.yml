@@ -9,7 +9,7 @@ vps_host_required_vars:
   - vps_host_secrets_root
   - vps_host_admin_user
   - vps_host_nas_ip
-# ansible/files/vps no clone da maquina (onde ficam host/ e cloud-init/).
+# ansible/files/vps no artefato da maquina (onde ficam host/ e cloud-init/).
 vps_host_src_dir: ""
 vps_host_vpn_root: /srv/vpn
 vps_host_secrets_root: /etc/infra/secrets
