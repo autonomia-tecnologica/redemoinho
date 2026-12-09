@@ -9,14 +9,15 @@ Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-c
 
 ## Catálogo único
 
-A lista de apps tem uma fonte só: `ansible/files/desktop/services.yaml` (núcleo) mais
-`extras/media/services.yaml` (extras), mesclados por `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`. O render gera
+A lista de apps tem uma fonte só: `ansible/files/desktop/services.yaml` (núcleo) mais os catálogos
+das extensões habilitadas pela instância (hoje `extras/media/services.yaml`), mesclados por
+`tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`. O render gera
 `apps.json`; o portal em `ansible/files/vps/host/apps/` serve esse arquivo em `/api/apps`; o site e a
 WebView do painel (aba Apps) leem o mesmo JSON. Não existe lista de apps mantida à mão no site nem no
 app, e o `apps.json` filtrado é a única fonte de nome, descrição, link e ícone.
 
-O ícone é resolvido pelo host do link em `static/icons/` (núcleo em `brand/services/`, mídia em
-`extras/media/icons/`); sem SVG, o front cai na letra com cor derivada do nome. O Bazarr não publica
+O ícone é resolvido pelo host do link em `static/icons/` (núcleo em `brand/services/`, extensão em
+`<pasta-da-extensão>/icons/`); sem SVG, o front cai na letra com cor derivada do nome. O Bazarr não publica
 logo oficial vetorial, só PNG, então continua com placeholder nosso na grade navy/moon, sem inventar
 licença de terceiro.
 

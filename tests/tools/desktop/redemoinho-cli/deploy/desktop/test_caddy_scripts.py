@@ -24,14 +24,17 @@ ENV_SCRIPT = DESKTOP_PC / "bin" / "caddy-env.sh"
 SYNC_SCRIPT = DESKTOP_PC / "bin" / "caddy-sync.sh"
 FAKE_TOKEN = "token-de-teste-nao-real-123"
 
+# Público: só tags/node_tags/formato, sem nome. Os nomes reais vêm do `instance/redemoinho.yaml`.
 PEOPLE = textwrap.dedent("""
     tags:
       "tag:homedesktop": [admins]
-    people:
-      - name: Fulano
-        groups: [admins]
-      - name: joao
-        groups: [guest]
+""")
+
+# Privado (valor da instância): quem é admin e quem é guest.
+INSTANCE = textwrap.dedent("""
+    values:
+      VPS_ADMIN_USERS: [Fulano]
+      VPS_GUEST_USERS: [joao]
 """)
 
 
@@ -128,6 +131,8 @@ def sync_env(tmp_path):
     status = tmp_path / "status.json"
     people = tmp_path / "people.yaml"
     people.write_text(PEOPLE, encoding="utf-8")
+    config = tmp_path / "redemoinho.yaml"
+    config.write_text(INSTANCE, encoding="utf-8")
     site = tmp_path / "site"
     site.mkdir()
     # O role `panel` instala os TLS do painel no site; o caddy-sync os copia
@@ -143,7 +148,7 @@ case "$1" in
 esac
 """)
     return {"bindir": bindir, "docker_log": docker_log, "status": status,
-            "people": people, "site": site}
+            "people": people, "config": config, "site": site}
 
 
 def status_doc(Fulano_ip: str = "192.0.2.9", joao_ip: str = "192.0.2.10") -> dict:
@@ -161,7 +166,8 @@ def status_doc(Fulano_ip: str = "192.0.2.9", joao_ip: str = "192.0.2.10") -> dic
 def _run_sync(env: dict, **extra: str) -> subprocess.CompletedProcess:
     return subprocess.run(
         ["bash", str(SYNC_SCRIPT)],
-        env=_env(env["bindir"], PEOPLE_FILE=str(env["people"]), CADDY_SITE_DIR=str(env["site"]), **extra),
+        env=_env(env["bindir"], PEOPLE_TEMPLATE=str(env["people"]), INSTANCE_CONFIG=str(env["config"]),
+                 CADDY_SITE_DIR=str(env["site"]), **extra),
         capture_output=True, text=True, check=False,
     )
 
@@ -188,8 +194,8 @@ def test_sync_node_nas_writes_node_file_and_reloads_it(sync_env):
     sync_env["status"].write_text(json.dumps(status_doc()), encoding="utf-8")
     proc = subprocess.run(
         ["bash", str(SYNC_SCRIPT), "--node", "nas"],
-        env=_env(sync_env["bindir"], PEOPLE_FILE=str(sync_env["people"]),
-                 CADDY_SITE_DIR=str(sync_env["site"])),
+        env=_env(sync_env["bindir"], PEOPLE_TEMPLATE=str(sync_env["people"]),
+                 INSTANCE_CONFIG=str(sync_env["config"]), CADDY_SITE_DIR=str(sync_env["site"])),
         capture_output=True, text=True, check=False,
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
@@ -200,7 +206,7 @@ def test_sync_node_nas_writes_node_file_and_reloads_it(sync_env):
 
 
 def test_sync_reads_house_env_file(sync_env, tmp_path):
-    """O domínio/IPs da casa vêm do caddy.env gerado do instance/redemoinho.conf."""
+    """O domínio/IPs da casa vêm do caddy.env gerado do instance/redemoinho.yaml."""
     sync_env["status"].write_text(json.dumps(status_doc()), encoding="utf-8")
     env_file = tmp_path / "caddy.env"
     env_file.write_text(
@@ -212,8 +218,9 @@ def test_sync_reads_house_env_file(sync_env, tmp_path):
     )
     proc = subprocess.run(
         ["bash", str(SYNC_SCRIPT), "--node", "nas"],
-        env=_env(sync_env["bindir"], PEOPLE_FILE=str(sync_env["people"]),
-                 CADDY_SITE_DIR=str(sync_env["site"]), CADDY_ENV_FILE=str(env_file)),
+        env=_env(sync_env["bindir"], PEOPLE_TEMPLATE=str(sync_env["people"]),
+                 INSTANCE_CONFIG=str(sync_env["config"]), CADDY_SITE_DIR=str(sync_env["site"]),
+                 CADDY_ENV_FILE=str(env_file)),
         capture_output=True, text=True, check=False,
     )
     assert proc.returncode == 0, proc.stdout + proc.stderr
@@ -225,8 +232,8 @@ def test_sync_reads_house_env_file(sync_env, tmp_path):
 def test_sync_unknown_option_is_refused(sync_env):
     proc = subprocess.run(
         ["bash", str(SYNC_SCRIPT), "--foo"],
-        env=_env(sync_env["bindir"], PEOPLE_FILE=str(sync_env["people"]),
-                 CADDY_SITE_DIR=str(sync_env["site"])),
+        env=_env(sync_env["bindir"], PEOPLE_TEMPLATE=str(sync_env["people"]),
+                 INSTANCE_CONFIG=str(sync_env["config"]), CADDY_SITE_DIR=str(sync_env["site"])),
         capture_output=True, text=True, check=False,
     )
     assert proc.returncode == 2

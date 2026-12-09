@@ -243,12 +243,12 @@ class VersionedSecrets(unittest.TestCase):
 
 
 class HouseValues(unittest.TestCase):
-    """Valor da casa (`instance/redemoinho.conf`) não aparece escrito em arquivo público."""
+    """Valor da casa (`instance/redemoinho.yaml`) não aparece escrito em arquivo público."""
 
     def test_no_house_value_in_public(self):
         values = house_values.load_house_values(ROOT / house_values.VALUES_FILE)
         if not values:
-            self.skipTest("sem instance/redemoinho.conf: nada a comparar (CI ou clone novo)")
+            self.skipTest("sem instance/redemoinho.yaml: nada a comparar (CI ou clone novo)")
         problems = house_values.house_value_problems(ROOT, _paths(), values)
         self.assertEqual(problems, [], "\n".join(problems))
 
@@ -459,7 +459,7 @@ class BrakeSelfTests(unittest.TestCase):
     def test_house_value_detected(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            values_file = base / "redemoinho.conf"
+            values_file = base / "redemoinho.yaml"
             values_file.write_text(
                 "exports: {}\nvalues:\n  NAS_IP: 198.51.100.7  # ip\n"
                 "  SHORT: nas\n  DOMAIN: \"casa.example.org\"\n",

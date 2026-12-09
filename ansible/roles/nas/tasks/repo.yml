@@ -1,7 +1,7 @@
-# Um repo do manifesto (`repo`). O servidor nao clona nem puxa: o deploy publica o artefato do que
-# esta commitado no checkout do desktop (`git archive HEAD`, sem `.git`). `local` e o caminho no
-# controlador, relativo a raiz do checkout ou absoluto; `path` e onde a arvore vive no NAS. O selo
-# `.redemoinho-artifact` (sha256 + commit) e a versao que a maquina reporta e o que pula a copia.
+# Um repo do manifesto (`repo`). O servidor nao clona nem puxa e o deploy nao exige commit: o
+# artefato e a arvore de trabalho do controlador, sem `.git`, sem outro repo e sem o backlog privado.
+# `local` e o caminho no controlador, relativo a raiz do checkout ou absoluto; `path` e onde a
+# arvore vive no NAS. O selo `.redemoinho-artifact` (sha256 + `worktree`) pula a copia quando igual.
 - name: "{{ repo.name }}: artefato"
   block:
     - name: "{{ repo.name }}: local e path declarados"
@@ -43,43 +43,6 @@
         fail_msg: "{{ nas_repo_local }}: pasta `local` do manifesto ausente no controlador"
         quiet: true
 
-    # git no controlador e git como objeto: `archive` publica o que esta commitado, sem `.git`.
-    - name: "{{ repo.name }}: e repositorio git"
-      ansible.builtin.stat:
-        path: "{{ nas_repo_local }}/.git"
-      delegate_to: localhost
-      become: false
-      register: nas_repo_gitdir
-      changed_when: false
-      check_mode: false
-
-    - name: "{{ repo.name }}: working tree modificado"
-      ansible.builtin.command:
-        argv: [git, -C, "{{ nas_repo_local }}", status, --porcelain, --untracked-files=no]
-      delegate_to: localhost
-      become: false
-      register: nas_repo_dirty
-      changed_when: false
-      check_mode: false
-      when: nas_repo_gitdir.stat.exists
-
-    - name: "{{ repo.name }}: aviso do working tree ignorado"
-      ansible.builtin.debug:
-        msg: >-
-          {{ repo.name }}: {{ nas_repo_dirty.stdout_lines | length }} arquivo(s) modificado(s) e nao
-          commitado(s) no controlador; o deploy publica o HEAD e ignora o working tree
-      when: nas_repo_gitdir.stat.exists and nas_repo_dirty.stdout_lines | length > 0
-
-    - name: "{{ repo.name }}: commit publicado"
-      ansible.builtin.command:
-        argv: [git, -C, "{{ nas_repo_local }}", rev-parse, HEAD]
-      delegate_to: localhost
-      become: false
-      register: nas_repo_commit
-      changed_when: false
-      check_mode: false
-      when: nas_repo_gitdir.stat.exists
-
     - name: "{{ repo.name }}: pasta temporaria do artefato"
       ansible.builtin.tempfile:
         state: directory
@@ -95,28 +58,22 @@
         nas_repo_archive: "{{ nas_repo_tmp.path }}/{{ repo.name }}.tar"
       changed_when: false
 
-    - name: "{{ repo.name }}: arquivo do que esta commitado"
-      ansible.builtin.command:
-        argv: [git, -C, "{{ nas_repo_local }}", archive, --format=tar, -o, "{{ nas_repo_archive }}", HEAD]
-      delegate_to: localhost
-      become: false
-      changed_when: false
-      check_mode: false
-      when: nas_repo_gitdir.stat.exists
-
-    # Sem git, o artefato e a arvore inteira: o `.git` nunca viaja e o cache de teste nao muda o selo.
-    - name: "{{ repo.name }}: arquivo da arvore sem git"
+    # Arvore de trabalho: o deploy nao exige commit. `.git`, os outros repos (instance/, extras/),
+    # o backlog privado e o dist nunca viajam; o cache de teste nao muda o selo.
+    - name: "{{ repo.name }}: arquivo da arvore de trabalho"
       ansible.builtin.command:
         argv: >-
           {{ ['tar', '--sort=name', '--mtime=@0', '--owner=0', '--group=0', '--numeric-owner',
-              '--format=gnu', '--exclude=.git', '--exclude=__pycache__', '--exclude=.pytest_cache',
-              '--exclude=.mypy_cache', '--exclude=.ruff_cache', '--exclude=*.pyc',
+              '--format=gnu', '--exclude=.git', '--exclude=.venv', '--exclude=instance',
+              '--exclude=extras', '--exclude=backlog', '--exclude=dist',
+              '--exclude=backups', '--exclude=repos', '--exclude=models',
+              '--exclude=__pycache__', '--exclude=.pytest_cache', '--exclude=.mypy_cache',
+              '--exclude=.ruff_cache', '--exclude=*.pyc',
               '-cf', nas_repo_archive, '-C', nas_repo_local, '.'] }}
       delegate_to: localhost
       become: false
       changed_when: false
       check_mode: false
-      when: not nas_repo_gitdir.stat.exists
 
     - name: "{{ repo.name }}: selo do que seria publicado"
       ansible.builtin.stat:
@@ -140,7 +97,7 @@
     - name: "{{ repo.name }}: conteudo do selo"
       ansible.builtin.set_fact:
         nas_repo_stamp_content: "{{ nas_repo_stamp.content | default('') | b64decode }}"
-        nas_repo_commit_published: "{{ nas_repo_commit.stdout | default('-') | trim }}"
+        nas_repo_commit_published: "worktree"
       changed_when: false
 
     - name: "{{ repo.name }}: ja publicado"
@@ -154,7 +111,7 @@
       ansible.builtin.debug:
         msg: >-
           {{ repo.name }}: publicaria {{ nas_repo_archive_stat.stat.checksum | truncate(12, true, '') }}
-          em {{ repo.path }} (HEAD {{ nas_repo_commit_published | truncate(12, true, '') }})
+          em {{ repo.path }} ({{ nas_repo_commit_published }})
       changed_when: true
       when:
         - not (nas_repo_uptodate | bool)

@@ -4,8 +4,7 @@
       "Fulano@"
     ],
     "group:guest": [
-      "carla@",
-      "lucas@"
+      "joao@"
     ]
   },
   "tagOwners": {
@@ -118,7 +117,7 @@
       ]
     },
     {
-      "src": "carla@",
+      "src": "joao@",
       "accept": [
         "tag:proxy:443",
         "tag:homenas:443"

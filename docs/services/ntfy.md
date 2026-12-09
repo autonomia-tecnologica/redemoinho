@@ -170,7 +170,7 @@ Revogar: `$C ntfy user del beszel` e apagar o arquivo do token.
 ## O que acrescentar ao `.env` no NAS
 
 Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
-(os valores reais ficam em `instance/redemoinho.conf`, fora do git):
+(os valores reais ficam em `instance/redemoinho.yaml`, fora do git):
 
     echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/ntfy/.env
     echo 'DOMAIN=<domínio público (sem `https://`)>' >> ~/.config/ntfy/.env

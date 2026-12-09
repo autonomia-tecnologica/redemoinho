@@ -11,7 +11,7 @@ nas_repo_root: "{{ playbook_dir ~ '/../..' }}"
 nas_manifest_file: ""
 # Config unificada da instancia: um arquivo com os valores da casa (nao secretos). O role gera a
 # partir dele os `.env`/`site.env` das stacks e os arquivos de valor do host. Vazio = erro claro.
-nas_values_file: "{{ (playbook_dir ~ '/../../instance/redemoinho.conf') | realpath }}"
+nas_values_file: "{{ (playbook_dir ~ '/../../instance/redemoinho.yaml') | realpath }}"
 # Raiz dos arquivos de valor em /etc (teste aponta para uma pasta temporaria).
 nas_etc_root: /etc
 # false = o teste roda sem root; o deploy real usa true.

@@ -59,7 +59,7 @@ instância e entram por referência. O arquivo público descreve a forma; o valo
 | `SECURITY.md` | raiz | invariantes, ativos, fronteiras de confiança e ameaças MITRE ATT&CK | não é fonte de máquina; é o modelo de ameaça narrativo |
 | `services/nas/netmap/` | `services/nas/netmap/` | lê catálogo, `people.yaml` e `vps.yaml` e gera a página textual v1 | não tem estado em tempo real nem sonda |
 | `instance/hosts/*` e `instance/ansible/inventory/` | instância | manifesto de deploy, features e variáveis de cada host | o deploy aplica; o estado dos containers e units é runtime |
-| `instance/redemoinho.conf` | instância | valor real de IP, LAN, domínio, DNS, nobreak, impressora e mídia | não é modelo; é a origem dos `ref:` |
+| `instance/redemoinho.yaml` | instância | valor real de IP, LAN, domínio, DNS, nobreak, impressora e mídia | não é modelo; é a origem dos `ref:` |
 | `tools/desktop/redemoinho-cli/deploy/vps/acl-probe.sh` | `tools/desktop/redemoinho-cli/deploy/vps/` | confere a ACL contra a policy e, ao vivo, contra a tailnet | é sonda, não fonte |
 
 ### O que está definido e o que só vive na máquina
@@ -364,7 +364,7 @@ YAML por ser mais legível.
 version: 1
 values:
   NAS_LAN_IP:
-    source: instance/redemoinho.conf:NAS_LAN_IP
+    source: instance/redemoinho.yaml:NAS_LAN_IP
     value: null
 entities:
   - id: nas
@@ -475,7 +475,7 @@ de rede é do aparelho que o executa.
 
 O valor de endereço no público é uma destas formas:
 
-- `ref:NOME`: resolve em `instance/redemoinho.conf`, no inventário da instância ou em variável de
+- `ref:NOME`: resolve em `instance/redemoinho.yaml`, no inventário da instância ou em variável de
   host. É a forma normal.
 - `derived:LAN_NET.gateway`: valor calculado a partir de outro, quando o dado ainda não existe.
 - `null`: desconhecido.

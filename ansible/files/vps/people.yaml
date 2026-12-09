@@ -8,11 +8,10 @@
 # o render desta pasta só LÊ aquele catálogo.
 #
 # `tags`: tag do Headscale -> grupos. Um nó com a tag entra nos grupos como se fosse de uma
-# pessoa. O desktop (`tag:homedesktop`) é a estação do Fulano e não pertence a nenhum user:
-# vira `admins`. O NAS (`tag:homenas`, 192.0.2.5) também vira `admins`.
+# pessoa. O desktop (`tag:homedesktop`) e o NAS (`tag:homenas`) viram `admins`.
 #
-# `people` fica por último: host/bin/guest-add.sh e guest-revoke.sh (via tools/desktop/redemoinho-cli/deploy/vps/guests.py)
-# editam esse bloco por texto.
+# `people` é preenchido a partir de `VPS_ADMIN_USERS` e `VPS_GUEST_USERS` no
+# `instance/redemoinho.yaml`: nome real é valor da instância, não vai para o repo público.
 
 # `node_tags`: nó do catálogo do desktop (`nodes` de services.yaml) -> tag que o nó tem na tailnet.
 # A policy usa a tag de cada nó para a porta crua de cada serviço (`raw_ports` em render.py): a
@@ -26,10 +25,5 @@ tags:
   "tag:homedesktop": [admins]
   "tag:homenas": [admins]
 
-people:
-  - name: Fulano
-    groups: [admins]
-  - name: carla
-    groups: [guest]
-  - name: lucas
-    groups: [guest]
+# Nomes e grupos vêm de `VPS_ADMIN_USERS`/`VPS_GUEST_USERS` no `redemoinho.yaml`.
+people: []

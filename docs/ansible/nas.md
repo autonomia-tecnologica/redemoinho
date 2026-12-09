@@ -18,7 +18,7 @@ roles `nas` (`ansible/roles/nas`), `nas_nut` (`ansible/roles/nas_nut`) e `panel`
 (`ansible/roles/panel`), todos públicos. A instância
 guarda **só valor**: o manifesto (`instance/hosts/nas/deploy.yaml`, modelo público
 `ansible/files/nas/deploy.example.yaml`), o inventário e o `host_vars` em
-`instance/ansible/inventory/host_vars/nas/` e a config unificada `instance/redemoinho.conf`.
+`instance/ansible/inventory/host_vars/nas/` e a config unificada `instance/redemoinho.yaml`.
 Nenhum playbook, role, compose, unit ou configuração fica copiado na instância; o valor usado por um
 template do role (`nas_media_mount`, `nas_apps_root`) vem do `host_vars`. Nada é aplicado sozinho:
 a pessoa roda, do checkout:
@@ -36,20 +36,20 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 | tag | o que faz |
 |---|---|
 | `packages` | pacotes apt do manifesto (`package_manager: apt`, `packages`) |
-| `repos` | publica o artefato do que está commitado no desktop em `path` (sem `.git`), grava o selo `.redemoinho-artifact` e recusa caminho de dado; sem clone, `pull` ou deploy key |
+| `repos` | publica a árvore de trabalho do desktop em `path` (sem `.git`, sem outros repos e sem o backlog privado), grava o selo `.redemoinho-artifact` e recusa caminho de dado; sem clone, `pull` ou deploy key |
 | `units` | units systemd (cópia ou link para a árvore), `daemon-reload`, enable/start, restart só do que mudou |
 | `dropins` | drop-ins; só reinicia o serviço pai com `restart: true` e `restart_target` |
-| `files` | cópias da árvore publicada (root:root em `system`) e os arquivos gerados do `redemoinho.conf` (`nas-dns-ll.env`, `cups.env`, `nftables-lan.nft`, `watch-vps/site.env`); o `--diff` não mostra o conteúdo |
+| `files` | cópias da árvore publicada (root:root em `system`) e os arquivos gerados do `redemoinho.yaml` (`nas-dns-ll.env`, `cups.env`, `nftables-lan.nft`, `watch-vps/site.env`); o `--diff` não mostra o conteúdo |
 | `system` | `/etc` (`daemon.json`, sshd, `resolv.conf.head`): seção `system_files`, `validate` e `reload` opcionais |
 | `sudoers` | seção `sudoers`: `/etc/sudoers.d/<nome>` 0440, validado por `visudo -cf` antes de entrar |
 | `symlinks` | `backup-mount` etc. |
-| `stacks` | gera o `site.env` de cada stack a partir do `redemoinho.conf` e roda `docker compose up -d` (ver abaixo) |
+| `stacks` | gera o `site.env` de cada stack a partir do `redemoinho.yaml` e roda `docker compose up -d` (ver abaixo) |
 | `panel` | API do painel no NAS: copia `apps/panel/backend/`, o compose, os certificados e o `upstream.env`, e sobe o container em loopback (ver abaixo) |
 | `firewall` | `nftables.conf` com `nft -c -f`; roda no deploy inteiro quando a instância lista o role e `nas_firewall_src` está declarado (a tag `firewall` só estreita; sem `never`) |
 | `nut` | NUT do nobreak; desligado por `nas_nut_enabled: false`; ver abaixo |
 
 - **`.env` por stack, sem pasta na instância:** o role lê a config unificada
-  `instance/redemoinho.conf` e escreve `~/.config/<stack>/site.env` (0600) sempre atualizado. O `.env`
+  `instance/redemoinho.yaml` e escreve `~/.config/<stack>/site.env` (0600) sempre atualizado. O `.env`
   do host (que pode guardar segredo, como a senha do banco de um serviço) nunca é sobrescrito: quando
   existe, entra depois do `site.env` no `--env-file` e vence no mesmo nome. `env_file:` do manifesto
   continua aceito como terceira fonte. Segredo de verdade vem do cofre (sops) ou do próprio host;
@@ -62,7 +62,7 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
   `nas_nut_enabled: true` na instância (a tag `--tags nut` só estreita o que roda). Chama o `services/nas/nut/bin/install.sh` já testado (senhas
   nascem no host; token do ntfy por pipe, nunca argv; `no_log`), só se o stack mudou desde a última aplicação.
   Antes de ligar: cabo USB conectado e `ansible-playbook ... --check --tags nut`.
-- **Valores reais:** só na instância, em um arquivo (`instance/redemoinho.conf`) mais o `host_vars` do
+- **Valores reais:** só na instância, em um arquivo (`instance/redemoinho.yaml`) mais o `host_vars` do
   inventário; o público usa `example.test`, `192.0.2.x` e `/CAMINHO/...` (o role recusa manifesto
   com `CAMINHO` ou `CHANGEME`).
 - Testes: `make test-ansible` (`tests/ansible/test_nas.py`: roda o role de verdade, local, com árvores git e
@@ -113,19 +113,19 @@ na instância, o render não inventa valor: o registro fica como passo da pessoa
 ## Aplicar no NAS
 
 O repo público não traz os valores reais deste host (caminho do disco de mídia, rede da LAN, domínio
-do vigia, caminho do Beszel). Eles vivem num arquivo só, `instance/redemoinho.conf`, e o role gera a
+do vigia, caminho do Beszel). Eles vivem num arquivo só, `instance/redemoinho.yaml`, e o role gera a
 partir dele os `.env`/`site.env` e os arquivos de `/etc` no host. Passos, na raiz do checkout no
 desktop:
 
 1. Manifesto real existe e sem placeholder: `grep -c CAMINHO instance/hosts/nas/deploy.yaml` deve dar `0`.
    Se faltar, `cp ansible/files/nas/deploy.example.yaml instance/hosts/nas/deploy.yaml` e troque
    `/CAMINHO/DO/DISCO-DE-MIDIA` pelo caminho do disco (`sed -i 's#/CAMINHO/DO/DISCO-DE-MIDIA#<caminho>#g' instance/hosts/nas/deploy.yaml`).
-2. Valores presentes: `ls instance/redemoinho.conf instance/ansible/inventory/host_vars/nas/vars.yml`.
+2. Valores presentes: `ls instance/redemoinho.yaml instance/ansible/inventory/host_vars/nas/vars.yml`.
    O preflight reprova o nome de uma variável obrigatória que falte (nunca o valor).
 3. Conferir o que muda: `redemoinho deploy nas --check`.
 4. Aplicar: `redemoinho deploy nas`. O role aplica manifesto, units, drop-ins, gera
    `nftables-lan.nft`/`cups.env`/`nas-dns-ll.env` e o `site.env` de cada stack a partir do
-   `redemoinho.conf`, aplica o sudoers (template com `nas_apps_root`), o drop-in `requires-media.conf`
+   `redemoinho.yaml`, aplica o sudoers (template com `nas_apps_root`), o drop-in `requires-media.conf`
    (gerado de `nas_media_mount`, sem reiniciar o Docker) e sobe os stacks.
    Na primeira vez, a conta ainda é a antiga: rode antes `redemoinho deploy nas --login-user <conta-antiga>`
    (o role `admin_user` cria `admin`, move a home e encerra; a rodada seguinte, já como `admin`, converge o resto).
@@ -141,14 +141,14 @@ desktop:
 | `/etc/sudoers.d/admin` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel) | template público `ansible/roles/nas/templates/sudoers-nas.j2`, preenchido por `nas_apps_root` | antes, dar senha ao `admin` (`sudo passwd admin`; sem senha o sudo interativo não funciona); o role valida com `visudo -cf` antes de instalar com 0440. O `test-mirror.sh` autentica uma vez (`ssh -t nas sudo -v`) e usam o timestamp global; `backup-mount` e instalação à mão pedem senha (`ssh -t nas sudo...`) | sim |
 | `/etc/ssh/sshd_config.d/10-sem-senha.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`) | `ansible/files/nas/etc/ssh/sshd_config.d/10-sem-senha.conf` | `sudo install -m 0644 -o root -g root ansible/files/nas/etc/ssh/sshd_config.d/10-sem-senha.conf /etc/ssh/sshd_config.d/10-sem-senha.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
 | `/etc/nftables.conf` (firewall: tabela `inet nas`, LAN mínima e bloqueio da rede do Docker) | `ansible/files/nas/etc/nftables.conf` | `sudo install -m 0644 -o root -g root ansible/files/nas/etc/nftables.conf /etc/nftables.conf`; `sudo nft -c -f /etc/nftables.conf` antes; `sudo systemctl restart nftables`. Não usar `flush ruleset` (apaga as regras do Docker). O original do Debian (`flush ruleset` e chains vazias) fica em `~admin/nftables.conf.debian-orig` | sim |
-| `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS) | `services/nas/cups/etc/cups/cupsd.conf.in` | `sudo /srv/redemoinho/services/nas/cups/bin/install.sh` (o role gera `/etc/redemoinho/cups.env` a partir do `instance/redemoinho.conf`; o script instala conf e fila) | sim |
+| `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS) | `services/nas/cups/etc/cups/cupsd.conf.in` | `sudo /srv/redemoinho/services/nas/cups/bin/install.sh` (o role gera `/etc/redemoinho/cups.env` a partir do `instance/redemoinho.yaml`; o script instala conf e fila) | sim |
 | `/usr/share/cups/drv/<arquivo-driver>.drv` (modelo <modelo-driver> para o brlaser 6.2.7) | `services/nas/cups/etc/cups/drv/<arquivo-driver>.drv` | o mesmo `install.sh` (sai sozinho quando o pacote trouxer o modelo) | sim |
 | `/etc/resolv.conf.head` (DNS do host: Quad9 direto, sem depender do AdGuard) | `ansible/files/nas/etc/resolv.conf.head` | `sudo install -m 0644 -o root -g root ansible/files/nas/etc/resolv.conf.head /etc/resolv.conf.head`; o dhcpcd põe o bloco na frente no próximo lease; para já, `sudo sh -c '{ cat /etc/resolv.conf.head; cat /etc/resolv.conf; } > /etc/resolv.conf.tmp && mv /etc/resolv.conf.tmp /etc/resolv.conf'` | sim |
 | `/etc/systemd/system/nas-dns-ll.service` (`<dns-ipv6-ll>` no `enp3s0`, DNS IPv6 da casa) | `ansible/files/nas/etc/systemd/system/nas-dns-ll.service` | `sudo install -m 0644 -o root -g root ansible/files/nas/etc/systemd/system/nas-dns-ll.service /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-dns-ll.service` | sim |
 | `/etc/systemd/system/nftables.service.d/nas.conf` (drop-in: `ExecStop` só apaga `inet nas`, sem o `flush ruleset` do Debian) | `ansible/files/nas/etc/systemd/system/nftables.service.d/nas.conf` | `sudo install -D -m 0644 -o root -g root ansible/files/nas/etc/systemd/system/nftables.service.d/nas.conf /etc/systemd/system/nftables.service.d/nas.conf`; `sudo systemctl daemon-reload`; `sudo systemctl enable nftables` | sim |
 | `/etc/systemd/system/nas-backup.service` e `.timer` | `services/nas/backup/systemd/` | `sudo install -m 0644 services/nas/backup/systemd/nas-backup.* /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-backup.timer` | sim |
 | `/etc/systemd/system/ntfy-heartbeat.service` e `.timer` (heartbeat da central de alertas, a cada 5 min, usuário `admin`) | `services/nas/ntfy/systemd/ntfy-heartbeat.service`, `.timer` | `sudo install -m 0644 -o root -g root services/nas/ntfy/systemd/ntfy-heartbeat.service services/nas/ntfy/systemd/ntfy-heartbeat.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now ntfy-heartbeat.timer` (o script é `services/nas/ntfy/bin/heartbeat.sh`, espelhado) | sim |
-| `/etc/systemd/system/watch-vps.service` e `.timer` (vigia da VPS com aviso no ntfy.sh, a cada 2 min, usuário `admin`;; lê `DOMAIN` de `~admin/.config/watch-vps/site.env`, gerado pelo role a partir de `DOMAIN` do `instance/redemoinho.conf`) | `ansible/files/nas/systemd/watch-vps.service`, `.timer` | `sudo install -m0644 -o root -g root ansible/files/nas/systemd/watch-vps.service ansible/files/nas/systemd/watch-vps.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now watch-vps.timer` (o script é `ansible/files/nas/bin/watch-vps.sh`, espelhado; sai pelo Syncthing em `/srv/redemoinho/ansible/files/nas/bin/`) | sim |
+| `/etc/systemd/system/watch-vps.service` e `.timer` (vigia da VPS com aviso no ntfy.sh, a cada 2 min, usuário `admin`;; lê `DOMAIN` de `~admin/.config/watch-vps/site.env`, gerado pelo role a partir de `DOMAIN` do `instance/redemoinho.yaml`) | `ansible/files/nas/systemd/watch-vps.service`, `.timer` | `sudo install -m0644 -o root -g root ansible/files/nas/systemd/watch-vps.service ansible/files/nas/systemd/watch-vps.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now watch-vps.timer` (o script é `ansible/files/nas/bin/watch-vps.sh`, espelhado; sai pelo Syncthing em `/srv/redemoinho/ansible/files/nas/bin/`) | sim |
 | `/etc/systemd/system/docker.service.d/requires-media.conf` | template público `ansible/roles/nas/templates/docker-requires-media.conf.j2`, preenchido por `nas_media_mount` | `redemoinho deploy nas --tags dropins` (sem reiniciar o Docker) | sim |
 | pacote `age` (Debian 13, `apt install age`; 1.2.1) | nenhuma | `sudo apt-get install -y age` (o backup da VPS cifra com ele) | não |
 | pacotes `cups` 2.4.10 e `printer-driver-brlaser` 6.2.7 | nenhuma | `sudo /srv/redemoinho/services/nas/cups/bin/install.sh` (instala o que faltar) | não |
@@ -512,9 +512,10 @@ Regras de implantação:
 
 ## `/srv/redemoinho`: artefato do deploy
 
-`/srv/redemoinho` não é clone. O `redemoinho deploy nas` publica ali o `git archive HEAD` do checkout do
-desktop (o que está commitado, sem `.git`), e grava o selo `.redemoinho-artifact` com o sha256 da árvore
-e o commit. O servidor não clona, não faz `pull` e não tem deploy key.
+`/srv/redemoinho` não é clone. O `redemoinho deploy nas` publica ali a árvore de trabalho do checkout
+do desktop (sem `.git`, sem os outros repos e sem o backlog privado), e grava o selo
+`.redemoinho-artifact` com o sha256 da árvore e `worktree`. O servidor não clona, não faz `pull` e não
+tem deploy key. Commit e push são publicação, não deploy.
 
 O repositório nu (*bare*) no NAS, em `~/Apps/git`, é remoto de preservação: a pessoa empurra a instância
 (e o que quiser espelhar) para lá, e o backup copia esses repos. Ele não é fonte de arquivo para role
@@ -522,14 +523,10 @@ nem para stack; quem precisa de arquivo recebe do artefato.
 
 | No NAS | Fonte | Como publicar |
 |---|---|---|
-| `/srv/redemoinho` (artefato, dono `admin`) | `git archive HEAD` do checkout | `redemoinho deploy nas`; o selo guarda sha256 e commit |
+| `/srv/redemoinho` (artefato, dono `admin`) | árvore de trabalho do checkout | `redemoinho deploy nas`; o selo guarda sha256 e `worktree` |
 
-O `test-mirror.sh` compara o sha256 do selo com o `git archive HEAD` local. Para conferir à mão:
-
-```sh
-ssh nas cat /srv/redemoinho/.redemoinho-artifact
-git archive --format=tar HEAD | sha256sum
-```
+O `test-mirror.sh` compara o sha256 do selo com a árvore de trabalho local (o mesmo tar do deploy).
+Para conferir à mão, use o script; ele lista o veredito e não imprime conteúdo.
 
 Não há migração de clone no NAS: o `migrate-public-remote.sh` saiu junto com o clone. Se um NAS antigo
 ainda tiver `/srv/redemoinho/.git`, o deploy substitui a árvore e o `.git` não volta. O bare antigo em
@@ -539,7 +536,7 @@ ainda tiver `/srv/redemoinho/.git`, o deploy substitui a árvore e o `.git` não
 
 Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `ansible/files/<host>/`): `/srv/redemoinho` é a
 árvore do artefato, dono `admin`, que o `redemoinho deploy nas` publica. Mudou compose ou arquivo
-montado: commite no desktop e rode `redemoinho deploy nas`; ele publica o `HEAD` e sobe só o stack que mudou. Os
+montado: rode `redemoinho deploy nas`; ele publica a árvore de trabalho e sobe só o stack que mudou. Os
 stacks de mídia moram no repo extras (`extras/media/services/`) e são documentados em
 `extras/media/docs/nas.md`; o manifesto do núcleo não cita aplicação de mídia.
 
@@ -583,7 +580,7 @@ aponta: nada de aplicação de mídia aqui.
 - Valores da casa (rede da LAN, IP do NAS, link-local do DNS, dados da impressora) não ficam no repo:
   o role gera `/etc/nftables-lan.nft` (`LAN_NET`, `NUT_CLIENT`), `/etc/redemoinho/nas-dns-ll.env`
   (`DNS_LL`) e `/etc/redemoinho/cups.env` (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) a partir do
-  `instance/redemoinho.conf`; os modelos são `ansible/files/nas/examples/nftables-lan.example.nft`,
+  `instance/redemoinho.yaml`; os modelos são `ansible/files/nas/examples/nftables-lan.example.nft`,
   `ansible/files/nas/examples/nas-dns-ll.env.example` e `services/nas/cups/cups.env.example`. Placeholders `<...>`
   nos docs apontam para essas chaves.
 
@@ -594,7 +591,7 @@ aponta: nada de aplicação de mídia aqui.
 | `~/Apps/syncthing/Biblioteca/.stignore` (sem filtro: a pasta inteira) | `services/nas/syncthing/stignore` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/nas/syncthing/stignore ~/Apps/syncthing/Biblioteca/.stignore` (o `.stignore` não sincroniza: cada nó tem a sua cópia) | sim |
 | `~/Apps/syncthing/{Códigos,Config,Infra}/.stignore` (só cache) | `services/nas/syncthing/stignore-pastas` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/nas/syncthing/stignore-pastas ~/Apps/syncthing/<Nome>/.stignore` (um por pasta; não sincroniza) | sim |
 
-O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/desktop/services.yaml` e `scripts/render.py`) chega pelo Syncthing; o timer do NAS regera o `desktop-nas.caddy`. O domínio e os IPs da tailnet vêm de `/etc/redemoinho/caddy.env`, gerado pelo role `nas` a partir do `instance/redemoinho.conf`; o catálogo público fica só com placeholders (`example.test`, `192.0.2.x`).
+O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/desktop/services.yaml` e `scripts/render.py`) chega pelo Syncthing; o timer do NAS regera o `desktop-nas.caddy`. O domínio e os IPs da tailnet vêm de `/etc/redemoinho/caddy.env`, gerado pelo role `nas` a partir do `instance/redemoinho.yaml`; o catálogo público fica só com placeholders (`example.test`, `192.0.2.x`).
 
 ## Segredos (só cito; nunca espelhado nem lido para este índice)
 
@@ -637,7 +634,7 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/de
 
 `bash tools/desktop/redemoinho-cli/deploy/nas/test-mirror.sh` (da raiz do repo). Compara os pares
 (NAS × repo) por `ssh nas` + `sudo cat` + `cmp` e confere o sha256 do selo
-`/srv/redemoinho/.redemoinho-artifact` contra o `git archive HEAD` local. Só imprime caminhos e
+`/srv/redemoinho/.redemoinho-artifact` contra a árvore de trabalho local. Só imprime caminhos e
 veredito. Sai com 1 se algo difere.
 
 , o `sudo cat` do teste **não está na allowlist** do sudoers: ele passa a pedir a senha do `admin` e,
@@ -645,7 +642,7 @@ como o script usa `ssh -o BatchMode=yes` (sem tty), falha com “no tty present�
 (fora da allowlist permanente) ou adapte o teste para uma sessão com `ssh -t`. A automação do NAS não depende dele.
 
 O que roda de `/srv/redemoinho` não é comparado arquivo a arquivo: o teste confere o sha256 do artefato
-publicado contra o `HEAD` local. Os pares são só o que está instalado fora da árvore (`/etc`,
+publicado contra a árvore local. Os pares são só o que está instalado fora da árvore (`/etc`,
 `/usr/local`, units do usuário `admin`, `.stignore` da Biblioteca).
 
 - Unit que roda script do espelho chama `/usr/bin/bash <script>`, nunca o script direto: o Syncthing grava tudo

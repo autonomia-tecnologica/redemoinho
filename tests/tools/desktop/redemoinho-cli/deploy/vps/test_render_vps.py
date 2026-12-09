@@ -92,8 +92,10 @@ suite_apps:
 PEOPLE = """
 node_tags:
   desktop: "tag:homedesktop"
+  nas: "tag:homenas"
 tags:
   "tag:homedesktop": [admins]
+  "tag:homenas": [admins]
 people:
   - name: Fulano
     groups: [admins]
@@ -138,7 +140,7 @@ def test_real_inputs_load():
     assert [a["host"] for a in cat["apps"]] == ["apps"]
     assert cat["suite_apps"] == []
     assert cat["tags"] == {"tag:homedesktop": ["admins"], "tag:homenas": ["admins"]}
-    assert [p["name"] for p in cat["people"]] == ["Fulano", "carla", "lucas"]
+    assert [p["name"] for p in cat["people"]] == []
 
 
 def test_real_core_routed_hosts_are_desktop_services():
@@ -162,6 +164,7 @@ def test_real_core_has_only_the_panel_as_guest():
 def test_real_catalog_internal_services_are_not_routed():
     """Item 401: Kuma, Beszel, ntfy e GUI do Syncthing são internos e não entram em rota, grant ou app."""
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
+    render.apply_environment(cat)   # nomes vêm do ambiente, como no deploy
     routed = {s["name"] for s in render.routed(cat)}
     for name in ("uptime-kuma", "metrics", "ntfy", "syncthing"):
         assert name not in routed, name
@@ -421,7 +424,7 @@ def test_policy_tests_need_admin_and_friend(tmp_path):
         render.render_policy(load(tmp_path, people=PEOPLE.replace("groups: [guest]", "groups: [admins]")))
 
 
-def test_committed_policy_matches_render():
+def test_committed_policy_matches_render(tmp_path):
     """A policy versionada em host/headscale é a saída do render com os arquivos reais.
 
     O catálogo extra (mídia) entra quando existe, como no deploy: a policy inclui as portas cruas
@@ -430,7 +433,8 @@ def test_committed_policy_matches_render():
     """
     if not REAL_EXTRA:
         pytest.skip("policy versionada inclui o catálogo extra; checkout sem extras/media")
-    catalog = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS, REAL_EXTRA)
+    people = write(tmp_path, "people.yaml", PEOPLE)
+    catalog = render.load_catalog(REAL_DESKTOP, people, REAL_VPS, REAL_EXTRA)
     assert REAL_POLICY.read_text(encoding="utf-8") == render.render_policy(catalog)
 
 
@@ -564,7 +568,7 @@ def test_main_real_inputs_write_all_outputs(tmp_path):
 def test_real_raw_ports_use_the_tag_of_each_node():
     """Serviço do NAS: porta crua em tag:homenas; serviço do desktop: em tag:homedesktop."""
     data = json.loads(REAL_POLICY.read_text(encoding="utf-8"))
-    friend = next(t for t in data["tests"] if t["src"] == "carla@")
+    friend = next(t for t in data["tests"] if t["src"] == "joao@")
     assert {"tag:homenas:8096", "tag:homenas:8989", "tag:homenas:8080"} <= set(friend["deny"])
     assert "tag:homedesktop:8096" not in friend["deny"]
     assert "tag:homedesktop:9091" not in friend["deny"]
@@ -580,8 +584,10 @@ def test_node_without_tag_is_rejected(tmp_path):
     note: exceção testada.
     node: nas
 """
+    # Sem a tag do nó nas pessoas, o serviço com rota não sabe para onde apontar a porta crua.
+    people = PEOPLE.replace('  nas: "tag:homenas"\n', '')
     with pytest.raises(render.CatalogError, match="não tem tag em `node_tags`"):
-        load(tmp_path, desktop=desktop)
+        load(tmp_path, desktop=desktop, people=people)
 
 
 def test_node_tag_must_exist_in_tags(tmp_path):

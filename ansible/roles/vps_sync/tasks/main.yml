@@ -165,6 +165,17 @@
         - not (vps_sync_uptodate | bool)
         - not ansible_check_mode or vps_sync_dest_stat.stat.exists
 
+    - name: Ícones das extensões no portal
+      ansible.builtin.copy:
+        src: "{{ item }}/"
+        dest: "{{ vps_sync_dest }}/host/apps/static/icons/"
+        owner: "{{ vps_sync_owner }}"
+        group: "{{ vps_sync_group }}"
+        mode: "0644"
+        directory_mode: "0755"
+      loop: "{{ vps_sync_extra_icons }}"
+      when: vps_sync_extra_icons | length > 0
+
     - name: Remove o checkout legado
       ansible.builtin.file:
         path: "{{ vps_sync_legacy }}"

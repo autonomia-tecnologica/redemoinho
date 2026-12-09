@@ -1,4 +1,4 @@
-# Um stack Compose (`s`). Os valores da casa vem de `instance/redemoinho.conf` (config unificada) e viram
+# Um stack Compose (`s`). Os valores da casa vem de `instance/redemoinho.yaml` (config unificada) e viram
 # `~/.config/<stack>/site.env`, sempre atualizado. O `.env` do host (que pode guardar segredo) nunca e
 # sobrescrito: quando existe, entra depois do `site.env` no `--env-file` e vence no mesmo nome.
 # `env_file` do manifesto continua aceito como terceira fonte (caminho no host, precisa existir).
@@ -109,7 +109,7 @@
       - nas_stack_bad_binds | length == 0
     fail_msg: >-
       {{ s.name }}: o compose resolveu variavel vazia ou monta a propria arvore ({{ nas_stack_bad_binds | join(', ') }}).
-      Confira os valores da instancia (`instance/redemoinho.conf`) e o `.env` do host. O deploy parou antes do `up -d`.
+      Confira os valores da instancia (`instance/redemoinho.yaml`) e o `.env` do host. O deploy parou antes do `up -d`.
     quiet: true
 
 # `up -d` e idempotente: o compose so recria o que mudou. Em `--check` nao roda; o aviso abaixo

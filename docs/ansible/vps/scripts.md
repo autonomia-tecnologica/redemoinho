@@ -4,7 +4,7 @@ Ferramentas da VPS. A lógica executável mora em `tools/desktop/redemoinho-cli/
 entradas, cada uma com dono próprio: `ansible/files/desktop/services.yaml` (serviços do desktop; só
 leitura), `ansible/files/vps/people.yaml` (pessoas, grupos, tags) e `ansible/files/vps/vps.yaml`
 (catálogo de apps da VPS; os placeholders `192.0.2.x` não são valor da casa). Os valores reais
-(domínio, IPs, usuários e suite apps) vêm de `instance/redemoinho.conf`; o `redemoinho deploy vps` os
+(domínio, IPs, usuários e suite apps) vêm de `instance/redemoinho.yaml`; o `redemoinho deploy vps` os
 passa ao render pelo ambiente. O render usa só biblioteca padrão e PyYAML.
 
 - `render_vps.py OUT_DIR [--desktop-catalog C] [--people P] [--vps V] [--domain D] [--date AAAA-MM-DD]`: valida as

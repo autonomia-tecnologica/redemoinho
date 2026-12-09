@@ -57,7 +57,7 @@ class Lab:
         self.publish("core", "conf/x.conf", "x=1\n")
         self.publish("core", "bin/run.sh", "#!/bin/sh\necho v1\n")
         self.publish("core", "services/web/compose.yaml", "services: {web: {image: x:1}}\n")
-        self.publish("instance", "redemoinho.conf", "values:\n  WEB_DOMAIN: app.example.test\n")
+        self.publish("instance", "redemoinho.yaml", "values:\n  WEB_DOMAIN: app.example.test\n")
         self.manifest = tmp / "deploy.yaml"
         self.write_manifest()
         docker = tmp / "docker"
@@ -68,7 +68,7 @@ class Lab:
             "ansible_connection": "local", "redemoinho_instance_marker": "teste",
             "nas_manifest_file": str(self.manifest), "nas_systemd": False,
             "nas_docker_cmd": str(docker), "nas_home": str(tmp / "home"),
-            "nas_values_file": str(self.work["instance"] / "redemoinho.conf"),
+            "nas_values_file": str(self.work["instance"] / "redemoinho.yaml"),
             "nas_etc_root": str(tmp / "etc"), "nas_values_become": False}}}}))
 
     def publish(self, repo: str, path: str, text: str) -> None:
@@ -139,12 +139,12 @@ class NasRole(unittest.TestCase):
         self.assertEqual((out / "lib" / "run.sh").stat().st_mode & 0o777, 0o755)
         self.assertEqual(os.readlink(out / "bin" / "run"), str(self.lab.host["core"] / "bin" / "run.sh"))
 
-    def test_artifact_reports_the_published_commit(self):
+    def test_artifact_reports_the_worktree(self):
         self.ok()
         stamp = (self.lab.host["core"] / ".redemoinho-artifact").read_text().splitlines()
         self.assertEqual(len(stamp), 2)
         self.assertRegex(stamp[0], r"^[0-9a-f]{64}$")
-        self.assertEqual(stamp[1], git(self.lab.work["core"], "rev-parse", "HEAD"))
+        self.assertEqual(stamp[1], "worktree")
 
     def test_no_git_directory_reaches_the_host(self):
         self.ok()
@@ -162,7 +162,7 @@ class NasRole(unittest.TestCase):
         # site.env e vence no mesmo nome.
         host_env = self.lab.tmp / "home" / ".config" / "web" / ".env"
         host_env.write_text("WEB_DOMAIN=local\nSECRET=x\n")
-        self.lab.publish("instance", "redemoinho.conf", "values:\n  WEB_DOMAIN: novo.example.test\n")
+        self.lab.publish("instance", "redemoinho.yaml", "values:\n  WEB_DOMAIN: novo.example.test\n")
         self.ok()
         self.assertIn("SECRET=x", host_env.read_text())
         self.assertEqual(env.read_text(), "WEB_DOMAIN=novo.example.test\n")
@@ -189,12 +189,11 @@ class NasRole(unittest.TestCase):
         self.assertEqual((self.lab.out / "dropin.d" / "x.conf").read_text(), "x=9\n")
         self.assertFalse((self.lab.host["core"] / "local.txt").exists())
 
-    def test_uncommitted_work_is_ignored_with_a_warning(self):
+    def test_uncommitted_work_is_published(self):
         self.ok()
         (self.lab.work["core"] / "bin" / "run.sh").write_text("mexido\n")
-        result = self.ok()
-        self.assertIn("ignora o working tree", result.stdout + result.stderr)
-        self.assertEqual((self.lab.out / "lib" / "run.sh").read_text(), "#!/bin/sh\necho v1\n")
+        self.ok()
+        self.assertEqual((self.lab.out / "lib" / "run.sh").read_text(), "mexido\n")
 
     def test_check_diff_writes_nothing(self):
         self.ok()

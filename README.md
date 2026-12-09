@@ -12,8 +12,8 @@ perder na próxima aplicação.
 sistemas deve pedir a quem administra para explicar o que muda, em quais máquinas e como voltar. O
 [`docs/glossary.md`](docs/glossary.md) traduz os termos.
 
-A definição é pública, inclusive o código que usa `sudo`; a proteção está na chave. O dado individual
-mora em `instance/`, fora do git público. O projeto pratica a teoria do Autonomia Tecnológica,
+A definição é versionada, inclusive o código que usa `sudo`; a proteção está na chave. O dado individual
+mora em `instance/`, fora do git do repo de definição. O projeto pratica a teoria do Autonomia Tecnológica,
 descrita no [`MANIFESTO.md`](MANIFESTO.md).
 
 ## Comece por
@@ -25,8 +25,9 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 
 ## Como a pessoa trabalha com a IA
 
-- O canal é `redemoinho backlog`: uma fila única com o que decidir, rodar e avaliar, na ordem
-  recomendada. Decisão, comando e diff não ficam soltos no chat.
+- O canal é o `redemoinho backlog`; a **Fila** é a aba `queue` da sessão, com o que decidir, rodar e
+  avaliar, na ordem recomendada. O backlog é o banco de tarefas; a Fila é a sessão. Decisão, comando
+  e diff vão para a Fila, nunca soltos no chat.
 - As regras são os registros JSONL em `docs/decisions/data/`, consultados por `redemoinho decisions`.
 - A IA implementa, testa e valida; segurança, arquitetura, push e deploy são da pessoa.
 - O controle determinístico é o `forced-harness`: uma TUI agnóstica que orquestra backlog, plano e
@@ -56,9 +57,9 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 
 ## Git, remote e deploy
 
-- O repo público é o estado da rede; o push é da pessoa. A instância (`instance/`) é privada, tem repo
+- O repo de definição é o estado da rede; o push é da pessoa. A instância (`instance/`) é privada, tem repo
   próprio no NAS e guarda só o dado individual.
-- O que é útil mas não é definição da rede mora em `redemoinho-extras`, com o clone em `extras/`.
+- O que é útil mas não é definição da rede mora em extensão declarada pela instância, com o clone em `extras/`.
 - Deploy: `redemoinho deploy <host>` (`nas`, `vps`, `desktop`); `--check` mostra o que muda antes de
   aplicar. O desktop é a única máquina que clona repo.
 - Remover tem dois sentidos: parar de usar (o código fica) ou apagar do repositório (sai do git e do

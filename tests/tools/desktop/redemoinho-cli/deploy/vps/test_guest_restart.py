@@ -43,6 +43,11 @@ def test_revoke_dry_run_com_dois_guests(tmp_path):
     """Dry-run: confere o plano sem SSH e sem gravar. Usa cópias do catálogo e dos segredos."""
     people = tmp_path / "people.yaml"
     shutil.copy(REAL_PEOPLE, people)
+    people.write_text(
+        people.read_text(encoding="utf-8").replace(
+            "people: []", "people:\n  - name: alice\n    groups: [guest]"),
+        encoding="utf-8",
+    )
     before = people.read_text(encoding="utf-8")
     secrets = tmp_path / "secrets.enc.yaml"
     secrets.write_text("placeholder\n", encoding="utf-8")
@@ -66,13 +71,13 @@ def test_revoke_dry_run_com_dois_guests(tmp_path):
         "SSH_KEY": str(tmp_path / "sem-chave"),
     })
     res = subprocess.run(
-        ["bash", str(REVOKE), "carla", "--dry-run"],
+        ["bash", str(REVOKE), "alice", "--dry-run"],
         env=env, capture_output=True, text=True, timeout=120,
     )
     assert res.returncode == 0, res.stderr
     assert "plano (dry-run" in res.stdout
-    assert "carla" in res.stdout
-    assert "carla" in REAL_PEOPLE.read_text(encoding="utf-8")  # o guest existe no catálogo real
+    assert "alice" in res.stdout
+    assert "alice" in people.read_text(encoding="utf-8")  # o guest existe no catálogo de teste
     assert "bootstrap.sh up" in res.stdout  # o plano diz que a VPS roda o up
     # Dry-run não grava: o catálogo e a policy continuam como estavam.
     assert people.read_text(encoding="utf-8") == before

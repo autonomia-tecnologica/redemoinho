@@ -1,9 +1,9 @@
-# ansible: Ansible do Redemoinho (parte pública)
+# ansible: Ansible do Redemoinho (parte do repo de definição)
 
 O deploy de uma máquina é Ansible. Código, configuração e dependências ficam aqui (`ansible/`); a
-instância guarda **só valor**: a config unificada `instance/redemoinho.conf`, o inventário/`host_vars`,
+instância guarda **só valor**: a config unificada `instance/redemoinho.yaml`, o inventário/`host_vars`,
 o manifesto do NAS e o cofre. Não há playbook, role, compose, unit, configuração nem pasta por stack
-na instância; quando um arquivo público precisa de um dado da casa, o role lê o `redemoinho.conf` e gera
+na instância; quando um arquivo versionado precisa de um dado da casa, o role lê o `redemoinho.yaml` e gera
 no host o `.env`/`site.env` da stack ou o arquivo de `/etc` (`nas_media_mount`, `nas_apps_root`). Nada é aplicado sozinho: o comando é da
 pessoa e o Ansible só conecta onde ela apontar. `ansible/` só declara a máquina: playbook, role,
 task, template e a config/estado em `files/`. A lógica executável de deploy que os roles chamam no
@@ -74,11 +74,11 @@ do provedor, com a data do teste) antes de deixar o `ssh_lock` rodar.
 
 O NAS usa o playbook próprio `ansible/playbooks/nas.yml` (hosts `nas`), com os roles `nas` (repos, units,
 drop-ins, arquivos, `/etc`, sudoers, symlinks, stacks compose e `.env` por stack vindo de
-`instance/redemoinho.conf`) e `nas_nut` (nobreak; desligado por `nas_nut_enabled: false`, sem tag `never`).
-O role público `admin_user` roda antes (`--tags identity` na primeira vez) e converge o login para
+`instance/redemoinho.yaml`) e `nas_nut` (nobreak; desligado por `nas_nut_enabled: false`, sem tag `never`).
+O role `admin_user` roda antes (`--tags identity` na primeira vez) e converge o login para
 `admin` com GID, home, chave, sudoers e dono dos clones preservados; ver [`deploy.md`](deploy.md).
 Os dados são o manifesto `instance/hosts/nas/deploy.yaml`, o `host_vars` em
-`instance/ansible/inventory/host_vars/nas/` e a config unificada `instance/redemoinho.conf` (o role gera
+`instance/ansible/inventory/host_vars/nas/` e a config unificada `instance/redemoinho.yaml` (o role gera
 a partir dela o `site.env` de cada stack e os arquivos de valor do host). O drop-in que espera o
 disco de mídia e o sudoers vêm de templates do role, preenchidos por `nas_media_mount` e
 `nas_apps_root`. Tags `packages`, `repos`,
@@ -90,7 +90,7 @@ instância. As tags só estreitam. Detalhes e comandos: [`docs/ansible/nas.md`](
 
 | o quê | onde |
 |---|---|
-| valores pessoais que não são segredo | instância: `instance/redemoinho.conf` (um arquivo, também escrito por `redemoinho set`) |
+| valores pessoais que não são segredo | instância: `instance/redemoinho.yaml` (um arquivo, também escrito por `redemoinho set`) |
 | marca, features, domínio, usuário, IP, caminhos | instância: `instance/ansible/inventory/{group_vars,host_vars}` |
 | versões e revisões travadas | instância: `instance/ansible/versions.lock.yml` |
 | segredo | cofre `instance/dotfiles/secrets.enc.yaml` (sops+age), nunca em `vars.yml` |
@@ -137,13 +137,12 @@ vazio (a pessoa declara o que consome); `apply-env.py` (environment.d, settings)
 `redemoinho theme` real não é exercitado nos testes (só com stub); `ansible-lint` não está instalado
 aqui.
 
-## Repo de extras
+## Extensão declarada pela instância
 
-O que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) mora num repo só,
-`redemoinho-extras`, clonado em `extras/` (fora do git deste repo). Até a migração, os clones antigos
-`media/` e `games/` continuam, e o `roles_path` do `ansible.cfg` ainda inclui `../media/ansible/roles`
-e `../games/ansible/roles`, então o nome de role de lá vira feature como qualquer outro. A mesma regra
-vale: defaults desligados e `<role>_required_vars`.
+O que é útil mas não é a definição da rede (mídia, jogos, Lauda e afins) mora numa extensão declarada
+pela instância, com o clone fora do git deste repo. O núcleo não nomeia o caminho nem o conteúdo; a
+instância declara a pasta no `redemoinho.yaml` e o deploy funde o fragmento. Role de extensão segue a
+mesma regra do núcleo: defaults desligados e `<role>_required_vars`.
 
 ## Testes
 

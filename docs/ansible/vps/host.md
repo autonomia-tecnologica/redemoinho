@@ -93,14 +93,14 @@ Enter abre o item destacado ou, sem destaque, o primeiro visível. Cada app most
 - `tag:homenas` para `tag:proxy`: `tcp:443`, `tcp:9091` (Authelia, forward_auth do NAS) e `tcp:22` (SSH do backup da VPS, que roda no NAS). Só a VPS: o NAS não alcança a 22 de mais ninguém.
 - `tag:homedesktop` para `tag:homenas`: `tcp:443` (o desktop abre os apps do NAS) e `tcp:22`.
 - `tagOwners`: `tag:proxy`, `tag:homedesktop` e `tag:homenas` só `group:admins`.
-- `tests`: `<usuario>@` aceita; `carla@` aceita `tag:proxy:443`, `tag:homedesktop:443` e `tag:homenas:443`, e nega `tag:proxy:22`,
+- `tests`: `<usuario>@` aceita; `joao@` aceita `tag:proxy:443`, `tag:homedesktop:443` e `tag:homenas:443`, e nega `tag:proxy:22`,
   `tag:proxy:80`, `tag:proxy:9091`, `tag:homedesktop:22`, `tag:homedesktop:80`, `tag:homenas:22`, `tag:homenas:80` e cada porta crua de cada nó, na tag do nó (`node_tags` de `people.yaml`:
   `tag:homedesktop` para o desktop, `tag:homenas` para o NAS);
   `tag:proxy` não aceita nada e nega `tag:homedesktop:22` e `tag:homedesktop:443`; `tag:homedesktop` aceita
   `tag:proxy:443`, `tag:proxy:9091`, `tag:proxy:22`, `tag:homenas:443` e `tag:homenas:22`; `tag:homenas` aceita
   `tag:proxy:443`, `tag:proxy:9091` e `tag:proxy:22`, e nega `tag:homedesktop:22` e `tag:homedesktop:443`.
 
-O bloco `tests` roda no `policy set` e no boot. Os usuários `<usuario>` e `carla` precisam existir no
+O bloco `tests` roda no `policy set` e no boot. Os usuários `<usuario>` e `joao` precisam existir no
 Headscale e as tags precisam ter nós, senão o teste falha (ver "Validação").
 
 ## Sessão (Redis)
@@ -208,7 +208,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - `headscale configtest`: falha sozinho com o bloco `oidc` porque o issuer
   `auth.<dominio>` não responde (o Authelia não está no ar). Sem o bloco `oidc`, passa.
 - `headscale policy check --bypass-grpc-and-access-database-directly` (banco vazio): a sintaxe e
-  os grupos passam; os testes falham por falta de usuários `<usuario>`/`carla` e de nós com tag. Isso
+  os grupos passam; os testes falham por falta de usuários `<usuario>`/`joao` e de nós com tag. Isso
   é esperado antes do deploy e precisa ser refeito depois de registrar o `desktop` e a VPS.
 - `pytest scripts/tests` e `pytest host/apps`: 90 testes verdes (incluindo os de node-map e admin-ips com tag) (filtro do app, render, policy
   versionada igual ao render, drift Authelia/Caddy/Headscale). (só o repo; nada implantado):

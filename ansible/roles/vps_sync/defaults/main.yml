@@ -11,6 +11,9 @@ vps_sync_kinds: [host, cloud-init]
 vps_sync_services_src: ""
 vps_sync_services_dest: "{{ vps_sync_dest | dirname | dirname | dirname }}/services/vps"
 # Caches de teste não viajam: não são artefato e mudam sem o conteúdo mudar.
+# Ícones das extensões (ex.: extras/media/icons) copiados para o portal.
+vps_sync_extra_icons: []
+# Caches de teste não viajam: não são artefato e mudam sem o conteúdo mudar.
 vps_sync_excludes: [__pycache__, .pytest_cache, .mypy_cache, .ruff_cache, "*.pyc"]
 # O selo guarda o sha256 do conteúdo publicado; igual = pula a transferência.
 vps_sync_stamp: "{{ vps_sync_dest }}/.sync-sha256"
