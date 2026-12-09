@@ -7,7 +7,7 @@
     mode: "0755"
   become: "{{ u.scope | default('system') == 'system' }}"
 
-- name: "{{ u.name }}: link para o clone"
+- name: "{{ u.name }}: link para a arvore"
   ansible.builtin.file:
     src: "{{ nas_repo_path[u.repo] }}/{{ u.source }}"
     dest: "{{ u.dest }}"
@@ -18,7 +18,7 @@
   register: nas_unit_link
   when: u.link | default(false)
 
-- name: "{{ u.name }}: copia do clone"
+- name: "{{ u.name }}: copia da arvore"
   ansible.builtin.copy:
     src: "{{ nas_repo_path[u.repo] }}/{{ u.source }}"
     dest: "{{ u.dest }}"

@@ -5,14 +5,12 @@
 # Só caminho, dono e modo: nenhum segredo. O role `nas` lê este arquivo e aplica no NAS
 # pelo playbook `ansible/playbooks/nas.yml`; `--check` só lê.
 #
-# `repos[].local` é o caminho no desktop, relativo à raiz deste repo. `repos[].path` é o
-# caminho no NAS. Os dois são dados do manifesto.
+# `repos[].local` é o caminho no desktop, relativo à raiz deste repo (ou absoluto). `repos[].path`
+# é o caminho no NAS. Os dois são dados do manifesto.
 #
-# `remote: null` significa "bare ainda não decidido/criado": o check acusa o repo pendente
-# e o apply aborta no preflight, antes de escrever em qualquer repo.
-#
-# `remote` aceita caminho absoluto no NAS (bare local) ou URL git. O repo público é público,
-# então o clone do NAS usa HTTPS anônimo, sem deploy key e sem `core.sshCommand`.
+# O deploy publica no NAS o artefato do que está commitado no desktop (`git archive HEAD`, sem
+# `.git`): o servidor não clona, não faz pull e não precisa de deploy key. O selo
+# `.redemoinho-artifact` em `path` guarda o sha256 e o commit publicados.
 version: 1
 ssh: nas
 
@@ -20,30 +18,24 @@ repos:
   - name: core
     local: .
     path: /srv/redemoinho
-    remote: https://github.com/org-exemplo/redemoinho.git
-    branch: main
     owner: admin
     group: admin
 
   - name: extras
     local: extras
     path: /srv/redemoinho-extras
-    remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-extras.git
-    branch: main
     owner: admin
     group: admin
 
   - name: instance
     local: instance
     path: /srv/redemoinho-instancia
-    remote: /CAMINHO/DO/DISCO-DE-MIDIA/Apps/git/redemoinho-instancia.git
-    branch: main
     owner: admin
     group: admin
 
 # Units e stacks de mídia moram no fragmento
 # `extras/media/deploy.example.yaml`; este manifesto é só do núcleo.
-# Units instaladas como cópia (link: false) ou como link para o clone (link: true).
+# Units instaladas como cópia (link: false) ou como link para a árvore publicada (link: true).
 # `scope: system` = root; `scope: user` = ~admin/.config/systemd/user.
 # `restart: false` nas units disparadas por timer: o timer seguinte já pega a versão nova.
 units:
@@ -131,7 +123,7 @@ units:
     start: true
     restart: true
 
-  # Units do usuário `admin`: link para o clone, como o README manda.
+  # Units do usuário `admin`: link para a árvore publicada, como o README manda.
   - name: caddy-sync.service
     repo: core
     source: ansible/files/desktop/systemd/caddy-sync.service
@@ -294,7 +286,7 @@ files:
   # stack e para o drop-in do disco.
 
 # Somente Ansible (`ansible/playbooks/nas.yml` aplica estas duas secoes).
-# `system_files`: /etc, copia root:root do clone do host, `validate` opcional (%s = temporario), `reload`
+# `system_files`: /etc, copia root:root da árvore publicada, `validate` opcional (%s = temporario), `reload`
 # = servico recarregado so se o arquivo mudou (sem `reload`, nada reinicia: o Docker pede janela da pessoa).
 system_files:
   - name: docker-daemon

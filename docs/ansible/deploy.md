@@ -32,7 +32,7 @@ O login padrão das três máquinas é `admin` e o desktop se chama `desktop` no
 no Tailscale/MagicDNS e no Caddy. O valor real mora na instância (`admin_user_*` em `host_vars`), e o
 role público `admin_user` converge a máquina para ele: renomeia o grupo primário preservando o GID,
 cria a conta com os grupos suplementares da antiga, move a home, copia a chave autorizada, ajusta dono
-da home e dos clones em `/srv`, liga o linger, grava o hostname e troca o nome na tailnet. Tudo é
+da home e das arvores em `/srv`, liga o linger, grava o hostname e troca o nome na tailnet. Tudo é
 idempotente (`creates`, `stat`, `changed_when`), e a segunda rodada sai `changed=0`.
 
 A primeira rodada ainda autentica pela conta antiga (a sessão SSH/gráfica não muda no meio). Por isso
@@ -69,7 +69,7 @@ Syncthing) não entra em `admin_user_paths` e não é chownado.
   | `VPS_SUITE_APPS` | `vps_suite_apps` |
 
   Precedência: o extra-var vence `host_vars` e `group_vars`; por isso as chaves duplicadas saíram
-  do `vars.yml`. Chave ausente/vazia no host `vps` interrompe o deploy antes do push e da conexão,
+  do `vars.yml`. Chave ausente/vazia no host `vps` interrompe o deploy antes da conexão,
   citando só o nome da chave. O arquivo temporário é removido ao fim (inclusive no `--check`).
   Rodar `ansible-playbook` da VPS à mão exige o mesmo `-e @`; o caminho suportado é a CLI.
 - O NAS continua lendo o `redemoinho.conf` dentro do role; ele não depende dessas extra-vars.
@@ -92,7 +92,7 @@ máquina.
 ```yaml
 version: 1
 ssh: nas
-repos:     [...]      # clone/pull quando manage: true
+repos:     [...]      # artefato commitado do desktop -> `path`; manage: false so declara
 units:     [...]      # systemd, cópia ou link
 dropins:   [...]      # systemd, sem restart do pai por padrão
 files:     [...]      # arquivo de configuração fora do systemd
@@ -105,9 +105,11 @@ packages:  [...]      # nome ou {name, optional}
 
 - Segredo nunca entra no manifesto: `env_file`, caminhos de segredo e afins carregam só o caminho (ex.:
   `~/.config/beszel/.env`).
-- `repo` aponta o clone no host (`core`, `extras`, `instance`, `media`); `source` é relativo a esse
-  clone. O valor real de um arquivo público entra por variável ou pelo `site.env` gerado do
-  `instance/redemoinho.conf`, nunca por cópia.
+- `repo` aponta a árvore publicada no host (`core`, `extras`, `instance`, `media`); `source` é
+  relativo a essa árvore. O deploy publica o `git archive HEAD` do `local` (o que está commitado no
+  desktop, sem `.git`): o servidor não clona, não faz `pull` e não precisa de deploy key. O selo
+  `.redemoinho-artifact` em `path` guarda o sha256 e o commit publicados. O valor real de um arquivo
+  público entra por variável ou pelo `site.env` gerado do `instance/redemoinho.conf`, nunca por cópia.
 - O drop-in que espera o disco de mídia não é entrada de manifesto: o role `nas` o gera quando
   `nas_media_mount` está preenchido.
 

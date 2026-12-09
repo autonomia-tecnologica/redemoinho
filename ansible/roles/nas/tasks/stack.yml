@@ -80,7 +80,7 @@
     nas_stack_down: "{{ nas_stack_declared.stdout_lines | difference(nas_stack_running.stdout_lines) }}"
 
 # Trava antes do `up -d`: variavel sem valor vira string vazia e o Docker monta a pasta do compose
-# onde deveriam estar os dados (ja derrubou um servico de midia). Montagem `:ro` do clone e legitima.
+# onde deveriam estar os dados (ja derrubou um servico de midia). Montagem `:ro` da arvore publicada e legitima.
 - name: "{{ s.name }}: configuracao resolvida"
   ansible.builtin.command:
     argv: "{{ nas_compose + ['config', '--format', 'json'] }}"
@@ -89,7 +89,7 @@
   check_mode: false
   failed_when: false
 
-- name: "{{ s.name }}: volumes que apontam para o proprio clone"
+- name: "{{ s.name }}: volumes que apontam para a propria arvore"
   ansible.builtin.set_fact:
     nas_stack_bad_binds: >-
       {{ ((nas_stack_cfg.stdout | from_json).services | default({})) | dict2items
@@ -102,13 +102,13 @@
          | list
          if (nas_stack_cfg.rc == 0 and nas_stack_cfg.stdout | length > 0) else [] }}
 
-- name: "{{ s.name }}: sem variavel vazia nem volume no clone"
+- name: "{{ s.name }}: sem variavel vazia nem volume na arvore"
   ansible.builtin.assert:
     that:
       - "'variable is not set' not in nas_stack_cfg.stderr"
       - nas_stack_bad_binds | length == 0
     fail_msg: >-
-      {{ s.name }}: o compose resolveu variavel vazia ou monta o proprio clone ({{ nas_stack_bad_binds | join(', ') }}).
+      {{ s.name }}: o compose resolveu variavel vazia ou monta a propria arvore ({{ nas_stack_bad_binds | join(', ') }}).
       Confira os valores da instancia (`instance/redemoinho.conf`) e o `.env` do host. O deploy parou antes do `up -d`.
     quiet: true
 

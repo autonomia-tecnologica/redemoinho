@@ -24,7 +24,7 @@ SITE = ANSIBLE / "playbooks" / "site.yml"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 PROBE_ROLES = FIXTURES / "probe_roles"
 DANGEROUS = ("bootstrap", "tailnet", "ssh_lock")
-FEATURE_ROLES = ("bootstrap", "base", "checkout", "firewall", "stacks", "secrets", "tailnet", "ssh_lock", "vps_host")
+FEATURE_ROLES = ("bootstrap", "base", "firewall", "stacks", "secrets", "tailnet", "ssh_lock", "vps_host")
 
 HAVE_ANSIBLE = shutil.which("ansible-playbook") is not None
 

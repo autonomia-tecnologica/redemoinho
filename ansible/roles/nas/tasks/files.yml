@@ -1,4 +1,4 @@
-# Arquivos fora do systemd (secao `files`): copia do clone do host, com dono e modo do manifesto.
+# Arquivos fora do systemd (secao `files`): copia da arvore publicada, com dono e modo do manifesto.
 # Os de escopo `system` ficam root:root (o root nunca executa nem le o checkout editavel do `nas`).
 - name: Pastas dos arquivos
   ansible.builtin.file:

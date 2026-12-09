@@ -1,9 +1,12 @@
 # NAS: repos, units, drop-ins, arquivos, symlinks, sudoers, stacks compose e pacotes, tudo lido de um
 # manifesto YAML da instancia (mesmo schema do `ansible/files/nas/deploy.example.yaml`). O role so executa o
-# que o manifesto declara; nenhum caminho, IP ou dominio mora aqui. Os arquivos saem do clone que o
-# proprio host ja tem (`remote_src`), entao nada passa pela maquina de quem roda.
+# que o manifesto declara; nenhum caminho, IP ou dominio mora aqui. As arvores dos repos chegam como
+# artefato do desktop (secao `repos`); os arquivos saem dessa arvore (`remote_src`), nunca de um clone git.
 nas_enabled: false
 nas_required_vars: [nas_manifest_file]
+# Raiz do checkout no controlador: `repos[].local` relativo e resolvido por ela. O playbook mora em
+# ansible/playbooks, entao dois niveis acima e a raiz do checkout.
+nas_repo_root: "{{ playbook_dir ~ '/../..' }}"
 # Caminho, no controlador, do manifesto real (ex.: instance/hosts/nas/deploy.yaml).
 nas_manifest_file: ""
 # Config unificada da instancia: um arquivo com os valores da casa (nao secretos). O role gera a
@@ -16,7 +19,7 @@ nas_values_become: true
 # false = nao mexe no systemd (daemon-reload, enable, restart): so para teste local sem systemd.
 nas_systemd: true
 nas_docker_cmd: docker
-# Firewall do NAS (tag `firewall`): arquivo nftables dentro do clone do host, validado com
+# Firewall do NAS (tag `firewall`): arquivo nftables dentro do artefato do host, validado com
 # `nft -c` antes de instalar. Vazio = a tarefa nao existe para este host.
 nas_firewall_src: ""
 nas_firewall_dest: /etc/nftables.conf

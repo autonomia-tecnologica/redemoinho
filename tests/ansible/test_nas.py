@@ -1,6 +1,6 @@
-"""NAS por Ansible: o role `nas` roda de verdade, local, contra um manifesto temporario e repos git
+"""NAS por Ansible: o role `nas` roda de verdade, local, contra um manifesto temporario e arvores git
 reais (sem NAS, sem rede, sem root: tudo em tmp, escopo `user`, systemd desligado, docker falso).
-O NUT fica desligado: nem com a tag ele faz algo sem `nas_nut_enabled`. Pula sem ansible e git."""
+O host recebe o artefato do que esta commitado no desktop, nunca um clone. Pula sem ansible e git."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def git(cwd: Path, *args: str) -> str:
 
 
 class Lab:
-    """Um remote bare, um clone de trabalho (quem publica) e o clone do 'host' (core e instance)."""
+    """Um checkout git por repo (a fonte no desktop) e o caminho do artefato no 'host'."""
 
     def __init__(self, tmp: Path) -> None:
         self.tmp = tmp
@@ -47,19 +47,17 @@ class Lab:
         self.out.mkdir()
         self.work = {}
         self.host = {}
-        self.bare = {}
+        (tmp / "host").mkdir()
         for name in ("core", "instance"):
-            bare, work, host = tmp / f"{name}.git", tmp / f"work-{name}", tmp / "host" / name
-            git(tmp, "init", "-q", "--bare", "-b", "main", str(bare))
-            git(tmp, "clone", "-q", str(bare), str(work))
-            self.bare[name], self.work[name], self.host[name] = bare, work, host
+            work = tmp / f"work-{name}"
+            work.mkdir()
+            git(work, "init", "-q", "-b", "main")
+            self.work[name], self.host[name] = work, tmp / "host" / name
         self.publish("core", "a.service", "[Unit]\nDescription=v1\n")
         self.publish("core", "conf/x.conf", "x=1\n")
         self.publish("core", "bin/run.sh", "#!/bin/sh\necho v1\n")
         self.publish("core", "services/web/compose.yaml", "services: {web: {image: x:1}}\n")
         self.publish("instance", "redemoinho.conf", "values:\n  WEB_DOMAIN: app.example.test\n")
-        for name in ("core", "instance"):
-            git(tmp, "clone", "-q", "-b", "main", str(self.bare[name]), str(self.host[name]))
         self.manifest = tmp / "deploy.yaml"
         self.write_manifest()
         docker = tmp / "docker"
@@ -79,10 +77,9 @@ class Lab:
         target.write_text(text)
         git(self.work[repo], "add", "-A")
         git(self.work[repo], "commit", "-q", "-m", f"muda {path}")
-        git(self.work[repo], "push", "-q", "origin", "main")
 
     def write_manifest(self) -> None:
-        repos = [{"name": n, "path": str(self.host[n]), "remote": str(self.bare[n]), "branch": "main"}
+        repos = [{"name": n, "local": str(self.work[n]), "path": str(self.host[n])}
                  for n in ("core", "instance")]
         manifest = {
             "version": 1,
@@ -133,7 +130,7 @@ class NasRole(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result
 
-    def test_first_run_installs_every_section(self):
+    def test_first_run_installs_every_section_from_the_artifact(self):
         self.ok()
         out = self.lab.out
         self.assertEqual(os.readlink(out / "systemd" / "a.service"), str(self.lab.host["core"] / "a.service"))
@@ -141,6 +138,18 @@ class NasRole(unittest.TestCase):
         self.assertEqual((out / "dropin.d" / "x.conf").read_text(), "x=1\n")
         self.assertEqual((out / "lib" / "run.sh").stat().st_mode & 0o777, 0o755)
         self.assertEqual(os.readlink(out / "bin" / "run"), str(self.lab.host["core"] / "bin" / "run.sh"))
+
+    def test_artifact_reports_the_published_commit(self):
+        self.ok()
+        stamp = (self.lab.host["core"] / ".redemoinho-artifact").read_text().splitlines()
+        self.assertEqual(len(stamp), 2)
+        self.assertRegex(stamp[0], r"^[0-9a-f]{64}$")
+        self.assertEqual(stamp[1], git(self.lab.work["core"], "rev-parse", "HEAD"))
+
+    def test_no_git_directory_reaches_the_host(self):
+        self.ok()
+        for name in ("core", "instance"):
+            self.assertFalse((self.lab.host[name] / ".git").exists(), name)
 
     def test_stack_env_comes_from_unified_values_and_never_overwrites_the_host_env(self):
         self.ok()
@@ -165,46 +174,45 @@ class NasRole(unittest.TestCase):
         second = self.ok()
         self.assertEqual(changed(second), 0, second.stdout)
 
-    def test_new_upstream_commit_advances_clone_and_copies(self):
+    def test_new_commit_advances_the_artifact_and_copies(self):
         self.ok()
         self.lab.publish("core", "conf/x.conf", "x=2\n")
         self.ok()
         self.assertEqual((self.lab.out / "dropin.d" / "x.conf").read_text(), "x=2\n")
         self.assertEqual(changed(self.ok()), 0)
 
-    def test_local_commit_on_the_host_is_discarded_by_the_mirror(self):
+    def test_local_file_on_the_host_is_discarded_by_the_artifact(self):
         self.ok()
-        host = self.lab.host["core"]
-        (host / "local.txt").write_text("sobra\n")
-        git(host, "add", "-A")
-        git(host, "commit", "-q", "-m", "estado local")
+        (self.lab.host["core"] / "local.txt").write_text("sobra\n")
         self.lab.publish("core", "conf/x.conf", "x=9\n")
         self.ok()
         self.assertEqual((self.lab.out / "dropin.d" / "x.conf").read_text(), "x=9\n")
-        self.assertNotIn("estado local", git(host, "log", "--oneline"))
-        self.assertFalse((host / "local.txt").exists())
+        self.assertFalse((self.lab.host["core"] / "local.txt").exists())
+
+    def test_uncommitted_work_is_ignored_with_a_warning(self):
+        self.ok()
+        (self.lab.work["core"] / "bin" / "run.sh").write_text("mexido\n")
+        result = self.ok()
+        self.assertIn("ignora o working tree", result.stdout + result.stderr)
+        self.assertEqual((self.lab.out / "lib" / "run.sh").read_text(), "#!/bin/sh\necho v1\n")
 
     def test_check_diff_writes_nothing(self):
         self.ok()
         self.lab.publish("core", "conf/x.conf", "x=3\n")
         before = (self.lab.out / "dropin.d" / "x.conf").read_text()
+        stamp_before = (self.lab.host["core"] / ".redemoinho-artifact").read_text()
         result = self.ok("--check", "--diff")
-        self.assertIn("espelha o remote", result.stdout)
+        self.assertIn("publicaria", result.stdout)
         self.assertEqual((self.lab.out / "dropin.d" / "x.conf").read_text(), before)
+        self.assertEqual((self.lab.host["core"] / ".redemoinho-artifact").read_text(), stamp_before)
 
-    def test_check_without_clone_stops_and_writes_nothing(self):
+    def test_check_without_artifact_stops_and_writes_nothing(self):
+        self.ok("--tags", "repos")
         shutil.rmtree(self.lab.host["core"])
         result = self.ok("--check")
-        self.assertIn("clone ausente", result.stdout)
+        self.assertIn("artefato ausente", result.stdout)
         self.assertFalse(self.lab.host["core"].exists())
         self.assertEqual(list(self.lab.out.iterdir()), [])
-
-    def test_dirty_clone_is_refused(self):
-        self.ok()
-        (self.lab.host["core"] / "bin" / "run.sh").write_text("mexido\n")
-        result = self.lab.run()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("clone sujo", result.stdout + result.stderr)
 
     def test_placeholder_manifest_is_refused(self):
         self.lab.manifest.write_text(self.lab.manifest.read_text() + "# /CAMINHO/DO/DISCO\n")
@@ -222,6 +230,8 @@ class NasRole(unittest.TestCase):
         self.assertIn("nas_manifest_file", result.stdout + result.stderr)
 
     def test_tags_narrow_the_run(self):
+        # O artefato ja existe de um deploy anterior; a tag so estreita o que roda agora.
+        self.ok("--tags", "repos")
         self.ok("--tags", "units")
         self.assertTrue((self.lab.out / "systemd" / "a.service").is_symlink())
         self.assertFalse((self.lab.out / "lib").exists())

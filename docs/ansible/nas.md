@@ -36,10 +36,10 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 | tag | o que faz |
 |---|---|
 | `packages` | pacotes apt do manifesto (`package_manager: apt`, `packages`) |
-| `repos` | clona por HTTPS, recusa clone sujo, avança só com `pull --ff-only`; remove `core.sshCommand` antigo |
-| `units` | units systemd (cópia ou link para o clone), `daemon-reload`, enable/start, restart só do que mudou |
+| `repos` | publica o artefato do que está commitado no desktop em `path` (sem `.git`), grava o selo `.redemoinho-artifact` e recusa caminho de dado; sem clone, `pull` ou deploy key |
+| `units` | units systemd (cópia ou link para a árvore), `daemon-reload`, enable/start, restart só do que mudou |
 | `dropins` | drop-ins; só reinicia o serviço pai com `restart: true` e `restart_target` |
-| `files` | cópias do clone do host (root:root em `system`) e os arquivos gerados do `redemoinho.conf` (`nas-dns-ll.env`, `cups.env`, `nftables-lan.nft`, `watch-vps/site.env`); o `--diff` não mostra o conteúdo |
+| `files` | cópias da árvore publicada (root:root em `system`) e os arquivos gerados do `redemoinho.conf` (`nas-dns-ll.env`, `cups.env`, `nftables-lan.nft`, `watch-vps/site.env`); o `--diff` não mostra o conteúdo |
 | `system` | `/etc` (`daemon.json`, sshd, `resolv.conf.head`): seção `system_files`, `validate` e `reload` opcionais |
 | `sudoers` | seção `sudoers`: `/etc/sudoers.d/<nome>` 0440, validado por `visudo -cf` antes de entrar |
 | `symlinks` | `backup-mount` etc. |
@@ -54,9 +54,9 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
   existe, entra depois do `site.env` no `--env-file` e vence no mesmo nome. `env_file:` do manifesto
   continua aceito como terceira fonte. Segredo de verdade vem do cofre (sops) ou do próprio host;
   nunca do repo público. O role confere, antes do `up -d`, variável vazia do compose e volume
-  montado no próprio clone.
-- **`--check`/`--diff`:** `--check` não clona nem escreve; sem clone ele avisa e encerra o host. Com clone, mostra
-  o `pull` que faria (revisão do remote por `ls-remote`), os diffs das cópias e os stacks fora do ar.
+  montado na própria árvore.
+- **`--check`/`--diff`:** `--check` não escreve; sem artefato publicado ele avisa e encerra o host.
+  Com o artefato, mostra o sha256 que publicaria, os diffs das cópias e os stacks fora do ar.
   Segunda rodada sem mudança dá `changed=0` (testado).
 - **NUT (nobreak) desligado:** `nas_nut_enabled: false` por padrão e a tag `nut` não leva `never`; o opt-in é
   `nas_nut_enabled: true` na instância (a tag `--tags nut` só estreita o que roda). Chama o `services/nas/nut/bin/install.sh` já testado (senhas
@@ -65,8 +65,8 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 - **Valores reais:** só na instância, em um arquivo (`instance/redemoinho.conf`) mais o `host_vars` do
   inventário; o público usa `example.test`, `192.0.2.x` e `/CAMINHO/...` (o role recusa manifesto
   com `CAMINHO` ou `CHANGEME`).
-- Testes: `make test-ansible` (`tests/ansible/test_nas.py`: roda o role de verdade, local, com repos git e docker
-  falsos).
+- Testes: `make test-ansible` (`tests/ansible/test_nas.py`: roda o role de verdade, local, com árvores git e
+  docker falsos).
 
 ## API do painel no NAS (role `panel`)
 
@@ -75,7 +75,7 @@ role `panel` (`ansible/roles/panel`) instala em `/srv/painel/`:
 
 | caminho | conteúdo |
 |---|---|
-| `/srv/painel/backend/` | cópia de `apps/panel/backend/` vinda do clone do NAS |
+| `/srv/painel/backend/` | cópia de `apps/panel/backend/` vinda do artefato publicado no NAS |
 | `/srv/painel/compose.yaml`, `Dockerfile` | container `infra/painel:0.2.0`, usuário 10002, `read_only`, `cap_drop: ALL` |
 | `/srv/painel/certs/` | `ca.pem` e `revoked.txt` do pacote do desktop |
 | `/srv/painel/etc/upstream.env` | URLs de Beszel e ntfy (loopback); os tokens de leitura vêm do deploy/instância (402/403), vazio = fonte unknown |
@@ -510,47 +510,36 @@ Regras de implantação:
 | `~admin/.config/systemd/user/caddy-sync.service.d/nas.conf` | `ansible/files/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 ansible/files/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
 | `~admin/.config/systemd/user/uptime-kuma-watchdog.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min) | `services/nas/uptime-kuma/systemd/uptime-kuma-watchdog.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-watchdog.timer` (só depois dos monitores Push existirem) | sim |
 
-## Remote git do redemoinho
+## `/srv/redemoinho`: artefato do deploy
 
-`/srv/redemoinho` é um clone HTTPS do repo público
-`https://github.com/autonomia-tecnologica/redemoinho.git` (branch `main`). O repo é público,
-então não há deploy key: o clone lê por HTTPS anônimo e não tem `core.sshCommand`.
+`/srv/redemoinho` não é clone. O `redemoinho deploy nas` publica ali o `git archive HEAD` do checkout do
+desktop (o que está commitado, sem `.git`), e grava o selo `.redemoinho-artifact` com o sha256 da árvore
+e o commit. O servidor não clona, não faz `pull` e não tem deploy key.
 
-O deploy do dia a dia é `redemoinho deploy nas` (Ansible). O clone do NAS precisa estar no `main`
-público; o checkout local é o histórico pré-rewrite e não empurra para ele.
+O repositório nu (*bare*) no NAS, em `~/Apps/git`, é remoto de preservação: a pessoa empurra a instância
+(e o que quiser espelhar) para lá, e o backup copia esses repos. Ele não é fonte de arquivo para role
+nem para stack; quem precisa de arquivo recebe do artefato.
 
-| No NAS | Fonte | Como instalar |
+| No NAS | Fonte | Como publicar |
 |---|---|---|
-| `/srv/redemoinho` (clone, dono `admin`) | repo público HTTPS | `redemoinho deploy nas`; `origin` = URL HTTPS e sem `core.sshCommand` |
+| `/srv/redemoinho` (artefato, dono `admin`) | `git archive HEAD` do checkout | `redemoinho deploy nas`; o selo guarda sha256 e commit |
 
-### Migração única do bare antigo
-
-Se o clone ainda aponta para o bare antigo:
+O `test-mirror.sh` compara o sha256 do selo com o `git archive HEAD` local. Para conferir à mão:
 
 ```sh
-ssh nas 'bash -s' < ansible/files/nas/bin/migrate-public-remote.sh
-ssh nas git -C /srv/redemoinho remote -v
-redemoinho deploy nas
+ssh nas cat /srv/redemoinho/.redemoinho-artifact
+git archive --format=tar HEAD | sha256sum
 ```
 
-O `migrate-public-remote.sh` exige o clone limpo e no `main`, busca o `main` público por HTTPS e
-faz um `reset --hard` único (o histórico público foi reescrito, então não há fast-forward do
-clone antigo). Depois disso, `redemoinho deploy nas` é idempotente. O bare antigo
-`~/Apps/git/redemoinho.git` pode ser arquivado depois de `remote -v` e do teste de espelho; até
-lá, segue para permitir a volta.
-
-Para voltar ao caminho antigo enquanto o bare existir:
-
-```sh
-ssh nas 'git -C /srv/redemoinho remote set-url origin ~/Apps/git/redemoinho.git && git -C /srv/redemoinho config --unset core.sshCommand'
-```
+Não há migração de clone no NAS: o `migrate-public-remote.sh` saiu junto com o clone. Se um NAS antigo
+ainda tiver `/srv/redemoinho/.git`, o deploy substitui a árvore e o `.git` não volta. O bare antigo em
+`~/Apps/git` continua servindo de preservação.
 
 ## Stacks Docker Compose
 
-Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `ansible/files/<host>/`): `/srv/redemoinho` é um
-clone do repo público, dono `admin`, que o `redemoinho deploy nas` avança. Mudou compose ou arquivo
-montado: depois que a publicação do snapshot sanitizado atualizar o `main` público, rode
-`redemoinho deploy nas` no desktop; ele faz o `pull --ff-only` e sobe só o stack que mudou. Os
+Cada stack roda a partir de `/srv/redemoinho/services/<stack>/` (ou `ansible/files/<host>/`): `/srv/redemoinho` é a
+árvore do artefato, dono `admin`, que o `redemoinho deploy nas` publica. Mudou compose ou arquivo
+montado: commite no desktop e rode `redemoinho deploy nas`; ele publica o `HEAD` e sobe só o stack que mudou. Os
 stacks de mídia moram no repo extras (`extras/media/services/`) e são documentados em
 `extras/media/docs/nas.md`; o manifesto do núcleo não cita aplicação de mídia.
 
@@ -646,19 +635,18 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/de
 
 ## Teste de espelho
 
-`bash tools/desktop/redemoinho-cli/deploy/nas/test-mirror.sh` (da raiz do repo). Compara os pares (NAS × repo) por `ssh nas` +
-`sudo cat` + `cmp` e confere o clone: commit, limpeza e `origin` no repo público HTTPS. Só imprime
-caminhos e veredito. Sai com 1 se algo difere.
+`bash tools/desktop/redemoinho-cli/deploy/nas/test-mirror.sh` (da raiz do repo). Compara os pares
+(NAS × repo) por `ssh nas` + `sudo cat` + `cmp` e confere o sha256 do selo
+`/srv/redemoinho/.redemoinho-artifact` contra o `git archive HEAD` local. Só imprime caminhos e
+veredito. Sai com 1 se algo difere.
 
 , o `sudo cat` do teste **não está na allowlist** do sudoers: ele passa a pedir a senha do `admin` e,
 como o script usa `ssh -o BatchMode=yes` (sem tty), falha com “no tty present”. Para rodar, libere `sudo cat` só na hora
 (fora da allowlist permanente) ou adapte o teste para uma sessão com `ssh -t`. A automação do NAS não depende dele.
 
-O que roda de `/srv/redemoinho` não é mais comparado arquivo a arquivo: o teste confere que
-o clone do NAS está no mesmo commit que o HEAD local e sem mudança local; confere também que ele
-puxa do repo público por HTTPS. Os pares são só o que está instalado fora do
-clone (`/etc`, `/usr/local`, units do usuário `admin`, `.stignore` da Biblioteca); o hook `post-receive` saiu da lista
-junto com o bare antigo.
+O que roda de `/srv/redemoinho` não é comparado arquivo a arquivo: o teste confere o sha256 do artefato
+publicado contra o `HEAD` local. Os pares são só o que está instalado fora da árvore (`/etc`,
+`/usr/local`, units do usuário `admin`, `.stignore` da Biblioteca).
 
 - Unit que roda script do espelho chama `/usr/bin/bash <script>`, nunca o script direto: o Syncthing grava tudo
   0644 (`ignorePerms`), e exec direto falha com `203/EXEC`.

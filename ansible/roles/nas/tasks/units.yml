@@ -1,4 +1,4 @@
-# Units do systemd (secao `units`): copia ou link (`link: true`) do arquivo do clone do host.
+# Units do systemd (secao `units`): copia ou link (`link: true`) do arquivo da arvore publicada.
 - name: Cada unit
   ansible.builtin.include_tasks:
     file: unit.yml

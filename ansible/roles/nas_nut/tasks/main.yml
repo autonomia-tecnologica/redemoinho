@@ -6,13 +6,19 @@
   become: true
   tags: [nut]
   block:
-    - name: Revisao do stack nut no clone
-      ansible.builtin.command:
-        argv: [git, -C, "{{ nas_nut_src }}", log, -1, "--format=%H", --, .]
-      register: nas_nut_rev
-      changed_when: false
+    # A revisao vem do selo do artefato publicado pelo deploy, nunca de git no host.
+    - name: Selo do artefato que contem o stack nut
+      ansible.builtin.slurp:
+        src: "{{ nas_repo_path[nas_nut_repo] }}/.redemoinho-artifact"
+      register: nas_nut_stamp
+      failed_when: false
       check_mode: false
       become: false
+
+    - name: Revisao do artefato
+      ansible.builtin.set_fact:
+        nas_nut_rev: "{{ (nas_nut_stamp.content | default('') | b64decode | trim) | default('ausente', true) }}"
+      changed_when: false
 
     - name: Revisao ja aplicada
       ansible.builtin.slurp:
@@ -28,7 +34,7 @@
 
     - name: NUT desatualizado
       ansible.builtin.set_fact:
-        nas_nut_stale: "{{ (nas_nut_applied.content | default('') | b64decode | trim) != (nas_nut_rev.stdout | trim) }}"
+        nas_nut_stale: "{{ (nas_nut_applied.content | default('') | b64decode | trim) != (nas_nut_rev | trim) }}"
 
     - name: NUT fora de dia (check)
       ansible.builtin.debug:
@@ -66,7 +72,7 @@
 
     - name: Marca a revisao aplicada
       ansible.builtin.copy:
-        content: "{{ nas_nut_rev.stdout | trim }}\n"
+        content: "{{ nas_nut_rev | trim }}\n"
         dest: "{{ nas_nut_dir }}/.redemoinho-rev"
         owner: root
         group: root

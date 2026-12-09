@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
 # Teste de espelho: compara, byte a byte, cada arquivo instalado no NAS com a sua fonte no repo, e confere
-# que o clone que o NAS roda (/srv/redemoinho) está no mesmo commit que este, sem mudança local, com o
-# origin no repo público e o `core.sshCommand` da deploy key.
+# que a arvore publicada em /srv/redemoinho tem o sha256 do que este checkout publicaria (HEAD commitado),
+# sem clone nem git no NAS.
 # Lê o NAS por `ssh nas` (só leitura: `sudo cat`). Não grava nada no NAS e não imprime conteúdo:
 # só o caminho e o veredito. Segredo (.env, rclone.conf, credencial de app) não está na lista, de propósito.
 #
@@ -10,8 +10,8 @@
 # Sai com 0 se tudo for igual; 1 se algo difere ou não pôde ser lido.
 #
 # Os pares são: caminho no NAS | caminho no repo (relativo à raiz). Quem instala o arquivo no NAS, e
-# como, está em `docs/ansible/nas.md`. O resto (units e composes apontam para /srv/redemoinho) é o clone
-# do repo público, que o `redemoinho deploy nas` avança a cada deploy.
+# como, está em `docs/ansible/nas.md`. O resto (units e composes apontam para /srv/redemoinho) é a
+# arvore que o `redemoinho deploy nas` publica a cada deploy.
 set -u
 
 # O sudo do NAS é estreito: autentica uma vez e o timestamp global vale para os `sudo cat` sem tty.
@@ -21,26 +21,6 @@ if ! ssh -t nas sudo -v; then
 fi
 
 REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
-
-# Remote e chave esperados vêm do manifesto: o teste não repete a URL nem o comando SSH.
-manifest="$(python3 - "$REPO" <<'PY'
-import sys
-from pathlib import Path
-
-import yaml
-
-root = Path(sys.argv[1])
-real = root / "instance" / "hosts" / "nas" / "deploy.yaml"
-if not real.is_file():
-    sys.exit(f"ERRO: falta {real} (manifesto real; ver docs/ansible/nas.md)")
-data = yaml.safe_load(real.read_text(encoding="utf-8")) or {}
-core = next((r for r in data.get("repos") or [] if r.get("name") == "core"), None)
-if core is None:
-    sys.exit("ERRO: manifesto sem o repo core")
-print(core.get("remote") or "", "", sep="\t")
-PY
-)"
-IFS=$'\t' read -r expected_remote expected_ssh <<<"$manifest"
 
 PAIRS=(
   # instalados no sistema (cópia, como o README diz)
@@ -89,35 +69,18 @@ for par in "${PAIRS[@]}"; do
   fi
 done
 
-# o clone do NAS: mesmo commit que o HEAD local, sem mudança local, origin no repo público e
-# `core.sshCommand` apontando para a deploy key declarada no manifesto.
-local_head="$(git -C "$REPO" rev-parse HEAD)"
-nas_state="$(ssh -o BatchMode=yes nas '
-  git -C /srv/redemoinho rev-parse HEAD || exit 1
-  git -C /srv/redemoinho status --porcelain | wc -l
-  git -C /srv/redemoinho remote get-url origin 2>/dev/null || true
-  git -C /srv/redemoinho config --get core.sshCommand 2>/dev/null || true
-')"
-nas_head="$(sed -n 1p <<<"$nas_state")"
-nas_dirty="$(sed -n 2p <<<"$nas_state")"
-nas_origin="$(sed -n 3p <<<"$nas_state")"
-nas_ssh="$(sed -n 4p <<<"$nas_state")"
-if [[ -z "$nas_head" ]]; then
-  echo "ERRO    /srv/redemoinho  (ssh/git falhou)"; erro=$((erro+1))
+# A arvore publicada: o selo `.redemoinho-artifact` guarda o sha256 do `git archive HEAD` e o commit.
+local_sum="$(git -C "$REPO" archive --format=tar HEAD | sha256sum | cut -d' ' -f1)"
+nas_stamp="$(ssh -o BatchMode=yes nas 'cat /srv/redemoinho/.redemoinho-artifact 2>/dev/null' || true)"
+nas_sum="$(sed -n 1p <<<"$nas_stamp")"
+nas_commit="$(sed -n 2p <<<"$nas_stamp")"
+if [[ -z "$nas_sum" ]]; then
+  echo "ERRO    /srv/redemoinho  (sem selo do artefato; rode: redemoinho deploy nas)"; erro=$((erro+1))
+elif [[ "$nas_sum" == "$local_sum" ]]; then
+  echo "IGUAL   /srv/redemoinho  (HEAD ${nas_commit:0:12})"; ok=$((ok+1))
 else
-  why=()
-  [[ "$nas_head" == "$local_head" ]] || why+=("NAS ${nas_head:0:12}, local ${local_head:0:12}")
-  [[ "$nas_dirty" == "0" ]] || why+=("$nas_dirty mudança(s) local(is) no NAS")
-  [[ "$nas_origin" == "$expected_remote" ]] || why+=("origin ${nas_origin:-ausente}")
-  [[ -z "$expected_ssh" || "$nas_ssh" == "$expected_ssh" ]] || why+=("core.sshCommand difere")
-  if [[ ${#why[@]} -eq 0 ]]; then
-    echo "IGUAL   /srv/redemoinho  (${local_head:0:12})"; ok=$((ok+1))
-  else
-    joined=""
-    for reason in "${why[@]}"; do joined+="${joined:+; }$reason"; done
-    printf 'DIFERE  /srv/redemoinho  (%s)\n' "$joined"
-    diff=$((diff+1))
-  fi
+  echo "DIFERE  /srv/redemoinho  (NAS ${nas_sum:0:12}, local ${local_sum:0:12})"
+  diff=$((diff+1))
 fi
 
 echo "---"
