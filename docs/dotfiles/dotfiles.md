@@ -30,7 +30,7 @@ O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como super
 
 | caminho | papel |
 |---|---|
-| `env/manifest.yaml` | fonte declarativa de **todos** os alvos do ambiente (`input-method`, `ssh-agent`, `claude-settings`, `code-flags`, `vscode-settings`); valores `${NOME}` vêm da seção `env:` de `instance/redemoinho.conf` (seção *Manifesto de env*). Valores simples inline, segredos referenciados como `@<key>` |
+| `env/manifest.yaml` | fonte declarativa de **todos** os alvos do ambiente (`input-method`, `ssh-agent`, `claude-settings`, `code-flags`, `vscode-settings`); valores `${NOME}` vêm da seção `env:` de `instance/redemoinho.yaml` (seção *Manifesto de env*). Valores simples inline, segredos referenciados como `@<key>` |
 | `instance/dotfiles/secrets.enc.yaml` | cofre sops + age, na instância (fora do git público) |
 | `bin/apply-env.py` | o engine: resolve o manifest e escreve/mescla os alvos, de forma idempotente |
 | `bin/link-configs.sh` | (re)aponta todo ponteiro do `$HOME` para esta pasta e para a instância (idempotente; `--dry-run` só mostra) |
@@ -121,11 +121,11 @@ cada árvore, sem tocar no `$HOME`.
 
 O `env/manifest.yaml` público traz só os alvos do ambiente (`input-method`, `ssh-agent`). Os alvos de gosto
 e dado da pessoa (`claude-settings`, `code-flags`, `vscode-settings`) vivem em
-`dotfiles/env/manifest.yaml`. O `bin/apply-env.py` lê o manifesto público e usa `env:` de `instance/redemoinho.conf`;
+`dotfiles/env/manifest.yaml`. O `bin/apply-env.py` lê o manifesto público e usa `env:` de `instance/redemoinho.yaml`;
 vence num id repetido, e os ids novos dela entram depois dos públicos. Sem instância, só o público roda.
 
 A instância é achada nesta ordem: `--instance CAMINHO` (um arquivo, ou a raiz `instance/`), a variável
-`REDEMOINHO_CONFIG` e o `instance/redemoinho.conf` do checkout. Caminho dado
+`REDEMOINHO_CONFIG` e o `instance/redemoinho.yaml` do checkout. Caminho dado
 por flag ou variável tem de existir; o padrão pode faltar. `--dry-run` mostra a origem (`public` ou
 `instance`) de cada alvo, sem escrever nada. Id duplicado no mesmo arquivo, id ausente ou YAML ruim param
 a execução com o arquivo e a linha, sem imprimir o conteúdo.

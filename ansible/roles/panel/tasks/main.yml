@@ -117,11 +117,14 @@
         group: "10002"
         mode: "0644"
 
+    # O container do Caddy monta esta pasta em /etc/caddy e roda com todas as capabilities
+    # derrubadas: mesmo root nao atravessa 0700. 0755 e o minimo para o `caddy reload` ler o
+    # Caddyfile; o dono continua sendo o admin.
     - name: "painel: site do Caddy do NAS"
       ansible.builtin.file:
         path: "{{ panel_caddy_site }}"
         state: directory
-        mode: "0700"
+        mode: "0755"
 
     - name: "painel: CA do client_auth que o Caddyfile do NAS referencia"
       ansible.builtin.copy:

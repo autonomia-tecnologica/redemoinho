@@ -1,7 +1,7 @@
 """Brake: the instance stores values, not definition.
 
 The public repo is the state of the network; `instance/` keeps only the owner's data, and the data
-lives in one unified `instance/redemoinho.conf`. Under `instance/ansible`, `instance/hosts` and
+lives in one unified `instance/redemoinho.yaml`. Under `instance/ansible`, `instance/hosts` and
 `instance/services` there is no per-stack `.env` folder and no playbook, role, compose, unit or
 config copied from the public tree. The test reads the private instance, so it is skipped in CI or
 in a fresh clone. `LEGACY` is the list of folders still waiting for migration: it only shrinks.
@@ -28,7 +28,7 @@ LEGACY = {
 }
 
 # Under the instance areas, only these names are values. Everything else is definition and belongs
-# to the public tree or to the unified `instance/redemoinho.conf`.
+# to the public tree or to the unified `instance/redemoinho.yaml`.
 ALLOWED = {
     "ansible": ("inventory", "versions.lock.yml", "README.md"),
     "hosts": ("deploy.yaml",),
@@ -64,7 +64,7 @@ def offenders(base: Path) -> list[str]:
                 continue
             if path.name in allowed:
                 continue
-            problems.append(f"{relative}: definition in the instance; use instance/redemoinho.conf")
+            problems.append(f"{relative}: definition in the instance; use instance/redemoinho.yaml")
     return problems
 
 
@@ -73,8 +73,8 @@ class InstanceVariablesOnly(unittest.TestCase):
         if not INSTANCE.is_dir():
             self.skipTest("instância ausente")
         self.assertTrue(
-            (INSTANCE / "redemoinho.conf").is_file(),
-            "a instância precisa da config unificada instance/redemoinho.conf",
+            (INSTANCE / "redemoinho.yaml").is_file(),
+            "a instância precisa da config unificada instance/redemoinho.yaml",
         )
 
     def test_instance_keeps_only_values(self):
@@ -85,7 +85,7 @@ class InstanceVariablesOnly(unittest.TestCase):
             problems,
             [],
             "\n".join(problems) + "\nO público é a definição; a instância guarda só valor "
-            "(instance/redemoinho.conf, inventário e o manifesto do NAS).",
+            "(instance/redemoinho.yaml, inventário e o manifesto do NAS).",
         )
 
     def test_brake_rejects_a_per_stack_env(self):

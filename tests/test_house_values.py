@@ -1,0 +1,87 @@
+"""Freio de nome de pessoa: o nome em lista do config da instância não aparece no público."""
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import house_values  # noqa: E402
+
+
+def _config(tmp_path: Path, text: str) -> Path:
+    path = tmp_path / house_values.VALUES_FILE
+    path.parent.mkdir(parents=True)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_inline_people_list_is_read(tmp_path):
+    config = _config(tmp_path, "values:\n  VPS_ADMIN_USERS: [alice]\n  VPS_GUEST_USERS: [bob, carol]\n")
+    assert house_values.load_house_people(config) == {
+        "VPS_ADMIN_USERS": ["alice"],
+        "VPS_GUEST_USERS": ["bob", "carol"],
+    }
+
+
+def test_block_people_list_is_read(tmp_path):
+    config = _config(tmp_path, "values:\n  VPS_ADMIN_USERS:\n    - alice\n")
+    assert house_values.load_house_people(config) == {"VPS_ADMIN_USERS": ["alice"]}
+
+
+def test_name_in_public_file_is_caught(tmp_path):
+    _config(tmp_path, "values:\n  VPS_ADMIN_USERS: [alice]\n")
+    (tmp_path / "public.txt").write_text("linha com alice no meio\n", encoding="utf-8")
+    problems = house_values.house_value_problems(tmp_path, ["public.txt"], {})
+    assert any("VPS_ADMIN_USERS" in problem for problem in problems)
+
+
+def test_name_inside_another_word_is_not_caught(tmp_path):
+    _config(tmp_path, "values:\n  VPS_ADMIN_USERS: [alice]\n")
+    (tmp_path / "public.txt").write_text("malice\n", encoding="utf-8")
+    assert house_values.house_value_problems(tmp_path, ["public.txt"], {}) == []
+
+
+def test_without_instance_nothing_is_compared(tmp_path):
+    (tmp_path / "public.txt").write_text("alice\n", encoding="utf-8")
+    assert house_values.house_value_problems(tmp_path, ["public.txt"], {}) == []
+
+
+def test_no_people_names_in_git_history(tmp_path):
+    """O histórico público não pode conter nome de pessoa da instância.
+
+    As listas de nomes são lidas do config da instância e ficam num arquivo 0600; a linha de
+    comando do `git grep` leva só o caminho, nunca o nome. Sem instância, o teste pula (CI).
+    """
+    repo = Path(__file__).resolve().parents[1]
+    config = repo / house_values.VALUES_FILE
+    if not config.is_file():
+        pytest.skip("sem instance/redemoinho.yaml: nada a comparar")
+    names = sorted({
+        name
+        for names in house_values.load_house_people(config).values()
+        for name in names
+        if len(name) >= house_values.MIN_PEOPLE_LENGTH
+    })
+    if not names:
+        pytest.skip("a instância não declara nomes em VPS_ADMIN_USERS/VPS_GUEST_USERS")
+    patterns = tmp_path / "names.txt"
+    patterns.write_text("\n".join(names) + "\n", encoding="utf-8")
+    patterns.chmod(0o600)
+    commits = subprocess.run(
+        ["git", "rev-list", "--all"], cwd=repo, capture_output=True, text=True, check=True,
+    ).stdout.split()
+    result = subprocess.run(
+        ["git", "grep", "-w", "-f", str(patterns), *commits, "--", "."],
+        cwd=repo, capture_output=True, text=True,
+    )
+    # 1 = nenhum achado; 0 = achou nome em algum blob do histórico.
+    if result.returncode != 1:
+        raise AssertionError("nome de pessoa em blob do histórico; reescreva o histórico")
+    messages = subprocess.run(
+        ["git", "log", "--all", "--format=%B"], cwd=repo, capture_output=True, text=True, check=True,
+    ).stdout
+    found = any(re.search(rf"\b{re.escape(name)}\b", messages, re.I) for name in names)
+    assert not found, "nome de pessoa em mensagem de commit; reescreva o histórico"

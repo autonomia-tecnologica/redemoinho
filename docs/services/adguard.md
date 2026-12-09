@@ -56,7 +56,7 @@ AdGuard em `9.9.9.9:853`; NAS resolve com o container parado.
 ## O que acrescentar ao `.env` no NAS
 
 Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
-(os valores reais ficam em `instance/redemoinho.conf`, chaves `APPS_ROOT` e `TAILNET_IP_NAS`, fora do git):
+(os valores reais ficam em `instance/redemoinho.yaml`, chaves `APPS_ROOT` e `TAILNET_IP_NAS`, fora do git):
 
     echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/adguard/.env
     echo 'TAILNET_IP_NAS=<IP do NAS na tailnet>' >> ~/.config/adguard/.env

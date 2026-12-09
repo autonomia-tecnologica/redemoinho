@@ -2,8 +2,8 @@
 # Recalcula o que o Caddy do nó lê e recarrega o container só quando algo mudou (NAS: --node nas).
 #
 #   1. render.py (deploy/desktop) gera o Caddyfile do nó a partir de services.yaml (num stage temporário);
-#   2. gates.py (deploy/desktop) calcula admin-ips.caddy a partir de `tailscale status --json` e dos grupos de
-#      people.yaml (dado de ansible/files/vps/, só leitura);
+#   2. gates.py (deploy/desktop) calcula admin-ips.caddy a partir de `tailscale status --json`, dos
+#      tags/node_tags do people.yaml público e dos nomes/grupos do `redemoinho.yaml` da instância;
 #   3. a imagem do Caddy valida o stage inteiro (se falhar, nada é trocado);
 #   4. install copia só os arquivos que mudaram para ~/.config/caddy/site (montado em /etc/caddy);
 #   5. se mudou algo e o container roda, `caddy reload` (sem reiniciar o container).
@@ -19,7 +19,7 @@
 set -euo pipefail
 
 # Valores da casa (domínio e IPs da tailnet) vêm do deploy em /etc/redemoinho/caddy.env,
-# gerado a partir de instance/redemoinho.conf. Sem o arquivo, o catálogo público (placeholders)
+# gerado a partir de instance/redemoinho.yaml. Sem o arquivo, o catálogo público (placeholders)
 # continua valendo; render.py só sobrepõe o que existir no ambiente.
 house_env="${CADDY_ENV_FILE:-/etc/redemoinho/caddy.env}"
 if [[ -r "$house_env" ]]; then
@@ -40,7 +40,8 @@ done
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"      # ansible/files/desktop
 repo="$(cd "$here/../../.." && pwd)"                          # raiz do checkout
 deploy="$repo/tools/desktop/redemoinho-cli/deploy/desktop"    # render.py e gates.py
-people="${PEOPLE_FILE:-$repo/ansible/files/vps/people.yaml}"     # dado; este script não importa nada de lá
+people="${PEOPLE_TEMPLATE:-$repo/ansible/files/vps/people.yaml}"  # público: só tags/node_tags/formato
+config="${INSTANCE_CONFIG:-}"                                      # privado: VPS_ADMIN_USERS/VPS_GUEST_USERS
 site="${CADDY_SITE_DIR:-$HOME/.config/caddy/site}"
 image="${CADDY_IMAGE:-infra/caddy:2.11.9-cf0.2.4}"
 container="${CADDY_CONTAINER:-caddy}"
@@ -74,7 +75,9 @@ if [[ -f "$stage/tls-files.txt" ]]; then
     cp -p "$site/$name" "$stage/$name"
   done < "$stage/tls-files.txt"
 fi
-tailscale status --json | python3 -I "$deploy/gates.py" gates --status - --people "$people" --out "$stage"
+config_args=()
+[[ -n "$config" && -r "$config" ]] && config_args=(--config "$config")
+tailscale status --json | python3 -I "$deploy/gates.py" gates --status - --people "$people" ${config_args[@]+"${config_args[@]}"} --out "$stage"
 
 # Token falso só para o validador: o Caddyfile lê {env.CLOUDFLARE_API_TOKEN} na hora de emitir cert.
 docker run --rm -e CLOUDFLARE_API_TOKEN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -v"$stage":/etc/caddy:ro "$image" \

@@ -134,7 +134,7 @@ celular recebe o convite do NAS, que é a ponte; o desktop não tem o celular co
 ## O que acrescentar ao `.env` no NAS
 
 Um comando por variável, no NAS, como o usuário do serviço. Troque o placeholder pelo valor real
-(os valores reais ficam em `instance/redemoinho.conf`, fora do git):
+(os valores reais ficam em `instance/redemoinho.yaml`, fora do git):
 
     echo 'APPS_ROOT=<caminho dos dados do NAS (pasta `Apps` no disco de mídia)>' >> ~/.config/syncthing/.env
     echo 'TAILNET_IP_NAS=<IP do NAS na tailnet>' >> ~/.config/syncthing/.env

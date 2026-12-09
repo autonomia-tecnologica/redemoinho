@@ -189,7 +189,7 @@ Backup do NAS: a unit `nas-backup` (roda como root) executa os scripts de `bin/`
 ## O que acrescentar ao `.env` no NAS
 
 A unit lê `~/.config/backup/.env` do usuário da unit (`EnvironmentFile=-%h/.config/backup/.env`).
-Os valores reais ficam em `instance/redemoinho.conf`, fora do git.
+Os valores reais ficam em `instance/redemoinho.yaml`, fora do git.
 
     echo 'APPS_ROOT=<caminho-dos-dados-do-NAS>' >> ~/.config/backup/.env
     echo 'VPS_SSH=<usuario>@<IP-tailnet-VPS>' >> ~/.config/backup/.env

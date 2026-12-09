@@ -9,7 +9,7 @@ and writes/merges into each declared target (e.g. ~/.claude/settings.json,
 the targets already match the manifest.
 
 The manifest is public config (dotfiles/env/manifest.yaml). `${{NAME}}` values are read from the
-`env:` section of the unified `instance/redemoinho.conf` (or the process environment, which wins).
+`env:` section of the unified `instance/redemoinho.yaml` (or the process environment, which wins).
 An old split instance manifest is still accepted as an optional overlay (`--instance`), but the
 unified config replaced it; without it only the public manifest runs.
 
@@ -50,7 +50,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_MANIFEST = REPO_ROOT / "env" / "manifest.yaml"
 # The checkout root holds the private instance/ folder (gitignored). The unified house config is
 # one file; `env:` there supplies `${NAME}` values to the targets.
-DEFAULT_CONFIG = REPO_ROOT.parent / "instance" / "redemoinho.conf"
+DEFAULT_CONFIG = REPO_ROOT.parent / "instance" / "redemoinho.yaml"
 CONFIG_ENV = "REDEMOINHO_CONFIG"
 # Kept for compatibility with an old split manifest; the unified config replaced it.
 DEFAULT_INSTANCE = REPO_ROOT.parent / "instance" / "dotfiles" / "env" / "manifest.yaml"
@@ -83,7 +83,7 @@ def mask(value: str) -> str:
 
 
 def load_config(path: Path) -> dict:
-    """Read `instance/redemoinho.conf` (YAML) and return its `env:` mapping.
+    """Read `instance/redemoinho.yaml` (YAML) and return its `env:` mapping.
 
     A missing file is not an error: a public-only checkout has no instance. The process environment
     still wins over the config, so a one-off override (`REDEMOINHO_LT_URL=... apply-env`) works.
@@ -226,7 +226,7 @@ def resolve_values(raw_vars: dict, secrets: dict, env: dict[str, str] | None = N
             if not value:
                 raise EngineError(
                     f"{env_name} is not set for '{name}' (put it under `env:` in "
-                    "instance/redemoinho.conf, or export it before running apply-env)"
+                    "instance/redemoinho.yaml, or export it before running apply-env)"
                 )
             resolved[name] = (value, False)
         else:

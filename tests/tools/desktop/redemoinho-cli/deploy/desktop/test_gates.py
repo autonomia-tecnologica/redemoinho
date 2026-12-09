@@ -6,6 +6,7 @@ Rodar: pytest tests/tools/desktop/redemoinho-cli/deploy/desktop (venv de scratch
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 import textwrap
@@ -111,6 +112,27 @@ def test_unknown_user_gets_no_group(people_tags):
     assert gates.gate_members(status, people, tags, ("admins",)) == ["192.0.2.8"]
 
 
+def test_config_users_fill_people(people_file, tmp_path):
+    """O público não tem nome real; o config da instância preenche admins e guest."""
+    config = tmp_path / "redemoinho.yaml"
+    config.write_text(
+        "values:\n  VPS_ADMIN_USERS: [alice]\n  VPS_GUEST_USERS: [bob, carol]\n",
+        encoding="utf-8",
+    )
+    people, tags = gates.load_people(people_file, config)
+    assert people["alice"] == {"admins"}
+    assert people["bob"] == {"guest"}
+    assert people["carol"] == {"guest"}
+    assert "tag:homedesktop" in tags
+
+
+def test_config_with_invalid_users_is_an_error(people_file, tmp_path):
+    config = tmp_path / "redemoinho.yaml"
+    config.write_text("values:\n  VPS_ADMIN_USERS: alice\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="VPS_ADMIN_USERS"):
+        gates.load_people(people_file, config)
+
+
 def test_login_name_domain_suffix_is_ignored(people_tags):
     people, tags = people_tags
     status = status_fixture()
@@ -209,6 +231,16 @@ def test_install_leaves_no_temp_files(tmp_path):
     assert sorted(p.name for p in dest.iterdir()) == ["admin-ips.caddy", "desktop.caddy"]
 
 
+def test_install_makes_the_site_traversable(tmp_path):
+    # O Caddy roda sem capabilities e le /etc/caddy como `other`; 0700 (umask 077) da permission denied.
+    dest = tmp_path / "site"
+    gates.install(_stage(tmp_path, "s1"), dest)
+    assert dest.stat().st_mode & 0o777 == 0o755
+    os.chmod(dest, 0o700)
+    gates.install(_stage(tmp_path, "s2"), dest)
+    assert dest.stat().st_mode & 0o777 == 0o755
+
+
 def test_install_refuses_incomplete_stage(tmp_path):
     stage = _stage(tmp_path, "s1")
     (stage / "admin-ips.caddy").unlink()
@@ -256,10 +288,10 @@ def test_cli_install_prints_changed_names(tmp_path):
     assert again.stdout.strip() == ""
 
 
-def test_real_people_file_loads_expected_groups():
-    """Lê ansible/files/vps/people.yaml como dado: Fulano é admin, carla é guest."""
+def test_real_people_file_has_no_names_only_tags():
+    """O people.yaml público guarda a estrutura; nomes reais vêm do config da instância."""
     real = ROOT / "ansible" / "files" / "vps" / "people.yaml"
     people, tags = gates.load_people(real)
-    assert "admins" in people["Fulano"]
-    assert people["carla"] == {"guest"}
+    assert people == {}
     assert tags["tag:homedesktop"] == {"admins"}
+    assert tags["tag:homenas"] == {"admins"}

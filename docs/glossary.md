@@ -197,8 +197,9 @@ Aprofundar: [`harness/rules/backlog.md`](harness/rules/backlog.md).
 
 ### Fila de sessões
 
-A forma da sessão: uma lista só, com decisões, comandos e revisões de diff, já na ordem que a sessão
-recomenda. Cada item diz a posição, por que está ali, o que precisa vir antes e o que ele destrava; o
+A pessoa chama de **Fila**: no `redemoinho backlog` é a aba `queue` da sessão, distinta do backlog (o
+banco de tarefas). A forma da sessão: uma lista só, com decisões, comandos e revisões de diff, já na
+ordem que a sessão recomenda. Cada item diz a posição, por que está ali, o que precisa vir antes e o que ele destrava; o
 primeiro item pronto aparece como "próximo". A tela nunca põe um item antes do que ele espera.
 
 Aprofundar: [`harness/rules/sessions.md`](harness/rules/sessions.md).
