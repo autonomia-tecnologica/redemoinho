@@ -369,7 +369,7 @@
   "sessions.title": "Sessões",
   "sessions.list.title": "Sessões abertas",
   "sessions.list.hint": "↑↓ escolher · Enter abrir · q sair",
-  "sessions.detail.hint": "Tab/←→ abas · ↑↓ escolher · Enter agir · ? ajuda · Esc voltar · q voltar",
+  "sessions.detail.hint": "Tab/←→ abas · ↑↓ escolher · Enter agir · ? ajuda · Esc voltar · q sair",
   "sessions.tab.summary": "Resumo",
   "sessions.tab.done": "Feito",
   "sessions.footer.tab": "Aba",
