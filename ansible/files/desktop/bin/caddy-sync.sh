@@ -13,7 +13,8 @@
 #
 # Catálogo extra (mídia, extras/media/services.yaml): mesclado no núcleo com `--extra-catalog`.
 # Procura no checkout aninhado (`$repo/extras/...`) e no repo irmão do NAS (`$repo/../redemoinho-extras/...`);
-# `EXTRAS_CATALOG` sobrepõe. Ausente, o render segue só com o catálogo núcleo.
+# `EXTRAS_CATALOG` sobrepõe e aceita mais de um caminho separado por `:` (o drop-in do NAS usa
+# dois: a mídia e o catálogo da instância). Ausente, o render segue só com o catálogo núcleo.
 #
 # Roda como o próprio usuário (systemd --user, caddy-sync.timer). Sem SSH, sem root.
 set -euo pipefail
@@ -46,17 +47,28 @@ site="${CADDY_SITE_DIR:-$HOME/.config/caddy/site}"
 image="${CADDY_IMAGE:-infra/caddy:2.11.9-cf0.2.4}"
 container="${CADDY_CONTAINER:-caddy}"
 
-extra_catalog=""
-for candidate in "${EXTRAS_CATALOG:-}" \
-    "$repo/extras/media/services.yaml" \
-    "$repo/../redemoinho-extras/media/services.yaml"; do
-  if [[ -n "$candidate" && -f "$candidate" ]]; then
-    extra_catalog="$candidate"
-    break
-  fi
-done
+# `EXTRAS_CATALOG` aceita mais de um catálogo, separados por `:` (como PATH). O drop-in do NAS
+# aponta para o catálogo da extensão de mídia e para o da instância (serviços legados). Sem a
+# variável, procura o extras no checkout aninhado e no repo irmão do NAS.
 extra_args=()
-[[ -n "$extra_catalog" ]] && extra_args=(--extra-catalog "$extra_catalog")
+added=0
+if [[ -n "${EXTRAS_CATALOG:-}" ]]; then
+  IFS=: read -r -a extra_paths <<< "$EXTRAS_CATALOG"
+  for candidate in "${extra_paths[@]}"; do
+    [[ -n "$candidate" && -f "$candidate" ]] || continue
+    extra_args+=(--extra-catalog "$candidate")
+    added=1
+  done
+fi
+if (( ! added )); then
+  for candidate in "$repo/extras/media/services.yaml" \
+      "$repo/../redemoinho-extras/media/services.yaml"; do
+    if [[ -f "$candidate" ]]; then
+      extra_args+=(--extra-catalog "$candidate")
+      break
+    fi
+  done
+fi
 
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
