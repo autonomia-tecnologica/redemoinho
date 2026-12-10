@@ -7,7 +7,8 @@ Este doc descreve o container do Caddy do NAS. Ele escuta só no IP da tailnet d
 cada host é o `node` do `ansible/files/desktop/services.yaml`.
 
 - NAS: o nó dono. Atende os hosts do catálogo núcleo (`radicale.`, `vault.`, `languagetool.`,
-  `adguard.`) e, com `--extra-catalog`, os hosts de mídia do catálogo extra.
+  `adguard.`) e, com `--extra-catalog`, os hosts do extras (`calibre.`, `jellyfin.`...) e do
+  catálogo da instância (`visualizer.`).
 - `*.<dominio>` aponta para o NAS (`<IP-tailnet>`).
 - `vpn.`, `auth.` e `apps.` são da VPS; `painel.` é do NAS e o Caddy do NAS termina o mTLS de
   aparelho antes de falar com a API em loopback.

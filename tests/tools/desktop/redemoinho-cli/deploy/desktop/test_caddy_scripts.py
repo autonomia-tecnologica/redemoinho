@@ -163,9 +163,12 @@ def status_doc(Fulano_ip: str = "192.0.2.9", joao_ip: str = "192.0.2.10") -> dic
     }
 
 
-def _run_sync(env: dict, **extra: str) -> subprocess.CompletedProcess:
+def _run_sync(env: dict, node: str = "", **extra: str) -> subprocess.CompletedProcess:
+    command = ["bash", str(SYNC_SCRIPT)]
+    if node:
+        command += ["--node", node]
     return subprocess.run(
-        ["bash", str(SYNC_SCRIPT)],
+        command,
         env=_env(env["bindir"], PEOPLE_TEMPLATE=str(env["people"]), INSTANCE_CONFIG=str(env["config"]),
                  CADDY_SITE_DIR=str(env["site"]), **extra),
         capture_output=True, text=True, check=False,
@@ -203,6 +206,32 @@ def test_sync_node_nas_writes_node_file_and_reloads_it(sync_env):
     assert not (sync_env["site"] / "desktop.caddy").exists()
     log = sync_env["docker_log"].read_text(encoding="utf-8")
     assert "/etc/caddy/desktop-nas.caddy" in log
+
+
+def test_sync_merges_every_extra_catalog_separated_by_colon(sync_env, tmp_path):
+    """`EXTRAS_CATALOG` com dois caminhos: o host dos dois catálogos entra no Caddyfile."""
+    sync_env["status"].write_text(json.dumps(status_doc()), encoding="utf-8")
+    def extra(name: str, port: int) -> Path:
+        path = tmp_path / f"{name}.yaml"
+        path.write_text(
+            "services:\n"
+            f"  - name: {name}\n"
+            "    node: nas\n"
+            f"    host: {name}\n"
+            f"    port: {port}\n"
+            "    exposure: guest\n"
+            "    login: none\n"
+            "    note: teste do catálogo extra\n",
+            encoding="utf-8",
+        )
+        return path
+    first = extra("extra-um", 8097)
+    second = extra("extra-dois", 8098)
+    proc = _run_sync(sync_env, "nas", EXTRAS_CATALOG=f"{first}:{second}")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    text = (sync_env["site"] / "desktop-nas.caddy").read_text(encoding="utf-8")
+    assert "extra-um.example.test {" in text
+    assert "extra-dois.example.test {" in text
 
 
 def test_sync_reads_house_env_file(sync_env, tmp_path):
