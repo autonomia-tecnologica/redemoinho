@@ -97,9 +97,21 @@ class Banner(unittest.TestCase):
         plain = colors.Theme(io.StringIO(), {})
         text = banner.render(plain, "v1")
         self.assertIsNone(ESCAPE.search(text))
-        self.assertLessEqual(max(len(line) for line in text.splitlines()), 80)
         self.assertIn("v1", text)
-        self.assertIn("█▀▄ █▀▀ █▀▄", text)
+        self.assertIn(banner.TAGLINE, text)
+        self.assertNotIn("█▀▄", text)  # only the swirl: no wordmark beside it
+
+    def test_banner_is_narrow_and_the_footer_sits_under_the_swirl(self):
+        plain = colors.Theme(io.StringIO(), {})
+        lines = banner.render(plain, "2fa969d4").splitlines()
+        width = max(len(line) for line in banner.logo_lines())
+        self.assertLessEqual(max(len(line) for line in lines), width)  # fits a 40-column terminal
+        self.assertEqual(len(lines), len(banner.logo_lines()) + 3)  # swirl, blank, tagline, revision
+        self.assertEqual(lines[-2].strip(), banner.TAGLINE)
+        self.assertEqual(lines[-1].strip(), "2fa969d4")
+
+    def test_banner_only_before_a_help_on_a_terminal(self):
+        self.assertFalse(banner.show_in_help(io.StringIO(), "v1", {}))  # a pipe never gets it
 
     def test_colored_banner_paints_the_swirl(self):
         theme = colors.Theme(Tty(), {"COLORTERM": "truecolor"})
@@ -124,6 +136,15 @@ class Help(unittest.TestCase):
 
     def test_plain_help_has_no_escape(self):
         self.assertIsNone(ESCAPE.search(main.help_text(self.COMMANDS)))
+
+
+class ExtensionHelp(unittest.TestCase):
+    def test_extension_help_comes_from_the_manifest_and_is_plain_in_a_pipe(self):
+        text = main.extension_help_text("teach", "grava aula", {"start": "sobe tudo", "stop": "fecha"})
+        self.assertIsNone(ESCAPE.search(text))
+        self.assertIn("redemoinho teach", text)
+        self.assertIn("start", text)
+        self.assertIn("sobe tudo", text)
 
 
 if __name__ == "__main__":

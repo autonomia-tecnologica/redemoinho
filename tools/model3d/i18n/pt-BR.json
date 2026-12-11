@@ -1,12 +1,12 @@
 {
-  "view3d.description": "Opens a GLB on a local viewer (127.0.0.1 only) in the default browser. The page reloads when the file changes.",
-  "view3d.arg_file": "the .glb file to show",
-  "view3d.arg_port": "port to listen on (default: any free port)",
-  "view3d.arg_no_open": "do not open the browser; only print the address",
-  "view3d.not_glb": "Not a .glb file: {file}. Export the model as GLB (tools/model3d/export.py).",
-  "view3d.missing": "File not found: {file}",
-  "view3d.no_viewer": "Viewer files not found in {path}.",
-  "view3d.port": "Could not start the server: {reason}",
-  "view3d.serving": "Showing {file} at {url} (Ctrl+C stops)",
-  "view3d.stopped": "Stopped."
+  "view3d.description": "Abre um GLB num visualizador local (só em 127.0.0.1) no navegador padrão. A página recarrega quando o arquivo muda.",
+  "view3d.arg_file": "o arquivo .glb a mostrar",
+  "view3d.arg_port": "porta de escuta (padrão: qualquer porta livre)",
+  "view3d.arg_no_open": "não abre o navegador; só imprime o endereço",
+  "view3d.not_glb": "Não é um arquivo .glb: {file}. Exporte o modelo como GLB (tools/model3d/export.py).",
+  "view3d.missing": "Arquivo não encontrado: {file}",
+  "view3d.no_viewer": "Arquivos do visualizador não encontrados em {path}.",
+  "view3d.port": "Não foi possível subir o servidor: {reason}",
+  "view3d.serving": "Mostrando {file} em {url} (Ctrl+C para)",
+  "view3d.stopped": "Parado."
 }

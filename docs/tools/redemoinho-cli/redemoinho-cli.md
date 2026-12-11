@@ -243,8 +243,15 @@ partial match: `har` não casa `harness`.
 | `type` | `python` (padrão, mesmo processo) ou `exec` (executável da própria pasta) |
 | `capabilities` | `loopback-server` e `opens-browser`, quando a extensão precisa delas |
 | `commands` | mapa nome → `description`, `subcommands` e `entry` (`modulo:funcao`) ou `path`/`cwd` no tipo `exec` |
+| `commands.<nome>.complete` | opcional: subcomando → subcomando que lista os candidatos do argumento (`{"start": "lessons"}`); o completion roda `redemoinho <nome> lessons` com a saída em pipe e lê uma linha `valor<TAB>descrição` por candidato |
+| `commands.<nome>.notes` | opcional: linhas que a CLI mostra no fim da ajuda do comando (atalhos, dicas) |
 
 O loader lê só JSON: a ajuda, o `list` e o completion listam a extensão sem importar o código dela.
+A ajuda de uma extensão com subcomandos (`redemoinho <nome>`, `--help` ou `-h`) é desenhada pela CLI a
+partir do manifesto, com o mesmo banner e as mesmas cores do `redemoinho --help`; a extensão não guarda
+texto de ajuda próprio. O completion também é só da CLI: a extensão declara em `complete` de onde vêm
+os candidatos e não carrega código de shell. O shim instalado confere o `commands.json` e cada
+manifesto, e regenera o cache quando um deles muda.
 Pasta ausente (extras não clonado) é pulada sem erro; manifesto inválido vira aviso no `list` e a
 extensão é ignorada; nome repetido ou igual a um comando do núcleo derruba só a extensão. Um erro de
 import ou de execução devolve código `70` e não derruba a ajuda.
