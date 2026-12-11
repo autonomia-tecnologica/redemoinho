@@ -5,7 +5,7 @@ SSH (`ssh`, `scp`, `sshfs`, `ssh-agent`, `ssh-add`, `ssh-keygen`) nem referencia
 `id_ed25519`, `SSH_AUTH_SOCK`, `IdentityFile`...). O resto do repo só usa SSH onde o inventário abaixo
 declara, com classe e motivo; o inventário é o retrato verificável de onde o SSH vive:
 
-- `deploy`: o deploy e o lab (Ansible por SSH com a chave da pessoa, arch-171/arch-190).
+- `deploy`: o deploy e o lab (Ansible por SSH com a chave da pessoa, arch-017/arch-190).
 - `admin`: exceção administrativa que a pessoa roda à mão (revogar guest, conferir espelho, ACL).
 - `sshd`: configuração do servidor SSH (chave autorizada, porta 22, trava de senha), não cliente.
 - `other`: não é monitor nem deploy; apontado no #514 para a pessoa decidir (backup, montagem,
