@@ -217,7 +217,11 @@ def where(node: dict) -> str:
     return f"{source['file']}:{source['lines']}"
 
 
-def report(nodes: list[dict], errors: list[str], warnings: list[str], full: bool = True) -> str:
+def report(nodes: list[dict], errors: list[str], warnings: list[str], full: bool = True,
+           rejected: set[str] | frozenset[str] = frozenset()) -> str:
+    """The state report. `rejected` ids are listed by id only and left out of every rule list."""
+    inert = [node for node in nodes if node["id"] in rejected]
+    nodes = [node for node in nodes if node["id"] not in rejected]
     decided = sum(node["status"] == "decided" for node in nodes)
     open_nodes = sum(node["status"] == "open" for node in nodes)
     brake = sum(bool(node["enforced_by"]) for node in nodes)
@@ -228,6 +232,9 @@ def report(nodes: list[dict], errors: list[str], warnings: list[str], full: bool
     if warnings and full:
         out += [f"- {w}" for w in warnings[:40]]
         out.append("")
+    out += ["## Reprovadas pela pessoa (inertes, não valem como regra)", ""]
+    out += [f"- `{node['id']}` [{node['_where']}]" for node in inert] or ["- nenhuma"]
+    out.append("")
 
     out += ["## Possíveis duplicatas (mesmo topic)", ""]
     duplicates = duplicate_pairs(nodes, DUPLICATE_WARN)
@@ -274,9 +281,13 @@ def report(nodes: list[dict], errors: list[str], warnings: list[str], full: bool
     if not full:
         return "\n".join(out) + "\n"
 
+    # A parent in another domain (or one left out) makes the node a root of its own file's tree.
+    file_of = {node["id"]: node["_where"].split(":")[0] for node in nodes}
     children: dict[tuple[str, str | None], list[dict]] = defaultdict(list)
     for node in nodes:
-        children[(node["_where"].split(":")[0], node["parent"])].append(node)
+        name = file_of[node["id"]]
+        parent = node["parent"] if file_of.get(node["parent"]) == name else None
+        children[(name, parent)].append(node)
 
     out += ["## Árvore por documento", ""]
     for name in sorted({node["_where"].split(":")[0] for node in nodes}):
