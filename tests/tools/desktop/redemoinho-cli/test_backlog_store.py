@@ -2,7 +2,7 @@
 
 Every backlog is synthetic, in a temporary checkout whose `backlog/` stands in for the real one.
 The parser still reads the old Markdown view (another repo's backlog), so the format checks exercise
-that text directly while the writer always works on `backlog/backlog.jsonl` (har-073/arch-176).
+that text directly while the writer always works on `backlog/backlog.jsonl` (arch-141).
 """
 import json
 import os

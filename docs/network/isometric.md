@@ -13,7 +13,7 @@ A fonte dos ativos, relações e evidência é o modelo declarativo de
 consome o grafo e o converte em desenho. Onde o modelo usa um nome e a tela usa outro, a conversão
 está explícita no contrato abaixo.
 
-A tela fala **somente** com a API do painel, por mTLS, como qualquer outra aba (`arch-133`,
+A tela fala **somente** com a API do painel, por mTLS, como qualquer outra aba (`sec-067`,
 `sec-067`). Ela não chama Beszel, Kuma, ntfy, AdGuard, Caddy nem o portal direto, e não recebe
 token nem endpoint de serviço. O painel não abre console, não faz VNC e não escreve no host
 (`arch-167`).
@@ -439,7 +439,7 @@ O app é Java puro, sem Gradle e sem AndroidX, com build em `apps/panel/build.py
 | código novo | ~700–900 linhas Java (geometria, desenho, toque, gesto) + ~150 de teste | ~200–300 linhas HTML/CSS/JS + ~80 Java de WebView/bridge | ~150 linhas de render no servidor + cache; cliente ainda precisa de Bitmap/WebView |
 | dependência nova | nenhuma | WebView (já existe para o portal) e, se interativo, bridge JS | servidor novo; nenhuma no app |
 | superfície | só o View | uma segunda superfície de navegador | uma rota nova de imagem |
-| regra do repo | alinhado: as abas de dados são nativas e a WebView fica no portal (`arch-133`, `arch-167`) | abre uma segunda superfície de navegador para dado, além do portal, e precisa de bridge/JS | neutro no app, mas cria rota e cache no servidor |
+| regra do repo | alinhado: as abas de dados são nativas e a WebView fica no portal (`sec-067`, `arch-167`) | abre uma segunda superfície de navegador para dado, além do portal, e precisa de bridge/JS | neutro no app, mas cria rota e cache no servidor |
 | teste headless | geometria, ordem, cor e toque em Java puro | precisa de navegador ou emulador para o clique real | precisa do servidor; pixel não é testável sem imagem |
 | zoom e texto | controle total, nítido | nítido, mas o layout do detalhe em HTML pesa | perde nitidez; texto vira bitmap |
 | clique | caixa projetada, determinística | link/JS bridge | precisa de mapa de coordenadas à parte |

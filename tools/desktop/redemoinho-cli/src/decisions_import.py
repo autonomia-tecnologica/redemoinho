@@ -16,17 +16,20 @@ import json
 import subprocess
 from pathlib import Path
 
+# Extraction prefix -> active domain file. The active state has six domains (constitution,
+# security, architecture, harness, layers and brand); the importer never writes the constitution,
+# which holds only principles the person promoted by hand.
 OUTPUT_NAMES = {
     "arq": "architecture",
     "cam": "layers",
-    "cam3": "layer-3",
-    "dec": "decisions",
-    "doc": "documentation",
+    "cam3": "layers",
+    "dec": "architecture",
+    "doc": "architecture",
     "har": "harness",
-    "raiz": "root",
-    "reg": "rules",
+    "raiz": "architecture",
+    "reg": "harness",
     "sec": "security",
-    "svc": "services",
+    "svc": "layers",
 }
 
 
@@ -79,6 +82,7 @@ def import_decisions(src, dest, root, only=None):
     dest.mkdir(parents=True, exist_ok=True)
     total = dropped = kept = 0
     per_file = []
+    bodies: dict[str, list[str]] = {}
     for path in sorted(src.glob("*.jsonl")):
         output_name = OUTPUT_NAMES.get(path.stem, path.stem)
         if wanted is not None and path.stem not in wanted and output_name not in wanted:
@@ -95,9 +99,12 @@ def import_decisions(src, dest, root, only=None):
                 dropped += 1
                 continue
             out.append(row)
-        body = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in out)
-        (dest / f"{output_name}.jsonl").write_text(body, encoding="utf-8")
+        # Two extractions may land in the same domain: collect first, write each file once.
+        bodies.setdefault(output_name, []).extend(
+            json.dumps(row, ensure_ascii=False) + "\n" for row in out)
         total += len(out)
-        kept += 1
         per_file.append((path.name, len(out), len(rows)))
+    for output_name, lines in bodies.items():
+        (dest / f"{output_name}.jsonl").write_text("".join(lines), encoding="utf-8")
+        kept += 1
     return {"files": kept, "nodes": total, "dropped": dropped, "per_file": per_file}
