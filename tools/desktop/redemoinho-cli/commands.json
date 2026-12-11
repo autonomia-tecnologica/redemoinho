@@ -2,13 +2,24 @@
   "schema": 2,
   "commands": {
     "harness": {
-      "description": "Instala, remove e atualiza a política de segurança e os hooks do agente",
+      "description": "Política de segurança do agente: instala e atualiza, e gere as regras do ambiente de IA (exceções do sandbox e permissões)",
       "builtin": true,
       "subcommands": {
         "install": "instala a política e os hooks (passo a passo)",
         "remove": "desfaz a instalação a partir do manifesto",
         "update": "leva política, config, settings, hooks, autocomplete e o link ~/.local/bin/redemoinho à cópia instalada (--dry-run só mostra)",
-        "config": "mostra a config efetiva"
+        "config": "mostra a config efetiva",
+        "list": "regras do ambiente de IA: aprovadas e pendentes (--tool filtra), com o que a permissão anula",
+        "propose": "propõe uma regra (fica pendente): <kind> <padrão> --category C --owner O --reason T [--decision ID] [--tool T]",
+        "approve": "aprova uma pendente: só a pessoa, num terminal, digitando o id; grava a fonte e gera as configurações",
+        "reject": "descarta uma proposta pendente (só a pessoa, num terminal)",
+        "pending": "ids das propostas pendentes, um por linha (alimenta o autocomplete)",
+        "render": "gera o trecho de configuração de cada ferramenta (--tool escolhe, --print só mostra)",
+        "explain": "diz qual camada bloqueia um comando (permissão ou sandbox/credencial) e o comando que a pessoa roda"
+      },
+      "complete": {
+        "approve": "pending",
+        "reject": "pending"
       }
     },
     "install": {

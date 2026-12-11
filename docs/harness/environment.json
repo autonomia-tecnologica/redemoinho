@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "rules": [
+    {
+      "id": "ffmpeg",
+      "kind": "sandbox_exclude",
+      "pattern": "ffmpeg *",
+      "category": "media",
+      "owner": "teach",
+      "reason": "Placa de captura em /dev/video*",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "ffprobe",
+      "kind": "sandbox_exclude",
+      "pattern": "ffprobe *",
+      "category": "media",
+      "owner": "teach",
+      "reason": "Lê a mídia gravada pela placa de captura",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "v4l2-ctl",
+      "kind": "sandbox_exclude",
+      "pattern": "v4l2-ctl *",
+      "category": "media",
+      "owner": "teach",
+      "reason": "Lista e ajusta /dev/video*",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "gphoto2",
+      "kind": "sandbox_exclude",
+      "pattern": "gphoto2 *",
+      "category": "media",
+      "owner": "teach",
+      "reason": "Câmera USB; /dev/bus/usb só para esse comando",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "snap-sh",
+      "kind": "sandbox_exclude",
+      "pattern": "*/teach-helper/tools/snap.sh *",
+      "category": "media",
+      "owner": "teach",
+      "reason": "Captura de quadro pela placa de vídeo",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "qemu-system",
+      "kind": "sandbox_exclude",
+      "pattern": "qemu-system-*",
+      "category": "lab",
+      "owner": "lab",
+      "reason": "/dev/kvm e sockets unix do lab",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "xorriso",
+      "kind": "sandbox_exclude",
+      "pattern": "xorriso *",
+      "category": "lab",
+      "owner": "lab",
+      "reason": "Monta ISO do lab com acesso a dispositivo",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "redemoinho-lab",
+      "kind": "sandbox_exclude",
+      "pattern": "redemoinho lab *",
+      "category": "lab",
+      "owner": "lab",
+      "reason": "Hub e QMP do lab são sockets unix",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "gh-repo-view",
+      "kind": "sandbox_exclude",
+      "pattern": "gh repo view *",
+      "category": "network",
+      "owner": "github",
+      "reason": "Leitura do repositório com a credencial do gh, que o sandbox esconde",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "gh-repo-clone",
+      "kind": "sandbox_exclude",
+      "pattern": "gh repo clone *",
+      "category": "network",
+      "owner": "github",
+      "reason": "Clonar com a credencial do gh",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "gh-pr-create",
+      "kind": "sandbox_exclude",
+      "pattern": "gh pr create *",
+      "category": "network",
+      "owner": "github",
+      "reason": "Abrir PR com a credencial do gh (o padrão antigo, sem argumentos, não casava)",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    },
+    {
+      "id": "git-push",
+      "kind": "sandbox_exclude",
+      "pattern": "git push *",
+      "category": "network",
+      "owner": "git",
+      "reason": "Push com a chave da pessoa; a permissão continua negando ao agente (deny)",
+      "decisions": [
+        "sec-098"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-11",
+        "via": "migrated"
+      }
+    }
+  ]
+}
