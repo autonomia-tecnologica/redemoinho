@@ -25,8 +25,9 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   falta rodar, falhas, o próximo item da fila, e "Tudo concluído com sucesso" quando fecha), depois Fila
   e Feito. Cada item da fila mostra a posição, o tipo (decisão, comando, revisão), o estado (pronto,
   esperando, feito, falhou), por que está ali, o que vem antes e o que ele destrava; o primeiro item
-  pronto leva `▶ próximo`. Ali ela decide, avalia e roda; a tela roda como ela, depois de confirmar, e
-  a sessão nunca executa. A tela se atualiza sozinha enquanto está aberta; quando uma tarefa falha,
+  pronto leva `▶ próximo`. Ali ela decide, avalia e roda; Enter num comando abre a saída salva da última
+  execução (stdout e stderr), `i` mostra a descrição e as relações, e `r` roda, depois de confirmar; a
+  sessão nunca executa. A tela se atualiza sozinha enquanto está aberta; quando uma tarefa falha,
   avisa qual em vermelho e marca a sessão no menu, sem tirar a pessoa da tela em que está.
 - Toda decisão com risco de segurança vira `decision(..., risk="seguranca")`, com a consequência e a
   recomendação: a tela as destaca, e a sessão as põe cedo na fila, salvo quando dependem de um
@@ -148,9 +149,9 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   diferente descarta a tarefa da tela; vale também para revisão), `danger`.
   `verify` (lista argv, sem shell): checagem só de leitura que roda depois de a tarefa sair com 0, na
   mesma pasta. Ela não aceita programa de elevação nem `redemoinho`, e `--check` recusa. Se falha, a
-  tarefa conta como falha: o log diz `verify falhou`, a saída vai ao arquivo `saida=`, e as decisões
-  que esperam a tarefa seguem travadas. A tela também marca sozinha um programa de
-  elevação no argv.
+  tarefa conta como falha: o log diz `verify falhou`, a saída da checagem vai ao arquivo `saida=` da
+  linha dela, e as decisões que esperam a tarefa seguem travadas. A tela também marca sozinha um programa
+  de elevação no argv.
 - Tarefa `admin: true`: o `argv` leva só o comando (`["pacman", "-S", "pacote"]`), sem programa de
   elevação. A tela o acrescenta na hora de rodar (se a pessoa não for root e o argv ainda não tiver
   um) e mostra o comando inteiro na confirmação; a senha é digitada pela pessoa. A sessão nunca
@@ -166,16 +167,19 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 
 - Cada tarefa anexa em `backlog/sessoes.log` uma linha com timestamp ISO-8601 UTC, nível, sessão,
   tarefa, mensagem e `exit=N`.
-- Sucesso: só diz que deu certo. Exemplo: `2026-12-02T14:03:11Z info revamp-20261202 tarefa_exemplo ok exit=0`.
-- Falha: a linha é `error` e traz `saida=<arquivo>`, e a saída inteira da tarefa (stdout e stderr, em
-  texto puro, sem cor nem barra de progresso repetida) fica em `backlog/saida-<sessão>-<tarefa>.txt`
-  (0600). Exemplo: `... error revamp-20261202 tarefa_exemplo falhou saida=saida-revamp-20261202-tarefa_exemplo.txt exit=2`.
-  A pessoa nunca precisa colar o erro: a sessão lê esse arquivo. A saída é o que o comando imprimiu,
-  então pode ter dado da casa; por isso fica 0600 em `backlog/` e sai junto com o arquivo da sessão. Rodar de
-  novo com sucesso apaga o arquivo da falha antiga.
-- Com `verify`, a tarefa que sai com 0 ganha duas linhas: `info <sessão> <tarefa> ok exit=0` e, se a
-  checagem passa, `info <sessão> <tarefa> verify ok exit=0`. Se a checagem falha, a linha é
-  `error <sessão> <tarefa> verify falhou saida=<arquivo> exit=N`, e o arquivo traz a saída da checagem.
+- Toda execução capturada grava a saída inteira (stdout e stderr, em texto puro, sem cor nem barra de
+  progresso repetida) em `backlog/saida-<sessão>-<tarefa>.txt` (0600), com sucesso ou falha, e a linha
+  traz `saida=<arquivo>`. Exemplo: `2026-12-02T14:03:11Z info revamp-20261202 tarefa_exemplo ok
+  saida=saida-revamp-20261202-tarefa_exemplo.txt exit=0` e
+  `... error revamp-20261202 tarefa_exemplo falhou saida=saida-revamp-20261202-tarefa_exemplo.txt exit=2`.
+  Rodar de novo substitui o arquivo. Sem a copiadora `script` não há captura e a linha fica sem `saida=`.
+  A pessoa nunca precisa colar a saída: a sessão lê esse arquivo. A saída é o que o comando imprimiu,
+  então pode ter dado da casa; por isso fica 0600 em `backlog/` e sai junto com o arquivo da sessão.
+- Com `verify`, a tarefa que sai com 0 ganha duas linhas: `info <sessão> <tarefa> ok saida=<arquivo> exit=0`
+  e, se a checagem passa, `info <sessão> <tarefa> verify ok exit=0`, e um `-verify.txt` antigo é
+  removido. Se a checagem falha, a linha é
+  `error <sessão> <tarefa> verify falhou saida=saida-<sessão>-<tarefa>-verify.txt exit=N`, e esse arquivo
+  traz a saída da checagem, sem sobrescrever a saída do comando.
 - Depois do aviso de tudo fechado, a sessão lê o log e valida o que rodou. Não presume sucesso. Ao apagar o
   `sessao-<slug>.json`, apaga também os `saida-<sessão>-*.txt`.
 

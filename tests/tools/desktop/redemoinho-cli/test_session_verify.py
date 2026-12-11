@@ -65,22 +65,28 @@ class VerifyRunTest(Folder):
         return result
 
     def test_passing_verify_runs_in_the_task_folder_and_logs_verify_ok(self):
+        core.append(self.dir / "saida-sess-5-passa-verify.txt", "falha antiga\n")   # old failed check
         result = self.run_task("passa")
         self.assertEqual(result.code, 0)
         self.assertTrue(self.marker.is_file())                    # ran in the same cwd as the task
         self.assertEqual(Path(self.marker.read_text().strip()).resolve(), self.dir.resolve())
         self.assertEqual(self.log.read_text().splitlines()[-1].split(" ")[1:],
                          ["info", "sess-5", "passa", "verify", "ok", "exit=0"])
+        self.assertFalse((self.dir / "saida-sess-5-passa-verify.txt").exists())   # old check gone
         self.assertTrue(core.results(self.dir, "sess-5")["passa"]["ok"])
 
     def test_failing_verify_is_a_failure_with_its_output_saved_private(self):
         result = self.run_task("reprova")
         self.assertEqual(result.code, 3)
         last = self.log.read_text().splitlines()[-1]
-        self.assertTrue(last.endswith("sess-5 reprova verify falhou saida=saida-sess-5-reprova.txt exit=3"), last)
-        saved = self.dir / "saida-sess-5-reprova.txt"
+        self.assertTrue(last.endswith(
+            "sess-5 reprova verify falhou saida=saida-sess-5-reprova-verify.txt exit=3"), last)
+        saved = self.dir / "saida-sess-5-reprova-verify.txt"
         self.assertEqual(saved.read_text().strip(), "falta-o-arquivo")
         self.assertEqual(oct(saved.stat().st_mode & 0o777), "0o600")
+        command = self.dir / "saida-sess-5-reprova.txt"
+        if command.exists():                                  # without script(1) there is no capture at all
+            self.assertEqual(command.read_text(), "(the task wrote nothing)\n")   # untouched by the check
         found = core.results(self.dir, "sess-5")["reprova"]
         self.assertFalse(found["ok"])
         self.assertEqual(found["exit"], 3)

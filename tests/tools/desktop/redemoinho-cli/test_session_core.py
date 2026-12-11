@@ -308,14 +308,22 @@ class RunTest(Folder):
         self.assertEqual(list(self.dir.glob(".saida-*")), [])      # no temporary file is left
 
     @unittest.skipUnless(HAVE_SCRIPT, "needs script(1)")
-    def test_success_logs_only_ok_and_drops_an_old_output(self):
-        self.out.write_text("old failure\n")
-        self.spec["tasks"][0]["argv"] = ["true"]
-        self.assertEqual(self.run_task("quebra")[0].code, 0)
-        self.assertFalse(self.out.exists())                        # an old failure no longer counts
+    def test_success_saves_the_whole_output_in_a_private_file(self):
         self.assertEqual(self.run_task("passa")[0].code, 0)
-        self.assertEqual(list(self.dir.glob("saida-*")), [])       # a success keeps no output
-        self.assertTrue(self.log.read_text().splitlines()[-1].endswith("sess-4 passa ok exit=0"))
+        saved = self.dir / "saida-sess-4-passa.txt"
+        self.assertEqual(saved.read_text(), "barulho-de-sucesso\n")
+        self.assertEqual(oct(saved.stat().st_mode & 0o777), "0o600")
+        self.assertTrue(self.log.read_text().splitlines()[-1].endswith(
+            "sess-4 passa ok saida=saida-sess-4-passa.txt exit=0"))
+
+    @unittest.skipUnless(HAVE_SCRIPT, "needs script(1)")
+    def test_a_second_run_replaces_the_saved_output(self):
+        self.spec["tasks"][0]["argv"] = ["sh", "-c", "echo primeira"]
+        self.assertEqual(self.run_task("quebra")[0].code, 0)
+        self.assertEqual(self.out.read_text(), "primeira\n")
+        self.spec["tasks"][0]["argv"] = ["sh", "-c", "echo segunda"]
+        self.assertEqual(self.run_task("quebra")[0].code, 0)
+        self.assertEqual(self.out.read_text(), "segunda\n")        # the old run does not stay behind
 
     @unittest.skipUnless(HAVE_SCRIPT, "needs script(1)")
     def test_a_missing_program_is_a_saved_failure_with_its_exit_code(self):
@@ -376,7 +384,8 @@ class RunTest(Folder):
         self.assertIn("▶ Passa direto", out)
         self.assertIn("✔ Passa direto ok", out)
         self.assertNotIn("\033", out)                              # no color outside a terminal
-        self.assertTrue(self.log.read_text().splitlines()[0].endswith("sess-4 passa ok exit=0"))
+        self.assertTrue(self.log.read_text().splitlines()[0].endswith(
+            "sess-4 passa ok saida=saida-sess-4-passa.txt exit=0"))
         self.assertTrue(core.results(self.dir, "sess-4")["passa"]["ok"])
 
     @unittest.skipUnless(HAVE_SCRIPT, "needs script(1)")
@@ -387,6 +396,18 @@ class RunTest(Folder):
         self.assertEqual(oct(Path(result.typescript).stat().st_mode & 0o777), "0o600")
         self.assertIn("barulho-de-sucesso", core.read_typescript(result.typescript))
         os.unlink(result.typescript)
+
+
+class DiscardTest(Folder):
+    def test_discard_removes_every_saved_output_of_the_session(self):
+        paths = [core.output_path(self.dir, "sess-3", "eco"),
+                 core.output_path(self.dir, "sess-3", "eco", verify=True)]
+        for path in paths:
+            core.append(path, "saida\n")
+        removed = core.discard(self.dir, "sess-3", core.outputs(self.dir, "sess-3"))
+        self.assertEqual(set(removed), set(paths))
+        self.assertEqual(core.outputs(self.dir, "sess-3"), [])
+        self.assertIn("sess-3 - descartada exit=0", self.log.read_text())
 
 
 class TerminalTextTest(unittest.TestCase):

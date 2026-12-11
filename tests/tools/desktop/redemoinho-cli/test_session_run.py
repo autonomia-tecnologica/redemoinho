@@ -31,7 +31,7 @@ class StateTest(SessionFixture):
         self.assertEqual(sessions.run_task(self.path, "eco", caller=quiet_call, pager=[], rows=0), 0)
         for path in (self.log, self.answers):
             self.assertEqual(oct(path.stat().st_mode & 0o777), "0o600", path)
-        self.assertEqual(sorted(p.name for p in self.dir.iterdir()),
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir() if not p.name.startswith("saida-")),
                          ["decisoes", "sessao-demo-1.json", "sessoes.log"])
         state = sessions.read_state(self.path).state
         self.assertEqual((state["log"], state["decisions_file"]), (str(self.log), str(self.answers)))

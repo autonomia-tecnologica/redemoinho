@@ -106,7 +106,7 @@ class LiveTerminalTest(SessionFixture):
         self.finish(0)
         self.assertLess(time.monotonic() - t0, 10)
         self.assertNotIn(b"PAGER_RAN", self.seen)
-        self.assertIn("rapida ok exit=0", self.log.read_text(encoding="utf-8"))
+        self.assertIn("rapida ok saida=saida-live-1-rapida.txt exit=0", self.log.read_text(encoding="utf-8"))
 
     def test_long_output_scrolls_live_then_pages(self):
         self.spawn("longa")
