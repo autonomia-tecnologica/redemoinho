@@ -180,5 +180,5 @@
       }
     }
   },
-  "extensions": ["tools/model3d"]
+  "extensions": ["tools/model3d", "tools/desktop/redemoinho-cli/teach"]
 }

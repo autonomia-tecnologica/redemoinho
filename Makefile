@@ -50,6 +50,7 @@ SUITES := \
 	tools/desktop/redemoinho-cli/deploy \
 	tools/desktop/redemoinho-cli/vm \
 	tools/desktop/redemoinho-cli/emulation \
+	tools/desktop/redemoinho-cli/teach \
 	tools/model3d \
 	tools/desktop/redemoinho-cli/web-helper \
 	tools/desktop/redemoinho-cli/waydroid-helper \
@@ -79,6 +80,7 @@ SUITE_tools/desktop/redemoinho-cli/deploy := tests/tools/desktop/redemoinho-cli/
 SUITE_tools/desktop/redemoinho-cli := tests/tools/desktop/redemoinho-cli
 SUITE_tools/desktop/redemoinho-cli/vm := tests/tools/desktop/redemoinho-cli/vm
 SUITE_tools/desktop/redemoinho-cli/emulation := tests/tools/desktop/redemoinho-cli/emulation
+SUITE_tools/desktop/redemoinho-cli/teach := tests/tools/desktop/redemoinho-cli/teach
 SUITE_tools/model3d := tests/tools/model3d
 SUITE_tools/desktop/redemoinho-cli/web-helper := tests/tools/desktop/redemoinho-cli/web-helper
 SUITE_tools/desktop/redemoinho-cli/waydroid-helper := tests/tools/desktop/redemoinho-cli/waydroid-helper

@@ -260,7 +260,7 @@ class RealCommandsTest(unittest.TestCase):
                                                  "unset", "theme", "claude-statusline", "completion", "atchi",
                                                  "vm", "emulation", "web-helper",
                                                  "waydroid-helper", "pii-scan", "secrets"})
-        self.assertEqual(data["extensions"], ["tools/model3d"])
+        self.assertEqual(data["extensions"], ["tools/model3d", "tools/desktop/redemoinho-cli/teach"])
 
     def test_real_extensions_stay_inside_repo(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))

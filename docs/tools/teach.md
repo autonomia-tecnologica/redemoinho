@@ -1,0 +1,268 @@
+# teach-helper
+
+Ferramenta de aula ao vivo do Autonomia Tecnológica. Uma definição fechada de
+formas de lecionar, com atalhos globais, OBS, câmera, desenho com Wacom e um
+motor de mídias (slides).
+
+## Palavra-chave
+
+Quando o Rafael disser **“quero usar a teach-helper”** e passar definições de
+animação, vídeo ou foto, é esta ferramenta. As mídias entram no pool
+(`~/Videos/teach-helper/pool/`), a lesson aponta os assets e stages, e a
+seleção é o motor de mídias (veja abaixo): `Ctrl+3` abre no último slide, as
+setas trocam. As animações embutidas `anim:hand` e `anim:table` são páginas web,
+não arquivos de vídeo.
+
+A estética é uma só: dark mode com os tons do Autonomia, cor chapada, luz
+chapada e mais contraste. A caneta começa roxa. As animações usam a logo e as
+cores da marca sempre que couber; a carta tem a logo normal em cima e de
+cabeça para baixo embaixo. Vinheta e animação são HTML/canvas servidos pelo próprio
+teach-helper; nada é renderizado em vídeo. Capas e interlúdios não existem ao
+vivo: vivem na edição.
+
+## O que já está instalado
+
+- Coleção OBS `redemoinho teach`, perfil `redemoinho teach`, 1080p60 (pedimos 60 fps à placa de captura; o que ela entregar em 1080p vale, e o OBS repete quadros se vier menos).
+- `Ctrl+1..5` globais pelo Sway, sem precisar focar o OBS.
+- Lousa em `http://127.0.0.1` local, aberta em kiosk na tela de trabalho.
+- OBS na tela de resultado, em fullscreen, mostrando o programa.
+- OBS WebSocket local em `127.0.0.1:4455`; a senha fica no config do OBS.
+- Saída de gravação em `~/Videos/Autonomia Tecnológica/<lesson>/`, uma pasta por lesson.
+
+## Antes de gravar
+
+1. Coloque as mídias do motor de mídias em `~/Videos/teach-helper/pool/`.
+   Vale `.mp4`, `.webm`, `.mov`, `.m4v`, `.png`, `.jpg`, `.jpeg`, `.webp`,
+   `.gif` e `.svg`. A ordem é alfabética.
+2. Rode `redemoinho teach doctor` e confira câmera, OBS WebSocket e atalhos.
+3. No OBS, escolha o Fifine em `Configurações > Áudio > Mic/Aux`.
+   Se a captura HDMI estiver conectada, escolha o dispositivo em
+   `Câmera (HDMI)`. Sem captura, `Ctrl+1` mostra o aviso de câmera.
+4. Imprima o roteiro:
+
+```sh
+redemoinho teach script open scripts/randomness/script.md
+```
+
+Sem caminho, `redemoinho teach script open` usa o roteiro mais recente e abre o PDF.
+O PDF é A4, sans serif, até 2 páginas. 
+
+## Visual do terminal e o `redemoinho teach`
+
+A saída usa as cores e o banner da CLI `redemoinho` (`th_ui.py` importa `redemoinho_cli.base.colors`
+e `app.banner`; não há paleta copiada). Sem a CLI por perto, ou com `NO_COLOR`, em pipe ou sem UTF-8,
+tudo sai em texto puro. Em pipe, `status`, `scene` e `record` imprimem JSON e `lessons` imprime
+`pasta<TAB>título`, para scripts e para o autocomplete. O banner aparece só na ajuda (`redemoinho teach`, `--help`, `-h`), como no `redemoinho`.
+Os textos vivem em `i18n/pt-BR.json`.
+
+`redemoinho-extension.json` declara a ferramenta como extensão `exec` da CLI (`redemoinho teach`),
+então a mudança de repositório é mover a pasta e apontá-la no `commands.json`.
+
+## Monitores e janelas
+
+O `start` põe a lousa em tela cheia no monitor de trabalho (`window.work_output`, DP-2). No monitor do
+resultado (`window.result_output`, DP-1), o OBS fica à esquerda e, **se a lesson tem `study.md`**, o guia
+de estudo abre à direita, lado a lado. Sem guia, o OBS ocupa a tela toda. `window.study_guide: false` no
+`config.json` desliga o guia. A câmera não aparece na lousa: ela é uma fonte do OBS, e o dispositivo de
+vídeo não pode ser aberto por dois programas ao mesmo tempo.
+
+## Conferir o áudio de uma gravação
+
+```sh
+ffmpeg -i "arquivo.mp4" -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+```
+
+`-91 dB` é silêncio digital: o OBS não recebeu o microfone. Fala normal fica perto de -25 dB de média.
+
+## Criar uma lesson
+
+```sh
+redemoinho teach lesson new "Introdução"
+redemoinho teach start Introdução
+```
+
+Uma lesson é só uma pasta em `scripts/` com um `lesson.json`: o título e uma descrição que nasce
+vazia. A CLI não gera texto; a descrição pode ser preenchida depois (`-d` na criação, ou pela sessão
+de IA a partir do que foi dito no vídeo), e nada depende dela. **Roteiro e guia
+de estudo são opcionais**: para um vídeo livre, como uma introdução, nada mais é preciso, e as
+gravações já têm pasta própria. Se o vídeo pedir pontos para lembrar, `redemoinho teach script new
+introducao` acrescenta o `script.md` depois; o guia de estudo pode vir depois do vídeo.
+
+## Começar
+
+```sh
+redemoinho teach start              # a última lesson aberta (ou a mais recente, na primeira vez)
+redemoinho teach start randomness   # ou uma lesson pelo título ou pela pasta
+```
+
+`redemoinho teach lessons` lista as lessons existentes (pasta e título). Em zsh, bash e fish,
+`redemoinho teach start <Tab>` completa com elas: o manifesto declara `"complete": {"start": "lessons"}`
+e o completion da CLI (`redemoinho completion install`) roda o `lessons` em pipe; a extensão não tem
+completion própria.
+
+O `start` mostra a lesson e a pasta onde as gravações vão cair. A lesson vem das pastas de
+`scripts/`: um nome que não existe é recusado (com a lista das que existem), então um erro de
+digitação nunca cria uma pasta nova. A cada `Ctrl+Enter` que começa uma gravação, o OBS é apontado
+de novo para a pasta da lesson.
+
+Isso sobe o servidor local, abre o OBS na tela de resultado e a lousa na tela
+de trabalho, e deixa o OBS na câmera. O terminal pode continuar aberto; a lousa
+só vem para a frente quando você entra no desenho ou na mídia.
+
+Se preferir, abra pelo menu do desktop: **Teach Helper**.
+
+## Atalhos
+
+| tecla | ação |
+|---|---|
+| `Ctrl+Enter` | começa/para a gravação |
+| `Ctrl+Shift+Enter` | pausa/retoma a gravação |
+| `Ctrl+1` | câmera em tela cheia |
+| `Ctrl+2` | desenho, com a câmera média no canto inferior direito |
+| `Ctrl+3` | motor de mídias: slides, sem câmera; abre no último slide usado |
+| `Ctrl+4` | vinheta, sozinha, com o morse; ao fim volta sozinha para a câmera |
+| `Ctrl+5` | pausa escura |
+
+## Motor de mídias
+
+`Ctrl+3` é o motor de mídias: uma fila de **slides**, cada um de um tipo.
+
+| tipo | o que é |
+|---|---|
+| `image` | arquivo do pool: png, jpg, webp, gif, svg |
+| `video` | arquivo do pool: mp4, webm, mov, m4v |
+| `anim` | animação web embutida (palco 3D): `anim:hand`, `anim:table` |
+
+A ordem é fixa: animações primeiro, depois o pool em ordem alfabética. Quem dirige
+é você, à mão: `→`/`↓` avança, `←`/`↑` volta. Não há transição automática entre
+slides. A caneta funciona por cima de qualquer slide. `Ctrl+3` de novo volta ao
+último slide, não ao começo. O código está em `th_media.py` (tipos, ordem, URLs).
+
+A vinheta não é um slide: vive na curtain e tem tecla própria (`Ctrl+4`). Ela
+vai direto para a câmera sozinha, com o morse (`assets/morse.m4a`), e só ela. Se
+a vinheta ficar na edição em vez de ao vivo, é só não usar o `Ctrl+4`.
+
+O palco 3D é dirigível. Com a animação na tela:
+
+| gesto | ação |
+|---|---|
+| `Ctrl` + arrastar | orbita a câmera em volta do alvo |
+| `Shift` + arrastar | move a câmera em linha reta |
+| `Espaço` | pausa/retoma a animação |
+| `Ctrl+0` | devolve a câmera ao movimento automático |
+
+Os gestos não desenham. Caneta sem modificador continua desenhando por cima.
+Tecla sozinha continua sendo caneta; nada de atalho de câmera sem modificador.
+
+O desenho é uma camada independente, mas toda transição (cena, vinheta, mídia,
+modo) limpa a tinta. A pausa não é transição, e `Z` logo após a limpeza
+recupera o desenho. A barra de ferramentas só aparece na cena de desenho,
+`Ctrl+2`; nas outras cenas a caneta continua funcionando, mas o menu fica
+escondido.
+
+O OBS tem uma única cena `Program` (lousa, câmera, tinta com *color key* preto e
+a curtain web por cima). É a camada de tinta que faz o desenho aparecer sobre a
+câmera sem o fundo da lousa. As trocas passam pela curtain (fecha, troca por
+baixo, abre); veja `script/TRANSITIONS.md`. O menu
+continua só no desenho; a tinta vale em qualquer cena.
+
+Interlúdios (os títulos entre os blocos) não são tocados ao vivo: entram na
+edição. Os títulos ficam em `lesson.json` (`interludes`), só como dado.
+
+## Na lousa
+
+| tecla | ação |
+|---|---|
+| `C` | limpa (dá para desfazer) |
+| `Z` ou `Ctrl+Z` | desfaz o traço ou o último limpar |
+| `[` `]` | espessura |
+| `1` a `6` | cor |
+| `P` | alterna fino, médio, grosso e marca-texto |
+| `E` | borracha |
+| `Tab` | mostra/esconde a barra |
+| `H` | ajuda |
+| `Espaço` | play/pause do vídeo ou da animação 3D |
+
+A barra de ferramentas some sozinha. Passe o mouse perto do rodapé ou aperte
+`Tab` para chamar.
+
+## No fim
+
+`Ctrl+Enter` para a gravação. O arquivo fica em `~/Videos/Autonomia Tecnológica/<lesson>/`, com a
+data e a hora no nome (`2026-12-11 14-03-22.mp4`), um por gravação.
+`Ctrl+Shift+Enter` pausa a gravação, não a aula; use quando precisar resolver
+algo sem gravar.
+
+Para fechar a lousa e o OBS que a ferramenta abriu:
+
+```sh
+redemoinho teach stop
+```
+
+## Roteiro
+
+O harness completo está em `script/HARNESS.md`. O roteiro é um markdown curto que sai em PDF A4
+bonito, em sans serif (até 2 páginas). Só bloco (`x`) e tópico (`x.x`) levam número. Cada bullet é
+uma frase técnica e uma frase `ELI5:`; datas e pessoas entram na frase técnica. Mídias aparecem só
+numa caixa `> Mídias:` no fim do tópico, para lembrar que existem, sem dizer quando mostrar. O
+roteiro manda e o guia de estudo (`study.md`, técnico e completo) o segue, com os mesmos
+nomes de tópico, sem numeração casada.
+
+```md
+# 1. Bloco
+## 1.1. Tópico
+- Frase técnica curta (Bayer e Diaconis, 1992).
+  ELI5: A mesma ideia para uma criança.
+> Mídias: anim:hand (embaralhar na mão)
+> Lembrar: o que não coube na frase
+```
+
+Comandos:
+
+```sh
+redemoinho teach script print --study scripts/minha-aula/script.md   # guia de estudo em PDF
+redemoinho teach script new minha-aula
+redemoinho teach script check scripts/minha-aula/script.md
+redemoinho teach script print scripts/minha-aula/script.md
+redemoinho teach script open scripts/minha-aula/script.md
+```
+
+O `check` recusa bullet sem ELI5, bullet aninhado, prosa solta, numeração fora de ordem,
+mídia desconhecida e caixa no meio dos bullets. O `open` gera o PDF e abre.
+
+## Estrutura
+
+- `redemoinho-extension.json`: declaração do comando para a CLI (subcomandos, ajuda, atalhos e o
+  autocomplete das lessons); a ajuda e o completion são desenhados pela CLI a partir dele.
+- `teach/command.py`: entrada `teach.command:main` e os subcomandos.
+- `teach/server.py`: estado e OBS; `teach/web.py`: servidor HTTP local.
+- `teach/config.py`: caminhos e `config.json`; `teach/lesson.py`: `lesson.json` ativo.
+- `teach/media.py`: motor de mídias (tipos de slide, ordem, URLs; animações `anim:*`).
+- `teach/obs_client.py`: cliente da WebSocket do OBS.
+- `teach/director.py`: transições (curtain), `teach/layout.py`: nomes da cena `Program`,
+  `teach/install.py`: instala coleção e perfil (backup `.bak.<data>`) ao iniciar o OBS.
+- `teach/script.py` e `teach/script_style.py`: harness e checagem da A4 numerada.
+- `teach/ui.py`: linhas do terminal (ok, aviso, erro) com as cores da CLI.
+- `board/`: lousa (`board.js`, `draw.js` tinta, mídia e animações; nunca desenha a vinheta nem a pausa).
+- `board/curtain.html|js|css` e `curtain-core.js`: a curtain (fonte de navegador transparente que fecha, deixa trocar tudo por baixo e abre; pausa e vinheta vivem nela, com o morse). Fases em `curtain-core.js` (puro), testes em `board/test/` (`node --test board/test/*.test.js`).
+- `board/anim/`: palco 3D genérico (`stage.html`) e presets.
+- `board/anim/presets/`: `cards-hand` e `cards-table`.
+- `board/anim/shared/`: `card.glb`, `clip-test.glb` e o gerador.
+- `board/anim/vendor/`: Three.js 0.187.0 e GLTFLoader locais, sem CDN.
+- `obs/`: coleção e perfil do OBS.
+- `assets/`: logo, pausa, aviso de câmera e fonte.
+- `script/`: contrato do roteiro.
+- `sway.conf`: atalhos globais.
+- `post/thumbnail.py`: thumbnail do YouTube (pós, não é da aula ao vivo).
+- `vignette/`: gerador antigo da vinheta em vídeo (legado); a vinheta agora é da curtain.
+
+## Notas
+
+- A captura HDMI ainda não está conectada; `Ctrl+1` mostra o aviso. A câmera
+  interna da Nikon não entra no OBS sem a placa.
+- O OBS WebSocket é uma porta local; não a exponha na internet.
+- O código é a extensão `tools/desktop/redemoinho-cli/teach/`, versionada; só as lessons (conteúdo
+  da pessoa) moram na instância, em `instance/teach/lessons/`.
+- A coleção e o perfil do OBS, o cache (`~/.cache/teach-helper`) e o pool
+  (`~/Videos/teach-helper/pool`) mantêm o nome antigo `teach-helper`: são estado já instalado e só
+  mudam com plano de migração.
