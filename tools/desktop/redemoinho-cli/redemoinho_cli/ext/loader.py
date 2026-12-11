@@ -81,9 +81,14 @@ def load_catalog(core: dict[str, dict], extension_folders: tuple[Path, ...], rep
 
 
 def metadata(catalog: Catalog) -> dict[str, dict]:
-    """Name -> description/subcommands for help and completion; no extension code is imported."""
+    """Name -> description, subcommands and dynamic candidates (`complete`) for help and completion;
+    no extension code is imported."""
     return {
-        name: {"description": command.description, "subcommands": dict(command.subcommands)}
+        name: {
+            "description": command.description,
+            "subcommands": dict(command.subcommands),
+            "complete": dict(command.spec.complete) if command.spec else {},
+        }
         for name, command in sorted(catalog.commands.items())
     }
 
