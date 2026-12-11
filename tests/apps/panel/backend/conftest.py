@@ -29,6 +29,7 @@ import panel  # noqa: E402
 
 CLIENT_CN = "celular-a17"
 ADMIN_CN = "painel-admin"
+AGENT_CN = "painel-agent-nas"
 SERVER_NAME = "painel.test"
 
 
@@ -62,6 +63,7 @@ def make_ca(common_name: str):
             ),
             critical=True,
         )
+        .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
         .sign(key, hashes.SHA256())
     )
     return key, certificate
@@ -97,6 +99,12 @@ def make_leaf(ca_key, ca_cert, common_name: str, *, eku, days: int = 30,
             critical=True,
         )
         .add_extension(x509.ExtendedKeyUsage([eku]), critical=False)
+        # AKI/SKI: the default client context of Python 3.13+ is X.509 strict.
+        .add_extension(
+            x509.AuthorityKeyIdentifier.from_issuer_public_key(ca_key.public_key()),
+            critical=False,
+        )
+        .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
     )
     if san:
         builder = builder.add_extension(x509.SubjectAlternativeName(san), critical=False)
@@ -146,6 +154,9 @@ def pki(tmp_path_factory):
     admin_key, admin_cert = make_leaf(
         ca_key, ca_cert, ADMIN_CN, eku=ExtendedKeyUsageOID.CLIENT_AUTH
     )
+    agent_key, agent_cert = make_leaf(
+        ca_key, ca_cert, AGENT_CN, eku=ExtendedKeyUsageOID.CLIENT_AUTH
+    )
     foreign_key, foreign_cert = make_leaf(
         other_key, other_cert, "aparelho-de-fora", eku=ExtendedKeyUsageOID.CLIENT_AUTH
     )
@@ -164,6 +175,8 @@ def pki(tmp_path_factory):
         "client_key": _write(root / "client.key", _key_pem(client_key)),
         "admin_cert": _write(root / "admin.pem", _cert_pem(admin_cert)),
         "admin_key": _write(root / "admin.key", _key_pem(admin_key)),
+        "agent_cert": _write(root / "agent.pem", _cert_pem(agent_cert)),
+        "agent_key": _write(root / "agent.key", _key_pem(agent_key)),
         "foreign_cert": _write(root / "foreign.pem", _cert_pem(foreign_cert)),
         "foreign_key": _write(root / "foreign.key", _key_pem(foreign_key)),
         "expired_cert": _write(root / "expired.pem", _cert_pem(expired_cert)),

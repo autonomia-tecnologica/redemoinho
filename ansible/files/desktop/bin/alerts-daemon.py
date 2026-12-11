@@ -1,47 +1,62 @@
 #!/usr/bin/env python3
-"""Daemon de alertas do desktop: as mesmas fontes e regras do APK antigo, em notify-send.
+"""Daemon de alertas do desktop: lê a central e o tópico de fora e mostra em notify-send.
 
-Fontes:
-- NAS: `ssh nas` roda `curl -sN` no loopback do ntfy (127.0.0.1:8093) com um token SÓ DE LEITURA em `alerts*`
-  (`~admin/.config/ntfy/desktop.token`). O token é lido e usado dentro do NAS; nunca sai dele nem aparece em argv
-  ou log daqui (vai ao curl por `-K -`, pela entrada padrão).
-- Tópico de fora: `https://ntfy.sh/<tópico>/json`, com o tópico lido de `~/.config/alerts-app/public-topic`.
+Decisões sec-094 e sec-097: monitoramento nunca depende de SSH. Este daemon não chama o cliente SSH,
+não usa chave SSH nem agente SSH; o freio é `tests/test_ssh_usage.py`. Fontes:
 
-Regras (as do APK): heartbeat (`alerts-heartbeat`, só do NAS) nunca vira notificação, só alimenta o vigia;
-duplicata pela chave `sequence_id` (ou título+texto), mesma chave em 10 min aparece uma vez; sem heartbeat há
-15 min, "NAS sem sinal" uma vez; quando volta, "NAS voltou a responder". Reconecta com espera de 5 s a 60 s.
+- Central: a API do painel no NAS (`GET /api/alerts`, atrás do Caddy com mTLS). O desktop usa um
+  certificado de aparelho próprio, só leitura, emitido pela CA do painel. Configuração em
+  `~/.config/alerts-daemon/`: `url` (https://painel.<dominio>), `client.pem`, `client.key` (0600) e,
+  opcional, `ca.pem`. A central reúne o ntfy da casa, inclusive o "sem sinal" e o "voltou" que o
+  vigia central publica quando o agente de uma máquina para de mandar heartbeat.
+- Tópico de fora: `https://ntfy.sh/<tópico>/json`, com o tópico em `~/.config/alerts-app/public-topic`.
+  É por ele que chega a queda do próprio NAS (vigia `watch-nas` da VPS) e da VPS (`watch-vps` do NAS).
 
-Sem dependências fora da stdlib. Rodar pela unit `--user` `alerts-daemon.service`; testes em
-`tests/tools/desktop/redemoinho-cli/deploy/desktop/test_alerts_daemon.py` (relógio e notify injetados; nada de rede).
+Vigia da fonte (sec-097): "sem heartbeat" é alerta da central sobre uma máquina; "fonte indisponível"
+é este daemon sem conseguir ler a central. Credencial recusada (401/403), TLS recusado ou
+configuração ausente avisam uma vez como fonte, na hora, e nunca como máquina fora do ar. Central
+sem resposta, ou respondendo sem conseguir ler o ntfy da casa (`bus: stale`), avisa uma vez depois de
+15 min, também como fonte; a queda do NAS em si é do vigia da VPS.
+Na volta, "Central de alertas voltou", só se a falha tiver sido avisada.
+
+Regras: alerta da central novo (id ainda não visto) vira notificação, crítica se a severidade for
+`critical`; na primeira leitura só o que começou nos últimos 15 min notifica, para o histórico não
+inundar a tela. Do tópico de fora, duplicata pela chave `sequence_id` (ou título+texto) em 10 min
+aparece uma vez. Sem dependências fora da stdlib. Unit `--user` `alerts-daemon.service`; testes em
+`tests/tools/desktop/redemoinho-cli/deploy/desktop/test_alerts_daemon.py` (relógio, rede e notify
+injetados).
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import os
+import ssl
 import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Callable, Optional
+from urllib.parse import urlsplit
 
-HEARTBEAT_TOPIC = "alerts-heartbeat"
 DEDUPE_WINDOW = 600  # s
-SILENCE_LIMIT = 900  # s sem heartbeat
-CHECK_EVERY = 30  # s entre checagens do vigia
+UNREACHABLE_GRACE = 900  # s sem resposta da central antes do aviso de fonte
+RECENT_WINDOW = 900  # s: na primeira leitura, só alerta mais novo que isso notifica
+CHECK_EVERY = 60  # s entre leituras da central
 BACKOFF_MIN = 5  # s
 BACKOFF_MAX = 60  # s
+TIMEOUT = 15.0
+ALERT_LIMIT = 50
+CENTRAL_DIR = Path(os.path.expanduser("~/.config/alerts-daemon"))
 PUBLIC_TOPIC_FILE = os.path.expanduser("~/.config/alerts-app/public-topic")
 PUBLIC_BASE = "https://ntfy.sh"
-# Roda no NAS (ssh nas). O token fica no arquivo do NAS e entra no curl por -K - (stdin), não por argv.
-REMOTE_CMD = (
-    'T=$(tr -d "\\n" < ~/.config/ntfy/desktop.token) && '
-    'printf "header = \\"Authorization: Bearer %s\\"\\n" "$T" | '
-    "curl -sN -K - 'http://127.0.0.1:8093/alerts,alerts-heartbeat/json'"
-)
-SSH_CMD = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=30", "nas", REMOTE_CMD]
+
+OK, AUTH, CONFIG, UNREACHABLE, BUS = "ok", "auth", "config", "unreachable", "bus"
 
 Notify = Callable[[str, str, bool], None]
 
@@ -50,21 +65,19 @@ def log(msg: str) -> None:
     print(f"alerts-daemon: {msg}", file=sys.stderr, flush=True)
 
 
+# ------------------------------------------------------------------ tópico de fora
+
+
 @dataclass(frozen=True)
 class Msg:
-    source: str  # "nas" ou "publico"
     topic: str
     title: str
     text: str
     key: str
     priority: int
 
-    @property
-    def is_heartbeat(self) -> bool:
-        return self.source == "nas" and self.topic == HEARTBEAT_TOPIC
 
-
-def parse_line(line: str, source: str) -> Optional[Msg]:
+def parse_line(line: str) -> Optional[Msg]:
     """Uma linha do stream JSON do ntfy. Só `event == message` interessa (open e keepalive não)."""
     line = line.strip()
     if not line:
@@ -83,7 +96,7 @@ def parse_line(line: str, source: str) -> Optional[Msg]:
         priority = int(data.get("priority") or 3)
     except (TypeError, ValueError):
         priority = 3
-    return Msg(source=source, topic=str(data.get("topic") or ""), title=title, text=text, key=key, priority=priority)
+    return Msg(topic=str(data.get("topic") or ""), title=title, text=text, key=key, priority=priority)
 
 
 class Dedupe:
@@ -104,59 +117,200 @@ class Dedupe:
         return True
 
 
-class Vigia:
-    """Heartbeat do NAS. Devolve os avisos a emitir; cada transição sai uma vez."""
+# ------------------------------------------------------------------ central
 
-    def __init__(self, clock: Callable[[], float], limit: float = SILENCE_LIMIT):
+
+@dataclass(frozen=True)
+class CentralConfig:
+    url: str
+    context: ssl.SSLContext
+
+
+class ConfigError(Exception):
+    """Configuração da central ausente ou inválida; vira aviso de fonte, não de máquina."""
+
+
+def load_central(directory: Path = CENTRAL_DIR) -> CentralConfig:
+    try:
+        url = (directory / "url").read_text(encoding="utf-8").strip().rstrip("/")
+    except OSError as exc:
+        raise ConfigError(f"falta {directory / 'url'}") from exc
+    parts = urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname:
+        raise ConfigError(f"{directory / 'url'} precisa ser https://<host>")
+    cert, key, ca = directory / "client.pem", directory / "client.key", directory / "ca.pem"
+    for path in (cert, key):
+        if not path.is_file():
+            raise ConfigError(f"falta {path}")
+    context = ssl.create_default_context(cafile=str(ca) if ca.is_file() else None)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    try:
+        context.load_cert_chain(certfile=str(cert), keyfile=str(key))
+    except (ssl.SSLError, OSError) as exc:
+        raise ConfigError(f"certificado do desktop ilegível ({type(exc).__name__})") from exc
+    return CentralConfig(url, context)
+
+
+def fetch_alerts(config: CentralConfig, timeout: float = TIMEOUT) -> tuple[str, object]:
+    """(ok, {"alerts": [...], "bus": ok|stale|unknown}) | (auth, detalhe) | (unreachable, detalhe).
+
+    Mesma classificação do agente (apps/panel/agent/agent.py `post`); cópia declarada: o daemon é
+    payload do desktop e não importa apps/.
+    """
+    request = urllib.request.Request(f"{config.url}/api/alerts?limit={ALERT_LIMIT}",
+                                     headers={"Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout, context=config.context) as resp:
+            document = json.loads(resp.read(1024 * 1024).decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        return (AUTH if exc.code in (401, 403) else UNREACHABLE), f"HTTP {exc.code}"
+    except urllib.error.URLError as exc:
+        if isinstance(exc.reason, ssl.SSLError):
+            return AUTH, f"TLS {type(exc.reason).__name__}"
+        return UNREACHABLE, type(exc.reason).__name__
+    except ssl.SSLError as exc:  # TLS 1.3: certificado recusado chega na leitura
+        return AUTH, f"TLS {type(exc).__name__}"
+    except (OSError, ValueError) as exc:
+        return UNREACHABLE, type(exc).__name__
+    alerts = document.get("alerts") if isinstance(document, dict) else None
+    if not isinstance(alerts, list):
+        return UNREACHABLE, "resposta sem alerts"
+    bus = document.get("bus") if isinstance(document.get("bus"), str) else "unknown"
+    return OK, {"alerts": [a for a in alerts if isinstance(a, dict)], "bus": bus}
+
+
+def _epoch(value: object) -> Optional[float]:
+    try:
+        return dt.datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+class SourceWatch:
+    """Vigia da fonte: separa credencial recusada de central sem resposta; uma vez por transição."""
+
+    def __init__(self, clock: Callable[[], float], grace: float = UNREACHABLE_GRACE):
         self.clock = clock
-        self.limit = limit
-        self.last_hb = clock()  # o período de graça começa no start do daemon
-        self.down = False
+        self.grace = grace
+        self.failing_since: Optional[float] = None
+        self.kind = OK
+        self.notified: Optional[str] = None
 
-    def heartbeat(self) -> list[tuple[str, str, bool]]:
-        self.last_hb = self.clock()
-        if self.down:
-            self.down = False
-            return [("NAS voltou a responder", "O heartbeat da central voltou a chegar.", False)]
-        return []
-
-    def tick(self) -> list[tuple[str, str, bool]]:
-        if not self.down and self.clock() - self.last_hb > self.limit:
-            self.down = True
+    def result(self, outcome: str, detail: str = "") -> list[tuple[str, str, bool]]:
+        now = self.clock()
+        if outcome == OK:
+            events = []
+            if self.notified:
+                events.append(("Central de alertas voltou", "O desktop voltou a ler a central.", False))
+            self.failing_since, self.kind, self.notified = None, OK, None
+            return events
+        if self.kind != outcome:
+            self.kind, self.failing_since = outcome, now
+        if self.notified == outcome:
+            return []
+        if outcome == BUS:
+            if self.failing_since is not None and now - self.failing_since >= self.grace:
+                self.notified = outcome
+                return [(
+                    "Central de alertas sem barramento",
+                    f"A central responde, mas não lê o ntfy da casa há mais de {int(self.grace // 60)} "
+                    "min: alerta novo não chega. Não é máquina fora do ar. No NAS: docker ps (ntfy).",
+                    False,
+                )]
+            return []
+        if outcome in (AUTH, CONFIG):
+            self.notified = outcome
+            what = "configuração ausente" if outcome == CONFIG else f"credencial recusada ({detail})"
             return [(
-                "NAS sem sinal",
-                "Sem heartbeat do NAS há mais de 15 min. No NAS: systemctl list-timers ntfy-heartbeat.timer",
-                True,
+                "Central de alertas: fonte indisponível",
+                f"O desktop não lê a central: {what}. Não é máquina fora do ar. Confira "
+                "~/.config/alerts-daemon (url, client.pem, client.key). A queda do NAS chega pelo "
+                "tópico de fora (vigia da VPS).",
+                False,
+            )]
+        if self.failing_since is not None and now - self.failing_since >= self.grace:
+            self.notified = outcome
+            return [(
+                "Central de alertas inacessível",
+                f"Sem resposta da central há mais de {int(self.grace // 60)} min ({detail}). Se o NAS "
+                "caiu, o vigia da VPS avisa pelo tópico de fora.",
+                False,
             )]
         return []
 
 
-class Central:
-    """Junta as fontes: dedupe, heartbeat e vigia. Thread-safe; `notify` é injetado."""
+class CentralFeed:
+    """Alertas novos da central viram notificação; a primeira leitura não inunda a tela."""
 
-    def __init__(self, notify: Notify, clock: Callable[[], float] = time.monotonic):
+    def __init__(self, clock: Callable[[], float] = time.time, recent: float = RECENT_WINDOW):
+        self.clock = clock
+        self.recent = recent
+        self.seen: set[str] = set()
+        self.primed = False
+
+    def new(self, alerts: list[dict]) -> list[tuple[str, str, bool]]:
+        now = self.clock()
+        events = []
+        for item in reversed(alerts):  # a API devolve do mais novo para o mais antigo
+            ident = str(item.get("id") or "")
+            if not ident or ident in self.seen:
+                continue
+            self.seen.add(ident)
+            if not self.primed:
+                since = _epoch(item.get("since"))
+                if since is None or now - since > self.recent:
+                    continue
+            title = str(item.get("title") or "Alerta")
+            events.append((title, str(item.get("message") or ""), item.get("severity") == "critical"))
+        self.primed = True
+        return events
+
+
+class Central:
+    """Junta fontes e vigia da fonte; thread-safe; `notify` é injetado."""
+
+    def __init__(self, notify: Notify, clock: Callable[[], float] = time.time):
         self.notify = notify
         self.lock = threading.Lock()
         self.dedupe = Dedupe(clock)
-        self.vigia = Vigia(clock)
+        self.watch = SourceWatch(clock)
+        self.feed = CentralFeed(clock)
 
-    def on_msg(self, msg: Msg) -> None:
-        if msg.is_heartbeat:
-            with self.lock:
-                events = self.vigia.heartbeat()
-            for title, body, urgent in events:
-                self.notify(title, body, urgent)
-            return
+    def on_public(self, msg: Msg) -> None:
         with self.lock:
             fresh = self.dedupe.fresh(msg.key)
         if fresh:
             self.notify(msg.title or "Alerta", msg.text, msg.priority >= 4)
 
-    def tick(self) -> None:
+    def on_central(self, outcome: str, payload: object) -> None:
         with self.lock:
-            events = self.vigia.tick()
+            if outcome == OK and isinstance(payload, dict):
+                state = BUS if payload.get("bus") == "stale" else OK
+                events = self.watch.result(state, "ntfy")
+                events += self.feed.new(list(payload.get("alerts") or []))
+            else:
+                events = self.watch.result(outcome, str(payload))
         for title, body, urgent in events:
             self.notify(title, body, urgent)
+
+
+def poll_central(central: Central, loader: Callable[[], CentralConfig] = load_central,
+                 fetch: Callable[[CentralConfig], tuple[str, object]] = fetch_alerts) -> str:
+    """Uma leitura da central. A configuração é relida a cada vez (troca de certificado sem restart)."""
+    try:
+        config = loader()
+    except ConfigError as exc:
+        log(f"central: {exc}")
+        central.on_central(CONFIG, str(exc))
+        return CONFIG
+    outcome, payload = fetch(config)
+    if outcome != OK:
+        log(f"central: {outcome} ({payload})")
+    central.on_central(outcome, payload)
+    return outcome
+
+
+# ------------------------------------------------------------------ saída e laço
 
 
 def notify_send(title: str, body: str, urgent: bool) -> None:
@@ -176,26 +330,6 @@ def read_public_topic(path: str = PUBLIC_TOPIC_FILE) -> Optional[str]:
     return topic or None
 
 
-def stream_nas(central: Central, stop: threading.Event) -> None:
-    backoff = BACKOFF_MIN
-    while not stop.is_set():
-        try:
-            proc = subprocess.Popen(SSH_CMD, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, text=True)
-        except OSError as e:
-            log(f"ssh nas não subiu: {type(e).__name__}")
-            proc = None
-        if proc is not None:
-            for line in proc.stdout:
-                backoff = BACKOFF_MIN
-                msg = parse_line(line, "nas")
-                if msg is not None:
-                    central.on_msg(msg)
-            rc = proc.wait()
-            log(f"fonte NAS caiu (ssh saiu com {rc}); nova tentativa em {backoff} s")
-        stop.wait(backoff)
-        backoff = min(backoff * 2, BACKOFF_MAX)
-
-
 def stream_public(central: Central, stop: threading.Event) -> None:
     backoff = BACKOFF_MIN
     while not stop.is_set():
@@ -209,9 +343,9 @@ def stream_public(central: Central, stop: threading.Event) -> None:
             with urllib.request.urlopen(req, timeout=120) as resp:
                 for raw in resp:
                     backoff = BACKOFF_MIN
-                    msg = parse_line(raw.decode("utf-8", "replace"), "publico")
+                    msg = parse_line(raw.decode("utf-8", "replace"))
                     if msg is not None:
-                        central.on_msg(msg)
+                        central.on_public(msg)
             log("fonte de fora terminou; reconectando")
         except (OSError, ValueError) as e:
             log(f"fonte de fora caiu ({type(e).__name__}); nova tentativa em {backoff} s")
@@ -222,12 +356,11 @@ def stream_public(central: Central, stop: threading.Event) -> None:
 def main() -> int:
     central = Central(notify_send)
     stop = threading.Event()
-    for target in (stream_nas, stream_public):
-        threading.Thread(target=target, args=(central, stop), daemon=True).start()
-    log("no ar: fontes NAS e de fora, vigia do heartbeat a cada 30 s")
+    threading.Thread(target=stream_public, args=(central, stop), daemon=True).start()
+    log(f"no ar: central (mTLS) a cada {CHECK_EVERY} s e tópico de fora")
     try:
         while True:
-            central.tick()
+            poll_central(central)
             time.sleep(CHECK_EVERY)
     except KeyboardInterrupt:
         stop.set()

@@ -178,7 +178,8 @@ class DetailScreen(TabNavigation, Screen):
     BINDINGS = [*TAB_BINDINGS,
                 Binding("question_mark", "help", t("sessions.footer.help")),
                 Binding("x", "discard", t("backlog.footer.discard")),
-                Binding("escape,q", "back", t("sessions.footer.back"))]
+                Binding("escape", "back", t("sessions.footer.back")),
+                Binding("q", "quit", t("sessions.footer.quit"))]
 
     def __init__(self, entry, st):
         super().__init__()
@@ -250,6 +251,9 @@ class DetailScreen(TabNavigation, Screen):
             self.app.exit()
         else:
             self.app.pop_screen()
+
+    def action_quit(self):
+        self.app.exit()
 
     def action_discard(self):
         self.app.ask_discard(self.entry)

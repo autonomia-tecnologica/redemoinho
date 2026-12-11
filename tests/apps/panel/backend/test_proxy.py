@@ -85,7 +85,7 @@ def test_proxy_valid_device_certificate_is_accepted(api, pki):
     client, _, _ = api
     status, document = client.get("/api/status", cert=pki["client_cert"])
     assert status == 200
-    assert set(document) == {"nas", "services", "updated_at"}
+    assert set(document) == {"nas", "services", "hosts", "updated_at"}
 
 
 def test_proxy_accepts_a_pem_certificate(api, pki):

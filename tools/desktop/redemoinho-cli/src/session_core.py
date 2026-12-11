@@ -2,14 +2,15 @@
 
 A session file (`backlog/sessao-<slug>.json`) is data written by an AI session: texts, decisions and
 commands as argv lists, plus the dependencies between them. It carries no code. Everything that
-behaves (validation, locking, the log, the answers, running a task, keeping the output of a failure)
+behaves (validation, locking, the log, the answers, running a task, keeping the output of every run)
 lives here, so improving it improves every session file, and the session only fills in text. What the
 file may say (schema 3, the single queue, and schema 2) is read by `session_spec.py`; the order of the
 queue comes from `session_queue.py`.
 
 Formats kept from the script era, because the log is history and a Monitor watches both files:
 - `sessoes.log`: `<ISO-8601 UTC> <level> <session> <task> <message> exit=<N>`, one line per task run.
-  A failure line also carries `saida=<file>`, and the whole output sits in `saida-<session>-<task>.txt`.
+  A line of a captured run also carries `saida=<file>`, and the whole output sits in
+  `saida-<session>-<task>.txt` (or `saida-<session>-<task>-verify.txt` for a failed `verify`).
 - `decisoes`: `<session> <key>=<value>\t<ISO-8601 UTC>`; the last line of a key wins. An open
   answer (a text that is not one of the options, see `record`) adds a third column: `\taberta`.
 """
@@ -108,7 +109,7 @@ DISCARD_WORD = "descartada"
 
 
 def outputs(directory, session):
-    """The saved outputs of the session's failed tasks (`saida-<session>-*.txt`)."""
+    """The saved outputs of the session's tasks (`saida-<session>-*.txt`), verify files included."""
     return sorted(Path(directory).glob(f"saida-{session}-*.txt"))
 
 
@@ -395,9 +396,14 @@ def err_text(text):
     return _Style().err(text)
 
 
-def _keep_output(directory, session, task, text):
-    """A failure keeps the whole output next to the log (0600); returns the mark for the log line."""
-    path = Path(directory) / f"saida-{session}-{task}.txt"
+def output_path(directory, session, task, verify=False):
+    """The saved output of a task run (or of its verify): the single owner of the file name."""
+    return Path(directory) / f"saida-{session}-{task}{'-verify' if verify else ''}.txt"
+
+
+def _save_output(directory, session, task, text, verify=False):
+    """Writes the whole output next to the log (0600), replacing an older one; returns the log mark."""
+    path = output_path(directory, session, task, verify)
     path.unlink(missing_ok=True)       # born 0600 even when an older, more open file was there
     append(path, (text or "(the task wrote nothing)") + "\n")
     return f" saida={path.name}"
@@ -444,25 +450,26 @@ def run(spec, directory, name, confirmed=False, caller=subprocess.call):
     seconds = time.monotonic() - started
     if code == 0:
         print(s.ok(f"✔ {shown} ok") + s.dim(f"  ({seconds:.1f}s)"))
-        log(directory, spec["session"], "info", name, "ok", 0)
+        mark = _save_output(directory, spec["session"], name, text) if text is not None else ""
+        log(directory, spec["session"], "info", name, "ok" + mark, 0)
         if task.get("verify"):
             vcode, vtext = _verify(s, task, cwd)
             if vcode != 0:
-                mark = _keep_output(directory, spec["session"], name, vtext)
-                log(directory, spec["session"], "error", name, "verify falhou" + mark, vcode)
+                vmark = _save_output(directory, spec["session"], name, vtext, verify=True)
+                log(directory, spec["session"], "error", name, "verify falhou" + vmark, vcode)
                 return Result(vcode, typescript)
+            output_path(directory, spec["session"], name, verify=True).unlink(missing_ok=True)
             log(directory, spec["session"], "info", name, "verify ok", 0)
-        (directory / f"saida-{spec['session']}-{name}.txt").unlink(missing_ok=True)   # an old failure no longer counts
         return Result(0, typescript)
     print(s.err(f"✘ {shown} falhou") + s.dim(f"  exit={code} ({seconds:.1f}s)"))
-    mark = _keep_output(directory, spec["session"], name, text) if text is not None else ""
+    mark = _save_output(directory, spec["session"], name, text) if text is not None else ""
     log(directory, spec["session"], "error", name, "falhou" + mark, code)
     return Result(code, typescript)
 
 
 def _verify(s, task, cwd):
-    """The task's `verify` after it exited 0: a read-only check in the same folder, output captured (it
-    goes to the saved file, not the terminal). Returns (exit code, output)."""
+    """The task's `verify` after it exited 0: a read-only check in the same folder, output captured
+    (a failure saves it in its own file, not the task's). Returns (exit code, output)."""
     argv = list(task["verify"])
     print(f"  {s.dim('verify $')} {shlex.join(argv)}")
     try:

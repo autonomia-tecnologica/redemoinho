@@ -147,6 +147,32 @@ A revisão é uma linha em `docs/decisions/reviews.jsonl`, com `decision`, `verd
 depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como desatualizada e pedir de novo.
 `--plain` imprime o mesmo estado, e `--topic`/`--file` limitam a revisão.
 
+## Cores e banner
+
+A CLI tem um esquema de cor só, em `redemoinho_cli/base/colors.py` (decisão `arch-301`). O código
+pede um estilo pelo uso, nunca pela cor, e o `Theme` decide como ele aparece:
+
+| Estilo | Uso | Escuro | Claro |
+|---|---|---|---|
+| `brand`, `heading` | nome do produto e títulos de seção | glow `#8fd0f0` | blue `#1d5f8a` e `#164b6e` |
+| `text` | texto que precisa se destacar | moon `#e6f3fa` | navy `#10304b` |
+| `command`, `link` | o que a pessoa digita, URLs e caminhos | glow-400 `#5fb6e0` | blue `#164b6e` e `#1d5f8a` |
+| `muted` | descrição, dica, horário | steel-soft `#93b3c7` | steel `#45677e` |
+| `ok`, `warn`, `error` | estado, com o significado universal | verde, laranja, vermelho | idem, mais escuros |
+
+- Toda cor tem contraste mínimo de 4,5:1 no fundo do tema; o teste calcula, não confia no olho.
+- As cores de marca vêm de `brand/tokens.json`; o teste reprova hex que não esteja lá. Os estados
+  ficam fora da marca de propósito: vermelho erro, laranja aviso e verde ok não mudam.
+- Tema escuro é o padrão. `REDEMOINHO_THEME=light` ou um `COLORFGBG` claro escolhem o claro.
+- Sem cor quando há `NO_COLOR`, `TERM=dumb` ou a saída não é terminal (`FORCE_COLOR` força).
+  `COLORTERM=truecolor` usa 24 bits; sem ele, aproxima para 256 cores.
+
+O banner (`redemoinho_cli/app/banner.py`) aparece em `redemoinho`, `--help` e `-h`, só quando a saída
+é um terminal com UTF-8: a espiral da marca em braille (`app/logo.txt`, desenhada a partir de
+`brand/redemoinho.svg`), o nome em blocos, o lema e a versão. A espiral vai do azul da borda ao luar do
+miolo, e uma faixa de luz a atravessa em menos de meio segundo; `REDEMOINHO_NO_ANIMATION=1` desliga.
+Em pipe ou arquivo a ajuda sai em texto puro, igual a antes.
+
 ## Completion
 
 `redemoinho completion install` grava, e `redemoinho harness install`/`harness update` mantém, um
@@ -168,22 +194,26 @@ fora do dotfiles); `--body` imprime só a função gerada, que é o que o shim g
 
 A árvore da CLI segue o comando que a pessoa roda:
 
-- `redemoinho <nome>` → `tools/desktop/redemoinho-cli/<nome>/`: script e assets daquele comando ficam
-  dentro da pasta dele (`vm/`, `emulation/`, `3d/`, `web-helper/`, `waydroid-helper/`, `pii-scan/`,
-  `secrets/`); os testes moram no espelho `tests/tools/desktop/redemoinho-cli/<nome>/`.
+- `redemoinho <nome>` de um comando do núcleo → `tools/desktop/redemoinho-cli/<nome>/`: script e assets
+  daquele comando ficam dentro da pasta dele (`vm/`, `emulation/`, `web-helper/`, `waydroid-helper/`,
+  `pii-scan/`, `secrets/`); os testes moram no espelho `tests/tools/desktop/redemoinho-cli/<nome>/`.
+- Comando de ambiente pode ser uma **extensão**: mora fora do pacote (`tools/<assunto>/` ou
+  `extras/<assunto>/`), é declarado em `extensions` no `commands.json` e tem o próprio manifesto,
+  i18n, servidor (se declarado) e testes. `3d` é a primeira: mora em `tools/model3d/`.
 - Sinônimos (`set`, `get` e `unset`) não ganham pasta própria: o campo `folder` do `commands.json`
   aponta para a pasta do dono (`vars/`).
 - `list`, `help` e `version` são meta do dispatcher e não contam como subcomando.
-- `redemoinho_cli/` guarda o dispatcher, com `base/` (stdlib, caminhos e i18n) e `app/` (allowlist,
-  builtins e `main.py`). O que ainda está em `src/` é dívida de migração; a pasta homônima é o destino.
+- `redemoinho_cli/` guarda o dispatcher, com `base/` (stdlib, caminhos, nomes e i18n), `app/`
+  (allowlist, builtins e `main.py`) e `ext/` (API, manifesto, loader e `FakeContext`). O que ainda
+  está em `src/` é dívida de migração; a pasta homônima é o destino.
 
 O freio é `tests/tools/desktop/redemoinho-cli/test_architecture.py::CommandFolderTest`: ele lê o
 `commands.json` e exige a pasta de cada comando, ignorando só os meta.
 
 ## Allowlist
 
-`commands.json` tem `schema: 1` e um objeto `commands`. Cada nome precisa casar
-`^[a-z][a-z0-9-]*$` e cada entrada declara:
+`commands.json` tem `schema: 2` e um objeto `commands`. Cada nome precisa casar
+`^[a-z0-9][a-z0-9-]*$` e cada entrada declara:
 
 | campo | obrigatório | regra |
 |---|---|---|
@@ -195,8 +225,33 @@ O freio é `tests/tools/desktop/redemoinho-cli/test_architecture.py::CommandFold
 | `fallback` | não | lista argv (ex.: `["python3", "-m", "atchi"]`), usada só quando `path` não existe |
 | `cwd` | não | diretório relativo à raiz, validado; o dispatcher faz `chdir` antes do exec |
 
-Nomes reservados: `list` (e as opções `--help`, `-h`, `--version`, `-V`). Não há prefixo nem
+O schema 1 continua aceito para uma allowlist sem `extensions`; com `extensions` a única forma é o
+schema 2. Nomes reservados: `list` (e as opções `--help`, `-h`, `--version`, `-V`). Não há prefixo nem
 partial match: `har` não casa `harness`.
+
+## Extensões
+
+`extensions` é a lista de pastas relativas à raiz. Cada pasta tem um `redemoinho-extension.json`:
+
+| campo | regra |
+|---|---|
+| `schema` | 1 |
+| `id` | nome simples (o mesmo regex do comando) |
+| `api` | inteiro; precisa ser igual à `API_VERSION` do núcleo (hoje 1) |
+| `type` | `python` (padrão, mesmo processo) ou `exec` (executável da própria pasta) |
+| `capabilities` | `loopback-server` e `opens-browser`, quando a extensão precisa delas |
+| `commands` | mapa nome → `description`, `subcommands` e `entry` (`modulo:funcao`) ou `path`/`cwd` no tipo `exec` |
+
+O loader lê só JSON: a ajuda, o `list` e o completion listam a extensão sem importar o código dela.
+Pasta ausente (extras não clonado) é pulada sem erro; manifesto inválido vira aviso no `list` e a
+extensão é ignorada; nome repetido ou igual a um comando do núcleo derruba só a extensão. Um erro de
+import ou de execução devolve código `70` e não derruba a ajuda.
+
+A extensão recebe `ctx` com `paths` (repo, instância e estado próprio em `$WS_STATE/ext/<id>/`),
+`config` (somente leitura da seção `extensions.<id>`), `t` (i18n da própria pasta), `out` (say, warn,
+error, confirm) e `log`. O contrato é `def main(ctx, argv) -> int`. A primeira extensão é `3d` em
+`tools/model3d/`: `model3d.command:main`, com o servidor de `127.0.0.1` declarado como capacidade
+`loopback-server`.
 
 ## Segurança
 
@@ -212,12 +267,15 @@ partial match: `har` não casa `harness`.
 
 ## Adicionar um comando
 
-1. Edite `commands.json` e acrescente a entrada com `description` e, para comando interno, `builtin: true`
-   (mais `subcommands`); para externo, `path` e, se precisar, `fallback`/`cwd`.
-2. Comando interno: registre o handler em `COMMANDS` de `src/cli.py` e escreva o texto ao usuário em
+1. Comando do núcleo: edite `commands.json` e acrescente a entrada com `description` e, para comando
+   interno, `builtin: true` (mais `subcommands`); para externo, `path` e, se precisar, `fallback`/`cwd`.
+   Registre o handler em `COMMANDS` de `redemoinho_cli/app/builtins.py` e escreva o texto ao usuário em
    `i18n/pt-BR.json`.
-3. Crie `tools/desktop/redemoinho-cli/<nome>/` com scripts, testes e assets do comando; sinônimo declara a
-   pasta do dono no campo `folder` (`set` → `vars`).
+2. Extensão: crie a pasta (`tools/<assunto>/` ou `extras/<assunto>/`) com o
+   `redemoinho-extension.json`, o pacote Python (ou o executável) e o i18n próprio; acrescente o
+   caminho em `extensions` no `commands.json`. A suíte vai para `tests/<pasta-da-extensão>/`.
+3. Crie `tools/desktop/redemoinho-cli/<nome>/` com scripts, testes e assets do comando do núcleo;
+   sinônimo declara a pasta do dono no campo `folder` (`set` → `vars`).
 4. Abra a mudança para revisão. O `commands.json` é o único lugar que define nomes; não existe
    descoberta automática.
 
@@ -251,8 +309,8 @@ continuar declarada como dívida.
 | `theme/` | gerador do tema ainda em `src/theme_cmd.py` |
 | `vars/` | valores e os sinônimos ainda em `src/values_cmd.py` |
 
-`vm/`, `emulation/`, `3d/`, `web-helper/`, `waydroid-helper/`, `pii-scan/` e `secrets/` já saíram
-da dívida.
+`vm/`, `emulation/`, `web-helper/`, `waydroid-helper/`, `pii-scan/` e `secrets/` já saíram
+da dívida. `3d` saiu da CLI: virou a extensão `tools/model3d/`.
 
 ## Testes
 

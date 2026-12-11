@@ -44,8 +44,11 @@ class Fixture:
         shutil.copytree(REPO / "tools" / "desktop" / "redemoinho-cli" / "redemoinho_cli", self.cli / "redemoinho_cli",
                         ignore=shutil.ignore_patterns("__pycache__"))
 
-    def write_commands(self, commands: dict, schema: int = 1) -> None:
+    def write_commands(self, commands: dict, schema: int = 1,
+                       extensions: list[str] | None = None) -> None:
         payload = {"schema": schema, "commands": commands}
+        if extensions is not None:
+            payload["extensions"] = extensions
         (self.cli / "commands.json").write_text(
             json.dumps(payload, ensure_ascii=False), encoding="utf-8"
         )
@@ -251,12 +254,23 @@ class DispatcherTest(unittest.TestCase):
 class RealCommandsTest(unittest.TestCase):
     def test_real_allowlist_has_expected_names(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))
-        self.assertEqual(data["schema"], 1)
+        self.assertEqual(data["schema"], 2)
         self.assertEqual(set(data["commands"]), {"harness", "install", "hooks", "doctor", "backlog",
                                                  "decisions", "deploy", "vars", "set", "get",
                                                  "unset", "theme", "claude-statusline", "completion", "atchi",
-                                                 "3d", "vm", "emulation", "web-helper",
+                                                 "vm", "emulation", "web-helper",
                                                  "waydroid-helper", "pii-scan", "secrets"})
+        self.assertEqual(data["extensions"], ["tools/model3d"])
+
+    def test_real_extensions_stay_inside_repo(self) -> None:
+        data = json.loads(COMMANDS.read_text(encoding="utf-8"))
+        repo = REPO.resolve()
+        for raw in data.get("extensions", []):
+            with self.subTest(extension=raw):
+                path = Path(raw)
+                self.assertFalse(path.is_absolute())
+                self.assertNotIn("..", path.parts)
+                self.assertTrue((repo / path).resolve().is_relative_to(repo))
 
     def test_real_paths_and_cwd_stay_inside_repo(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))

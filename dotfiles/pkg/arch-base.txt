@@ -24,7 +24,6 @@ networkmanager
 noto-fonts
 noto-fonts-cjk
 noto-fonts-emoji
-nwg-menu
 papirus-icon-theme
 pavucontrol
 perl

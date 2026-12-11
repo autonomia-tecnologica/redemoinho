@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""API do painel: monitoramento, histórico de alertas e enrollment.
+"""API do painel: monitoramento, histórico de alertas, heartbeat dos agentes e enrollment.
 
 Dois modos, escolhidos por `PAINEL_TRUST_PROXY`:
 
@@ -10,11 +10,13 @@ Dois modos, escolhidos por `PAINEL_TRUST_PROXY`:
   A API só confia nesse cabeçalho quando a conexão vem de 127.0.0.1 e ainda
   confere cadeia, validade e revogação do certificado repassado.
 
-Rotas (o certificado de aparelho é exigido em toda rota, menos o enrollment):
+Rotas (o certificado de aparelho é exigido em toda rota, menos o enrollment; o
+certificado de agente só publica heartbeat e não lê nada):
 
     GET  /api/status                      aparelho
     GET  /api/netmap                      aparelho
     GET  /api/alerts?limit=N              aparelho
+    POST /api/heartbeat                   agente (CN painel-agent-<máquina>, heartbeat.py)
     POST /api/enroll                      sem certificado (nonce de uso único)
     GET  /api/enroll/<nonce>              sem certificado (o nonce é a capacidade)
     POST /api/enroll/<nonce>/approve      admin
@@ -36,26 +38,21 @@ import binascii
 import datetime as dt
 import ipaddress
 import json
-import os
 import re
 import ssl
 import sys
 import threading
+import time
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from csr import ADMIN_CN, PEM_CSR_RE, csr_common_names
+from config import Config
+from csr import PEM_CSR_RE, csr_common_names
+from heartbeat import Publisher, Watcher, agent_host, clean_state, is_agent
 from limit import RateLimiter
 from netmap import Limits, Netmap, NetmapError, snapshot_with_sources
-from proxy import (
-    PROXY_CLIENT_IP_HEADER_DEFAULT,
-    PROXY_HEADER_DEFAULT,
-    ProxyCertificateError,
-    load_proxy_certificate,
-    loopback,
-)
+from proxy import ProxyCertificateError, load_proxy_certificate, loopback
 from revocation import RevocationError, Revocations
 from store import EnrollmentExists, Store
 from upstream import AlertSource, MetricsSource, UpstreamError
@@ -67,100 +64,11 @@ DEVICE_RE = re.compile(r"^[\w .:@/-]{1,64}$", re.UNICODE)
 PEM_CERT_RE = re.compile(r"-----BEGIN CERTIFICATE-----\s*(.+?)\s*-----END CERTIFICATE-----", re.S)
 ALERT_LIMIT_DEFAULT = 50
 ALERT_LIMIT_MAX = 200
+BUS_STALE_S = 300.0
 
 
 def log(message: str) -> None:
     print(f"painel: {message}", file=sys.stderr, flush=True)
-
-
-def _flag(raw: str) -> bool:
-    return raw.strip().lower() in ("1", "true", "yes", "on")
-
-
-# ------------------------------------------------------------------ configuração
-
-
-@dataclass
-class Config:
-    tls_cert: Path = Path("/certs/server.pem")
-    tls_key: Path = Path("/certs/server.key")
-    ca_file: Path = Path("/certs/ca.pem")
-    revoked_file: Path = Path("/certs/revoked.txt")
-    data_dir: Path = Path("/data")
-    bind: str = "127.0.0.1"
-    port: int = 8710
-    trust_proxy: bool = False
-    proxy_header: str = PROXY_HEADER_DEFAULT
-    proxy_client_ip_header: str = PROXY_CLIENT_IP_HEADER_DEFAULT
-    admin_cn: str = ADMIN_CN
-    beszel_url: str = ""
-    beszel_token: str = ""
-    nas_system: str = "nas"
-    ntfy_url: str = ""
-    ntfy_token: str = ""
-    ntfy_topic: str = "alerts"
-    ntfy_since: str = "24h"
-    alert_retention_days: int = 30
-    netmap_file: Path = Path("/data/netmap.json")
-    netmap_fresh_s: float = 120.0
-    netmap_stale_warn_s: float = 300.0
-    netmap_stale_hard_s: float = 900.0
-    netmap_latency_warn_ms: float = 150.0
-    netmap_loss_warn_pct: float = 1.0
-    netmap_loss_bad_pct: float = 50.0
-    enroll_per_minute: int = 10
-    enroll_pending_max: int = 100
-    poll_seconds: int = 60
-    timeout: float = 5.0
-
-    @classmethod
-    def from_env(cls, environ: dict[str, str] | None = None) -> "Config":
-        env = os.environ if environ is None else environ
-
-        def text(name: str, default: str = "") -> str:
-            return env.get(name, default).strip()
-
-        def number(name: str, default, cast):
-            raw = text(name)
-            if not raw:
-                return default
-            try:
-                return cast(raw)
-            except ValueError as exc:
-                raise SystemExit(f"painel: {name} inválido: {raw!r}") from exc
-
-        return cls(
-            tls_cert=Path(text("PAINEL_TLS_CERT", "/certs/server.pem")),
-            tls_key=Path(text("PAINEL_TLS_KEY", "/certs/server.key")),
-            ca_file=Path(text("PAINEL_CA", "/certs/ca.pem")),
-            revoked_file=Path(text("PAINEL_REVOKED", "/certs/revoked.txt")),
-            data_dir=Path(text("PAINEL_DATA", "/data")),
-            bind=text("PAINEL_BIND", "127.0.0.1"),
-            port=number("PAINEL_PORT", 8710, int),
-            trust_proxy=_flag(text("PAINEL_TRUST_PROXY")),
-            proxy_header=text("PAINEL_PROXY_HEADER", PROXY_HEADER_DEFAULT) or PROXY_HEADER_DEFAULT,
-            proxy_client_ip_header=text("PAINEL_PROXY_CLIENT_IP_HEADER", PROXY_CLIENT_IP_HEADER_DEFAULT)
-            or PROXY_CLIENT_IP_HEADER_DEFAULT,
-            admin_cn=text("PAINEL_ADMIN_CN", ADMIN_CN),
-            beszel_url=text("PAINEL_BESZEL_URL"),
-            beszel_token=text("PAINEL_BESZEL_TOKEN"),
-            nas_system=text("PAINEL_NAS_SYSTEM", "nas"),
-            ntfy_url=text("PAINEL_NTFY_URL"),
-            ntfy_token=text("PAINEL_NTFY_TOKEN"),
-            ntfy_topic=text("PAINEL_NTFY_TOPIC", "alerts"),
-            ntfy_since=text("PAINEL_NTFY_SINCE", "24h"),
-            alert_retention_days=number("PAINEL_ALERT_RETENTION_DAYS", 30, int),
-            netmap_file=Path(text("PAINEL_NETMAP", "/data/netmap.json")),
-            netmap_fresh_s=number("PAINEL_NETMAP_FRESH_S", 120.0, float),
-            netmap_stale_warn_s=number("PAINEL_NETMAP_STALE_WARN_S", 300.0, float),
-            netmap_stale_hard_s=number("PAINEL_NETMAP_STALE_HARD_S", 900.0, float),
-            netmap_latency_warn_ms=number("PAINEL_NETMAP_LATENCY_WARN_MS", 150.0, float),
-            netmap_loss_warn_pct=number("PAINEL_NETMAP_LOSS_WARN_PCT", 1.0, float),
-            netmap_loss_bad_pct=number("PAINEL_NETMAP_LOSS_BAD_PCT", 50.0, float),            enroll_per_minute=number("PAINEL_ENROLL_PER_MINUTE", 10, int),
-            enroll_pending_max=number("PAINEL_ENROLL_PENDING_MAX", 100, int),
-            poll_seconds=number("PAINEL_POLL_SECONDS", 60, int),
-            timeout=number("PAINEL_TIMEOUT", 5.0, float),
-        )
 
 
 # ------------------------------------------------------------------ aplicação
@@ -192,6 +100,13 @@ class App:
             config.netmap_latency_warn_ms, config.netmap_loss_warn_pct,
             config.netmap_loss_bad_pct))
         self._ingest_lock = threading.Lock()
+        self.bus_ok_at: float | None = None  # último ingest bem-sucedido do ntfy (epoch)
+        self.started = time.time()
+        self.watcher = Watcher(
+            self.store,
+            Publisher(config.ntfy_url, config.ntfy_publish_token, config.ntfy_topic, config.timeout),
+            config.agents, config.heartbeat_max_s, log,
+        )
 
     def ingest(self) -> int:
         """Traz o que o ntfy ainda tem e grava no SQLite (dedup pelo id)."""
@@ -203,10 +118,20 @@ class App:
 
     def ingest_safe(self) -> int:
         try:
-            return self.ingest()
+            added = self.ingest()
         except UpstreamError as exc:
             log(f"ntfy indisponível: {exc}")
             return 0
+        self.bus_ok_at = time.time()
+        return added
+
+    def bus_state(self) -> str:
+        """ntfy da central (sec-097): `stale` quando a leitura falha há mais de 5 min."""
+        if not self.config.ntfy_url:
+            return "unknown"
+        if self.bus_ok_at is None:  # nunca leu: conta do start, sem alarme no boot
+            return "stale" if time.time() - self.started > BUS_STALE_S else "unknown"
+        return "ok" if time.time() - self.bus_ok_at <= BUS_STALE_S else "stale"
 
     def is_revoked(self, serial: int) -> bool:
         try:
@@ -228,6 +153,7 @@ class App:
         return {
             "nas": nas,
             "services": services,
+            "hosts": self.watcher.snapshot(),
             "updated_at": utc_now(),
         }
 
@@ -324,6 +250,8 @@ def make_handler(app: App):
             path = urlsplit(self.path).path
             if path == "/api/enroll":
                 self._enroll_create()
+            elif path == "/api/heartbeat":
+                self._heartbeat()
             elif path.startswith("/api/enroll/") and path.endswith("/approve"):
                 self._route_admin(self._enroll_approve, path)
             else:
@@ -400,7 +328,12 @@ def make_handler(app: App):
             return Device(common_name(peer), serial)
 
         def _route_device(self, action) -> None:
-            if self._device() is None:
+            device = self._device()
+            if device is None:
+                return
+            if is_agent(device.common_name):  # agente só publica (sec-096)
+                log(f"leitura negada para o agente {device.common_name!r}")
+                self._send(403, {"error": "certificado de agente só publica heartbeat"})
                 return
             action()
 
@@ -477,7 +410,29 @@ def make_handler(app: App):
             if limit < 1 or limit > ALERT_LIMIT_MAX:
                 self._send(400, {"error": f"limit entre 1 e {ALERT_LIMIT_MAX}"})
                 return
-            self._send(200, {"alerts": app.alerts(limit)})
+            alerts = app.alerts(limit)
+            self._send(200, {"alerts": alerts, "bus": app.bus_state()})
+
+        def _heartbeat(self) -> None:
+            """A máquina vem do CN do certificado; o corpo só traz estado validado."""
+            device = self._device()
+            if device is None:
+                return
+            host = agent_host(device.common_name)
+            if host is None:
+                log(f"heartbeat negado para CN {device.common_name!r}")
+                self._send(403, {"error": "heartbeat exige certificado de agente"})
+                return
+            document = self._read_json()
+            if document is None:
+                return
+            try:
+                state = clean_state(document)
+            except ValueError as exc:
+                self._send(400, {"error": str(exc)})
+                return
+            app.watcher.record(host, state)
+            self._send(200, {"host": host, "state": "ok"})
 
         # ---------------------------------------------------------- enrollment
 
@@ -509,6 +464,10 @@ def make_handler(app: App):
             if config.admin_cn in common_names:
                 log("enrollment recusado: CSR pede o CN de admin")
                 self._send(400, {"error": "csr não pode pedir o CN de admin"})
+                return
+            if any(is_agent(name) for name in common_names):
+                log("enrollment recusado: CSR pede CN de agente")
+                self._send(400, {"error": "csr não pode pedir CN de agente"})
                 return
             app.store.prune_enrollments()
             if app.store.count_pending() >= config.enroll_pending_max:

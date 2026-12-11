@@ -13,6 +13,23 @@
         group: root
         mode: "0644"
 
+    - name: Modo de TLS conhecido
+      tags: [vps_config]
+      ansible.builtin.assert:
+        that: vps_host_caddy_tls in ['dns01', 'static']
+        fail_msg: "vps_host_caddy_tls precisa ser dns01 ou static"
+        quiet: true
+
+    - name: Ponto de troca do TLS (tls.caddy do modo escolhido)
+      tags: [vps_config]
+      ansible.builtin.copy:
+        src: "{{ vps_host_src_dir }}/host/caddy/tls/{{ vps_host_caddy_tls }}.caddy"
+        dest: "{{ vps_host_vpn_root }}/caddy/tls.caddy"
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0644"
+
     - name: Segredos derivados do Authelia (Redis da sessao e digests OIDC)
       tags: [vps_derived]
       block:

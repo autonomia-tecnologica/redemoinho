@@ -156,6 +156,18 @@ class SessionScreenTest(SessionFixture):
 
         asyncio.run(drive())
 
+    def test_q_leaves_the_session_screen_directly(self):
+        app = self.make_app()
+
+        async def drive():
+            async with app.run_test(size=(100, 36)) as pilot:
+                await open_session(pilot, app)
+                await pilot.press("q")
+                await pilot.pause(0.3)
+                self.assertFalse(app.is_running)
+
+        asyncio.run(drive())
+
     def test_a_single_item_is_highlighted_and_stays_so_after_a_refresh(self):
         app = self.make_app()
 

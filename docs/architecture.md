@@ -76,7 +76,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | camada | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
 | Marca | `brand/` (dado) e `apps/brand-generator/` (código): [`docs/brand/brand.md`](brand/brand.md) | `brand/` guarda config, imagem e markdown (tokens, SVG-fonte, manifesto e `dist/`); o app gera tema, ícones e prévias e escreve em `brand/dist/` | guardar código em `brand/`; pintar tela de app; falar com serviço externo |
-| Apps | `apps/`: [`docs/apps/apps.md`](apps/apps.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`) e o firmware do aparelho que o app controla em `firmware/`; build headless, ícone derivado da marca; o backend do painel (API, PKI e CLI da CA) fica em `apps/panel/backend/` | instalar no aparelho; guardar dado do usuário |
+| Apps | `apps/`: [`docs/apps/apps.md`](apps/apps.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`) e o firmware do aparelho que o app controla em `firmware/`; build headless, ícone derivado da marca; o backend do painel (API, PKI e CLI da CA) fica em `apps/panel/backend/` e o agente de monitoramento de cada máquina (heartbeat para a API, sem SSH) em `apps/panel/agent/` | instalar no aparelho; guardar dado do usuário |
 | Ambiente | `dotfiles/`: [`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); gravar segredo em claro |
 | Serviços | `services/`: [`docs/services/services.md`](services/services.md) | a definição do serviço por local (`nas`, `desktop`, `vps`), inclusive a variante por máquina; a máquina que o `ansible/` declara aplica | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
 | Ferramentas | `tools/`: [`docs/tools/tools.md`](tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `desktop/redemoinho-cli` (a CLI `redemoinho`, com `vm/` e `emulation/`) e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
@@ -161,7 +161,7 @@ valendo.
 - Uma fonte, `brand/tokens.json`, e um gerador, `apps/brand-generator/theme/make_theme.py`. Nenhuma superfície visual
   ganha estilo próprio fora do artefato gerado; valor fixo em CSS/config de app é dívida.
 - Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Waybar (`style.css`),
-  Rofi (`redemoinho.rasi`), nwg-menu (`menu-start.css`), GTK 3/4 (`gtk.css` + `settings.ini`),
+  Rofi (`redemoinho.rasi`), GTK 3/4 (`gtk.css` + `settings.ini`),
   Ghostty (`themes/redemoinho`), Qt (`QT_QPA_PLATFORMTHEME=qt6ct` + paleta em
   `~/.config/qt6ct`, e os apps KF6 pelo `Redemoinho.colors` e por `kde/fonts.ini` no
   `kdeglobals`), Firefox (`user.js` + `chrome/userChrome.css`) e terminal.
@@ -171,11 +171,9 @@ valendo.
   registrado; a exceção vira dívida.
 - `settings.ini` do GTK é gerado e adotado como o CSS: fonte, ícone, cursor e preferência de tema não
   ficam em arquivo de máquina editado à mão.
-- O menu de aplicativos do Sway é o **nwg-menu**: componente em
-  Go, standalone no Sway, com busca, categorias, fixados e os botões de energia, em vez do script
-  Python que montava a lista a cada clique. O tema é o `nwg-menu/menu-start.css` gerado dos tokens e
-  instalado pelo `redemoinho theme` em `~/.config/nwg-panel/menu-start.css` (diretório que o 0.1.9
-  lê). O Rofi continua no repo só para `drun` avulso (`redemoinho.rasi`).
+- O menu de aplicativos do Sway é o **Rofi** `drun`, no meio da tela, aberto por Super+D, Super+Espaço e
+  pelo logo da Waybar (`sway-menu`); o botão de energia abre `sway-power` (Rofi dmenu). O tema é o
+  `rofi/redemoinho.rasi` gerado dos tokens. Sem overlay, lock nem processo de apoio.
 
 ## Eventos
 

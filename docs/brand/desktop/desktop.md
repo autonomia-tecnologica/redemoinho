@@ -17,7 +17,7 @@ como IDE no SO, com a superfície e o que fica de fora, está em
 |---|---|
 | `icons.json` | manifesto do tema de ícones XDG: cada app, o ícone próprio ou o SVG oficial, a licença e a origem |
 | `install.sh` | instala o tema em `${XDG_DATA_HOME:-$HOME/.local/share}/icons/Redemoinho` (userland) |
-| `app-menu.md` | menu de apps do Sway (nwg-menu); não é o launcher Android |
+| `app-menu.md` | menu de apps do Sway (Rofi); não é o launcher Android |
 | `NOTICE.md` | marcas e licenças dos logos de terceiros |
 | `symbolic/` | símbolos chapados desenhados por nós para apps sem `-symbolic` oficial |
 | `upstream/` | logos oficiais versionados quando o pacote não instala o SVG |

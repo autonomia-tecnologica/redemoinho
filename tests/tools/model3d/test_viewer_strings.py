@@ -4,7 +4,7 @@ import re
 import unittest
 from pathlib import Path
 
-VIEWER = Path(__file__).resolve().parents[5] / "tools" / "desktop" / "redemoinho-cli" / "3d" / "viewer"
+VIEWER = Path(__file__).resolve().parents[3] / "tools" / "model3d" / "viewer"
 
 
 class ViewerStringsTest(unittest.TestCase):

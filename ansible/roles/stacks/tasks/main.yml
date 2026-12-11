@@ -86,13 +86,19 @@
         quiet: true
       when: not ansible_check_mode
 
+    - name: Arquivos de compose extras (-f de cada override, na ordem)
+      ansible.builtin.set_fact:
+        stacks_override_args: >-
+          {% set out = [] %}{% for f in stacks_compose_overrides %}{% set _ = out.extend(['-f', f]) %}{% endfor %}{{ out }}
+
     - name: Compose up, na ordem declarada
       ansible.builtin.command:
         argv: >-
           {{ [stacks_docker_cmd, 'compose',
               '--env-file', stacks_env_root ~ '/' ~ item ~ '/.env',
-              '-f', stacks_src_dir ~ '/' ~ stacks_catalog[item].compose,
-              'up', '-d']
+              '-f', stacks_src_dir ~ '/' ~ stacks_catalog[item].compose]
+             + stacks_override_args
+             + ['up', '-d']
              + (['--build'] if stacks_catalog[item].build | default(false) else [])
              + (['--force-recreate'] if stacks_catalog[item].force_recreate | default(false) else [])
              + stacks_catalog[item].services }}
