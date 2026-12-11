@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "commands": {
     "harness": {
       "description": "Instala, remove e atualiza a política de segurança e os hooks do agente",
@@ -130,10 +130,6 @@
       ],
       "cwd": "tools/desktop/atchi"
     },
-    "3d": {
-      "description": "Opens a GLB in the browser, on a local viewer that reloads when the file changes: parts on and off, colors, wireframe, cut",
-      "builtin": true
-    },
     "web-helper": {
       "description": "Abre uma página num Chromium headless isolado (--dump-dom, --screenshot), sem tocar no perfil, cache ou chaveiro do desktop",
       "builtin": true
@@ -183,5 +179,6 @@
         "path": "mostra ou grava a pasta base das VMs"
       }
     }
-  }
+  },
+  "extensions": ["tools/model3d"]
 }

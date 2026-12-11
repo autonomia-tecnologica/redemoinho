@@ -8,13 +8,17 @@ The installed file is a shim, not a copy of the tree: it asks `redemoinho comple
 when `commands.json` or this file changes. The command tree lives in the repository and never goes
 stale in the installation.
 """
-import json
 import sys
 from pathlib import Path
 
-from i18n import t
-
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from i18n import t  # noqa: E402
+from redemoinho_cli.app import allowlist  # noqa: E402
+from redemoinho_cli.ext import loader  # noqa: E402
+
 COMMANDS_FILE = ROOT / "commands.json"
 GENERATOR_FILE = Path(__file__).resolve()
 PROGRAM = "redemoinho"
@@ -24,12 +28,10 @@ GLOBAL_WORDS = ("list", "--help", "--version")
 
 
 def load():
-    """Name -> {description, subcommands} for every entry, sorted by name."""
-    data = json.loads(COMMANDS_FILE.read_text(encoding="utf-8"))
-    entries = data.get("commands", {})
-    return {name: {"description": entries[name].get("description", ""),
-                   "subcommands": entries[name].get("subcommands", {})}
-            for name in sorted(entries)}
+    """Name -> {description, subcommands} for core and extension commands, sorted by name."""
+    data = allowlist.load_allowlist()
+    catalog = loader.load_catalog(data.commands, data.extensions, ROOT.parent.parent.parent)
+    return loader.metadata(catalog)
 
 
 def _quote(text):

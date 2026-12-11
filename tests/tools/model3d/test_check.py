@@ -3,7 +3,7 @@ import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "tools" / "desktop" / "redemoinho-cli" / "3d"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools" / "model3d"))
 
 try:
     from build123d import Box, Cylinder, Pos

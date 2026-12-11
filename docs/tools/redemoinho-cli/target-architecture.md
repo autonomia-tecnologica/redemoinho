@@ -48,7 +48,7 @@ tools/desktop/redemoinho-cli/
 - **Declaração:** `redemoinho-extension.json` na pasta da extensão (`schema`, `id`, `api`, `commands`
   com `entry: "modulo:funcao"`, `capabilities`). Dois tipos: `python` (padrão, mesmo processo) e `exec`
   (executável da própria árvore, como o `atchi` hoje).
-- **Descoberta:** o `commands.json` lista os caminhos (`"extensions": ["tools/desktop/redemoinho-cli/3d", ...]`), com as
+- **Descoberta:** o `commands.json` lista os caminhos (`"extensions": ["tools/model3d", ...]`), com as
   mesmas regras de hoje (relativo à raiz, nada escapa dela, sem glob e sem busca no `PATH`). Pasta
   ausente (extras não clonado) é pulada sem erro. Nome repetido, ou igual ao de um comando do núcleo,
   derruba só a extensão.
@@ -67,11 +67,11 @@ tools/desktop/redemoinho-cli/
 
 | núcleo | extensão |
 |---|---|
-| install, harness, hooks, doctor, completion, backlog, claude-statusline, list, help, version | `3d` → `tools/desktop/redemoinho-cli/3d`; `theme` → `tools/theme` (roda o gerador de `brand/` como processo); `deploy` → `tools/deploy`; `vars`/`set`/`get`/`unset` → `tools/values`; `secret` (339) → `tools/desktop/redemoinho-cli/secrets`; `sync` (356) → `tools/sync`; `data`/`backup` (357) → `tools/backup`; `atchi` (tipo `exec`); mídia → `extras/media` |
+| install, harness, hooks, doctor, completion, backlog, claude-statusline, list, help, version | `3d` → `tools/model3d`; `theme` → `tools/theme` (roda o gerador de `brand/` como processo); `deploy` → `tools/deploy`; `vars`/`set`/`get`/`unset` → `tools/values`; `secret` (339) → `tools/desktop/redemoinho-cli/secrets`; `sync` (356) → `tools/sync`; `data`/`backup` (357) → `tools/backup`; `atchi` (tipo `exec`); mídia → `extras/media` |
 
-Exemplo, `redemoinho 3d`: `tools/desktop/redemoinho-cli/3d/redemoinho-extension.json` mais `redemoinho_ext/{command,server}.py`;
-o servidor só em `127.0.0.1` vira capacidade declarada da extensão; as chaves `view3d.*` do i18n e o
-`test_view3d_cmd.py` vão para `tools/desktop/redemoinho-cli/3d/`.
+Exemplo, `redemoinho 3d`: `tools/model3d/redemoinho-extension.json` mais `model3d/{command,server}.py`;
+o servidor só em `127.0.0.1` vira capacidade declarada da extensão; as chaves `view3d.*` do i18n vão
+para `tools/model3d/i18n/` e o `test_model3d.py` para `tests/tools/model3d/`.
 
 ## Fatias (ordem e paralelismo)
 

@@ -1,16 +1,19 @@
 """Allowlist dos comandos: lê e valida `commands.json`. Falha fechada em qualquer entrada suspeita.
 
 Só stdlib e `redemoinho_cli.base`: o dispatcher importa isto no topo, os comandos internos não.
+
+Schema 1 é a allowlist só de comandos; schema 2 acrescenta `extensions`, a lista de pastas de
+extensão relativa à raiz. Uma pasta ausente (extras não clonado) é pulada pelo loader, não é erro
+aqui; o caminho, porém, nunca escapa da raiz.
 """
 
 from __future__ import annotations
 
 import json
-import re
+from dataclasses import dataclass
 from pathlib import Path
 
-NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
-RESERVED = frozenset({"list"})
+from redemoinho_cli.base.names import NAME_RE, RESERVED
 
 CLI_DIR = Path(__file__).resolve().parents[2]          # tools/desktop/redemoinho-cli
 ROOT = CLI_DIR.parent.parent.parent                    # raiz do repositório
@@ -19,6 +22,14 @@ COMMANDS_FILE = CLI_DIR / "commands.json"
 
 class ConfigError(Exception):
     """`commands.json` ausente, malformado ou fora das regras de segurança."""
+
+
+@dataclass(frozen=True)
+class Allowlist:
+    """Core commands plus the extension folders, both read from `commands.json`."""
+
+    commands: dict[str, dict]
+    extensions: tuple[Path, ...]
 
 
 def _resolve_relative(raw: str, kind: str) -> Path:
@@ -41,8 +52,8 @@ def _resolve_relative(raw: str, kind: str) -> Path:
     return resolved
 
 
-def load_commands() -> dict[str, dict]:
-    """Lê e valida a allowlist. Falha fechada em qualquer entrada suspeita."""
+def _read_document() -> dict:
+    """The parsed JSON object; fail closed on anything else."""
     try:
         raw = COMMANDS_FILE.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as error:
@@ -51,10 +62,13 @@ def load_commands() -> dict[str, dict]:
         data = json.loads(raw)
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
         raise ConfigError(f"{COMMANDS_FILE} não é JSON válido: {error}") from None
+    if not isinstance(data, dict):
+        raise ConfigError(f"{COMMANDS_FILE}: o documento deve ser um objeto")
+    return data
 
-    if not isinstance(data, dict) or data.get("schema") != 1:
-        raise ConfigError(f"{COMMANDS_FILE}: schema deve ser 1")
-    entries = data.get("commands")
+
+def _commands(entries: object) -> dict[str, dict]:
+    """Validated core commands, the same shape the dispatcher consumes."""
     if not isinstance(entries, dict):
         raise ConfigError(f"{COMMANDS_FILE}: falta o objeto 'commands'")
 
@@ -119,3 +133,39 @@ def load_commands() -> dict[str, dict]:
             "folder": folder,
         }
     return commands
+
+
+def _extensions(raw: object, schema: int) -> tuple[Path, ...]:
+    """Validated extension folders; schema 1 has no extensions."""
+    if raw is None:
+        return ()
+    if schema != 2:
+        raise ConfigError(f"{COMMANDS_FILE}: 'extensions' exige schema 2")
+    if not isinstance(raw, list):
+        raise ConfigError(f"{COMMANDS_FILE}: 'extensions' deve ser uma lista")
+    folders: list[Path] = []
+    for item in raw:
+        if not isinstance(item, str):
+            raise ConfigError(f"{COMMANDS_FILE}: cada extensão deve ser um caminho em texto")
+        folder = _resolve_relative(item, "extension")
+        if folder in folders:
+            raise ConfigError(f"{COMMANDS_FILE}: extensão repetida: {item}")
+        folders.append(folder)
+    return tuple(folders)
+
+
+def load_allowlist() -> Allowlist:
+    """Lê e valida a allowlist inteira. Falha fechada em qualquer entrada suspeita."""
+    data = _read_document()
+    schema = data.get("schema")
+    if schema not in (1, 2):
+        raise ConfigError(f"{COMMANDS_FILE}: schema deve ser 1 ou 2")
+    return Allowlist(
+        commands=_commands(data.get("commands")),
+        extensions=_extensions(data.get("extensions"), schema),
+    )
+
+
+def load_commands() -> dict[str, dict]:
+    """The core commands only; kept for callers that do not know extensions."""
+    return load_allowlist().commands
