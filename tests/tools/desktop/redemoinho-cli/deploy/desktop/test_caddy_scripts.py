@@ -143,7 +143,7 @@ def sync_env(tmp_path):
 echo "$*" >> "{docker_log}"
 case "$1" in
   run) exit "${{DOCKER_RUN_RC:-0}}" ;;
-  inspect) echo "${{DOCKER_RUNNING:-true}}" ;;
+  inspect) echo "${{DOCKER_RUNNING:-true false}}" ;;
   exec) exit 0 ;;
 esac
 """)
@@ -307,6 +307,16 @@ def test_sync_stopped_container_writes_files_without_reload(sync_env):
     sync_env["status"].write_text(json.dumps(status_doc()), encoding="utf-8")
     proc = _run_sync(sync_env, DOCKER_RUNNING="false")
     assert proc.returncode == 0
+    assert (sync_env["site"] / "admin-ips.caddy").is_file()
+    assert _docker_calls(sync_env, "exec") == 0
+    assert "sem reload" in proc.stdout
+
+
+def test_sync_restarting_container_writes_files_without_reload(sync_env):
+    """Container em laço de reinício (Running e Restarting): o `docker exec` falharia; sem reload."""
+    sync_env["status"].write_text(json.dumps(status_doc()), encoding="utf-8")
+    proc = _run_sync(sync_env, DOCKER_RUNNING="true true")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
     assert (sync_env["site"] / "admin-ips.caddy").is_file()
     assert _docker_calls(sync_env, "exec") == 0
     assert "sem reload" in proc.stdout

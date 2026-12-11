@@ -1,0 +1,12 @@
+# Override opcional do stack de borda: o Headscale confia no repositório de certificados do host em
+# vez do embutido na imagem. Serve quando o emissor OIDC (auth.<dominio>) usa uma CA privada que só o
+# host conhece, como a CA interna do redemoinho lab (docs/tools/redemoinho-lab.md). Em produção o
+# certificado é público (Let's Encrypt) e este arquivo não entra.
+#
+# Entra pelo role `stacks` (`stacks_compose_overrides`), como um `-f` a mais depois do compose.yaml.
+# A pasta inteira, só leitura: o update-ca-certificates troca o arquivo do pacote (inode novo), e um
+# bind de arquivo ficaria preso no conteúdo antigo.
+services:
+  headscale:
+    volumes:
+      - /etc/ssl/certs:/etc/ssl/certs:ro

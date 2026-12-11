@@ -1,5 +1,6 @@
 # Pacotes apt do manifesto (`package_manager: apt`, `packages`: texto ou mapa com `name`). Os
-# marcados `optional: true` nao sao instalados por aqui.
+# marcados `optional: true` nao sao instalados por aqui. A lista do apt e atualizada (no maximo uma vez
+# por hora) para que a maquina vazia, sem lista baixada, tambem convirja.
 - name: Pacotes obrigatorios
   ansible.builtin.set_fact:
     nas_pkgs: >-
@@ -11,6 +12,8 @@
   ansible.builtin.apt:
     name: "{{ nas_pkgs }}"
     state: present
+    update_cache: true
+    cache_valid_time: 3600
   become: true
   when:
     - (nas_m.package_manager | default('none')) == 'apt'
