@@ -147,6 +147,32 @@ A revisão é uma linha em `docs/decisions/reviews.jsonl`, com `decision`, `verd
 depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como desatualizada e pedir de novo.
 `--plain` imprime o mesmo estado, e `--topic`/`--file` limitam a revisão.
 
+## Cores e banner
+
+A CLI tem um esquema de cor só, em `redemoinho_cli/base/colors.py` (decisão `arch-301`). O código
+pede um estilo pelo uso, nunca pela cor, e o `Theme` decide como ele aparece:
+
+| Estilo | Uso | Escuro | Claro |
+|---|---|---|---|
+| `brand`, `heading` | nome do produto e títulos de seção | glow `#8fd0f0` | blue `#1d5f8a` e `#164b6e` |
+| `text` | texto que precisa se destacar | moon `#e6f3fa` | navy `#10304b` |
+| `command`, `link` | o que a pessoa digita, URLs e caminhos | glow-400 `#5fb6e0` | blue `#164b6e` e `#1d5f8a` |
+| `muted` | descrição, dica, horário | steel-soft `#93b3c7` | steel `#45677e` |
+| `ok`, `warn`, `error` | estado, com o significado universal | verde, laranja, vermelho | idem, mais escuros |
+
+- Toda cor tem contraste mínimo de 4,5:1 no fundo do tema; o teste calcula, não confia no olho.
+- As cores de marca vêm de `brand/tokens.json`; o teste reprova hex que não esteja lá. Os estados
+  ficam fora da marca de propósito: vermelho erro, laranja aviso e verde ok não mudam.
+- Tema escuro é o padrão. `REDEMOINHO_THEME=light` ou um `COLORFGBG` claro escolhem o claro.
+- Sem cor quando há `NO_COLOR`, `TERM=dumb` ou a saída não é terminal (`FORCE_COLOR` força).
+  `COLORTERM=truecolor` usa 24 bits; sem ele, aproxima para 256 cores.
+
+O banner (`redemoinho_cli/app/banner.py`) aparece em `redemoinho`, `--help` e `-h`, só quando a saída
+é um terminal com UTF-8: a espiral da marca em braille (`app/logo.txt`, desenhada a partir de
+`brand/redemoinho.svg`), o nome em blocos, o lema e a versão. A espiral vai do azul da borda ao luar do
+miolo, e uma faixa de luz a atravessa em menos de meio segundo; `REDEMOINHO_NO_ANIMATION=1` desliga.
+Em pipe ou arquivo a ajuda sai em texto puro, igual a antes.
+
 ## Completion
 
 `redemoinho completion install` grava, e `redemoinho harness install`/`harness update` mantém, um
