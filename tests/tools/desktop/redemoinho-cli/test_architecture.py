@@ -29,10 +29,9 @@ HEADLESS_DOCS = (
 ALLOWED = {}
 EXPECTED_ALLOWED = frozenset()
 
-# The local read-only GLB viewer may only listen on the loopback address and serve files.
-SERVER_EXCEPTIONS = {
-    "view3d_cmd.py": "redemoinho 3d: read-only viewer on 127.0.0.1 for one GLB (architect decision)",
-}
+# The core opens no socket, with no exception: the loopback viewer is a capability of the
+# `model3d` extension (`tools/model3d/`), which has its own suite.
+SERVER_EXCEPTIONS = {}
 
 # Escape literals as they appear in the source text (`\\x1b` is the two characters backslash-x1b).
 CLEAR_SCREEN = re.compile(r"\\x1b\[2J")
@@ -157,6 +156,18 @@ class ArchitectureTest(unittest.TestCase):
             bad, {},
             "the workspace consumes the external session tool and never opens its own socket or "
             "server (ARCH.md, Integração externa): " + repr(bad),
+        )
+
+    def test_core_package_opens_no_socket(self):
+        package = ROOT / "redemoinho_cli"
+        bad = {}
+        for path in sorted(package.rglob("*.py")):
+            if SOCKET_SERVER.search(path.read_text(encoding="utf-8")):
+                bad[path.relative_to(package).as_posix()] = "socket/server"
+        self.assertEqual(
+            bad, {},
+            "the core package opens no socket; a loopback server is a capability of the extension "
+            "(target-architecture.md): " + repr(bad),
         )
 
     def test_socket_or_server_is_reproved(self):
@@ -365,14 +376,6 @@ class TmuxOwnerTest(unittest.TestCase):
 
     def test_subprocess_running_other_commands_is_not_an_effect(self):
         self.assertEqual(tmux_calls('subprocess.run(["git", "status"])\n'), [])
-
-
-    def test_the_server_exception_is_exactly_the_loopback_viewer(self):
-        self.assertEqual(set(SERVER_EXCEPTIONS), {"view3d_cmd.py"})
-        text = (SRC / "view3d_cmd.py").read_text(encoding="utf-8")
-        self.assertIn('HOST = "127.0.0.1"', text)
-        for forbidden in ("0.0.0.0", "do_POST", "do_PUT", "do_DELETE", "directory="):
-            self.assertNotIn(forbidden, text, forbidden)
 
 
 # Every command the person runs has a homonymous folder in the CLI. Synonyms declare the owner

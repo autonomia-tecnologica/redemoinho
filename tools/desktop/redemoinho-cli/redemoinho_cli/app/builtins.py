@@ -29,7 +29,6 @@ import pii_scan_cmd     # noqa: E402
 import secrets_cmd      # noqa: E402
 import theme_cmd        # noqa: E402
 import values_cmd       # noqa: E402
-import view3d_cmd       # noqa: E402
 import waydroid_cmd     # noqa: E402
 import web_helper_cmd   # noqa: E402
 
@@ -126,7 +125,6 @@ COMMANDS = {
     "theme": theme_cmd.main,
     "claude-statusline": statusline_command,
     "completion": completion.main,
-    "3d": view3d_cmd.main,
     "web-helper": web_helper_cmd.main,
     "waydroid-helper": waydroid_cmd.main,
     "pii-scan": pii_scan_cmd.main,

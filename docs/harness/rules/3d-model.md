@@ -5,7 +5,7 @@ está em [`docs/tools/model3d.md`](../../tools/model3d.md).
 
 ## Fluxo
 
-- O ajudante de exportação é `tools/desktop/redemoinho-cli/3d/export.py` do repo (`named` e `export_glb`).
+- O ajudante de exportação é `tools/model3d/export.py` do repo (`named` e `export_glb`).
 
 - A pessoa passa as medidas, no que o paquímetro der (polegada ou cm); a sessão converte e trabalha em mm
   no script e fala com ela só em cm.

@@ -10,7 +10,7 @@ import os
 import subprocess
 import sys
 
-from redemoinho_cli.app.allowlist import NAME_RE, ROOT, ConfigError, load_commands
+from redemoinho_cli.app.allowlist import NAME_RE, ROOT, ConfigError, load_allowlist
 
 PROGRAM = "redemoinho"
 
@@ -89,8 +89,14 @@ def run_builtin(name: str, rest: list[str]) -> int:
     return builtins.run(name, rest)
 
 
-def run_command(name: str, rest: list[str], commands: dict[str, dict]) -> int:
-    entry = commands[name]
+def run_command(name: str, rest: list[str], catalog) -> int:
+    command = catalog.commands[name]
+    if command.extension is not None:
+        from redemoinho_cli.ext import loader
+
+        return loader.run_extension(catalog, name, rest)
+
+    entry = command.core
     if entry["builtin"]:
         return run_builtin(name, rest)
 
@@ -127,10 +133,16 @@ def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
 
     try:
-        commands = load_commands()
+        allowlist = load_allowlist()
     except ConfigError as error:
         print(f"{PROGRAM}: {error}", file=sys.stderr)
         return 2
+
+    # The extension loader only reads manifests here: no command code is imported for help/list.
+    from redemoinho_cli.ext import loader
+
+    catalog = loader.load_catalog(allowlist.commands, allowlist.extensions, ROOT)
+    commands = loader.metadata(catalog)
 
     if not args:
         print(help_text(commands))
@@ -144,11 +156,13 @@ def main(argv: list[str] | None = None) -> int:
         print(version())
         return 0
     if token == "list":
+        for warning in catalog.warnings:
+            print(f"{PROGRAM}: {warning}", file=sys.stderr)
         print(list_text(commands))
         return 0
 
     if not NAME_RE.match(token):
         return unknown(token, commands, invalid=True)
-    if token not in commands:
+    if token not in catalog.commands:
         return unknown(token, commands)
-    return run_command(token, args[1:], commands)
+    return run_command(token, args[1:], catalog)

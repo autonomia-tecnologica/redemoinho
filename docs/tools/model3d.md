@@ -28,7 +28,7 @@ recarrega sozinho quando o arquivo muda: a IA regenera, a pessoa vê. Contrato e
    vê os três ao abrir o item na lista do visualizador, então ela não precisa perguntar o que é cada peça:
 
 ```python
-from export import named, export_glb      # tools/desktop/redemoinho-cli/3d/export.py
+from export import named, export_glb      # tools/model3d/export.py
 
 base = named(base_shape, "Caixa (base)", (0.91, 0.89, 0.84, 1), material="Plástico ABS",
              group="Caixa", description="Parte de baixo, furada para ventilar.")      # RGBA 0..1; alfa < 1 deixa ver dentro
@@ -56,7 +56,7 @@ qualquer projeto entra aqui.
 
 Todo objeto tem um `spec.json` ao lado do script, e `export_glb(..., spec=...)` roda o modelo contra ele
 antes de gravar. Não existe padrão para isso (cada ferramenta de CAD tem o seu formato; o Loupe usa YAML
-e o CADCLAW usa JSON), então o esquema é pequeno e do repo, em JSON, em mm, em `tools/desktop/redemoinho-cli/3d/check.py`:
+e o CADCLAW usa JSON), então o esquema é pequeno e do repo, em JSON, em mm, em `tools/model3d/check.py`:
 
 - `overall` (um grupo ou uma lista de grupos de peças, como "tudo ligado") e `parts`: tamanho esperado da caixa envolvente, com `tol` e `source` (`measured` quando
   a pessoa mediu, `estimated` quando a sessão supôs; o relatório conta quantos são estimados); `null`
@@ -85,14 +85,18 @@ Medida nova da pessoa entra primeiro no spec e depois no modelo; o spec que falh
 python3 -m venv ~/.local/share/redemoinho/cad-env && ~/.local/share/redemoinho/cad-env/bin/pip install -r deps/python/cad.txt
 ```
 
-## O que tem em `tools/desktop/redemoinho-cli/3d/`
+## O que tem em `tools/model3d/`
 
 | caminho | o que é |
 |---|---|
-| `viewer/` | a página do `redemoinho 3d`: `index.html`, `viewer.js`, `viewer.css`, `i18n/pt-BR.json` e `vendor/three/` (three.js r170 pinado, MIT: `three.module.js`, `GLTFLoader`, `OrbitControls`, `BufferGeometryUtils`, `RoomEnvironment`); o servidor é `tools/desktop/redemoinho-cli/src/view3d_cmd.py` |
+| `redemoinho-extension.json` | a declaração da extensão: id `model3d`, API 1, comando `3d` e as capacidades `loopback-server` e `opens-browser` |
+| `model3d/command.py` | o comando `3d`: argumentos, i18n e abertura do navegador |
+| `model3d/server.py` | o servidor somente leitura em `127.0.0.1` |
+| `viewer/` | a página do `redemoinho 3d`: `index.html`, `viewer.js`, `viewer.css`, `i18n/pt-BR.json` e `vendor/three/` (three.js r170 pinado, MIT: `three.module.js`, `GLTFLoader`, `OrbitControls`, `BufferGeometryUtils`, `RoomEnvironment`) |
+| `i18n/pt-BR.json` | os textos `view3d.*` da extensão |
 | `check.py` | o spec como teste: tamanhos, distâncias, alinhamento, interferência e faces coplanares (z-fighting); `export_glb(..., spec=...)` chama antes de gravar |
 | `export.py` | `named(shape, "nome", rgba, material="...", group="...", description="...")` e `export_glb(parts, "saida.glb")` |
-| `tests/tools/desktop/redemoinho-cli/3d/` | testes do spec, do exportador e dos textos do visualizador (pulam sem build123d) |
+| `tests/tools/model3d/` | testes do spec, do exportador, do servidor e dos textos do visualizador (pulam sem build123d) |
 
 Atualizar o three.js: trocar os seis arquivos de `viewer/vendor/three/` pelos do mesmo release em `three@<versão>`
 (build/three.module.js, examples/jsm/loaders/GLTFLoader.js, controls/OrbitControls.js, utils/BufferGeometryUtils.js,
@@ -102,5 +106,5 @@ environments/RoomEnvironment.js e LICENSE) e registrar a versão aqui.
 
 Escuta só em `127.0.0.1`, somente leitura; serve o viewer, os tokens e o único GLB nomeado (nenhum
 outro arquivo, nenhuma listagem); recusa `Host` que não seja o loopback (DNS rebinding). Não executa o
-modelo nem o script, só mostra o arquivo. O three.js está vendorizado e pinado (`tools/desktop/redemoinho-cli/3d/viewer/vendor/three`,
-r170, licença MIT ao lado): a página não carrega nada de CDN. Testes: `tests/tools/desktop/redemoinho-cli/test_view3d_cmd.py`.
+modelo nem o script, só mostra o arquivo. O three.js está vendorizado e pinado (`tools/model3d/viewer/vendor/three`,
+r170, licença MIT ao lado): a página não carrega nada de CDN. Testes: `tests/tools/model3d/test_model3d.py`.
