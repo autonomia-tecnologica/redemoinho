@@ -1,4 +1,4 @@
-"""Rofi: tema do launcher (drun avulso); o menu do Sway é o nwg-menu."""
+"""Rofi: tema do launcher e do menu de aplicativos do Sway (drun)."""
 from __future__ import annotations
 
 from .core import desktop_size, header, ui_font

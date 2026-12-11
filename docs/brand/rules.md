@@ -42,7 +42,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   `currentColor` na web) usar o mecanismo nativo. O ícone colorido oficial continua sendo o
   principal. App de terceiro usa o `-symbolic` oficial quando existe; o desenho nosso
   (`symbolic_path`) cobre o que falta; derivar silhueta do logo cheio é opt-in (`"derive"`) e
-  nunca o padrão. Onde o menu do Sway não pinta SVG (nwg-menu), fica o colorido; não se inventa
+  nunca o padrão. Onde o menu do Sway não pinta SVG (Rofi), fica o colorido; não se inventa
   tinta que a plataforma não aplica.
 - **Hoje:** `apps/brand-generator/desktop/make_icon_theme.py` gera `symbolic/apps` para os ícones nossos e para os `-symbolic`
   oficiais; a web usa máscara para a família de interface.
@@ -53,7 +53,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 - **Regra:** a superfície é o navy escuro. Desktop, portal e apps não têm tema claro
   (ARCH.md, 207).
-- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, nwg-menu, Wofi, o portal e os APKs Android
+- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, Wofi, o portal e os APKs Android
   usam o escuro como única superfície.
 - **Cobrança:** os testes de tema conferem o escuro; uma variante clara que volte ao gerador, ao
   portal ou aos apps falha o teste.
@@ -76,7 +76,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 - **Regra:** a interface não usa gradiente, bisel, sombra em cartão ou popover, nem borda acima de
   1 px. A separação vem da cor da superfície e de uma borda de 1 px.
-- **Hoje:** GTK, KDE, Waybar, Rofi, Wofi, nwg-menu e Dunst são gerados sem `background-image` de
+- **Hoje:** GTK, KDE, Waybar, Rofi, Wofi e Dunst são gerados sem `background-image` de
   gradiente e sem sombra; a seleção de aba é uma pílula chapada.
 - **Cobrança:** `tests/brand/theme/test_theme_gtk.py` recusa sombra em popover/cartão e sublinhado de aba;
   a prévia HTML não usa `text-shadow`.
@@ -90,7 +90,7 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   do desktop e de cada fatia (pacotes Arch) ficam descritas em arquivo legível do próprio projeto,
   nunca presas a um derivado. Android e web são portas que herdam os tokens; não inventam valor
   próprio nem viram a fonte. O **launcher Android** é uma porta Android; o menu do Sway
-  (nwg-menu) não é esse launcher.
+  (Rofi) não é esse launcher.
 - **Hoje:** o desktop usa Sway, Waybar, Ghostty, GTK, Firefox, Rofi e o tema de ícones XDG; o gerador
   de PNG usa `librsvg`; o esquema KDE/Dolphin continua gerado como compatibilidade. Android e web
   consomem `tokens.json`.

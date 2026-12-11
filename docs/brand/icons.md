@@ -20,13 +20,13 @@ themed icon, CSS mask).
 
 | plataforma | ícone colorido | chapado/tinta | como |
 |---|---|---|---|
-| Sway / Waybar / menu do Sway | tema XDG `Redemoinho` | Waybar pinta glifo de fonte por `color`; nwg-menu não pinta SVG | `apps/brand-generator/desktop/make_icon_theme.py`; o menu do Sway é `docs/brand/desktop/app-menu.md` |
+| Sway / Waybar / menu do Sway | tema XDG `Redemoinho` | Waybar pinta glifo de fonte por `color`; o Rofi não pinta SVG | `apps/brand-generator/desktop/make_icon_theme.py`; o menu do Sway é `docs/brand/desktop/app-menu.md` |
 | GTK 3/4 | `scalable/apps` | `-symbolic` + `currentColor` | `symbolic/apps/<id>-symbolic.svg` |
 | Android | ícone adaptativo 108 (fundo, frente) | não se aplica | `apps/brand-generator/apps/make_icons.py` para os apps |
 | Web/PWA/portal | SVG estático | `mask-image` + `background: currentColor` | `brand/ui/` e CSS |
 | Papel de parede | SVG da marca, glow/opacidade | não se aplica | `apps/brand-generator/desktop/make_wallpaper.py` |
 
-Onde não há mecanismo (nwg-menu mostra o SVG colorido), fica o colorido. Não se cria um "chapado"
+Onde não há mecanismo (o Rofi mostra o SVG colorido), fica o colorido. Não se cria um "chapado"
 que o menu não aplica.
 
 ## A grade
@@ -78,4 +78,4 @@ python3 apps/brand-generator/desktop/make_icon_theme.py --only firefox
   (origem/licença/sha256 no `manifest.json`), próprio em `brand/services/own/` e pendente com placeholder.
 - **193**: emulador Windows/macOS (futuro).
 - **194**: fuzzing/checksums do parser e dos logos.
-- O menu do Sway (nwg-menu) não é o launcher Android; ele já consome o tema XDG.
+- O menu do Sway (Rofi) não é o launcher Android; ele já consome o tema XDG.

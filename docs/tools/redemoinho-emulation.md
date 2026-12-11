@@ -67,7 +67,7 @@ sozinho no console, sem senha e sem `sudo`; o Sway sobe no `tty1`.
 
 ## O que a VM tem
 
-- Arch Linux base + Sway, Waybar, Ghostty, Firefox, Rofi, nwg-menu, Yazi e o
+- Arch Linux base + Sway, Waybar, Ghostty, Firefox, Rofi, Yazi e o
   restante de `dotfiles/pkg/arch-base.txt`.
 - Configs de `dotfiles/home` ligadas no `$HOME` pelo `link-configs.sh`.
 - Tema Luna gerado de `brand/tokens.json`; ícones e papéis de parede de `brand/`.

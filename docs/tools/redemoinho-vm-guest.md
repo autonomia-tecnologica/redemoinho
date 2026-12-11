@@ -199,11 +199,11 @@ alcançar o NAS pela VPN.
   reconhecidos (`ID_LIKE=arch`, EndeavourOS, Manjaro) são aceitos por
   compatibilidade, sem exigir nada específico deles.
 - Instala com `sudo pacman -S --needed --noconfirm`: `sway`, `waybar`, `ghostty`,
-  `rofi`, `nwg-menu` (o menu do Sway), `yazi`, `ttf-jetbrains-mono-nerd`,
+  `rofi` (o menu do Sway), `yazi`, `ttf-jetbrains-mono-nerd`,
   `noto-fonts`, `firefox` e o apoio `swaybg`, `swaylock` (botão de bloqueio do
-  nwg-menu), `polkit-gnome`, `librsvg`, `imagemagick`, `perl`, `ttf-hack-nerd`,
+  menu de energia), `polkit-gnome`, `librsvg`, `imagemagick`, `perl`, `ttf-hack-nerd`,
   `ttf-jetbrains-mono`, `papirus-icon-theme` (tema de ícones `Papirus-Dark` do
-  GTK, com os quatro botões do nwg-menu), `python` e `git`; para o item 206,
+  GTK), `python` e `git`; para o item 206,
   também `pavucontrol`
   (GTK3), `qt5-wayland`/`qt6-wayland`, `ark`, `okular` e `kdenlive` (Qt). Essa é
   a parte do guest; o alvo completo do desktop, em pacotes Arch, está em

@@ -47,10 +47,10 @@ autostart=0
 
 # Pacotes mínimos do desktop. Os de apoio existem para o Sway e o tema funcionarem
 # de verdade no guest: swaybg (papel de parede), swaylock (botão de bloqueio do
-# nwg-menu), polkit-gnome (agente do sway conf), librsvg e imagemagick (PNG do
+# rofi), polkit-gnome (agente do sway conf), librsvg e imagemagick (PNG do
 # tema/papel de parede), perl (módulos da Waybar), ttf-hack-nerd e
 # ttf-jetbrains-mono (fontes que as configs pedem), papirus-icon-theme (tema de
-# ícones Papirus-Dark do gtk settings, com os quatro botões do nwg-menu) e
+# ícones Papirus-Dark do gtk settings, e o ícone do menu) e
 # python e git.
 # O alvo completo do desktop está em dotfiles/pkg/arch-base.txt (pacotes Arch); aqui
 # vai o subconjunto necessário ao guest.
@@ -59,7 +59,6 @@ readonly base_packages=(
   waybar
   ghostty
   rofi
-  nwg-menu
   yazi
   ttf-jetbrains-mono-nerd
   noto-fonts
@@ -110,6 +109,7 @@ readonly config_dirs=(
 # Helpers do desktop chamados pelo sway/waybar. Ficam em ~/.local/bin.
 readonly local_bins=(
   sway-menu
+  sway-power
   redemoinho-theme
   sway-session
   sway-wallpaper

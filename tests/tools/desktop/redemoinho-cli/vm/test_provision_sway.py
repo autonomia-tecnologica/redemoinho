@@ -24,7 +24,6 @@ BASE_PACKAGES = (
     "waybar",
     "ghostty",
     "rofi",
-    "nwg-menu",
     "yazi",
     "ttf-jetbrains-mono-nerd",
     "noto-fonts",
@@ -101,6 +100,7 @@ class ScriptShapeTests(unittest.TestCase):
         """O sway/waybar chamam sway-menu; o script Python do menu saiu (item 218)."""
         text = SCRIPT.read_text(encoding="utf-8")
         self.assertRegex(text, r"(?m)^\s*sway-menu\s*$")
+        self.assertRegex(text, r"(?m)^\s*sway-power\s*$")
         self.assertNotIn("redemoinho-menu", text)
         self.assertNotIn("menu.rasi", text)
 

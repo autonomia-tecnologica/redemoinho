@@ -181,6 +181,6 @@
     "cursor": false,
     "format": "󰐥",
     "tooltip": false,
-    "on-click": "~/.local/bin/sway-menu"
+    "on-click": "~/.local/bin/sway-power"
   }
 }
