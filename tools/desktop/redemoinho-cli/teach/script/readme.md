@@ -1,0 +1,36 @@
+# Roteiro
+
+O roteiro é um markdown curto, impresso em A4 em fonte sem serifa (até 2 páginas). Ele não é o
+fluxo da aula nem uma lista do que fazer: é o lembrete do que você estudou e de como quer contar.
+
+## Fluxo
+
+```sh
+redemoinho teach script new minha-aula
+redemoinho teach script check scripts/minha-aula/script.md
+redemoinho teach script print scripts/minha-aula/script.md
+redemoinho teach script open scripts/minha-aula/script.md
+redemoinho teach script open --study scripts/minha-aula/script.md   # o guia de estudo
+```
+
+O `open` gera o PDF e abre no visualizador padrão. Sem caminho, usa o roteiro
+mais recente.
+
+## Formato
+
+```text
+# 1. Bloco
+## 1.1. Tópico
+- Frase técnica curta, com data ou pessoa quando couber.
+  ELI5: A mesma ideia para uma criança de cinco anos.
+> Mídias: anim:hand (nota opcional)
+> Lembrar: o que é difícil de decorar e não coube na frase
+```
+
+- Só bloco (`x`) e tópico (`x.x`) levam número; bullets não, e não aninham.
+- Todo bullet é uma frase técnica e uma frase `ELI5:`.
+- Mídias ficam numa caixa no fim do tópico, só para lembrar que existem; nunca no meio dos bullets.
+- Nada de `[CÂMERA]`, `[DESENHO]` ou `[MÍDIA]`: isso é cena, não memória.
+- O `lesson.json` ao lado guarda interlúdios, stages, assets e seed.
+
+O contrato completo para a IA está em `HARNESS.md`.

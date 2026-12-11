@@ -1,0 +1,200 @@
+:root {
+  color-scheme: dark;
+  --bg: #000000;
+  --panel: rgba(12, 7, 20, 0.94);
+  --line: #2a1b40;
+  --ink: #ffffff;
+  --lavender: #c4b5fd;
+  --purple: #7c3aed;
+  --deep: #4c1d95;
+  --muted: #9ca3af;
+  --mono: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  position: fixed;
+  inset: 0;
+  touch-action: none;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  z-index: 16;
+  background: #000;
+}
+
+#media-image,
+#media-video,
+#media-anim {
+  transition: opacity 75ms linear;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #000;
+  border: 0;
+}
+
+#media-image,
+#media-video {
+  object-fit: contain;
+}
+
+#canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  -webkit-user-drag: none;
+}
+
+#toolbar {
+  position: fixed;
+  left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom));
+  transform: translate(-50%, 16px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+  z-index: 20;
+  max-width: min(94vw, 980px);
+}
+
+#toolbar.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.group + .group {
+  padding-left: 12px;
+  border-left: 1px solid var(--line);
+}
+
+button {
+  font: 600 12px/1 system-ui, sans-serif;
+  color: var(--muted);
+  background: #170d25;
+  border: 1px solid #2f1c49;
+  border-radius: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+button:hover {
+  color: var(--ink);
+  border-color: var(--purple);
+}
+
+button.is-selected {
+  color: #fff;
+  background: var(--deep);
+  border-color: var(--purple);
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #2f1c49;
+}
+
+.swatch.is-selected {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--purple);
+}
+
+.tool {
+  min-width: 42px;
+}
+
+#help {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 12px 16px;
+  border: 1px solid #2a1b40;
+  border-radius: 12px;
+  background: rgba(12, 7, 20, 0.92);
+  color: #c8c8c8;
+  font: 12px/1.7 var(--mono);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease, visibility 0s linear 180ms;
+  pointer-events: none;
+}
+
+#help.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 180ms ease;
+}
+
+#help .brand {
+  margin-bottom: 4px;
+  color: var(--lavender);
+}
+
+#help b { color: #fff; }
+
+/* Slide-to-slide crossfade inside the board (~150 ms in total). */
+#stage.is-fading #media-image,
+#stage.is-fading #media-video,
+#stage.is-fading #media-anim { opacity: 0; }
+
+/* Which scene is on: the camera is an OBS source, so the board only says so. Not recorded: OBS
+   turns the Ink layer off while the camera is full (see th_obs set_camera_layout). */
+#scene-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 12vw/1 "Noto Sans", "Inter", sans-serif;
+  letter-spacing: 0.08em;
+  color: #5fb6e0;
+  pointer-events: none;
+  user-select: none;
+}
+#scene-label[hidden] { display: none; }

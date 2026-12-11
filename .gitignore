@@ -43,3 +43,7 @@ services/nas/netmap/proto/out/
 # Frameworks baixados (ATT&CK em STIX, ~60 MB), uma pasta por fonte, como no repo metodologia;
 # vêm de pacote declarado em deps/ e nunca são versionados.
 /frameworks/
+
+# Saída do gerador de cenas do OBS da teach: tem caminho absoluto da máquina e é regravada na instalação
+tools/desktop/redemoinho-cli/teach/obs/teach-helper.json
+tools/desktop/redemoinho-cli/teach/obs/profile/basic.ini

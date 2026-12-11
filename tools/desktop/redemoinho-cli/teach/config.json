@@ -1,0 +1,44 @@
+{
+  "obs": {
+    "collection": "teach-helper",
+    "profile": "teach-helper",
+    "host": "127.0.0.1",
+    "port": 4455
+  },
+  "window": {
+    "work_output": "DP-2",
+    "result_output": "DP-1",
+    "study_guide": true
+  },
+  "board": {
+    "chromium": "chromium",
+    "user_data_dir": "~/.cache/teach-helper/chromium",
+    "title": "Teach Helper Board"
+  },
+  "media_pool": "~/Videos/teach-helper/pool",
+  "output_dir": "~/Videos/Autonomia Tecnológica",
+  "media_extensions": [
+    ".mp4",
+    ".webm",
+    ".mov",
+    ".m4v",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".webp",
+    ".gif",
+    ".svg"
+  ],
+  "scripts_dir": "instance/teach/lessons",
+  "program": "Program",
+  "scenes": {
+    "1": "Câmera",
+    "2": "Desenho",
+    "3": "Mídias",
+    "4": "Vinheta",
+    "5": "Pausa"
+  },
+  "vignette": {
+    "seconds": 4
+  }
+}

@@ -81,6 +81,8 @@ jobs:
             dir: tests/tools/desktop/redemoinho-cli/vm
           - name: tools/desktop/redemoinho-cli/emulation
             dir: tests/tools/desktop/redemoinho-cli/emulation
+          - name: tools/desktop/redemoinho-cli/teach
+            dir: tests/tools/desktop/redemoinho-cli/teach
           - name: tools/model3d
             dir: tests/tools/model3d
           - name: tools/desktop/redemoinho-cli/web-helper
