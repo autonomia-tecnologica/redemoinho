@@ -7,7 +7,7 @@
 -- them. This plugin only knows the live dictionary (a generated TSV) and
 -- calls review.py when the buffer is saved.
 --
--- Ctrl-s is bound to escrita.save (micro 2.0.15 never calls onSave on the
+-- Ctrl-s is bound to writing.save (micro 2.0.15 never calls onSave on the
 -- normal save path). onSave stays as a fallback for versions that do.
 
 VERSION = "0.1.0"

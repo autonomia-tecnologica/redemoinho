@@ -1,11 +1,11 @@
 {
     "autosave": 5,
     "backup": true,
-    "colorscheme": "escrita",
+    "colorscheme": "writing",
     "escrita.printer": "",
     "ruler": false,
     "savecursor": true,
     "softwrap": true,
-    "statusformatr": "$(contagem.palavras) · $(contagem.caracteres)",
+    "statusformatr": "$(counting.palavras) · $(counting.caracteres)",
     "wordwrap": true
 }

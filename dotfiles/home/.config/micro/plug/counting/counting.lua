@@ -1,8 +1,8 @@
--- contagem: palavras e caracteres na statusline.
+-- counting: word and character counts in the statusline.
 --
--- O micro nao traz contagem pronta. O SetStatusInfoFn (2.0.15) registra a
--- funcao, e o statusformatr a chama com $(contagem.palavras) e
--- $(contagem.caracteres). A contagem e do buffer inteiro, a cada redesenho.
+-- micro ships no built-in count. SetStatusInfoFn (2.0.15) registers the
+-- function, and statusformatr calls it with $(counting.palavras) and
+-- $(counting.caracteres). Counts cover the whole buffer, on every redraw.
 
 VERSION = "0.1.0"
 
@@ -55,6 +55,6 @@ end
 
 function init()
     if micro.SetStatusInfoFn == nil then return end
-    micro.SetStatusInfoFn("contagem.palavras")
-    micro.SetStatusInfoFn("contagem.caracteres")
+    micro.SetStatusInfoFn("counting.palavras")
+    micro.SetStatusInfoFn("counting.caracteres")
 end
