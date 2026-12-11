@@ -27,7 +27,7 @@ Estados usados nas tabelas:
 | app | papel | estado | motivo |
 |---|---|---|---|
 | Neovim | editor de código | em uso, fora do arch-base | `home/.config/nvim/init.lua` com o LanguageTool do NAS; os shims `vi` e `vim` apontam para ele |
-| micro | editor de texto e escrita | em uso | config com o tema `escrita`, contagem de palavras e o plugin de revisão e impressão |
+| micro | editor de texto e escrita | em uso | config com o tema `writing`, contagem de palavras e o plugin de revisão e impressão |
 | Visual Studio Code | editor gráfico | em uso, fora do arch-base | o `env/manifest.yaml` escreve as flags e o `settings.json` dele; o pacote vem do AUR |
 
 ## Notas
