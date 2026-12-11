@@ -173,9 +173,11 @@
           - -d
           - --build
       register: panel_compose_up
+      # `--build` imprime `Built` mesmo com a imagem em cache; imagem nova recria o container
+      # (`Recreated`), então só a troca do container conta como mudança.
       changed_when: >-
         (panel_compose_up.stderr ~ panel_compose_up.stdout)
-        is search('(Started|Recreated|Created|Building|Built|Pulled)')
+        is search('(Started|Recreated|Created|Pulled)')
       when: not ansible_check_mode
 
     - name: "painel: Caddy regera o Caddyfile do NAS no proximo timer"

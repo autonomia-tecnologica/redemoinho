@@ -102,9 +102,11 @@ if [[ -z "$changed" ]]; then
 fi
 echo "trocados: $changed"
 
-if [[ "$(docker inspect -f '{{.State.Running}}' "$container" 2>/dev/null || echo false)" == "true" ]]; then
+# Um container em laço de reinício (Caddyfile ainda ausente no primeiro sync) aparece como Running e
+# recusa o `docker exec`; nesse caso os arquivos já gravados entram no próximo reinício dele.
+if [[ "$(docker inspect -f '{{.State.Running}} {{.State.Restarting}}' "$container" 2>/dev/null || echo false)" == "true false" ]]; then
   docker exec "$container" caddy reload --config "/etc/caddy/$cfg" --adapter caddyfile
   echo "caddy recarregado"
 else
-  echo "container $container parado: arquivos gravados, sem reload"
+  echo "container $container parado ou reiniciando: arquivos gravados, sem reload"
 fi

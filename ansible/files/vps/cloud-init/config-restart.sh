@@ -58,7 +58,9 @@ cr_files() {
         "$SECRETS/headscale/headscale_oidc_client_secret"
       ;;
     caddy)
-      printf '%s\n' "$VPN_ROOT/caddy/Caddyfile" "$VPN_ROOT/caddy/internal.caddy"
+      # tls.caddy é o ponto de troca do TLS; o certificado estático (lab) também pede reload.
+      printf '%s\n' "$VPN_ROOT/caddy/Caddyfile" "$VPN_ROOT/caddy/internal.caddy" \
+        "$VPN_ROOT/caddy/tls.caddy" "$VPN_ROOT/caddy/tls/server.crt"
       ;;
     *) return 1 ;;
   esac
