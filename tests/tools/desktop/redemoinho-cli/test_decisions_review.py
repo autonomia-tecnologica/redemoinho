@@ -276,6 +276,61 @@ class CommandTest(StateFixture):
             self.assertEqual(decisions_cmd.main(["--help"], interactive=False), 0)
 
 
+class RejectedIsInertTest(StateFixture):
+    """A decision the person rejected stays in the state but never reaches an agent as a rule."""
+
+    def setUp(self):
+        super().setUp()
+        rows = [record("har-001", text="Regra aprovada.", topic="alfa"),
+                record("har-002", text="Regra reprovada.", topic="alfa")]
+        for row in rows:
+            row["scope"] = "harness"
+        self.write(rows)
+        found = self.load()
+        core.record_review(self.reviews, found[1], core.REJECTED, "Isso não vale.")
+
+    def call(self, *args):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(io.StringIO()):
+            code = decisions_cmd.main(list(args), interactive=False, data_dir=self.data,
+                                      reviews_path=self.reviews)
+        return code, output.getvalue()
+
+    def test_digest_and_context_leave_the_rejected_out(self):
+        digest = core.harness_digest(self.data, root=self.root, reviews_path=self.reviews)
+        self.assertIn("har-001", digest)
+        self.assertNotIn("har-002", digest)
+        code, output = self.call("context")
+        self.assertEqual(code, 0)
+        self.assertIn("har-001", output)
+        self.assertNotIn("har-002", output)
+        self.assertIn(t("decisions.context.notice", left_out=1), output)
+
+    def test_an_edit_after_the_rejection_does_not_bring_it_back(self):
+        rows = [record("har-001", text="Regra aprovada.", topic="alfa"),
+                record("har-002", text="Regra reescrita.", topic="alfa")]
+        self.write(rows)
+        found = core.load_reviewed(self.data, root=self.root, reviews_path=self.reviews)
+        self.assertEqual(found[1].verdict, core.STALE)
+        self.assertTrue(found[1].rejected_by_person)
+        self.assertEqual([item.id for item in core.in_force(found)], ["har-001"])
+
+    def test_topic_open_and_summary_leave_the_rejected_out(self):
+        code, output = self.call("topic", "alfa", str(self.data))
+        self.assertEqual(code, 0)
+        self.assertIn("har-001", output)
+        self.assertNotIn("har-002", output)
+        _code, output = self.call("summary", str(self.data))
+        self.assertIn("Reprovadas pela pessoa", output)
+        rejected_section = output.split("Reprovadas pela pessoa", 1)[1].split("##", 1)[0]
+        self.assertIn("har-002", rejected_section)
+        self.assertNotIn("Regra reprovada.", output)
+
+    def test_an_unknown_domain_is_refused(self):
+        code, _output = self.call("context", "nada")
+        self.assertEqual(code, 2)
+
+
 @unittest.skipUnless(HAVE_TEXTUAL, "python-textual is optional")
 class ScreenTest(StateFixture):
     def app(self, filter_name="pending"):
