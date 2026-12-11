@@ -425,7 +425,7 @@ arquivo fora da lista, linha inválida, caminho absoluto, `..` e symlink recusad
 3. O SVG instalado pelo sistema não tem checksum (a fronteira é o gerenciador de pacotes); o logo
    versionado em `desktop/upstream/` tem `SHA256SUMS` conferido no `--check`.
 4. O **launcher Android** ainda não tem adaptador; quando tiver, herda S2–S10. O menu
-   do Sway (nwg-menu) é outro assunto e não é o launcher Android.
+   do Sway (Rofi) é outro assunto e não é o launcher Android.
 5. O fuzzer é textual e de corpus pequeno: cobre o validador, não um parser XML completo nem o
    renderizador de cada app.
 6. O modelo do ambiente é o primeiro inventário da casa, da VPS e do `mobile`. As

@@ -161,7 +161,7 @@ valendo.
 - Uma fonte, `brand/tokens.json`, e um gerador, `apps/brand-generator/theme/make_theme.py`. Nenhuma superfície visual
   ganha estilo próprio fora do artefato gerado; valor fixo em CSS/config de app é dívida.
 - Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Waybar (`style.css`),
-  Rofi (`redemoinho.rasi`), nwg-menu (`menu-start.css`), GTK 3/4 (`gtk.css` + `settings.ini`),
+  Rofi (`redemoinho.rasi`), GTK 3/4 (`gtk.css` + `settings.ini`),
   Ghostty (`themes/redemoinho`), Qt (`QT_QPA_PLATFORMTHEME=qt6ct` + paleta em
   `~/.config/qt6ct`, e os apps KF6 pelo `Redemoinho.colors` e por `kde/fonts.ini` no
   `kdeglobals`), Firefox (`user.js` + `chrome/userChrome.css`) e terminal.
@@ -171,11 +171,9 @@ valendo.
   registrado; a exceção vira dívida.
 - `settings.ini` do GTK é gerado e adotado como o CSS: fonte, ícone, cursor e preferência de tema não
   ficam em arquivo de máquina editado à mão.
-- O menu de aplicativos do Sway é o **nwg-menu**: componente em
-  Go, standalone no Sway, com busca, categorias, fixados e os botões de energia, em vez do script
-  Python que montava a lista a cada clique. O tema é o `nwg-menu/menu-start.css` gerado dos tokens e
-  instalado pelo `redemoinho theme` em `~/.config/nwg-panel/menu-start.css` (diretório que o 0.1.9
-  lê). O Rofi continua no repo só para `drun` avulso (`redemoinho.rasi`).
+- O menu de aplicativos do Sway é o **Rofi** `drun`, no meio da tela, aberto por Super+D, Super+Espaço e
+  pelo logo da Waybar (`sway-menu`); o botão de energia abre `sway-power` (Rofi dmenu). O tema é o
+  `rofi/redemoinho.rasi` gerado dos tokens. Sem overlay, lock nem processo de apoio.
 
 ## Eventos
 

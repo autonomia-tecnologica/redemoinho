@@ -309,7 +309,7 @@
   "theme.sway_reloaded": "Sway: recarregado",
   "theme.waybar_reloaded": "Waybar: recarregada",
   "theme.dunst_reloaded": "Dunst: recarregado",
-  "theme.done": "Pronto. Ghostty/GTK novos pegam o tema ao abrir; o menu (nwg-menu) no próximo Super.\nClaude Code: rode /theme e escolha Redemoinho (custom:redemoinho).",
+  "theme.done": "Pronto. Ghostty/GTK novos pegam o tema ao abrir; o menu (Rofi) no próximo Super.\nClaude Code: rode /theme e escolha Redemoinho (custom:redemoinho).",
   "config.section.bin": "Comando `redemoinho` em ~/.local/bin",
   "config.bin.none": "Comando em dia; nenhum nome antigo em ~/.local/bin.",
   "config.bin.link": "O link {link} deve apontar para {target}.",

@@ -43,7 +43,7 @@ O que uma IDE costuma oferecer e como o Redemoinho cobre hoje:
 | editar | Neovim, micro, VS Code | editores são ferramentas; nenhum é o centro do ambiente |
 | construir e rodar | Ghostty + tmux + `Makefile`/script do repo | o terminal é a superfície de execução, não um painel embutido |
 | depurar | terminal e log do app | não há contrato de depurador gráfico; a saída é texto e código de erro |
-| navegar | yazi, nwg-menu, rofi, navegador | abrir arquivo, pasta, app ou URL é tarefa do SO |
+| navegar | yazi, rofi, navegador | abrir arquivo, pasta, app ou URL é tarefa do SO |
 | buscar | `rg`/`fd` no terminal, busca do navegador | busca de texto é primitiva, não plugin de editor |
 | versionar | `git` no terminal | sem cliente gráfico obrigatório |
 | documentar | navegador, `man`, `README` | documentação é arquivo, não tela de produto |
@@ -63,8 +63,7 @@ virou IDE.
 | bandeja | applets SNI de terceiro (ex.: mensageiro ou cliente de arquivos) | config do app + módulo `tray` da Waybar | sem daemon de bandeja próprio; estado do sistema não mora aqui |
 | navegador | documentação, web apps, portais da casa | Firefox com tema e papel de parede nativos (sem CSS do Redemoinho) | navegador é superfície, não o shell do SO |
 | terminal | editor, build, git, testes e sessão de IA | Ghostty + tmux + zsh | sem terminal embutido em IDE |
-| nwg-menu | menu de apps, busca, categorias, fixados e energia | `nwg-menu/menu-start.css` gerado | sem script Python que remonta a lista a cada clique |
-| rofi | `drun` avulso e fallback do menu | `rofi/redemoinho.rasi` gerado | sem virar o menu principal |
+| rofi | menu de apps (`drun`) e de energia | `rofi/redemoinho.rasi` gerado | sem script que remonta a lista a cada clique |
 | yazi | navegação e operação de arquivos no terminal | `yazi/` com tema gerado | sem API própria de gerenciador de arquivos |
 | dunst | notificação | config do dunst | sem segundo notificador |
 | portais XDG | seletor de arquivo, compartilhamento de tela e integração do app | pacote do portal | sem portal privado ou por app |
@@ -72,7 +71,7 @@ virou IDE.
 Regras da superfície:
 
 - Sway é o dono do layout e dos atalhos de janela; Waybar e menu não duplicam essa função.
-- O menu de apps é o `nwg-menu` (decisão); o Rofi fica no `drun` avulso.
+- O menu de apps é o Rofi `drun` (decisão).
 - O tema é um só, gerado de `brand/tokens.json`; cada superfície consome o artefato gerado, sem
   estilo próprio. A lista de superfícies e o que cada uma lê está em `ARCH.md`, seção **Tema e
   superfícies**.
@@ -205,7 +204,7 @@ persistente é arquivo texto e o efeito é reproduzível por script.
   em `dotfiles/home/.config/sway/`.
 - Waybar com módulos próprios (incluindo o estado de rede), barra de cima e de baixo e área de
   bandeja só para app de terceiro.
-- `nwg-menu` como menu de apps e Rofi no `drun` avulso.
+- Rofi `drun` como menu de apps.
 - Ghostty com tmux e zsh; yazi como gerenciador de arquivos no terminal.
 - Neovim com LanguageTool do NAS, micro para escrita e VS Code como editor gráfico.
 - Firefox com tema e papel de parede nativos (sem CSS do Redemoinho); Chromium como secundário e nos testes headless.
@@ -220,7 +219,7 @@ persistente é arquivo texto e o efeito é reproduzível por script.
 
 Lacunas declaradas, candidatas a item; nenhuma delas é pré-requisito para o princípio acima.
 
-- **registro de ações da superfície**: atalho do Sway, módulo da Waybar, item do nwg-menu e comando
+- **registro de ações da superfície**: atalho do Sway, módulo da Waybar, comando
   de terminal declaram a mesma ação em lugares diferentes; falta um contrato único de nome e
   comando, sem criar daemon.
 - **abertura única**: não há regra documentada de "abrir este caminho no editor, no navegador ou no

@@ -26,7 +26,6 @@ from .firefox import firefox_user_chrome, firefox_user_js
 from .ghostty import ghostty_theme
 from .gtk import gtk_css, gtk_settings
 from .kde import kde_colors, kde_fonts
-from .nwg_menu import nwg_menu_style
 from .preview import preview_html
 from .qt import qt6ct_colors, qt6ct_config
 from .rofi import rofi_theme
@@ -58,7 +57,6 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
         "firefox/user.js": firefox_user_js(tokens),
         "firefox/chrome/userChrome.css": firefox_user_chrome(tokens),
         "rofi/redemoinho.rasi": rofi_theme(tokens),
-        "nwg-menu/menu-start.css": nwg_menu_style(tokens),
         "wofi/style.css": wofi_style(tokens),
         "yazi/theme.toml": yazi_theme(tokens),
         "dunst/dunstrc": dunst_theme(tokens),

@@ -55,8 +55,7 @@ Estados usados nas tabelas:
 |---|---|---|---|
 | Sway | compositor Wayland | em uso | `home/.config/sway/`, com a grade e as cores do Redemoinho |
 | Waybar | barra do desktop | em uso | barra de cima e de baixo, com módulos próprios para discos, caminho e atalhos |
-| Rofi | seletor de janelas e comandos | em uso | fallback do `sway-menu` quando o nwg-menu não está no `PATH`; a config fica em `home/.config/rofi/` |
-| nwg-menu | menu de aplicativos | em uso | é o menu de apps aberto pelo Super+D e pelo logo da Waybar |
+| Rofi | menu de aplicativos e de energia | em uso | `sway-menu` (Super+D, Super+Espaço, logo da Waybar) e `sway-power`; a config fica em `home/.config/rofi/` |
 | Yazi | gerenciador de arquivos no terminal | em uso | `yazi` pelo terminal (o `Super+E` agora abre o Dolphin); o plugin `mount` fica na tecla `M` |
 | Dolphin | gerenciador de arquivos gráfico | em uso, fora do arch-base | `Super+E` e o botão de arquivos da Waybar; herda o tema Qt (`qt6ct`/Fusion) e os ícones Papirus; miniatura de vídeo pelo `ffmpegthumbs` |
 | dunst | notificações | em uso | notificador do `arch-base.txt`, iniciado pelo Sway e com o tema gerado |
@@ -118,7 +117,7 @@ Exceção aberta (a lista da tabela, campo `fora`):
 
 Fora da varredura (pendente): binários chamados pelos scripts de `dotfiles/home/.local/bin/`
 e de `dotfiles/home/.config/i3blocks/scripts/`, como `pkill`, `free`, `awk`, `sensors`, `udisksctl`,
-`lsblk`, `nwg-menu`, `python3` e `claude`. Ainda não estão mapeados.
+`lsblk`, `python3` e `claude`. Ainda não estão mapeados.
 
 ## Recomendações futuras e decisões abertas
 

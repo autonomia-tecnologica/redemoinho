@@ -114,8 +114,6 @@ class Theme:
             (dist / "waybar/style.css", cfg / "waybar/style.css"),
             (dist / "waybar/redemoinho.png", cfg / "waybar/redemoinho.png"),
             (dist / "rofi/redemoinho.rasi", cfg / "rofi/redemoinho.rasi"),
-            # nwg-menu 0.1.9 reads its CSS from ~/.config/nwg-panel, not ~/.config/nwg-menu.
-            (dist / "nwg-menu/menu-start.css", cfg / "nwg-panel/menu-start.css"),
             (dist / "ghostty/redemoinho", cfg / "ghostty/themes/redemoinho"),
             (dist / "gtk-3.0/gtk.css", cfg / "gtk-3.0/gtk.css"),
             (dist / "gtk-3.0/settings.ini", cfg / "gtk-3.0/settings.ini"),
