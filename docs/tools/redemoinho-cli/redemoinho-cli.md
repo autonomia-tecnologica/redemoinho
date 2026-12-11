@@ -144,7 +144,7 @@ na mesma tela e com as mesmas teclas do backlog: arquivos, decisões e o detalhe
 `a` aprova, `r` reprova com nota e `f` troca o filtro (pendentes, aprovadas, reprovadas, todas).
 A revisão é uma linha em `docs/decisions/reviews.jsonl`, com `decision`, `verdict`, `note` e
 `fingerprint`; o JSONL canônico não é editado. Reprovar exige nota; aprovar não. Se a decisão mudar
-depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como desatualizada e pedir de novo.
+depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como alterada (laranja) e pedir de novo.
 `--plain` imprime o mesmo estado, e `--topic`/`--file` limitam a revisão.
 
 ## Cores e banner
@@ -167,11 +167,13 @@ pede um estilo pelo uso, nunca pela cor, e o `Theme` decide como ele aparece:
 - Sem cor quando há `NO_COLOR`, `TERM=dumb` ou a saída não é terminal (`FORCE_COLOR` força).
   `COLORTERM=truecolor` usa 24 bits; sem ele, aproxima para 256 cores.
 
-O banner (`redemoinho_cli/app/banner.py`) aparece em `redemoinho`, `--help` e `-h`, só quando a saída
-é um terminal com UTF-8: a espiral da marca em braille (`app/logo.txt`, desenhada a partir de
-`brand/redemoinho.svg`), o nome em blocos, o lema e a versão. A espiral vai do azul da borda ao luar do
-miolo, e uma faixa de luz a atravessa em menos de meio segundo; `REDEMOINHO_NO_ANIMATION=1` desliga.
-Em pipe ou arquivo a ajuda sai em texto puro, igual a antes.
+O banner (`redemoinho_cli/app/banner.py`) é só a espiral da marca em braille (`app/logo.txt`, desenhada a
+partir de `brand/redemoinho.svg`), com o lema e a revisão do checkout centralizados embaixo; não tem o
+nome ao lado, para caber em tela estreita (40 colunas). Aparece apenas antes de uma ajuda (`redemoinho`,
+`--help`, `-h` e a ajuda de uma extensão, como `redemoinho teach --help`), e só quando a saída é um
+terminal com UTF-8. O único ponto que decide isso é `banner.show_in_help`; comando nenhum desenha o
+banner. A espiral vai do azul da borda ao luar do miolo, e uma faixa de luz a atravessa em menos de meio
+segundo; `REDEMOINHO_NO_ANIMATION=1` desliga. Em pipe ou arquivo a ajuda sai em texto puro.
 
 ## Completion
 

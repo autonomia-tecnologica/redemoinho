@@ -29,6 +29,7 @@ from pathlib import Path
 import decisions as core
 import decisions_import as importer
 import decisions_validate as validate
+import colors
 import decisions_view as view
 from i18n import t
 
@@ -266,7 +267,7 @@ def main(rest, interactive=None, data_dir=None, reviews_path=None):
     if plain or not interactive or not available:
         if not plain and not available:
             print(t("decisions.no_textual"), file=sys.stderr)
-        print(view.plain(decisions, filter_name))
+        print(view.plain(decisions, filter_name, theme=colors.Theme(sys.stdout)))
         return 0 if plain or available else 1
 
     import decisions_tui  # local: Textual is optional and loads only when the screen opens

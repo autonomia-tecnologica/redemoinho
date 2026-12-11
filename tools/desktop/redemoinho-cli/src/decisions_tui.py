@@ -1,6 +1,7 @@
 """The `redemoinho decisions review` screen (Textual, in the person's terminal).
 
-Same standard as `redemoinho backlog`: brand colors from `brand/tokens.json`, keyboard only,
+Same standard as `redemoinho backlog`: surfaces from `brand/tokens.json` and the text and state
+colors of the CLI scheme (`tui_common.brand_palette`), keyboard only,
 `?`/footer hints, no window, and the files are read again when they change. The first level lists
 the data files, Enter opens a file, Enter on a decision opens every field; `a` approves and `r`
 rejects with a note. Inside the detail, left and right walk the same file's queue, so the review
@@ -23,13 +24,13 @@ import decisions as core
 import decisions_edit as edit
 import decisions_view as view
 from i18n import t
-from tui_common import CSS, FLOOR, POLL_SECONDS, Styles, brand_theme, palette, refill
+from tui_common import CSS, FLOOR, POLL_SECONDS, Styles, brand_palette, brand_theme, refill
 
 POLL_SECONDS = 2.0
 
 
-def _row(st, title, detail, color="text", detail_color="muted"):
-    body = st.text((title + "\n", color, True), ("  " + detail, detail_color, False))
+def _row(st, title, detail, color="text", detail_color="muted", bold=True):
+    body = st.text((title + "\n", color, bold), ("  " + detail, detail_color, False))
     return ListItem(Static(body))
 
 
@@ -173,7 +174,7 @@ class DecisionScreen(Screen):
         same_file = [d for d in self.app.decisions if d.file == decision.file]
         by_id, children = core.tree_maps(same_file)
         parts = [
-            (f"{decision.id} · {view.verdict_word(decision.verdict)}\n", color, True),
+            (f"{decision.id} · {view.state_word(decision)}\n", color, True),
             (f"{view.kind_word(decision.kind)} · {decision.topic} · {decision.source_label}",
              "muted", False),
         ]
@@ -323,7 +324,8 @@ class DecisionsScreen(Screen):
                 decision, depth=depth, children=len(children.get(decision.id, [])),
                 pending_below=pending.get(decision.id, 0), in_filter=shown)
             color = view.verdict_color(decision.verdict)
-            rows.append(_row(st, title, "  " * depth + detail, color))
+            rows.append(_row(st, title, "  " * depth + detail, color,
+                             bold=view.verdict_bold(decision.verdict)))
         empty = ("decisions.empty.pending" if app.filter_name == "pending"
                  else "decisions.empty.filter")
         box = self.query_one("#decisions", ListView)
@@ -422,9 +424,10 @@ class DocumentsScreen(Screen):
              False)))
         rows = []
         for file_name, group in self.entries:
-            color = ("bad" if any(d.verdict == core.REJECTED for d in group) else
-                     "warn" if any(d.verdict == core.STALE for d in group) else
-                     "text" if any(d.verdict == core.PENDING for d in group) else "ok")
+            verdicts = {d.verdict for d in group}
+            worst = next((v for v in (core.REJECTED, core.STALE, core.PENDING) if v in verdicts),
+                         core.APPROVED)
+            color = view.verdict_color(worst)
             rows.append(_row(st, file_name, view.document_line(group), color))
         refill(self.query_one("#documents", ListView), rows,
                _empty(st, "decisions.documents.nothing"))
@@ -463,7 +466,7 @@ class DecisionsApp(App):
         self.topic = topic
         self.file_name = file_name
         self.start_file = start_file
-        colors = palette() if colors is None else colors
+        colors = brand_palette() if colors is None else colors
         self.st = Styles(colors)
         theme = brand_theme(colors)
         if theme:

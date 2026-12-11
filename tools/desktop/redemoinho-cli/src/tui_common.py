@@ -12,6 +12,7 @@ from textual.binding import Binding
 from textual.theme import Theme
 from textual.widgets import TabbedContent, TabPane
 
+import colors as cli_colors
 from i18n import t
 
 TOKENS = Path(__file__).resolve().parents[4] / "brand" / "tokens.json"
@@ -28,8 +29,26 @@ def palette(path=TOKENS):
         return {}
 
 
+# Styles of the CLI scheme (`redemoinho_cli/base/colors.py`, the one owner of color) that a screen
+# may take on top of the token surfaces: the brand accent, text and the states with their universal
+# meaning (green ok, orange warning, red error). The screens are dark only, so the dark palette.
+CLI_STYLES = ("brand", "text", "muted", "ok", "warn", "error")
+
+
+def brand_palette(path=TOKENS):
+    """The token surfaces with the CLI scheme on top for text and states.
+
+    A screen drawn with it prints the same brand, green, orange and red as the command line. `bad`
+    stays as the alias of `error` that the older screens use."""
+    colors = dict(palette(path))
+    scheme = cli_colors.PALETTES["dark"]
+    colors.update({name: scheme[name] for name in CLI_STYLES})
+    colors["bad"] = scheme["error"]
+    return colors
+
+
 def brand_theme(colors):
-    if not colors:
+    if not colors or "primary" not in colors:
         return None
     return Theme(name="redemoinho", dark=True, primary=colors["primary"], accent=colors["accent"],
                  foreground=colors["text"], background=colors["bg"], surface=colors["surface"],
