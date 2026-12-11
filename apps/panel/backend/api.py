@@ -25,11 +25,22 @@ from panel import App, Config, build_server, log  # noqa: E402
 
 
 def poller(app: App, stop: threading.Event) -> None:
-    """Reload ntfy into SQLite on a timer; the API must not invent an event."""
+    """Reload ntfy into SQLite and run the agent watcher on a timer.
+
+    The API must not invent an event: the watcher only publishes "sem sinal" or
+    "voltou" on ntfy, and the next ingestion brings it into the history.
+    """
     interval = max(1, app.config.poll_seconds)
-    app.ingest_safe()
-    while not stop.wait(interval):
-        app.ingest_safe()
+    while True:
+        if app.config.ntfy_url:
+            app.ingest_safe()
+        if app.config.agents:
+            try:
+                app.watcher.tick()
+            except Exception as exc:  # noqa: BLE001 (the watcher must not kill the poller)
+                log(f"vigia de heartbeat falhou: {type(exc).__name__}")
+        if stop.wait(interval):
+            return
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -65,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
         log(f"não subi: {exc}")
         return 2
     stop = threading.Event()
-    if config.poll_seconds > 0 and config.ntfy_url:
+    if config.poll_seconds > 0 and (config.ntfy_url or config.agents):
         threading.Thread(target=poller, args=(app, stop), daemon=True).start()
     host, port = server.server_address[:2]
     print(f"listening={host}:{port}", flush=True)

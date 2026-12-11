@@ -21,6 +21,7 @@ import urllib.request
 from urllib.parse import quote
 
 import alert
+import heartbeat
 
 MAX_RESPONSE = 1024 * 1024
 TOPIC_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
@@ -28,6 +29,8 @@ TITLE_MAX = 200
 MESSAGE_MAX = 2000
 KUMA_SUFFIX = " [Uptime-Kuma]"
 KUMA_STATUS = (" Down", " Up", " Pending", " Maintenance")
+# Suffixes of the central heartbeat watcher (heartbeat.py): title "Agente <machine> sem sinal|voltou".
+HEARTBEAT_STATUS = {heartbeat.DOWN_SUFFIX: "down", heartbeat.UP_SUFFIX: "up"}
 
 
 class UpstreamError(Exception):
@@ -69,6 +72,12 @@ def _monitor(title: str, topic: str) -> tuple[str, str]:
             status = suffix.strip().lower()
             name = name[: -len(suffix)].strip()
             break
+    else:
+        for suffix, value in HEARTBEAT_STATUS.items():
+            if name.endswith(suffix):
+                status = value
+                name = name[: -len(suffix)].strip()
+                break
     return alert.asset_slug(name or topic)[: alert.MAX_ASSET].strip("-._") or "unknown", status
 
 

@@ -58,6 +58,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - A IA não tem acesso solto: lê o repo, não lê o cofre, não publica e não faz push.
 - Freio é código: deny por padrão, falha fechada, allowlist que só encolhe.
 - Scan de segredo no commit e de PII no push; o achado diz onde, nunca o valor.
+- Monitoramento nunca depende de SSH: agente por máquina, central na API do painel e aviso pelo ntfy.
 - Toda ação com efeito mostra o que muda, o risco e como voltar; risco aceito fica registrado.
 
 ## Sessão de IA e harness

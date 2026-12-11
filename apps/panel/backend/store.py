@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SQLite do painel: histórico de alertas e fila de enrollment.
+"""SQLite do painel: histórico de alertas, fila de enrollment e heartbeat dos agentes.
 
 Só biblioteca padrão. Um arquivo por API, no disco da VPS (`/data` no container).
 O histórico é a razão de existir: o cache do ntfy dura 24 h, este banco não.
@@ -72,6 +72,13 @@ CREATE TABLE IF NOT EXISTS enrollments (
     created_at TEXT NOT NULL,
     decided_at TEXT,
     decided_by TEXT
+);
+CREATE TABLE IF NOT EXISTS heartbeats (
+    host TEXT PRIMARY KEY,
+    last_seen REAL,
+    state TEXT NOT NULL DEFAULT '{}',
+    alarm TEXT NOT NULL DEFAULT 'ok',
+    pending TEXT NOT NULL DEFAULT ''
 );
 """
 
@@ -286,3 +293,32 @@ class Store:
                 (cutoff,),
             )
             return cur.rowcount
+
+    # ------------------------------------------------------------ heartbeat dos agentes
+
+    def record_heartbeat(self, host: str, at: float, state: str) -> None:
+        """Último heartbeat e estado do agente; o alarme fica com o vigia (heartbeat.py)."""
+        with self._session() as conn:
+            conn.execute(
+                "INSERT INTO heartbeats (host, last_seen, state) VALUES (?, ?, ?) "
+                "ON CONFLICT(host) DO UPDATE SET last_seen = excluded.last_seen, "
+                "state = excluded.state",
+                (host, at, state),
+            )
+
+    def heartbeats(self) -> dict[str, dict]:
+        with self._session() as conn:
+            rows = conn.execute(
+                "SELECT host, last_seen, state, alarm, pending FROM heartbeats"
+            ).fetchall()
+        return {row["host"]: dict(row) for row in rows}
+
+    def set_heartbeat_alarm(self, host: str, alarm: str, pending: str) -> None:
+        """Estado do vigia por máquina, persistido para o restart não repetir aviso."""
+        with self._session() as conn:
+            conn.execute(
+                "INSERT INTO heartbeats (host, alarm, pending) VALUES (?, ?, ?) "
+                "ON CONFLICT(host) DO UPDATE SET alarm = excluded.alarm, "
+                "pending = excluded.pending",
+                (host, alarm, pending),
+            )
