@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Menu de energia do Sway (botão da Waybar): Rofi em modo dmenu.
+choice="$(printf '%s\n' Bloquear Sair Reiniciar Desligar | rofi -dmenu -p Energia)" || exit 0
+case "$choice" in
+    Bloquear) exec swaylock -f -c 000000 ;;
+    Sair) exec swaymsg exit ;;
+    Reiniciar) exec systemctl reboot ;;
+    Desligar) exec systemctl poweroff ;;
+esac

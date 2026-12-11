@@ -84,7 +84,7 @@ IGNORED_PARTS = {
     "build",
     "dist",
     "node_modules",
-    "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/desktop/redemoinho-cli/3d/viewer/vendor)
+    "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/model3d/viewer/vendor)
     "instance",
     "backlog",  # sessões da IA para a pessoa (gitignorada, 0700, criada sob demanda; docs/architecture.md)
     "media",

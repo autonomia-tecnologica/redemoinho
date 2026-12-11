@@ -37,7 +37,6 @@ EXPECTED = {
     "firefox/user.js",
     "firefox/chrome/userChrome.css",
     "rofi/redemoinho.rasi",
-    "nwg-menu/menu-start.css",
     "wofi/style.css",
     "yazi/theme.toml",
     "dunst/dunstrc",

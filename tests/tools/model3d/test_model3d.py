@@ -1,20 +1,31 @@
-"""`redemoinho 3d`: the local viewer serves only the viewer, the tokens and the named GLB."""
+"""`redemoinho 3d`: the local viewer serves only the viewer, the tokens and the named GLB.
+
+The command is an extension of the core CLI: it owns its server, viewer, i18n and tests. The
+dispatcher imports the command only when `redemoinho 3d` runs.
+"""
 import http.client
-import io
 import json
 import sys
 import tempfile
 import threading
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
+REPO = Path(__file__).resolve().parents[3]
+EXTENSION = REPO / "tools" / "model3d"
+sys.path.insert(0, str(EXTENSION))
+sys.path.insert(0, str(REPO / "tools" / "desktop" / "redemoinho-cli"))
 
-import view3d_cmd  # noqa: E402
+from model3d import command, server  # noqa: E402
+from redemoinho_cli.ext.testing import FakeContext  # noqa: E402
 
 GLB = b"glTF\x02\x00\x00\x00fake"
+TOKENS = REPO / "brand" / "dist" / "web" / "tokens.css"
+
+
+def context():
+    strings = json.loads((EXTENSION / "i18n" / "pt-BR.json").read_text(encoding="utf-8"))
+    return FakeContext(EXTENSION, extension_id="model3d", repo=REPO, strings=strings)
 
 
 class ViewerServerTest(unittest.TestCase):
@@ -24,7 +35,7 @@ class ViewerServerTest(unittest.TestCase):
         cls.glb = Path(cls.tmp.name) / "box.glb"
         cls.glb.write_bytes(GLB)
         (Path(cls.tmp.name) / "secret.txt").write_text("nope")
-        cls.server, cls.url = view3d_cmd.make_server(cls.glb)
+        cls.server, cls.url = server.make_server(cls.glb, TOKENS)
         cls.port = cls.server.server_address[1]
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
 
@@ -55,7 +66,7 @@ class ViewerServerTest(unittest.TestCase):
     def test_serves_vendored_three_without_a_cdn(self):
         status, _ = self.get("/vendor/three/three.module.js")
         self.assertEqual(status, 200)
-        page = (view3d_cmd.VIEWER / "index.html").read_text(encoding="utf-8")
+        page = (server.VIEWER / "index.html").read_text(encoding="utf-8")
         self.assertNotIn("http://", page.replace("http://www.w3.org", ""))
         self.assertNotIn("https://", page)
 
@@ -87,26 +98,23 @@ class ViewerServerTest(unittest.TestCase):
         self.assertEqual(self.get("/api/state", host=f"evil.example:{self.port}")[0], 403)
 
     def test_viewer_files_have_no_fixed_colors(self):
-        css = (view3d_cmd.VIEWER / "viewer.css").read_text(encoding="utf-8")
+        css = (server.VIEWER / "viewer.css").read_text(encoding="utf-8")
         import re
         self.assertEqual(re.findall(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", css), [])
 
 
 class MainTest(unittest.TestCase):
     def run_main(self, args):
-        out, err = io.StringIO(), io.StringIO()
-        with redirect_stdout(out), redirect_stderr(err):
-            code = view3d_cmd.main(args, opener=lambda url: self.opened.append(url))
-        return code, out.getvalue(), err.getvalue()
-
-    def setUp(self):
         self.opened = []
+        ctx = context()
+        code = command.main(ctx, args, opener=lambda url: self.opened.append(url))
+        return code, ctx
 
     def test_rejects_non_glb_and_missing_file(self):
-        code, _, err = self.run_main(["model.stl"])
+        code, ctx = self.run_main(["model.stl"])
         self.assertEqual(code, 2)
-        self.assertIn("GLB", err)
-        code, _, err = self.run_main(["/nonexistent/none.glb"])
+        self.assertIn("GLB", ctx.out.errors[0])
+        code, ctx = self.run_main(["/nonexistent/none.glb"])
         self.assertEqual(code, 1)
         self.assertEqual(self.opened, [])
 
@@ -114,46 +122,48 @@ class MainTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             glb = Path(tmp) / "a.glb"
             glb.write_bytes(GLB)
-            real = view3d_cmd.http.server.ThreadingHTTPServer.serve_forever
+            real = server.http.server.ThreadingHTTPServer.serve_forever
 
             def interrupted(self, *a, **k):
                 raise KeyboardInterrupt
 
-            view3d_cmd.http.server.ThreadingHTTPServer.serve_forever = interrupted
+            server.http.server.ThreadingHTTPServer.serve_forever = interrupted
             try:
-                code, out, _ = self.run_main([str(glb)])
+                code, ctx = self.run_main([str(glb)])
             finally:
-                view3d_cmd.http.server.ThreadingHTTPServer.serve_forever = real
+                server.http.server.ThreadingHTTPServer.serve_forever = real
         self.assertEqual(code, 0)
         self.assertEqual(len(self.opened), 1)
         self.assertTrue(self.opened[0].startswith("http://127.0.0.1:"))
-        self.assertIn(self.opened[0], out)
+        self.assertIn(self.opened[0], ctx.out.said[0])
 
     def test_no_open_prints_address_only(self):
         with tempfile.TemporaryDirectory() as tmp:
             glb = Path(tmp) / "a.glb"
             glb.write_bytes(GLB)
-            real = view3d_cmd.http.server.ThreadingHTTPServer.serve_forever
-            view3d_cmd.http.server.ThreadingHTTPServer.serve_forever = lambda self, *a, **k: (_ for _ in ()).throw(KeyboardInterrupt())
+            real = server.http.server.ThreadingHTTPServer.serve_forever
+            server.http.server.ThreadingHTTPServer.serve_forever = lambda self, *a, **k: (_ for _ in ()).throw(KeyboardInterrupt())
             try:
-                code, out, _ = self.run_main([str(glb), "--no-open"])
+                code, ctx = self.run_main([str(glb), "--no-open"])
             finally:
-                view3d_cmd.http.server.ThreadingHTTPServer.serve_forever = real
+                server.http.server.ThreadingHTTPServer.serve_forever = real
         self.assertEqual((code, self.opened), (0, []))
-        self.assertIn("http://127.0.0.1:", out)
+        self.assertIn("http://127.0.0.1:", ctx.out.said[0])
 
 
-class DispatcherTest(unittest.TestCase):
-    def test_3d_is_registered_and_dispatchable(self):
-        commands = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))["commands"]
-        self.assertTrue(commands["3d"]["builtin"])
-        import cli
-        self.assertIs(cli.COMMANDS["3d"], view3d_cmd.main)
+class ManifestTest(unittest.TestCase):
+    def test_manifest_declares_3d_as_a_loopback_extension(self):
+        data = json.loads((EXTENSION / "redemoinho-extension.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["id"], "model3d")
+        self.assertEqual(data["api"], 1)
+        self.assertEqual(data["commands"]["3d"]["entry"], "model3d.command:main")
+        self.assertEqual(set(data["capabilities"]), {"opens-browser", "loopback-server"})
 
     def test_name_rule_still_blocks_path_and_shell_characters(self):
         import importlib.machinery
         import importlib.util
-        loader = importlib.machinery.SourceFileLoader("redemoinho_dispatcher", str(ROOT / "redemoinho"))
+        dispatcher = REPO / "tools" / "desktop" / "redemoinho-cli" / "redemoinho"
+        loader = importlib.machinery.SourceFileLoader("redemoinho_dispatcher", str(dispatcher))
         spec = importlib.util.spec_from_loader("redemoinho_dispatcher", loader)
         mod = importlib.util.module_from_spec(spec)
         loader.exec_module(mod)

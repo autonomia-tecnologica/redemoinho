@@ -1,0 +1,12 @@
+# Timer do agente de monitoramento do nas: a cada 5 min. O limiar de "sem sinal" da central é 15 min.
+[Unit]
+Description=Heartbeat do nas para a central a cada 5 min
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=10s
+Unit=agent-heartbeat.service
+
+[Install]
+WantedBy=timers.target

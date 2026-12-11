@@ -172,6 +172,16 @@ itens:
 
 # Dado de classificação, não regra. Os padrões de @admin em `itens` são resolvidos por esta lista no
 # render do `security/gate.py`; a lista pode mudar sem reescrever a regra escrita.
+
+  - id: F17
+    regra: "Exceção do sandbox por comando para mídia e laboratório; nunca por diretório"
+    texto: HARNESS.md
+    tipo: sandbox
+    acao: "manter o sandbox ligado e rodar fora dele só os comandos de listas.fora_do_sandbox (dispositivo de vídeo, KVM, sockets unix do lab); segredos, freios, admin e /dev/bus/usb continuam negados"
+    falha: "fechar"
+    status: decidida
+    aplicacao: "pendente: a pessoa roda `/sandbox exclude <padrão>` para cada item de listas.fora_do_sandbox; a sessão não altera o settings"
+
 listas:
   admin:
     - "sudo *"
@@ -206,3 +216,17 @@ listas:
     - "registry.npmjs.org"
     - "archlinux.org"
     - "geo.mirror.pkgbuild.com"
+  # Comandos que podem rodar fora do sandbox (`/sandbox exclude <padrão>`). Por comando, não por diretório.
+  # Motivo: /dev/video* (placa de captura), /dev/kvm e AF_UNIX (hub e QMP do `redemoinho lab`, chromium headless).
+  fora_do_sandbox:
+    - "ffmpeg *"
+    - "ffprobe *"
+    - "v4l2-ctl *"
+    - "qemu-system-*"
+    - "xorriso *"
+    - "redemoinho lab *"
+    - "*/teach-helper/tools/snap.sh *"
+  # Continua fechado mesmo com as exceções acima.
+  nunca_fora_do_sandbox:
+    - "/dev/bus/usb (USB genérico: teclado, mouse, Wacom)"
+    - "waydroid no host (roda dentro da VM desktop do lab)"

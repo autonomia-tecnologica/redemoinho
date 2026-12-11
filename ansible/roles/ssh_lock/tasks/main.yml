@@ -27,6 +27,12 @@
         that: ssh_lock_ip.stdout_lines[0] is match('^' ~ ssh_lock_tailnet_prefix | regex_escape)
         quiet: true
 
+    - name: Prova do controlador conhecida
+      ansible.builtin.assert:
+        that: ssh_lock_controller_probe in ['tcp', 'connection']
+        fail_msg: "ssh_lock_controller_probe precisa ser tcp ou connection"
+        quiet: true
+
     - name: Acesso pela tailnet funciona (porta 22 do IP da tailnet, do controlador)
       ansible.builtin.wait_for:
         host: "{{ ssh_lock_ip.stdout_lines[0] }}"
@@ -34,6 +40,27 @@
         timeout: 10
       delegate_to: localhost
       become: false
+      when: ssh_lock_controller_probe == 'tcp'
+
+    - name: Prova por conexao, a conexao do inventario e a do IP da tailnet
+      ansible.builtin.assert:
+        that: ansible_host == ssh_lock_ip.stdout_lines[0]
+        fail_msg: >-
+          ssh_lock_controller_probe=connection exige ansible_host igual ao IP da tailnet
+          ({{ ssh_lock_ip.stdout_lines[0] }}); a conexao atual nao prova o caminho pela tailnet.
+        quiet: true
+      when: ssh_lock_controller_probe == 'connection'
+
+    - name: Acesso pela tailnet funciona (conexao nova pelo inventario, do controlador)
+      when: ssh_lock_controller_probe == 'connection'
+      block:
+        - name: Fecha a conexao reaproveitada antes da prova
+          ansible.builtin.meta: reset_connection
+
+        - name: Conexao nova pelo IP da tailnet
+          ansible.builtin.wait_for_connection:
+            timeout: 30
+            connect_timeout: 10
 
     - name: A confirmacao cabe dentro do reversor
       ansible.builtin.assert:

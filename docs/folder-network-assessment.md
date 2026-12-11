@@ -78,7 +78,7 @@ Removidos (13), conferidos no código e nos commits:
 | 330 | manifesto público só com `input-method` e afins; o pessoal está na instância |
 | 303 | CLI única entregue (`tools/desktop/redemoinho-cli`); o resto (nome das pastas `ai-workspace`) virou o 347 |
 | 331 | a pasta do desktop virou `ansible/files/desktop`; nenhum nome de arquivo ou projeto com o nome do usuário |
-| 289 | `nwg-menu` e `qt6ct` instalados (`pacman -Q`) |
+| 289 | `qt6ct` instalado (`pacman -Q`) |
 | 193 | VM vitrine entregue (`1c8c8b9a`, `tools/desktop-vm`) |
 | 323 | `redemoinho deploy` entregue e provado no NAS |
 | 175, 184, 291 | os três só esperavam o mesmo deploy da VPS: juntados no 348 |

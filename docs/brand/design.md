@@ -364,14 +364,6 @@ Janela `#08161f` com 96% de opacidade, borda 1 px `#274b60`, raio 8, padding 8; 
 apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd`, urgente `#d98080`. Fonte Noto Sans 10, janela
 de 480 px, lista única e densa (linha de 6 px de padding, ícone de 24).
 
-### nwg-menu
-
-O menu de aplicativos do Sway é o nwg-menu (decisão do arquiteto). O tema é o
-`nwg-menu/menu-start.css` gerado dos mesmos tokens: fundo `#08161f` a 96%, borda `#274b60`, raio 8,
-texto `#e6f3fa`, apoio `#94aebf`, seleção `#1d5f8a`/`#f7fbfd` e foco `#8fd0f0`; fonte Noto Sans
-10. O arquivo é instalado em `~/.config/nwg-panel/menu-start.css`, o diretório que o nwg-menu
-0.1.9 lê. O Rofi continua no repo para `drun` avulso.
-
 ### Android
 
 - Barras do sistema: fundo `#08161f`; ícones claros (tema escuro fixo).
@@ -517,7 +509,7 @@ Nada disso está implementado ainda.
 - `tokens.json`: fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas e o bloco `print` para papel e tecido claro).
 - `apps/brand-generator/theme/make_theme.py`: CLI fina; o pacote `apps/brand-generator/theme/` tem o núcleo e um gerador por plataforma que
   produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE com cores e fontes, Qt6ct,
-  VLC, Firefox, Rofi, nwg-menu, Wofi, Claude Code, CSS, Android, papéis de parede e a prévia
+  VLC, Firefox, Rofi, Wofi, Claude Code, CSS, Android, papéis de parede e a prévia
   HTML). `--check` falha se `dist/` estiver velho.
 - `apps/brand-generator/desktop/install_vlc.py`: mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
   `--dry-run`/`--check`; o `redemoinho theme` chama.
@@ -542,7 +534,7 @@ make -C apps/brand-generator test
 Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
 
 ```
-redemoinho theme              # Sway, Waybar, Rofi, nwg-menu, Ghostty, GTK, KDE e VLC
+redemoinho theme              # Sway, Waybar, Rofi, Ghostty, GTK, KDE e VLC
 redemoinho theme --dry-run    # só mostra
 redemoinho theme --firefox    # instala o user.js e o userChrome.css
 ```

@@ -10,7 +10,8 @@ import os
 import subprocess
 import sys
 
-from redemoinho_cli.app.allowlist import NAME_RE, ROOT, ConfigError, load_commands
+from redemoinho_cli.app.allowlist import NAME_RE, ROOT, ConfigError, load_allowlist
+from redemoinho_cli.base.colors import Theme
 
 PROGRAM = "redemoinho"
 
@@ -31,33 +32,51 @@ def version() -> str:
     return result.stdout.strip() or "dev"
 
 
-def _command_lines(commands: dict[str, dict]) -> list[str]:
+def _command_lines(commands: dict[str, dict], theme: Theme | None = None) -> list[str]:
     names = sorted(commands)
     if not names:
         return ["  (nenhum comando definido)"]
     width = max(len(name) for name in names)
-    return [f"  {name:<{width}}  {commands[name]['description']}" for name in names]
-
-
-def help_text(commands: dict[str, dict]) -> str:
-    lines = [
-        f"{PROGRAM}: a CLI única do ambiente (comandos em tools/desktop/redemoinho-cli/commands.json)",
-        "",
-        "Uso:",
-        f"  {PROGRAM}                    mostra esta ajuda",
-        f"  {PROGRAM} --help | -h        idem",
-        f"  {PROGRAM} --version | -V     versão do checkout",
-        f"  {PROGRAM} list               lista os comandos permitidos",
-        f"  {PROGRAM} <nome> [args...]   executa o comando <nome>",
-        "",
-        "Comandos permitidos:",
+    paint = theme.paint if theme else (lambda _style, text: text)
+    return [
+        f"  {paint('command', f'{name:<{width}}')}  {commands[name]['description']}" for name in names
     ]
-    lines.extend(_command_lines(commands))
+
+
+def help_text(commands: dict[str, dict], theme: Theme | None = None) -> str:
+    """The help; with a `theme` that has color, headings and commands are painted (same text)."""
+    paint = theme.paint if theme else (lambda _style, text: text)
+
+    def usage(rest: str, note: str) -> str:
+        return f"  {paint('command', PROGRAM)}{rest}{note}"
+
+    lines = [
+        f"{paint('brand', PROGRAM)}: a CLI única do ambiente (comandos em tools/desktop/redemoinho-cli/commands.json)",
+        "",
+        paint("heading", "Uso:"),
+        usage("                    ", "mostra esta ajuda"),
+        usage(" --help | -h        ", "idem"),
+        usage(" --version | -V     ", "versão do checkout"),
+        usage(" list               ", "lista os comandos permitidos"),
+        usage(" <nome> [args...]   ", "executa o comando <nome>"),
+        "",
+        paint("heading", "Comandos permitidos:"),
+    ]
+    lines.extend(_command_lines(commands, theme))
     return "\n".join(lines)
 
 
-def list_text(commands: dict[str, dict]) -> str:
-    return "\n".join(_command_lines(commands))
+def list_text(commands: dict[str, dict], theme: Theme | None = None) -> str:
+    return "\n".join(_command_lines(commands, theme))
+
+
+def show_help(commands: dict[str, dict]) -> None:
+    """Banner (only on a terminal) and the help, painted when stdout takes color."""
+    from redemoinho_cli.app import banner  # lazy: a piped help never loads it
+
+    if sys.stdout.isatty() and banner.show(sys.stdout, version()):
+        print()
+    print(help_text(commands, Theme(sys.stdout)))
 
 
 def unknown(token: str, commands: dict[str, dict], invalid: bool = False) -> int:
@@ -89,8 +108,14 @@ def run_builtin(name: str, rest: list[str]) -> int:
     return builtins.run(name, rest)
 
 
-def run_command(name: str, rest: list[str], commands: dict[str, dict]) -> int:
-    entry = commands[name]
+def run_command(name: str, rest: list[str], catalog) -> int:
+    command = catalog.commands[name]
+    if command.extension is not None:
+        from redemoinho_cli.ext import loader
+
+        return loader.run_extension(catalog, name, rest)
+
+    entry = command.core
     if entry["builtin"]:
         return run_builtin(name, rest)
 
@@ -127,28 +152,36 @@ def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
 
     try:
-        commands = load_commands()
+        allowlist = load_allowlist()
     except ConfigError as error:
         print(f"{PROGRAM}: {error}", file=sys.stderr)
         return 2
 
+    # The extension loader only reads manifests here: no command code is imported for help/list.
+    from redemoinho_cli.ext import loader
+
+    catalog = loader.load_catalog(allowlist.commands, allowlist.extensions, ROOT)
+    commands = loader.metadata(catalog)
+
     if not args:
-        print(help_text(commands))
+        show_help(commands)
         return 0
 
     token = args[0]
     if token in ("--help", "-h"):
-        print(help_text(commands))
+        show_help(commands)
         return 0
     if token in ("--version", "-V"):
         print(version())
         return 0
     if token == "list":
-        print(list_text(commands))
+        for warning in catalog.warnings:
+            print(f"{PROGRAM}: {warning}", file=sys.stderr)
+        print(list_text(commands, Theme(sys.stdout)))
         return 0
 
     if not NAME_RE.match(token):
         return unknown(token, commands, invalid=True)
-    if token not in commands:
+    if token not in catalog.commands:
         return unknown(token, commands)
-    return run_command(token, args[1:], commands)
+    return run_command(token, args[1:], catalog)

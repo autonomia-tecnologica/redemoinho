@@ -118,11 +118,16 @@
         - ansible_check_mode
 
     # A raiz fica (o dono dela e o `admin`, e `/srv` e root): limpa o conteudo e extrai por cima.
+    # Com `owner` no manifesto a pasta nasce como root com esse dono, para a maquina vazia convergir;
+    # sem `owner` nada muda (o usuario da conexao cria).
     - name: "{{ repo.name }}: pasta do artefato"
       ansible.builtin.file:
         path: "{{ repo.path }}"
         state: directory
+        owner: "{{ repo.owner | default(omit) }}"
+        group: "{{ repo.group | default(omit) }}"
         mode: "0755"
+      become: "{{ repo.owner is defined }}"
       when:
         - not (nas_repo_uptodate | bool)
         - not ansible_check_mode

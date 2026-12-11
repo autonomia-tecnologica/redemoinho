@@ -28,7 +28,8 @@ stacks_catalog:
     compose: ../../../services/vps/edge/compose.yaml
     services: [caddy]
     build: true
-    requires: [caddy/cloudflare_dns01_token]
+    # O token so e exigido no TLS por DNS-01 (vps_host_caddy_tls, ponto de troca do Caddyfile).
+    requires: "{{ ['caddy/cloudflare_dns01_token'] if (vps_host_caddy_tls | default('dns01')) == 'dns01' else [] }}"
   headscale:
     compose: ../../../services/vps/edge/compose.yaml
     services: [headscale, apps]
@@ -38,6 +39,9 @@ stacks_catalog:
     compose: ../../../services/vps/edge/compose.yaml
     services: [beszel-agent]
     requires: [beszel/agent.env]
+# Arquivos de compose extras, na maquina, somados a cada `compose` com `-f` (na ordem). Vazio = so o
+# do catalogo. Ex.: services/vps/edge/compose.trust-host.yaml (Headscale confia na CA do host).
+stacks_compose_overrides: []
 # Script (no controlador) que renderiza policy, extra-records etc. Vazio = nao renderiza.
 # O padrao da instancia aponta para tools/desktop/redemoinho-cli/deploy/vps/render_vps.py.
 stacks_render_script: ""

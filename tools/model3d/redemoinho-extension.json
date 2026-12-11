@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "model3d",
+  "api": 1,
+  "type": "python",
+  "capabilities": ["opens-browser", "loopback-server"],
+  "commands": {
+    "3d": {
+      "description": "Opens a GLB in the browser, on a local viewer that reloads when the file changes: parts on and off, colors, wireframe, cut",
+      "subcommands": {},
+      "entry": "model3d.command:main"
+    }
+  }
+}

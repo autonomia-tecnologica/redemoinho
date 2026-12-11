@@ -1,0 +1,125 @@
+"""Public API of a CLI extension: version, context, paths and output helpers.
+
+An extension is a folder declared in `commands.json` by a `redemoinho-extension.json` manifest.
+A `python` extension runs in this process and receives a `Context`; an `exec` extension receives
+the same argv in a child process. This module is the only `redemoinho_cli` import an extension
+should use (see `docs/tools/redemoinho-cli/target-architecture.md`).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable, Mapping
+
+from redemoinho_cli.base import paths, yaml_min
+
+API_VERSION = 1
+EXTENSION_FAILURE = 70
+PROGRAM = "redemoinho"
+CAPABILITIES = frozenset({"loopback-server", "opens-browser"})
+LOCALE = "pt-BR"
+
+
+@dataclass(frozen=True)
+class Paths:
+    """Where the extension may look: the checkout, the instance and its own state folder."""
+
+    repo: Path
+    instance: Path
+    state: Path
+    root: Path
+
+
+class Out:
+    """User-facing output: one owner for say, warn, error and the yes/no question."""
+
+    def say(self, message: str = "") -> None:
+        print(message)
+
+    def warn(self, message: str) -> None:
+        print(f"{PROGRAM}: {message}", file=sys.stderr)
+
+    def error(self, message: str) -> None:
+        print(f"{PROGRAM}: {message}", file=sys.stderr)
+
+    def confirm(self, question: str) -> bool:
+        answer = input(f"{question} [s/N] ").strip().lower()
+        return answer in ("s", "sim", "y", "yes")
+
+
+@dataclass
+class Context:
+    """What an extension receives: paths, read-only config, its own texts, output and log."""
+
+    id: str
+    paths: Paths
+    config: Mapping[str, Any]
+    t: Callable[..., str]
+    out: Out
+    log: Callable[[str], None]
+
+
+def _strings(root: Path) -> dict[str, str]:
+    """The extension's own i18n file; an empty map when it ships none."""
+    path = root / "i18n" / f"{LOCALE}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {key: value for key, value in data.items() if isinstance(value, str)}
+
+
+def _translator(strings: dict[str, str]) -> Callable[..., str]:
+    def t(key: str, **kw: Any) -> str:
+        template = strings.get(key, key)
+        try:
+            return template.format(**kw) if kw else template
+        except (KeyError, IndexError, ValueError):
+            return template
+
+    return t
+
+
+def extension_config(extension_id: str) -> Mapping[str, Any]:
+    """Read-only `extensions.<id>` from the CLI config; `{}` when absent or unreadable."""
+    try:
+        data = yaml_min.loads(paths.config_path().read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, yaml_min.YamlError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    section = data.get("extensions")
+    if not isinstance(section, dict):
+        return {}
+    value = section.get(extension_id)
+    return value if isinstance(value, dict) else {}
+
+
+def make_context(extension_id: str, root: Path, repo: Path) -> Context:
+    """Build the context for one extension; it creates only the extension's own state folder."""
+    state = paths.state_dir() / "ext" / extension_id
+    state.mkdir(parents=True, exist_ok=True)
+    try:
+        os.chmod(state, 0o700)
+    except OSError:
+        pass
+    out = Out()
+
+    def log(message: str) -> None:
+        with (state / "extension.log").open("a", encoding="utf-8") as handle:
+            handle.write(f"{message}\n")
+
+    return Context(
+        id=extension_id,
+        paths=Paths(repo=repo, instance=repo / "instance", state=state, root=root),
+        config=extension_config(extension_id),
+        t=_translator(_strings(root)),
+        out=out,
+        log=log,
+    )

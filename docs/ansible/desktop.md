@@ -30,7 +30,10 @@ role `admin_user` migra a conta antiga do host_vars e grava o hostname/Tailscale
   (`1106:3483`) no `vfio-pci`; não é aplicado sozinho (comando na seção "IOMMU e passthrough da VL805").
 - `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário. O unit é instalado no
   NAS com `--node nas` (drop-in `ansible/files/nas/`); o desktop não o usa.
-- `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (ntfy do NAS e tópico de fora, em `notify-send`; seção abaixo).
+- `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (central do painel por mTLS e
+  tópico de fora, em `notify-send`, sem SSH; seção abaixo).
+- `systemd/agent-heartbeat.{service,timer}`: agente de monitoramento do desktop; a cada 5 min publica heartbeat na
+  central (`apps/panel/agent/agent.py`, seção "Daemon de alertas").
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
 - `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
   cada década do ranking de música até 500 faixas com áudio; sai com 0 na meta ou em 3 rodadas vazias.
@@ -52,7 +55,7 @@ O container do Caddy (compose, Dockerfile) é de `services/nas/caddy/` e roda no
 **lê** o `services.yaml` daqui (um sentido: `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py` gera a policy, os
 grants, o `extra-records.json`, o `apps.json` e o `internal.caddy`). Nenhum script desta pasta importa nada de
 `ansible/files/vps/`: o único contato é ler `ansible/files/vps/people.yaml` como dado (grupos e tags), e o
-daemon de alertas não fala com a VPS (lê o ntfy do NAS e o tópico de fora; o backup, que fala por ssh, roda no NAS).
+daemon de alertas não fala com a VPS (lê a central do painel no NAS e o tópico de fora; o backup, que fala por SSH, roda no NAS).
 
 ## IOMMU e passthrough da VL805
 
@@ -166,25 +169,54 @@ descrição, a restauração e o ensaio, ver `docs/services/backup.md`, seção 
 
 ## Daemon de alertas
 
-`bin/alerts-daemon.py` (Python stdlib; unit `--user` `alerts-daemon.service`, `Restart=always`) faz no desktop o que o
-APK antigo fazia no A17 (removido do repo), com as mesmas regras:
+Monitoramento nunca depende de SSH (`sec-094`): nenhum daemon desta seção chama o cliente SSH nem usa chave SSH, e o
+freio `tests/test_ssh_usage.py` reprova se voltar a usar. O desenho tem três peças:
 
-- Fontes: o NAS, por `ssh nas`, que roda `curl -sN` no loopback do ntfy com o token **só de leitura** de `alerts*`
-  (usuário `desktop`; `~admin/.config/ntfy/desktop.token`, 0600; o token é lido e usado dentro do NAS, nunca passa por
-  argv ou log daqui; criado como o `alerts-heartbeat`, ver `docs/services/ntfy.md`). E o tópico de fora, em
-  `https://ntfy.sh`, com o tópico lido de `~/.config/alerts-app/public-topic` (fora do repo).
-- Heartbeat (`alerts-heartbeat`, só do NAS) nunca vira notificação; alimenta o vigia.
-- Duplicata: pelo `sequence_id` (ou título e texto), em 10 min; vale entre as duas fontes.
-- Vigia: sem heartbeat do NAS há 15 min (inclui ssh fora do ar), "NAS sem sinal" uma vez; na volta, "NAS voltou a
-  responder". No start há 15 min de carência. Prioridade 4 ou mais vira urgente.
-- Reconecta com espera de 5 s a 60 s.
+- **Agente** (`apps/panel/agent/agent.py`, unit `agent-heartbeat.{service,timer}`): a cada 5 min publica heartbeat e
+  um estado curto (uptime, carga, uso do disco raiz e units com falha) em `POST /api/heartbeat` da API do painel, com
+  certificado próprio (CN `painel-agent-desktop`). NAS e VPS rodam o mesmo agente (units em
+  `ansible/files/nas/systemd/` e `ansible/files/vps/cloud-init/units/`).
+- **Central** (API do painel no NAS, `docs/ansible/vps/host/panel.md`): guarda o último heartbeat de cada máquina e,
+  sem heartbeat há 15 min de uma máquina declarada, publica "Agente <máquina> sem sinal" no ntfy da casa; na volta,
+  "Agente <máquina> voltou". O aviso volta ao histórico da central, que o celular e este daemon leem.
+- **Daemon** (`bin/alerts-daemon.py`, Python stdlib, unit `--user` `alerts-daemon.service`, `Restart=always`): lê a
+  central a cada 60 s (`GET /api/alerts`, mTLS, certificado de aparelho só leitura) e o tópico de fora em
+  `https://ntfy.sh` (tópico em `~/.config/alerts-app/public-topic`), e mostra em `notify-send`.
+
+Regras do daemon:
+
+- Alerta novo da central (id ainda não visto) notifica uma vez; severidade `critical` vira urgente. Na primeira
+  leitura só notifica o que começou nos últimos 15 min, para o histórico não inundar a tela.
+- Do tópico de fora, duplicata pelo `sequence_id` (ou título e texto) em 10 min aparece uma vez; prioridade 4 ou
+  mais vira urgente. É por ele que chega a queda do próprio NAS (`watch-nas` da VPS) e da VPS (`watch-vps` do NAS).
+- Vigia da fonte (`sec-097`): "sem heartbeat" é alerta da central sobre uma máquina; "fonte indisponível" é o daemon
+  sem conseguir ler a central. Credencial recusada (401/403), TLS recusado ou configuração ausente avisam na hora,
+  uma vez, como "Central de alertas: fonte indisponível", e nunca como máquina fora do ar. Central sem resposta, ou
+  respondendo sem ler o ntfy (`bus: stale`), avisa uma vez depois de 15 min. Na volta, "Central de alertas voltou",
+  só se a falha foi avisada.
+
+Configuração (fora do repo, no usuário):
+
+| arquivo | conteúdo |
+|---|---|
+| `~/.config/alerts-daemon/url` | `https://painel.<dominio>` |
+| `~/.config/alerts-daemon/client.pem`, `client.key` (0600) | certificado de aparelho do desktop (CN `desktop-alertas`), só leitura |
+| `~/.config/redemoinho-agent/url` | `https://painel.<dominio>` |
+| `~/.config/redemoinho-agent/agent.pem`, `agent.key` (0600) | certificado de agente (CN `painel-agent-desktop`) |
+
+Os dois certificados saem da CA do painel no desktop, com a chave gerada aqui (o comando está em
+`docs/services/ntfy.md`, seção "Agentes e vigia central"). O token antigo `desktop` do ntfy não é mais usado: revogue
+(`ntfy user del desktop`) depois de o daemon novo estar no ar.
 
 Instalar (usuário, sem root):
 
     systemctl --user link ~/Repos/redemoinho/ansible/files/desktop/systemd/alerts-daemon.service
-    systemctl --user enable --now alerts-daemon.service
+    systemctl --user link ~/Repos/redemoinho/ansible/files/desktop/systemd/agent-heartbeat.service
+    systemctl --user link ~/Repos/redemoinho/ansible/files/desktop/systemd/agent-heartbeat.timer
+    systemctl --user enable --now alerts-daemon.service agent-heartbeat.timer
 
-Ver: `systemctl --user status alerts-daemon.service` e `journalctl --user -u alerts-daemon.service`.
+Ver: `systemctl --user status alerts-daemon.service`, `journalctl --user -u alerts-daemon.service` e
+`python3 ~/Repos/redemoinho/apps/panel/agent/agent.py --dry-run` (mostra o estado, não envia).
 
 Os checks do antigo `vps-monitor` (health, certificado, nó homedesktop, disco da VPS) saíram com o script; viram
 monitores do Uptime Kuma (`services/nas/uptime-kuma/`).
