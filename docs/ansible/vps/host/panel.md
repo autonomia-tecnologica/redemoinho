@@ -13,20 +13,34 @@ alternativa histórica e não é mais copiado pelo deploy.
 
 ## Contrato
 
-Todas as rotas exigem mTLS, menos o enrollment. O certificado é o de aparelho, emitido
+Todas as rotas exigem mTLS, menos o enrollment. O certificado é o de aparelho (ou o de agente, só no
+heartbeat), emitido
 pelo desktop com a CA de `apps/panel/backend/` (cadeia, validade e revogação). No NAS o
 Caddy termina o mTLS em `https://painel.<dominio>` (443) e repassa o certificado à API
 em loopback; no modo direto (teste/local) o serviço fala TLS na porta `8710`.
 
 | rota | certificado | resposta |
 |---|---|---|
-| `GET /api/status` | aparelho | `{"nas":"up|down","services":[{"name","state"}],"updated_at":"ISO-8601"}` |
+| `GET /api/status` | aparelho | `{"nas":"up|down","services":[{"name","state"}],"hosts":[{"name","state","declared","last_seen"}],"updated_at":"ISO-8601"}` |
 | `GET /api/netmap` | aparelho | `{"version":1,"source":"netmap.json","nodes":[...],"edges":[...]}`; estado `ok|warn|bad|unknown|off|maintenance`, `since`, `click` e `source` por nó, sem token |
-| `GET /api/alerts?limit=N` | aparelho | `{"alerts":[{"schema","id","dedup_key","source","asset","kind","severity","title","message","since","observed_at","state","acknowledged_at","resolved_at","silenced_until","silence_reason","freshness","level","at"}]}` |
+| `POST /api/heartbeat` | agente (CN `painel-agent-<máquina>`) | `200 {"host":"<máquina>","state":"ok"}` |
+| `GET /api/alerts?limit=N` | aparelho | `{"bus":"ok|stale|unknown","alerts":[{"schema","id","dedup_key","source","asset","kind","severity","title","message","since","observed_at","state","acknowledged_at","resolved_at","silenced_until","silence_reason","freshness","level","at"}]}` |
 | `POST /api/enroll` | nenhum (nonce) | `201 {"state":"pending"}` |
 | `GET /api/enroll/<nonce>` | nenhum (nonce) | `{"state":"pending|approved|denied","certificate":"PEM"|null}` |
 | `POST /api/enroll/<nonce>/approve` | admin | `200 {"state":"approved|denied"}` |
 
+- Heartbeat dos agentes (`sec-094`, `sec-096`, `apps/panel/backend/heartbeat.py`): a máquina vem do CN
+  do certificado, nunca do corpo. O corpo aceita só `agent` (versão curta) e `state` com `uptime_s`,
+  `load1`, `disk_root_pct` e `failed_units` numéricos; campo desconhecido responde 400. Certificado de
+  agente em rota de leitura responde 403; certificado de aparelho ou de admin no heartbeat, 403; CSR com
+  CN de agente no enrollment, 400. `hosts` em `/api/status` traz `up`, `down` (sem heartbeat há mais de
+  `PAINEL_HEARTBEAT_MAX_S`, padrão 900) ou `unknown` (nunca publicou), sem ecoar o estado.
+- O vigia roda no coletor: para cada máquina de `PAINEL_AGENTS` (vazio desliga), publica "Agente
+  <máquina> sem sinal" e "Agente <máquina> voltou" no tópico `alerts` do ntfy com
+  `PAINEL_NTFY_PUBLISH_TOKEN` (só escrita), uma vez por transição; o estado fica no SQLite e o restart
+  não repete nem inventa aviso. Detalhe e tokens em `docs/services/ntfy.md`, seção "Agentes e vigia central".
+- `bus` em `/api/alerts`: `stale` quando a leitura do ntfy falha há mais de 5 min; o cliente trata como
+  fonte indisponível, não como máquina fora do ar (`sec-097`).
 - `limit` padrão 50, máximo 200. O alerta segue o padrão operacional de
   `docs/alerts/standard.md`: `severity` é `info|warning|critical`, `state` é
   `open|acknowledged|resolved` e `freshness` é `current|stale|closed`. Uma fonte muda fica
@@ -97,6 +111,9 @@ O diagnóstico do caminho completo, com a conferência de DNS, porta, TLS e apro
 | `apps/panel/backend/revocation.py` | lista `revoked.txt` relida quando muda |
 | `apps/panel/backend/store.py` | SQLite do histórico de alertas e da fila de enrollment |
 | `apps/panel/backend/upstream.py` | leitura do ntfy e do Beszel (montagem e normalização) |
+| `apps/panel/backend/config.py` | configuração lida do ambiente (`Config`) |
+| `apps/panel/backend/heartbeat.py` | identidade do agente, validação do corpo, vigia central e publicador do ntfy |
+| `apps/panel/agent/agent.py` | agente de máquina: heartbeat com certificado próprio, sem SSH |
 | `apps/panel/backend/pki.py`, `hostcert.py`, `csr.py`, `admin.py` | CA local de enrollment, certificado de admin, parser único de CSR e CLI do desktop |
 | `tests/apps/panel/backend/` | suíte com CA, certificados, stubs, a API real e o teste de forja |
 
@@ -107,7 +124,7 @@ Dados e segredos no NAS ficam fora do repo:
 | `/srv/painel/data/painel.sqlite3` | histórico e fila (dono 10002) |
 | `/srv/painel/certs/ca.pem` | CA pública do painel (0444) |
 | `/srv/painel/certs/revoked.txt` | séries revogadas (0444) |
-| `/srv/painel/etc/upstream.env` | URLs e tokens de Beszel e ntfy (0440) |
+| `/srv/painel/etc/upstream.env` | URLs e tokens de Beszel e ntfy (leitura e, para o vigia, `PAINEL_NTFY_PUBLISH_TOKEN` só escrita), `PAINEL_AGENTS` (0440) |
 | `~/.config/caddy/site/painel-ca.pem` | CA do enrollment que o Caddy do NAS usa no `client_auth` |
 
 ## Deploy no NAS (aplicação da pessoa)

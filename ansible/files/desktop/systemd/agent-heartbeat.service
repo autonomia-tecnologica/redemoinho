@@ -1,0 +1,10 @@
+# Agente de monitoramento do desktop: heartbeat para a central (API do painel, mTLS), sem SSH (sec-094).
+# Configuração em ~/.config/redemoinho-agent (url, agent.pem, agent.key; CN painel-agent-desktop).
+# Disparado pelo agent-heartbeat.timer a cada 5 min. Ver apps/panel/agent/agent.py e docs/ansible/desktop.md.
+[Unit]
+Description=Agente de monitoramento: heartbeat do desktop para a central
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/Repos/redemoinho/apps/panel/agent/agent.py

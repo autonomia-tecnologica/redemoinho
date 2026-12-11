@@ -352,6 +352,16 @@ precisa fechar o que segue.
   IP de origem nem conteúdo de outro serviço.
 - **Abuso e auditoria.** A API limita enrollment e leitura por dispositivo, registra falha de
   enrollment e revogação sem segredo e alerta no canal que não depende do próprio painel.
+- **Heartbeat de agente, sem SSH** (`sec-094`, `sec-096`, `sec-097`). Cada máquina publica
+  heartbeat em `POST /api/heartbeat` com certificado próprio da mesma CA (CN `painel-agent-<máquina>`).
+  A máquina vem do certificado, nunca do corpo; o corpo só aceita números declarados. O certificado
+  de agente não lê nenhuma rota, o de aparelho não publica heartbeat e o enrollment recusa CN de
+  agente, para um celular não mascarar a queda de uma máquina. O vigia publica "sem sinal" e
+  "voltou" no ntfy com token só de escrita. Quem consome separa máquina calada de fonte
+  indisponível: credencial recusada nunca vira alerta de máquina. A queda do próprio NAS é do vigia
+  externo da VPS. Nenhum monitor guarda ou usa chave SSH (`tests/test_ssh_usage.py`). Risco
+  residual: agente comprometido pode publicar heartbeat falso da própria máquina (não de outra);
+  médio, aberto.
 - **PQC.** A criptografia atual do enrollment é ECDSA e ECDH P-256 com AES-GCM; o TLS usa ECDHE
   e o `age` usa X25519. O risco de harvest now, decrypt later atinge tráfego e backup de longa
   vida. O plano é inventariar primitivas e bibliotecas, preferir TLS híbrido quando o cliente

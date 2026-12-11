@@ -1,9 +1,10 @@
-# Daemon de alertas: ntfy do NAS (só leitura, por ssh) e tópico de fora, em notify-send.
-# Ver bin/alerts-daemon.py. Instalar (usuário, sem root):
+# Daemon de alertas: central (API do painel, mTLS, só leitura) e tópico de fora, em notify-send.
+# Sem SSH e sem chave SSH (sec-094). Ver bin/alerts-daemon.py e docs/ansible/desktop.md.
+# Instalar (usuário, sem root):
 #   systemctl --user link ~/Repos/redemoinho/ansible/files/desktop/systemd/alerts-daemon.service
 #   systemctl --user enable --now alerts-daemon.service
 [Unit]
-Description=Alertas da casa no desktop (NAS e tópico de fora, notify-send)
+Description=Alertas da casa no desktop (central do painel e tópico de fora, notify-send)
 After=network-online.target
 
 [Service]

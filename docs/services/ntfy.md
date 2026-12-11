@@ -41,11 +41,11 @@ de ambiente, gerada na hora e nunca impressa.
 ```sh
 C="docker compose -f /srv/redemoinho/services/nas/ntfy/compose.yaml run --rm -T"
 export NTFY_PASSWORD="$(openssl rand -hex 24)"
-$C -e NTFY_PASSWORD ntfy user add desktop
+$C -e NTFY_PASSWORD ntfy user add <nome>
 unset NTFY_PASSWORD
-$C ntfy access desktop 'alerts*' ro
+$C ntfy access <nome> 'alerts*' ro      # ou wo, só o que o consumidor precisa
 umask 077
-$C ntfy token add --label desktop desktop </dev/null | grep -o 'tk_[A-Za-z0-9]*' | head -1 > ~/.config/ntfy/desktop.token
+$C ntfy token add --label <nome> <nome> </dev/null | grep -o 'tk_[A-Za-z0-9]*' | head -1 > ~/.config/ntfy/<nome>.token
 ```
 
 Publicador de teste (só escrita): mesmo passo com `alerts-test` e `ntfy access alerts-test 'alerts*' wo`; o token
@@ -62,14 +62,17 @@ nem Caddy para recriar.
 
 ## Heartbeat
 
-Sinal de que a central está de pé: `services/nas/ntfy/bin/heartbeat.sh` publica em `alerts-heartbeat` pelo loopback
-do NAS, de 5 em 5 min (`ntfy-heartbeat.timer`, unit `ntfy-heartbeat.service`, usuário `admin`; a unit chama
-`/usr/bin/bash <script>`, regra do NAS). Quem vigia é o painel, pela API: sem heartbeat há mais de 15 min,
-o histórico fica parado e a API continua respondendo com o que já tem.
+Sinal de que o próprio ntfy aceita publicação: `services/nas/ntfy/bin/heartbeat.sh` publica em `alerts-heartbeat`
+pelo loopback do NAS, de 5 em 5 min (`ntfy-heartbeat.timer`, unit `ntfy-heartbeat.service`, usuário `admin`; a unit
+chama `/usr/bin/bash <script>`, regra do NAS). O heartbeat das máquinas não passa por aqui: é dos agentes, na seção
+"Agentes e vigia central". Se a API do painel não consegue ler o ntfy por mais de 5 min, `GET /api/alerts` responde
+`bus: stale` e o daemon do desktop avisa "fonte indisponível", nunca máquina fora do ar.
 
-O aviso de máquina que sai por fora (ntfy.sh) é do `watch-nas` da VPS (`ansible/files/vps/host/bin/watch-nas.sh`):
-ele usa o heartbeat do nó `tag:homenas` no Headscale (`lastSeen`) com o mesmo limiar de 15 min, para
-não existir um segundo aviso mais cedo quando a energia cai.
+A queda do próprio NAS (onde moram a central e este ntfy) é avisada por fora (ntfy.sh) pelo `watch-nas` da VPS
+(`ansible/files/vps/host/bin/watch-nas.sh`): ele usa o heartbeat do nó `tag:homenas` no Headscale (`lastSeen`, o
+`tailscaled` do NAS reportando ao coordenador), sem SSH, com o mesmo limiar de 15 min. A central não vigia a si
+mesma: o vigia dela mora fora dela. Headscale sem leitura vira `unknown` e não gera aviso; a queda da VPS é do
+`watch-vps` do NAS.
 
 Usuário e token (no NAS; o token nunca é impresso; a saída é a permissão e o arquivo):
 
@@ -85,31 +88,60 @@ chmod 600 ~/.config/ntfy/heartbeat.token
 ```
 
 O token fica em `~admin/.config/ntfy/heartbeat.token` (0600, fora do repo). Só escreve
-em `alerts-heartbeat`: ler com ele dá 403. O `desktop` (leitura em `alerts*`) lê `alerts-heartbeat` sem ajuste de ACL.
+em `alerts-heartbeat`: ler com ele dá 403. Quem lê `alerts-heartbeat` é só quem tem leitura em `alerts*` (hoje, o `painel`).
 
 Checagem (no NAS): `bash /srv/redemoinho/services/nas/ntfy/bin/heartbeat.sh; echo $?` (0) e `systemctl list-timers ntfy-heartbeat.timer`.
 Parar para testar o vigia: `sudo systemctl stop ntfy-heartbeat.timer` (religar com `start`).
 Revogar: `$C ntfy user del alerts-heartbeat` e apagar o arquivo do token.
 
-## Token de leitura do desktop
+## Agentes e vigia central
 
-O daemon de alertas do desktop (`ansible/files/desktop/bin/alerts-daemon.py`) lê `alerts*` pelo loopback do NAS, por
-`ssh nas`, com um usuário próprio e **só leitura**. Não publica nada.
+Decisão `sec-094`: monitoramento nunca depende de SSH. Cada máquina (desktop, NAS e VPS) roda o agente
+`apps/panel/agent/agent.py` (timer de 5 min) que publica heartbeat na API do painel (`POST /api/heartbeat`, mTLS,
+certificado CN `painel-agent-<máquina>`). A API vigia as máquinas listadas em `PAINEL_AGENTS` e publica no tópico
+`alerts` deste ntfy, com token **só de escrita**:
+
+- sem heartbeat há mais de 15 min: título "Agente <máquina> sem sinal", prioridade alta (severidade `critical`);
+- na volta: "Agente <máquina> voltou", prioridade padrão (severidade `info`).
+
+Um aviso por transição; envio que falha fica pendente e é refeito no ciclo seguinte; restart da API não repete nem
+inventa aviso (a contagem recomeça do start e a volta exige heartbeat de verdade). A mensagem volta pelo ingest da
+própria API ao histórico, que o celular e o daemon do desktop leem.
+
+Usuário de publicação da API (no NAS; o token nunca é impresso):
 
 ```sh
 C="docker compose -f /srv/redemoinho/services/nas/ntfy/compose.yaml run --rm -T"
 export NTFY_PASSWORD="$(openssl rand -hex 24)"
-$C -e NTFY_PASSWORD ntfy user add desktop
+$C -e NTFY_PASSWORD ntfy user add painel-vigia
 unset NTFY_PASSWORD
-$C ntfy access desktop 'alerts*' ro
+$C ntfy access painel-vigia alerts wo
 umask 077
-$C ntfy token add --label desktop desktop </dev/null | grep -o 'tk_[A-Za-z0-9]*' | head -1 > ~/.config/ntfy/desktop.token
-chmod 600 ~/.config/ntfy/desktop.token
+$C ntfy token add --label painel-vigia painel-vigia </dev/null | grep -o 'tk_[A-Za-z0-9]*' | head -1 > ~/.config/ntfy/painel-vigia.token
+chmod 600 ~/.config/ntfy/painel-vigia.token
 ```
 
-O token fica em `~admin/.config/ntfy/desktop.token` (0600, fora do repo). Conferência (saída é só o código HTTP):
-com o token, `alerts*` lê (200); gravar em `alerts` dá 403; ler outro tópico dá 403. Revogar:
-`$C ntfy user del desktop` e apagar o arquivo do token.
+O token entra no `upstream.env` da API como `PAINEL_NTFY_PUBLISH_TOKEN`, ao lado de
+`PAINEL_AGENTS=desktop,nas,vps` (liste só máquina cujo agente já está no ar, senão o aviso dispara). Ler com ele
+dá 403. Revogar: `$C ntfy user del painel-vigia` e apagar o arquivo.
+
+Certificado de cada agente (no desktop, com a CA do painel; a chave nasce aqui e vai para a máquina fora do chat):
+
+```sh
+umask 077; d=instance/painel/agents/nas; mkdir -p "$d"
+openssl ecparam -name prime256v1 -genkey -noout -out "$d/agent.key"
+openssl req -new -key "$d/agent.key" -subj "/CN=painel-agent-nas" -out "$d/agent.csr"
+python3 apps/panel/backend/admin.py sign "$d/agent.csr" --out "$d/agent.pem"
+```
+
+No NAS e na VPS, `agent.pem`, `agent.key` e `url` (`https://painel.<dominio>`) ficam em `/etc/redemoinho-agent/`
+(root, 0600); a unit os lê por `LoadCredential=` com usuário dinâmico. No desktop ficam em
+`~/.config/redemoinho-agent/` (0600). O daemon do desktop usa outro certificado, de aparelho (CN `desktop-alertas`,
+mesmo comando com outro CN), em `~/.config/alerts-daemon/`. Revogar: `admin.py revoke SERIE` e reaplicar o
+`revoked.txt` na API.
+
+O antigo usuário `desktop` (leitura de `alerts*`, usado por `ssh nas`) saiu de uso: depois de o daemon novo estar
+no ar, `$C ntfy user del desktop` e apague `~admin/.config/ntfy/desktop.token`.
 
 ## Painel
 

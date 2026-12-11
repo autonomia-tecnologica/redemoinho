@@ -99,6 +99,32 @@ units:
     start: true
     restart: true
 
+  # Agente de monitoramento (sec-094): heartbeat para a central sem SSH. Certificado em
+  # /etc/redemoinho-agent/ (root 0600, fora do repo), docs/services/ntfy.md seção Agentes.
+  - name: agent-heartbeat.service
+    repo: core
+    source: ansible/files/nas/systemd/agent-heartbeat.service
+    dest: /etc/systemd/system/agent-heartbeat.service
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: false
+    start: false
+    restart: false
+
+  - name: agent-heartbeat.timer
+    repo: core
+    source: ansible/files/nas/systemd/agent-heartbeat.timer
+    dest: /etc/systemd/system/agent-heartbeat.timer
+    scope: system
+    owner: root
+    group: root
+    mode: "0644"
+    enable: true
+    start: true
+    restart: true
+
   - name: watch-vps.service
     repo: core
     source: ansible/files/nas/systemd/watch-vps.service
@@ -190,6 +216,15 @@ dropins:
 # (`/srv/redemoinho`, editável pelo `nas` e puxado do GitHub). A árvore `backup/` mantém o layout
 # do repo (bin/, compose.yaml, vps-age-recipient.txt) porque os scripts resolvem o compose por `..`.
 files:
+  - name: agent-heartbeat
+    repo: core
+    source: apps/panel/agent/agent.py
+    dest: /usr/local/lib/redemoinho/agent/agent.py
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
   - name: backup-radicale
     repo: core
     source: services/nas/backup/bin/backup-radicale.sh

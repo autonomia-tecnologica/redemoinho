@@ -52,7 +52,7 @@ def test_valid_device_certificate_is_accepted(api):
     client, _, _ = api
     status, document = client.get("/api/status")
     assert status == 200
-    assert set(document) == {"nas", "services", "updated_at"}
+    assert set(document) == {"nas", "services", "hosts", "updated_at"}
 
 
 def test_revoked_certificate_is_401(api):

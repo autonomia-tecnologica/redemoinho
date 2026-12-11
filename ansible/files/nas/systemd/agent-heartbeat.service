@@ -1,0 +1,23 @@
+# Agente de monitoramento do nas: heartbeat para a central (API do painel no NAS, mTLS), sem SSH
+# (sec-094). Usuário dinâmico sem privilégio; o certificado entra por LoadCredential (arquivos root 0600
+# em /etc/redemoinho-agent/, CN painel-agent-nas), nunca por argv ou ambiente. Roda a cópia root:root
+# instalada pelo deploy em /usr/local/lib/redemoinho/agent/agent.py, não o checkout.
+# Disparado pelo agent-heartbeat.timer a cada 5 min. Ver apps/panel/agent/agent.py.
+[Unit]
+Description=Agente de monitoramento: heartbeat do nas para a central
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+LoadCredential=url:/etc/redemoinho-agent/url
+LoadCredential=agent.pem:/etc/redemoinho-agent/agent.pem
+LoadCredential=agent.key:/etc/redemoinho-agent/agent.key
+ExecStart=/usr/bin/python3 -I /usr/local/lib/redemoinho/agent/agent.py
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
