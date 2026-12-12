@@ -24,20 +24,12 @@ from textual.widgets import Input, Label, ListItem, ListView, Static, TextArea
 import decisions as core
 import decisions_edit as edit
 import decisions_layers as layers
+import decisions_rows as rows_ui
 import decisions_view as view
 from i18n import t
 from tui_common import CSS, FLOOR, POLL_SECONDS, Styles, brand_palette, brand_theme, refill
 
 POLL_SECONDS = 2.0
-
-
-def _row(st, title, detail, color="text", detail_color="muted", bold=True):
-    body = st.text((title + "\n", color, bold), ("  " + detail, detail_color, False))
-    return ListItem(Static(body))
-
-
-def _empty(st, key):
-    return ListItem(Static(st.text((t(key), "muted", False))), disabled=True)
 
 
 class NoteScreen(ModalScreen[str]):
@@ -183,12 +175,12 @@ class DecisionScreen(Screen):
         parts.append((f"{view.level_word(decision)} · {view.state_word(decision)}", color, True))
         weak = view.weak_parent_line(decision, everything)
         if weak:
-            parts.append((" · " + weak, "warn", True))
+            parts.append((" · " + weak, "muted", False))
         parts.append(("\n" + t("decisions.field.position", index=group.index(decision) + 1,
                                 total=len(group)) + " · " + decision.id, "muted", False))
         self.query_one("#head", Static).update(st.text(*parts))
         self.fields = edit.rows(decision, children)
-        rows = [_row(st, label, "  " + value, "text" if editable else "muted")
+        rows = [rows_ui.row(st, label, "  " + value, "text" if editable else "muted")
                 for _name, label, value, editable in self.fields]
         refill(box, rows)
         if changed:
@@ -282,6 +274,7 @@ class DecisionsScreen(Screen):
         self.key = tuple(key)
         self.entries = []
         self.focus_id = None
+        self.shown = []      # the ids of the rows on screen, in order
 
     def compose(self) -> ComposeResult:
         yield Static(id="head")
@@ -303,33 +296,51 @@ class DecisionsScreen(Screen):
         group = layers.members(app.decisions, self.key)
         extra = {self.focus_id} if self.focus_id else set()
         tree = layers.rows(app.decisions, self.key, app.filter_name, extra_ids=extra)
-        _, children = core.tree_maps(group)
-        pending = core.subtree_pending(group)
-        self.entries = [decision for decision, _depth, _shown in tree]
+        self.entries = [decision for decision, _depth, shown in tree
+                        if shown or decision.id == self.focus_id]
         self.query_one("#head", Static).update(st.text(
             (view.layer_title(self.key) + "\n", "accent", True),
             (view.layer_line(group), "muted", False),
             (" · " + t("decisions.filter.label", name=view.filter_word(app.filter_name)), "muted",
              False)))
-        rows = []
-        for decision, depth, shown in tree:
-            title, detail = view.decision_line(
-                decision, depth=depth, children=len(children.get(decision.id, [])),
-                pending_below=pending.get(decision.id, 0), in_filter=shown,
-                decisions=app.decisions)
-            color = view.verdict_color(decision.verdict)
-            rows.append(_row(st, title, "  " * depth + detail, color,
-                             bold=view.verdict_bold(decision.verdict)))
-        empty = ("decisions.empty.pending" if app.filter_name == "pending"
-                 else "decisions.empty.filter")
         box = self.query_one("#decisions", ListView)
-        refill(box, rows, _empty(st, empty))
-        if self.focus_id is not None:
-            index = next((i for i, d in enumerate(self.entries) if d.id == self.focus_id), None)
-            if index is not None:
-                box.index = index
+        if not self._update_in_place(box):
+            empty = ("decisions.empty.pending" if app.filter_name == "pending"
+                     else "decisions.empty.filter")
+            rows = [rows_ui.chain_row(st, decision, app.decisions) for decision in self.entries]
+            refill(box, rows, rows_ui.empty(st, empty))
+        self.shown = [decision.id for decision in self.entries]
+        if self.focus_id is not None and self.focus_id in self.shown:
+            box.index = self.shown.index(self.focus_id)
         if self.is_current:
             box.focus()
+
+    def _update_in_place(self, box):
+        """When rows only leave (a review), drop those and repaint the rest, so the list does not
+        jump: the next row takes the place of the reviewed one. False asks for a full refill."""
+        ids = [decision.id for decision in self.entries]
+        kept = [index for index, shown in enumerate(self.shown) if shown in set(ids)]
+        if not ids or [self.shown[index] for index in kept] != ids:
+            return False
+        if len(box.children) != len(self.shown):
+            return False
+        for index, decision in zip(kept, self.entries):
+            statics = list(box.children[index].query(Static))
+            lines = rows_ui.chain_lines(self.app.st, decision, self.app.decisions)
+            if len(statics) != len(lines):
+                return False
+            for static, (body, _indent) in zip(statics, lines):
+                static.update(body)
+        gone = [index for index in range(len(self.shown)) if index not in set(kept)]
+        if gone:
+            target = sum(1 for index in kept if index < (box.index or 0))
+            box.remove_items(gone)
+
+            def select():
+                box.index = None
+                box.index = min(target, len(box.children) - 1)
+            box.call_after_refresh(select)
+        return True
 
     def _selected(self):
         box = self.query_one("#decisions", ListView)
@@ -418,13 +429,16 @@ class LayersScreen(Screen):
              False)))
         rows = []
         for key, group in self.entries:
-            verdicts = {d.verdict for d in group}
-            worst = next((v for v in (core.REJECTED, core.STALE, core.PENDING) if v in verdicts),
-                         core.APPROVED)
-            color = view.verdict_color(worst)
-            rows.append(_row(st, view.layer_title(key), view.layer_line(group), color))
+            parts = [(view.layer_title(key) + "\n", "text", True),
+                     ("  " + view.layer_line(group) + "\n ", "muted", False)]
+            for verdict in (core.PENDING, core.STALE, core.REJECTED, core.APPROVED):
+                count = sum(1 for d in group if d.verdict == verdict)
+                if count:
+                    parts.append((f" {view.verdict_word(verdict)}: {count} ",
+                                  view.verdict_color(verdict), False))
+            rows.append(ListItem(Static(st.text(*parts))))
         refill(self.query_one("#documents", ListView), rows,
-               _empty(st, "decisions.documents.nothing"))
+               rows_ui.empty(st, "decisions.documents.nothing"))
         if self.is_current:
             self.query_one("#documents", ListView).focus()
 

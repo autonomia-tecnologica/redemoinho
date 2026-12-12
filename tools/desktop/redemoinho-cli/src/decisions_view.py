@@ -120,15 +120,22 @@ def weak_parent_line(decision, decisions):
 
 
 def context_line(node):
-    return t("decisions.context.line", level=level_word(node), text=_short(node.text, 120),
+    return t("decisions.context.line", level=level_word(node), text=" ".join(node.text.split()),
              verdict=state_word(node))
+
+
+def chain_line(node, current=False):
+    """One step of the chain from the constitution to a decision, with its whole text."""
+    mark = "▶ " if current else ("└ " if node.parent else "")
+    return (f"{mark}{level_word(node)} [{state_word(node)}]: "
+            + " ".join(node.text.split()))
 
 
 def decision_line(decision, depth=0, children=0, pending_below=0, in_filter=True,
                   decisions=None):
     """The row: the text first, then the level, the state and, discreet at the end, the id."""
     branch = "▸ " if children else "· "
-    title = "  " * depth + branch + _short(decision.text)
+    title = "  " * depth + branch + " ".join(decision.text.split())
     detail = t("decisions.decisions.line", level=level_word(decision),
                verdict=state_word(decision))
     weak = weak_parent_line(decision, decisions) if decisions is not None else None
@@ -136,7 +143,7 @@ def decision_line(decision, depth=0, children=0, pending_below=0, in_filter=True
         detail += " · " + weak
     note = rejection_note(decision)
     if note:
-        detail += " · " + t("decisions.review.note", note=_short(note, 70))
+        detail += " · " + t("decisions.review.note", note=" ".join(note.split()))
     if pending_below:
         detail += " · " + t("decisions.decisions.pending_below", count=pending_below)
     if not in_filter:
