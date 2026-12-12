@@ -144,9 +144,11 @@ class DecisionRecords(unittest.TestCase):
             self.assertIn(f"`{name}`", readme)
 
     def test_active_state_stays_lean(self):
-        reviews = ROOT / "docs" / "decisions" / "reviews.jsonl"
         reviewed = set()
-        if reviews.is_file():
+        for reviews in (ROOT / "docs" / "decisions" / "endorsements.jsonl",
+                        ROOT / "instance" / "decisions" / "reviews.jsonl"):
+            if not reviews.is_file():
+                continue
             for line in reviews.read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     reviewed.add(json.loads(line)["decision"])

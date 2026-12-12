@@ -38,7 +38,7 @@ class AgentEntrypoint(unittest.TestCase):
 class ArchitectureEntry(unittest.TestCase):
     def test_arch_md_resume_arquitetura_e_seguranca(self):
         text = (ROOT / "ARCH.md").read_text(encoding="utf-8")
-        for section in ("## Camadas", "## Segurança", "## Sessão de IA e harness"):
+        for section in ("## Pastas", "## Segurança", "## Sessão de IA e harness"):
             self.assertIn(section, text)
         self.assertIn("redemoinho backlog", text)
 

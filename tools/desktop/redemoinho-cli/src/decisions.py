@@ -2,7 +2,7 @@
 
 The decisions live in `docs/decisions/data/*.jsonl`, read through the package's own validator
 (`decisions_validate.py`), so the screen and the validation never disagree about a record.
-The review is a separate, append-only ledger at `docs/decisions/reviews.jsonl`: one JSON object per
+The review is a separate, append-only ledger at `instance/decisions/reviews.jsonl`: one JSON object per
 line, never inside `data/` (that folder is parsed as decisions). The last line for a decision wins,
 and a review carries the fingerprint of the record it saw: when the decision text changes, the old
 review becomes stale and the screen asks for a new look.
@@ -22,12 +22,13 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+import decisions_seal as seal
 import decisions_validate
 from i18n import t
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DATA_DIR = REPO_ROOT / "docs" / "decisions" / "data"
-REVIEWS = REPO_ROOT / "docs" / "decisions" / "reviews.jsonl"
+REVIEWS = seal.REVIEWS
 
 APPROVED = "approved"
 REJECTED = "rejected"
@@ -87,6 +88,8 @@ class Decision:
     line: int
     fingerprint: str
     review: Review | None = None
+    needs_approval: bool = False
+    endorsed: bool = False
 
     @property
     def verdict(self):
@@ -202,9 +205,11 @@ def harness_decisions(decisions):
 
 
 def in_force(decisions):
-    """The decisions an agent may treat as rules: decided and not rejected by the person."""
+    """The decisions an agent may treat as rules: decided and not rejected by the person; with
+    `require_approval` on, only the ones the person approved as they read now."""
     return [decision for decision in decisions
-            if decision.status == "decided" and not decision.rejected_by_person]
+            if decision.status == "decided" and not decision.rejected_by_person
+            and (not decision.needs_approval or decision.verdict == APPROVED)]
 
 
 def rejected_ids(reviews):
@@ -212,15 +217,20 @@ def rejected_ids(reviews):
     return {identifier for identifier, review in reviews.items() if review.verdict == REJECTED}
 
 
-def attach_reviews(decisions, reviews):
+def attach_reviews(decisions, reviews, reviews_path=None):
+    """Put on each decision the person's last review, the idealizer's seal and the approval gate."""
+    gate = seal.settings(reviews_path)["require_approval"]
+    sealed = seal.seals(reviews_path)
     for decision in decisions:
         decision.review = reviews.get(decision.id)
+        decision.needs_approval = gate
+        decision.endorsed = sealed.get(decision.id) == decision.fingerprint
     return decisions
 
 
 def load_reviewed(data_dir=None, root=None, reviews_path=None):
     """The decisions with their last review attached."""
-    return attach_reviews(load_decisions(data_dir, root), load_reviews(reviews_path))
+    return attach_reviews(load_decisions(data_dir, root), load_reviews(reviews_path), reviews_path)
 
 
 def _digest_excerpt(decision):

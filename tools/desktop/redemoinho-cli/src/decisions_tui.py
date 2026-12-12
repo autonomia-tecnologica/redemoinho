@@ -9,7 +9,7 @@ many lines are left. Enter opens a layer; Enter on a line opens every field, wit
 lines it comes from above it, as context. `a` approves and `r` rejects with a note, one line at a
 time. Inside the detail, left and right walk the same layer, so the review runs as a list without
 going back. Text is the main information; the id is discreet. The review is appended to
-`docs/decisions/reviews.jsonl` by `decisions.py`, never written into the canonical JSONL.
+`instance/decisions/reviews.jsonl` by `decisions.py`, never written into the canonical JSONL.
 
 The app follows the files: once every couple of seconds it compares the data files and the review
 ledger and reads again only when one of them changed. A decision edited after its review becomes
@@ -22,6 +22,7 @@ from textual.screen import ModalScreen, Screen
 from textual.widgets import Input, Label, ListItem, ListView, Static, TextArea
 
 import decisions as core
+import decisions_seal as seal
 import decisions_edit as edit
 import decisions_layers as layers
 import decisions_rows as rows_ui
@@ -489,8 +490,7 @@ class DecisionsApp(App):
     def reload(self):
         found = core.load_decisions(self.data_dir)
         reviews = core.load_reviews(self.reviews_path)
-        for decision in found:
-            decision.review = reviews.get(decision.id)
+        core.attach_reviews(found, reviews, self.reviews_path)
         self.similar = core.similar_hints(found)
         if self.topic:
             found = [decision for decision in found if decision.topic == self.topic]
@@ -572,6 +572,11 @@ class DecisionsApp(App):
             return
         decision_id = decision.id
         decision.review = review
+        try:
+            decision.endorsed = seal.sync(self.reviews_path, decision, verdict == core.APPROVED)
+        except (OSError, ValueError) as error:
+            self.notify(t("decisions.error.write", path="endorsements.jsonl", detail=str(error)),
+                        severity="error")
         saved = ("decisions.review.rejected_now" if verdict == core.REJECTED
                  else "decisions.review.approved_now")
         self.notify(t(saved, id=decision_id))

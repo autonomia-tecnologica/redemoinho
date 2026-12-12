@@ -126,7 +126,7 @@ class PlaceIsNotMeaningTest(StateFixture):
 
     def test_parent_and_scope_do_not_change_the_fingerprint(self):
         base = record("arq-001", text="Mesma regra.")
-        moved = dict(base, parent="arq-009", scope="seguranca")
+        moved = dict(base, parent="arq-009", scope="security")
         self.assertEqual(core.fingerprint(base), core.fingerprint(moved))
         self.assertNotEqual(core.fingerprint(base), core.fingerprint(dict(base, text="Outra.")))
         self.assertNotEqual(core.fingerprint(base), core.fingerprint(dict(base, kind="principle")))

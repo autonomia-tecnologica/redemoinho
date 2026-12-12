@@ -15,7 +15,7 @@
         "reject": "descarta uma proposta pendente (só a pessoa, num terminal)",
         "pending": "ids das propostas pendentes, um por linha (alimenta o autocomplete)",
         "render": "gera o trecho de configuração de cada ferramenta (--tool escolhe, --print só mostra)",
-        "explain": "diz qual camada bloqueia um comando (permissão ou sandbox/credencial) e o comando que a pessoa roda"
+        "explain": "diz o que bloqueia um comando (permissão ou sandbox/credencial) e o comando que a pessoa roda"
       },
       "complete": {
         "approve": "pending",
