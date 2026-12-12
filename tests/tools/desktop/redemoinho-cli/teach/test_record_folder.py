@@ -1,4 +1,4 @@
-"""One folder per lesson for the takes: ~/Videos/Autonomia Tecnológica/<lesson>/."""
+"""recordings/ e renders/ por lesson: ~/Videos/Autonomia Tecnológica/<lesson>/."""
 
 import sys
 from pathlib import Path
@@ -53,8 +53,20 @@ def test_chosen_lesson_wins_over_the_newest_until_forgotten(scripts):
 def test_record_dir_is_output_dir_plus_lesson(scripts):
     cfg = {"output_dir": "~/Videos/Autonomia Tecnológica"}
     assert config.record_dir("randomness", cfg) == (
-        Path.home() / "Videos" / "Autonomia Tecnológica" / "randomness"
+        Path.home() / "Videos" / "Autonomia Tecnológica" / "randomness" / "recordings"
     )
+    assert config.render_dir("randomness", cfg) == (
+        Path.home() / "Videos" / "Autonomia Tecnológica" / "randomness" / "renders"
+    )
+
+
+def test_render_name_starts_with_the_time_so_the_last_is_the_newest():
+    import datetime
+
+    from teach import command as cli
+
+    name = cli.render_name("editado", "mp4", datetime.datetime(2026, 12, 11, 12, 5, 10))
+    assert name == "2026-12-11 12-05-10 editado.mp4"
 
 
 class FakeObs:
@@ -86,7 +98,7 @@ def test_a_new_take_is_pointed_at_the_lesson_folder_first(scripts, tmp_path):
     kinds = [call[0] for call in shared.obs.calls]
     assert kinds == ["record", "dir", "record"]  # status, folder, then the toggle
     folder = Path(shared.obs.calls[1][1])
-    assert folder == tmp_path / "videos" / "randomness" and folder.is_dir()
+    assert folder == tmp_path / "videos" / "randomness" / "recordings" and folder.is_dir()
 
 
 def test_stopping_a_take_does_not_touch_the_folder(scripts, tmp_path):
@@ -124,6 +136,17 @@ def test_collection_mic_is_the_default_with_rnnoise():
     assert [(f["id"], f["settings"]["method"]) for f in mic["filters"]] == [
         ("noise_suppress_filter_v2", "rnnoise")
     ]
+
+
+def test_desktop_audio_starts_muted_and_out_of_every_track():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("make_scenes", ROOT / "obs" / "make_scenes.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    desktop = module.build_collection()["DesktopAudioDevice1"]
+    assert desktop["muted"] is True
+    assert desktop["mixers"] == 0  # fora de todas as trilhas: não entra na gravação
 
 
 def test_lesson_new_takes_only_a_title(tmp_path, monkeypatch):

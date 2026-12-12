@@ -32,6 +32,7 @@ def source(
     mixers: int = 0,
     filters: list[dict] | None = None,
     volume: float = 1.0,
+    muted: bool = False,
 ) -> dict:
     return {
         "prev_ver": OBS_VER,
@@ -47,7 +48,7 @@ def source(
         "volume": volume,
         "balance": 0.5,
         "enabled": True,
-        "muted": False,
+        "muted": muted,
         "push-to-mute": False,
         "push-to-mute-delay": 0,
         "push-to-talk": False,
@@ -186,11 +187,14 @@ def build_scenes() -> tuple[list[dict], list[dict]]:
 
 def build_collection() -> dict:
     sources, scenes = build_scenes()
+    # Gravamos só o microfone: o áudio do desktop fica mutado e fora de todas as trilhas, para
+    # não entrar na aula (e não mascarar as pausas na edição).
     desktop_audio = source(
         "Desktop Audio",
         "pulse_output_capture",
         {"device_id": "default"},
-        mixers=255,
+        mixers=0,
+        muted=True,
     )
     mic = source(
         L.MIC_SOURCE,
