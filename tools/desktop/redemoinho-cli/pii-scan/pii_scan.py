@@ -24,6 +24,11 @@ Detectores embutidos (CPF e CNPJ com dígito verificador; RG, CEP, telefone, e-m
 e placa): valem sem nenhum valor da pessoa. CPF e CNPJ válidos bloqueiam; os demais são aviso
 (saem com 0) até `--strict`. A config liga ou desliga cada um pela chave `builtin`.
 
+Falso positivo: `.pii-scan-allow.json`, na raiz do repo varrido, lista exceções presas à linha exata
+(sha256 dela), ao arquivo e à categoria, com motivo (sec-202). Vale para conteúdo na árvore e no
+histórico, inclusive sops; nome de arquivo, mensagem e autor não têm exceção. Para registrar:
+`pii_scan.py --except [commit:]arquivo:linha --category C --reason "..."`.
+
 Saída: 0 sem ocorrência que bloqueie, 1 com ocorrência que bloqueia, 2 erro de uso ou de configuração.
 """
 
@@ -43,6 +48,9 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Callable
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pii_exceptions import ALLOW_FILE, ConfigError, add_exception, line_hash, load_exceptions  # noqa: E402
 
 DEFAULT_CONFIG = Path.home() / ".config" / "pii-scan" / "patterns.json"
 ENV_CONFIG = "PII_SCAN_CONFIG"
@@ -74,10 +82,6 @@ def sops_patterns() -> list["Pattern"]:
 
 
 TREE_MATCH = re.compile(r"(?P<path>[^\0]*)\0(?P<line>[0-9]+)\0(?P<text>[^\n]*)\n")
-
-
-class ConfigError(Exception):
-    """Erro de configuração. A mensagem nunca carrega o valor do padrão."""
 
 
 @lru_cache(maxsize=None)
@@ -315,7 +319,8 @@ def is_git_repo(repo: Path) -> bool:
     return res.returncode == 0
 
 
-def scan_tree(repo: Path, patterns: list[Pattern], allows: dict | None = None) -> set[Finding]:
+def scan_tree(repo: Path, patterns: list[Pattern], allows: dict | None = None,
+              exceptions: set | None = None) -> set[Finding]:
     """git grep por categoria e modo (-F literal, -E regex); padrões vão em arquivo, não em argv."""
     found: set[Finding] = set()
     allows = allows or {}
@@ -339,11 +344,14 @@ def scan_tree(repo: Path, patterns: list[Pattern], allows: dict | None = None) -
             for m in TREE_MATCH.finditer(out):
                 if allows.get(cat) and not any(p.hits(_without_allowed(m["text"], cat, allows)) for p in cat_pats):
                     continue
+                if (m["path"], cat, line_hash(m["text"])) in (exceptions or ()):
+                    continue
                 found.add(Finding("arvore", f"{m['path']}:{m['line']}", cat, group[0].aviso))
     return found
 
 
-def scan_builtin_tree(repo: Path, patterns: list[Pattern], allows: dict | None = None) -> set[Finding]:
+def scan_builtin_tree(repo: Path, patterns: list[Pattern], allows: dict | None = None,
+                      exceptions: set | None = None) -> set[Finding]:
     """Detectores embutidos leem os arquivos rastreados em Python (precisam de verificador)."""
     found: set[Finding] = set()
     allows = allows or {}
@@ -364,13 +372,14 @@ def scan_builtin_tree(repo: Path, patterns: list[Pattern], allows: dict | None =
             continue  # binário, como o git grep -I
         for n, line in enumerate(data.decode("utf-8", errors="replace").split("\n"), 1):
             for p in builtins:
-                if p.hits(_without_allowed(line, p.category, allows)):
+                if p.hits(_without_allowed(line, p.category, allows)) and (
+                        (rel, p.category, line_hash(line)) not in (exceptions or ())):
                     found.add(Finding("arvore", f"{rel}:{n}", p.category, p.aviso))
     return found
 
 
 def scan_history(repo: Path, patterns: list[Pattern], allows: dict | None = None,
-                 revs: list[str] | None = None) -> set[Finding]:
+                 revs: list[str] | None = None, exceptions: set | None = None) -> set[Finding]:
     """Linhas acrescentadas nos commits de `revs` (ou em todos), com commit:caminho:linha.
 
     `-m` faz os merges mostrarem o diff contra cada pai: sem ele, o conteúdo que só entra
@@ -402,6 +411,8 @@ def scan_history(repo: Path, patterns: list[Pattern], allows: dict | None = None
         elif in_hunk and line.startswith("+"):
             if path is not None:
                 for cat, aviso in _matches(line[1:], groups, singles, allows):
+                    if (path, cat, line_hash(line[1:])) in (exceptions or ()):
+                        continue
                     found.add(Finding("historico", f"{sha}:{path}:{newline}", cat, aviso))
             newline += 1
     proc.wait()
@@ -494,7 +505,21 @@ def main(argv: list[str] | None = None) -> int:
                     help="avisos (telefone, e-mail, rg, cep, pix, placa) também barram")
     ap.add_argument("--summary", action="store_true",
                     help="mostra só o que barra; avisos ficam na contagem")
+    ap.add_argument("--except", dest="exception", metavar="[COMMIT:]ARQUIVO:LINHA",
+                    help=f"registra um falso positivo em {ALLOW_FILE}")
+    ap.add_argument("--category", help="categoria da exceção")
+    ap.add_argument("--reason", help="por que é falso positivo")
     args = ap.parse_args(argv)
+    if args.exception:
+        try:
+            if not args.category:
+                raise ConfigError("falta --category")
+            add_exception(Path(args.repos[0]), args.exception, args.category, args.reason or "")
+        except ConfigError as exc:
+            print(f"pii-scan: {exc}", file=sys.stderr)
+            return 2
+        print(f"exceção gravada em {ALLOW_FILE}; confira no diff")
+        return 0
     revs = shlex.split(args.revs) if args.revs else None
 
     cfg = args.config or Path(os.environ.get(ENV_CONFIG) or DEFAULT_CONFIG)
@@ -515,16 +540,21 @@ def main(argv: list[str] | None = None) -> int:
             print(f"pii-scan: não é repo git: {name}", file=sys.stderr)
             return 2
         try:
+            exceptions = load_exceptions(repo)
+        except ConfigError as exc:
+            print(f"pii-scan: {exc}", file=sys.stderr)
+            return 2
+        try:
             if revs is not None:
                 findings = scan_paths(repo, history=True, allows=allows, revs=revs)
-                findings |= scan_history(repo, patterns, allows, revs=revs)
+                findings |= scan_history(repo, patterns, allows, revs=revs, exceptions=exceptions)
                 findings |= scan_meta(repo, patterns, allows, revs=revs)
             else:
-                findings = scan_tree(repo, patterns, allows)
-                findings |= scan_builtin_tree(repo, patterns, allows)
+                findings = scan_tree(repo, patterns, allows, exceptions)
+                findings |= scan_builtin_tree(repo, patterns, allows, exceptions)
                 findings |= scan_paths(repo, history=not args.no_history, allows=allows)
                 if not args.no_history:
-                    findings |= scan_history(repo, patterns, allows)
+                    findings |= scan_history(repo, patterns, allows, exceptions=exceptions)
                     findings |= scan_meta(repo, patterns, allows)
             if args.strict:
                 findings = {
