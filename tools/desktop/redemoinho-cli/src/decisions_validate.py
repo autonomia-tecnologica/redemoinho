@@ -35,8 +35,11 @@ STOPWORDS = set(
     "a o as os um uma de do da das dos e ou que se no na nos nas para por com sem como ao aos "
     "e sao ser mais menos ja nao em entre sobre cada".split())
 
-# The constitution holds only principles; every other domain file may hold any decided kind.
+# The constitution holds only principles, and they are roots; every other domain file may hold any
+# decided kind. The AI part lives in its own domain and nothing of the project hangs from it, so the
+# project stands without it (a domain rule may still hang from a constitution principle).
 CONSTITUTION = "constitution.jsonl"
+AI_DOMAIN = "harness.jsonl"
 CAMADA = re.compile(r"^camada:[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINES = re.compile(r"^(\d+)-(\d+)$")
 
@@ -176,6 +179,14 @@ def load(data_dir, root):
             for old in merged:
                 if old in parents:
                     errors.append(f"{row['_where']}: merged_from cita {old}, que ainda está ativo")
+    file_of = {row["id"]: row["_where"].split(":")[0] for row in nodes}
+    for row in nodes:
+        name, parent = file_of[row["id"]], row["parent"]
+        if name == CONSTITUTION and parent is not None:
+            errors.append(f"{row['_where']}: princípio da constituição não tem pai ({parent})")
+        if parent in file_of and file_of[parent] == AI_DOMAIN and name != AI_DOMAIN:
+            errors.append(f"{row['_where']}: nó de {name} pende de {parent}, da parte de IA "
+                          f"({AI_DOMAIN}); o projeto não depende dela")
     for row in nodes:
         seen, current = set(), row["id"]
         while current is not None and current in parents:
