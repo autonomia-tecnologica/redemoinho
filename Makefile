@@ -48,6 +48,7 @@ SUITES := \
 	ansible \
 	tools/desktop/redemoinho-cli \
 	tools/desktop/redemoinho-cli/deploy \
+	tools/desktop/redemoinho-cli/publish \
 	tools/desktop/redemoinho-cli/vm \
 	tools/desktop/redemoinho-cli/emulation \
 	tools/desktop/redemoinho-cli/teach \
@@ -78,6 +79,7 @@ SUITE_services/nas/uptime-kuma := tests/services/nas/uptime-kuma
 SUITE_ansible := tests/ansible
 SUITE_tools/desktop/redemoinho-cli/deploy := tests/tools/desktop/redemoinho-cli/deploy
 SUITE_tools/desktop/redemoinho-cli := tests/tools/desktop/redemoinho-cli
+SUITE_tools/desktop/redemoinho-cli/publish := tests/tools/desktop/redemoinho-cli/publish
 SUITE_tools/desktop/redemoinho-cli/vm := tests/tools/desktop/redemoinho-cli/vm
 SUITE_tools/desktop/redemoinho-cli/emulation := tests/tools/desktop/redemoinho-cli/emulation
 SUITE_tools/desktop/redemoinho-cli/teach := tests/tools/desktop/redemoinho-cli/teach

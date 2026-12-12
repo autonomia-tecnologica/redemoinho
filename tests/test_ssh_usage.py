@@ -76,6 +76,10 @@ INVENTORY: dict[str, tuple[str, str]] = {
     "tools/desktop/redemoinho-cli/lab/lab_state.py": ("deploy", LAB),
     "tools/desktop/redemoinho-cli/lab/lab_test.py": ("deploy", LAB),
     "tools/desktop/redemoinho-cli/lab/redemoinho-lab": ("deploy", LAB),
+    "tools/desktop/redemoinho-cli/publish/publish_config.py": (
+        "other", "publish: repassa o socket do ssh-agent da pessoa ao git para remoto SSH (#533)"),
+    "tools/desktop/redemoinho-cli/publish/publish_git.py": (
+        "other", "publish: envio de branch por SSH, só para github.com e servidor declarado na instância"),
     "tools/desktop/redemoinho-cli/security/gate_common.py": ("other", "política do agente protege ~/.ssh"),
     "tools/desktop/redemoinho-cli/security/settings.json": ("other", "política do agente nega ssh e scp"),
     "tools/desktop/redemoinho-cli/src/deploy_cmd.py": ("deploy", "o deploy exige chave no ssh-agent"),

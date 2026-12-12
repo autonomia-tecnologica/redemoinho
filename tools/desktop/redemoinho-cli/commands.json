@@ -149,6 +149,10 @@
       "description": "Varre repos git atrás de dado pessoal e relata arquivo:linha por categoria, sem imprimir o valor",
       "builtin": true
     },
+    "publish": {
+      "description": "Envia a branch do repo atual ao origin e abre o PR, com a credencial da pessoa e sem merge (--dry-run, --checks)",
+      "path": "tools/desktop/redemoinho-cli/publish/redemoinho-publish"
+    },
     "secrets": {
       "description": "Grava o cofre cifrado da instância pelos scripts existentes do popup, importação e geração WireGuard",
       "builtin": true,

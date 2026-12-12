@@ -36,6 +36,8 @@ redemoinho web-helper --url URL    # Chromium headless isolado (--dump-dom, --sc
 redemoinho waydroid-helper ...     # APKs da suíte no Waydroid
 redemoinho pii-scan ...            # dado pessoal em árvore e histórico
 redemoinho secrets request|import|generate ...  # grava o cofre cifrado
+redemoinho publish [--dry-run] [--title T] [--body-file F]   # envia a branch do repo atual e abre o PR
+redemoinho publish --checks [--timeout S]   # espera os checks do PR
 redemoinho atchi ...               # comando externo da allowlist
 ```
 
@@ -81,6 +83,48 @@ ficam como estão.
 - Os arquivos são gravados de uma vez (sem ficar pela metade) e com acesso só do dono.
 - Nomes que parecem senha, chave ou token (SENHA, TOKEN, KEY...) são recusados: senha a pessoa guarda por
   conta própria no cofre dela; a CLI não mexe nisso.
+
+## Publicar
+
+`redemoinho publish` age no repo git da pasta atual e existe para a sessão de IA usar a credencial da
+pessoa sem recebê-la (arch-053, sec-200). Envia a branch atual ao `origin`; no GitHub abre o PR contra a
+principal (ou mostra o que já existe). Não faz commit: mudanças pendentes viram aviso com a lista.
+
+- Recusa: branch principal (a que o remoto informa, além de `main` e `master`), remoto que não informa a
+  principal, remoto vazio, push forçado, tags, apagar branch, merge, refspec, HEAD destacado, branch com
+  `-` inicial ou `:`, caminho local e protocolo que não seja HTTPS ou SSH.
+- Não usa a config do repo nem a global do git: a rede roda num repo temporário que só toma emprestados os
+  objetos. Hooks, helpers, `insteadOf`, `pushurl`, `sshCommand`, `fsmonitor` e filtros não rodam. Por
+  isso objetos do Git LFS (enviados por hook) não sobem.
+- Antes do envio o gitleaks varre os commits que o remoto ainda não tem, as mensagens, o título e o corpo,
+  ignorando `.gitleaks.toml`, `.gitleaksignore` e `gitleaks:allow` do repo publicado.
+- O corpo do PR só é lido de arquivo dentro do repo ou de `/tmp`.
+- Cada tentativa vai para `~/.local/state/redemoinho/publish.log`, sem segredo; sem log não há envio.
+- `--checks` sai 0 se todos passam, 1 se algum falha e 3 se não dá para concluir (nenhum check ou tempo).
+
+Credencial do GitHub, por dono do remoto: `github_<dono em minúsculas>_token` no cofre
+(`redemoinho secrets request github_<dono>_token`). Token fine-grained: Contents e Pull requests em
+leitura e escrita; Actions e Commit statuses em leitura para o `--checks`. SSH usa a chave da pessoa.
+
+O que a instância declara fica em `instance/publish.yaml`, no checkout do redemoinho (nunca no repo
+publicado). Todas as chaves são listas e opcionais:
+
+```yaml
+main_push:                    # URLs exatas do origin que podem receber a principal (no GitHub, só privado)
+  - nas:repos/instance.git
+hosts:                        # servidores além do github.com para onde o publish envia
+  - nas
+personal_credential_owners:   # donos no GitHub para os quais, sem token no cofre, vale o login do gh
+  - owner-name
+```
+
+### O que o código não garante
+
+O comando e `instance/publish.yaml` são arquivos deste checkout. Uma sessão que escreve no checkout pode
+alterar os dois. Dentro do sandbox o `publish` não funciona (o log não é gravável e o cofre não abre); uma
+exceção `redemoinho publish *` o faz rodar fora, e então o código alterado pela sessão rodaria com a
+credencial da pessoa. A lista só é da pessoa quando um freio do sistema (`listas.freios` em
+`docs/harness/enforced.yaml`) impede a escrita no código executado e na lista.
 
 ## Backlog e sessões
 
