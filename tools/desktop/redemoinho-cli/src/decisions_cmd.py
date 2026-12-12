@@ -1,4 +1,4 @@
-"""`redemoinho decisions`: review, digest and the canonical JSONL validator.
+"""`redemoinho decisions`: review, the agent context and the canonical JSONL validator.
 
 Review: with a terminal it opens the screen (`decisions_tui.py`, Textual, loaded only then); in a
 pipe or with `--plain` it prints the same state as text. Approving or rejecting writes an append-only
@@ -7,7 +7,6 @@ the whole state validates, and this command line never edits it.
 
     redemoinho decisions review [--plain] [--all | --pending | --approved | --rejected]
                                 [--topic TOPICO] [--file ARQUIVO]
-    redemoinho decisions digest
     redemoinho decisions context [DOMINIO ...]
     redemoinho decisions check [DIR]
     redemoinho decisions summary [DIR]
@@ -16,10 +15,11 @@ the whole state validates, and this command line never edits it.
     redemoinho decisions topic TOPICO [DIR]
     redemoinho decisions import [--src DIR] [--dest DIR] [--only LISTA]
 
-Digest: prints the compact HARNESS.md generated from the decided harness scope; the installer uses
-the same renderer. Context: prints the state an agent reads, by domain file. Every agent-facing view
-(digest, context, topic, open and the summary lists) leaves out a decision whose last review is a
-rejection: it stays in the state, inert, until the person approves it again. The validator subcommands expose the package modules that used to be standalone
+Context: prints the state an agent reads, by domain file; it is the only way an agent reads the
+decisions (the old `digest` subcommand is gone; the installer still renders its HARNESS.md from
+`decisions.harness_digest`, in code). Every agent-facing view (context, topic, open and the summary
+lists) leaves out a decision whose last review is a rejection: it stays in the state, inert, until
+the person approves it again. The validator subcommands expose the package modules that used to be standalone
 scripts: the report body keeps its existing words, and every other message the person reads comes
 from i18n.
 """
@@ -86,20 +86,6 @@ def _start_file(decisions, file_name):
         match = [name for name in files if name == file_name or name.endswith(file_name)]
         return match[0] if len(match) == 1 else None
     return None
-
-
-def _digest(data_dir, reviews_path):
-    try:
-        decisions = core.load_reviewed(data_dir, reviews_path=reviews_path)
-    except core.ReviewError as refused:
-        print(t(refused.key, **refused.values), file=sys.stderr)
-        return 1
-    try:
-        print(core.render_harness(decisions), end="")
-    except core.ReviewError as refused:
-        print(t(refused.key, **refused.values), file=sys.stderr)
-        return 1
-    return 0
 
 
 def _directory(args, data_dir):
@@ -214,10 +200,6 @@ def main(rest, interactive=None, data_dir=None, reviews_path=None):
         return _usage(0)
     command = args[0] if args else ""
     tail = args[1:]
-    if command == "digest":
-        if tail:
-            return _usage()
-        return _digest(data_dir, reviews_path)
     if command == "context":
         return _context(tail, data_dir, reviews_path)
     if command == "check":

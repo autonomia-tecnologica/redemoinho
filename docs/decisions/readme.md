@@ -79,7 +79,7 @@ do registro que a pessoa viu (`decisions.migrate_review_rows`), sem veredito nov
 
 Decisão cuja última revisão é `rejected` continua no estado, inerte: ela não vale como regra para
 agente, mesmo depois de editada, até a pessoa aprovar de novo. O contexto para agente
-(`redemoinho decisions context`), o resumo do harness (`digest`), `topic` e `open` deixam a
+(`redemoinho decisions context`), `topic` e `open` deixam a
 reprovada de fora, e `summary` só lista o id dela. A nota da reprovação é requisito para quem
 reescrever o nó.
 

@@ -21,7 +21,7 @@ redemoinho hooks install           # registra os hooks do gate em ~/.claude/sett
 redemoinho doctor [--warn]         # confere a cópia instalada contra o repo
 redemoinho backlog [list|check|show|add|set|take|release|done|spaces|dir|discard]
 redemoinho decisions review [--plain] [--all|--pending|--approved|--rejected] [--topic T] [--file F]
-redemoinho decisions digest        # imprime o HARNESS.md gerado do escopo de harness
+redemoinho decisions context [DOMÍNIO ...]   # o estado vigente para agente, sem as reprovadas
 redemoinho decisions check|summary|report|open   # valida o estado JSONL e imprime o relatório
 redemoinho decisions topic T       # o que está vigente sobre um assunto
 redemoinho decisions import [--src DIR] [--dest DIR] [--only LISTA]   # normaliza a extração

@@ -544,10 +544,11 @@ class YamlSubsetTest(unittest.TestCase):
 class HarnessRulesTest(unittest.TestCase):
     """The written harness must state the new default: the AI writes code and tests together.
 
-    HARNESS.md is not versioned: it is generated from the canonical JSONL state (`redemoinho
-    decisions digest`, see installer.py). The test renders that text from the module, in memory,
-    instead of reading a tracked file or the harness installed on the machine. The budget is lifted
-    only here so the full decision text is visible: the installed digest shortens each line to fit.
+    HARNESS.md is not versioned: it is generated from the canonical JSONL state
+    (`decisions.harness_digest`, see installer.py). The test renders that text from the module, in
+    memory, instead of reading a tracked file or the harness installed on the machine. The budget is
+    lifted only here so the full decision text is visible: the installed digest shortens each line
+    to fit.
     """
 
     @classmethod
