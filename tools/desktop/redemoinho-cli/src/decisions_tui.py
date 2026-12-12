@@ -2,13 +2,14 @@
 
 Same standard as `redemoinho backlog`: surfaces from `brand/tokens.json` and the text and state
 colors of the CLI scheme (`tui_common.brand_palette`), keyboard only,
-`?`/footer hints, no window, and the files are read again when they change. The first level lists
-the data files, Enter opens a file, Enter on a decision opens every field; `a` approves and `r`
-rejects with a note. Inside the detail, left and right walk the same file's queue, so the review
-runs as a list without going back; another file is another queue. The list draws the parent tree
-with the pending count of each subtree, and the detail shows the path and the children. The review
-is appended to `docs/decisions/reviews.jsonl` by `decisions.py`, never written into the canonical
-JSONL.
+`?`/footer hints, no window, and the files are read again when they change. The review runs "as
+a legislator" (`decisions_layers.py`): the first level lists the layers in order (the project's
+constitution, its general rules and its laws, then the AI part, marked as separate), each with how
+many lines are left. Enter opens a layer; Enter on a line opens every field, with the text of the
+lines it comes from above it, as context. `a` approves and `r` rejects with a note, one line at a
+time. Inside the detail, left and right walk the same layer, so the review runs as a list without
+going back. Text is the main information; the id is discreet. The review is appended to
+`docs/decisions/reviews.jsonl` by `decisions.py`, never written into the canonical JSONL.
 
 The app follows the files: once every couple of seconds it compares the data files and the review
 ledger and reads again only when one of them changed. A decision edited after its review becomes
@@ -22,6 +23,7 @@ from textual.widgets import Input, Label, ListItem, ListView, Static, TextArea
 
 import decisions as core
 import decisions_edit as edit
+import decisions_layers as layers
 import decisions_view as view
 from i18n import t
 from tui_common import CSS, FLOOR, POLL_SECONDS, Styles, brand_palette, brand_theme, refill
@@ -171,26 +173,19 @@ class DecisionScreen(Screen):
         offset = self.offsets.get(decision.id, 0) if not changed else 0
         self.shown_id = decision.id
         st, color = self.app.st, view.verdict_color(decision.verdict)
-        same_file = [d for d in self.app.decisions if d.file == decision.file]
-        by_id, children = core.tree_maps(same_file)
-        parts = [
-            (f"{decision.id} · {view.state_word(decision)}\n", color, True),
-            (f"{view.kind_word(decision.kind)} · {decision.topic} · {decision.source_label}",
-             "muted", False),
-        ]
-        order = [item for item, _depth, _shown in core.grouped_rows(same_file, "all")]
-        group = [item for item in order if item.topic == decision.topic]
-        position = (t("decisions.field.position", index=group.index(decision) + 1,
-                      total=len(group))
-                    + " · "
-                    + t("decisions.header.percent",
-                        percent=view.percentage(core.counts(same_file))))
-        path = " › ".join(node.id for node in core.ancestors(decision, by_id))
-        if path:
-            parts.append(("\n" + t("decisions.field.path", path=path) + " · " + position,
-                          "muted", False))
-        else:
-            parts.append(("\n" + position, "muted", False))
+        everything = self.app.decisions
+        _by_id, children = core.tree_maps(everything)
+        key = layers.layer(decision)
+        group = layers.members(everything, key)
+        parts = [(view.layer_title(key) + " · " + view.layer_line(group) + "\n", "accent", True)]
+        for node in layers.context(decision, everything):
+            parts.append((view.context_line(node) + "\n", view.verdict_color(node.verdict), False))
+        parts.append((f"{view.level_word(decision)} · {view.state_word(decision)}", color, True))
+        weak = view.weak_parent_line(decision, everything)
+        if weak:
+            parts.append((" · " + weak, "warn", True))
+        parts.append(("\n" + t("decisions.field.position", index=group.index(decision) + 1,
+                                total=len(group)) + " · " + decision.id, "muted", False))
         self.query_one("#head", Static).update(st.text(*parts))
         self.fields = edit.rows(decision, children)
         rows = [_row(st, label, "  " + value, "text" if editable else "muted")
@@ -238,16 +233,15 @@ class DecisionScreen(Screen):
             self.app.ask_reject(decision)
 
     def _neighbors(self):
-        """The previous and next decisions in the file's topic-grouped order.
+        """The previous and next lines of the same layer, in tree order.
 
-        All decisions of one topic stay together, so reviewing a node never removes it from the
-        walk and left always returns to the node just seen. It does not cross into another file.
+        Reviewing a line never removes it from the walk, so left always returns to the line just
+        seen. It does not cross into another layer: the constitution is reviewed whole first.
         """
         current = self._current()
         if current is None:
             return None, None
-        same_file = [d for d in self.app.decisions if d.file == current.file]
-        order = [decision for decision, _depth, _shown in core.grouped_rows(same_file, "all")]
+        order = layers.members(self.app.decisions, layers.layer(current))
         index = order.index(current)
         return (order[index - 1] if index > 0 else None,
                 order[index + 1] if index + 1 < len(order) else None)
@@ -276,16 +270,16 @@ class DecisionScreen(Screen):
 
 
 class DecisionsScreen(Screen):
-    """The decisions of one data file, in canonical order, with the current filter."""
+    """The lines of one layer, in tree order, with the current filter."""
 
     BINDINGS = [Binding("a", "approve", t("decisions.footer.approve")),
                 Binding("r", "reject", t("decisions.footer.reject")),
                 Binding("f", "filter", t("decisions.footer.filter")),
                 Binding("escape,q", "back", t("sessions.footer.back"))]
 
-    def __init__(self, file_name):
+    def __init__(self, key):
         super().__init__()
-        self.file_name = file_name
+        self.key = tuple(key)
         self.entries = []
         self.focus_id = None
 
@@ -306,23 +300,23 @@ class DecisionsScreen(Screen):
 
     def fill(self):
         st, app = self.app.st, self.app
-        entire = [d for d in app.decisions if d.file == self.file_name]
-        focus_topic = next((d.topic for d in entire if d.id == self.focus_id), None)
-        extra = {d.id for d in entire if focus_topic is not None and d.topic == focus_topic}
-        tree = core.grouped_rows(entire, app.filter_name, extra_ids=extra)
-        _, children = core.tree_maps(entire)
-        pending = core.subtree_pending(entire)
+        group = layers.members(app.decisions, self.key)
+        extra = {self.focus_id} if self.focus_id else set()
+        tree = layers.rows(app.decisions, self.key, app.filter_name, extra_ids=extra)
+        _, children = core.tree_maps(group)
+        pending = core.subtree_pending(group)
         self.entries = [decision for decision, _depth, _shown in tree]
         self.query_one("#head", Static).update(st.text(
-            (self.file_name + "\n", "accent", True),
-            (view.document_line(entire), "muted", False),
+            (view.layer_title(self.key) + "\n", "accent", True),
+            (view.layer_line(group), "muted", False),
             (" · " + t("decisions.filter.label", name=view.filter_word(app.filter_name)), "muted",
              False)))
         rows = []
         for decision, depth, shown in tree:
             title, detail = view.decision_line(
                 decision, depth=depth, children=len(children.get(decision.id, [])),
-                pending_below=pending.get(decision.id, 0), in_filter=shown)
+                pending_below=pending.get(decision.id, 0), in_filter=shown,
+                decisions=app.decisions)
             color = view.verdict_color(decision.verdict)
             rows.append(_row(st, title, "  " * depth + detail, color,
                              bold=view.verdict_bold(decision.verdict)))
@@ -389,8 +383,8 @@ class DecisionsScreen(Screen):
             self.app.push_screen(DecisionScreen(decision.id))
 
 
-class DocumentsScreen(Screen):
-    """The first level: one row per data file, with its review counts."""
+class LayersScreen(Screen):
+    """The first level: one row per layer, in review order, with how many lines are left."""
 
     BINDINGS = [Binding("f", "filter", t("decisions.footer.filter")),
                 Binding("escape,q", "back", t("sessions.footer.back"))]
@@ -402,7 +396,7 @@ class DocumentsScreen(Screen):
     def compose(self) -> ComposeResult:
         yield Static(id="head")
         yield ListView(id="documents")
-        yield Static(self.app.st.text((t("decisions.documents.hint"), "muted", False)), id="hint")
+        yield Static(self.app.st.text((t("decisions.layers.hint"), "muted", False)), id="hint")
 
     def on_mount(self):
         self.fill()
@@ -416,19 +410,19 @@ class DocumentsScreen(Screen):
 
     def fill(self):
         st, app = self.app.st, self.app
-        self.entries = app.visible_documents()
+        self.entries = layers.present(app.decisions)
         self.query_one("#head", Static).update(st.text(
             (t("decisions.title") + "\n", "accent", True),
             (view.document_line(app.decisions), "muted", False),
             (" · " + t("decisions.filter.label", name=view.filter_word(app.filter_name)), "muted",
              False)))
         rows = []
-        for file_name, group in self.entries:
+        for key, group in self.entries:
             verdicts = {d.verdict for d in group}
             worst = next((v for v in (core.REJECTED, core.STALE, core.PENDING) if v in verdicts),
                          core.APPROVED)
             color = view.verdict_color(worst)
-            rows.append(_row(st, file_name, view.document_line(group), color))
+            rows.append(_row(st, view.layer_title(key), view.layer_line(group), color))
         refill(self.query_one("#documents", ListView), rows,
                _empty(st, "decisions.documents.nothing"))
         if self.is_current:
@@ -458,14 +452,14 @@ class DecisionsApp(App):
     """
 
     def __init__(self, data_dir=None, reviews_path=None, filter_name="pending", topic=None,
-                 file_name=None, start_file=None, colors=None):
+                 file_name=None, start_layer=None, colors=None):
         super().__init__()
         self.data_dir = data_dir
         self.reviews_path = reviews_path
         self.filter_name = filter_name if filter_name in core.FILTERS else "pending"
         self.topic = topic
         self.file_name = file_name
-        self.start_file = start_file
+        self.start_layer = start_layer
         colors = brand_palette() if colors is None else colors
         self.st = Styles(colors)
         theme = brand_theme(colors)
@@ -498,10 +492,10 @@ class DecisionsApp(App):
         return core.fingerprint_of_files(paths)
 
     def on_mount(self):
-        if self.start_file:
-            self.push_screen(DecisionsScreen(self.start_file))
+        if self.start_layer:
+            self.push_screen(DecisionsScreen(self.start_layer))
         else:
-            self.push_screen(DocumentsScreen())
+            self.push_screen(LayersScreen())
         self.set_interval(POLL_SECONDS, self.poll)
 
     def poll(self):
@@ -519,9 +513,6 @@ class DecisionsApp(App):
         for screen in list(self.screen_stack):
             if hasattr(screen, "on_data"):
                 screen.on_data()
-
-    def visible_documents(self):
-        return core.groups(self.decisions)
 
     def cycle_filter(self):
         index = core.FILTERS.index(self.filter_name)
@@ -575,7 +566,7 @@ class DecisionsApp(App):
 
 
 def run(data_dir=None, reviews_path=None, filter_name="pending", topic=None, file_name=None,
-        start_file=None):
+        start_layer=None):
     DecisionsApp(data_dir=data_dir, reviews_path=reviews_path, filter_name=filter_name,
-                 topic=topic, file_name=file_name, start_file=start_file).run()
+                 topic=topic, file_name=file_name, start_layer=start_layer).run()
     return 0

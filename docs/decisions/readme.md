@@ -69,7 +69,18 @@ descrição que é documentação), a duplicata e o que outra decisão tornou ob
 que absorveu outros lista os ids antigos em `merged_from`, que não entra no `fingerprint`. A tela
 de revisão lê só `data/`; o arquivo morto serve para consulta e restauração.
 
-Na tela, ↑↓ escolhe o campo e Enter edita; o JSONL canônico é gravado só se o estado inteiro passar
+## Revisão como legislador
+
+`redemoinho decisions review` revisa de cima para baixo, uma camada por vez: primeiro a constituição
+inteira, depois as regras gerais, depois as leis do projeto; a parte de IA vem depois, marcada como
+separada do projeto, com os mesmos três níveis. A primeira tela lista as camadas, cada uma com
+quantas linhas faltam; Enter abre a camada, com o texto de cada linha em primeiro lugar, o nível, o
+estado nas cores da CLI e o id discreto no fim. Enter abre o item: acima dele aparecem, só como
+contexto, as linhas de onde ele descende (princípio, regra geral), cada uma com o seu estado, e um
+aviso quando a linha de cima está pendente, alterada ou reprovada. `a` aprova e `r` reprova com
+nota, um item por vez; ←→ anda na mesma camada. `--plain` imprime a mesma ordem e a mesma hierarquia.
+
+No item, ↑↓ escolhe o campo e Enter edita; o JSONL canônico é gravado só se o estado inteiro passar
 no validador, e a linha volta se não passar. A revisão (aprovar/reprovar) continua no ledger.
 
 `reviews.jsonl` fica fora de `data/` porque `data/` é lido como decisão. Cada linha é um objeto só

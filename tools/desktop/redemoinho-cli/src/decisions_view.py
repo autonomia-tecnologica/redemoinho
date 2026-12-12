@@ -4,6 +4,7 @@ The screen (`decisions_tui.py`) and `--plain` (`decisions_cmd.py`) both use thes
 same review state has the same words in both. Nothing here reads a file.
 """
 import decisions as core
+import decisions_layers as layers
 from i18n import t
 
 SHORT = 92
@@ -90,22 +91,57 @@ def document_line(decisions):
             + " · " + t("decisions.header.roots", count=roots))
 
 
-def decision_line(decision, depth=0, children=0, pending_below=0, in_filter=True):
-    """The row title and detail, indented by tree depth; a context ancestor is marked as such."""
+def level_word(decision):
+    """The level of one line: constitution (or AI principle), general rule or law."""
+    part, level = layers.layer(decision)
+    return t(f"decisions.level.{level}.{part}")
+
+
+def layer_title(key):
+    """The layer heading, with the AI part named as separate from the project."""
+    part, level = key
+    return t("decisions.layer.title", part=t(f"decisions.part.{part}"),
+             level=t(f"decisions.layer.{level}.{part}"))
+
+
+def layer_line(group):
+    """How many lines of the layer still need a look, then the full counts."""
+    counts = core.counts(group)
+    return (t("decisions.layer.progress", todo=counts["todo"], total=counts["total"])
+            + " · " + t("decisions.header.percent", percent=percentage(counts)))
+
+
+def weak_parent_line(decision, decisions):
+    """A warning when the line above is not approved: pending, changed or rejected."""
+    parent = layers.weak_parent(decision, decisions)
+    if parent is None:
+        return None
+    return t("decisions.parent.weak", verdict=state_word(parent).lower())
+
+
+def context_line(node):
+    return t("decisions.context.line", level=level_word(node), text=_short(node.text, 120),
+             verdict=state_word(node))
+
+
+def decision_line(decision, depth=0, children=0, pending_below=0, in_filter=True,
+                  decisions=None):
+    """The row: the text first, then the level, the state and, discreet at the end, the id."""
     branch = "▸ " if children else "· "
-    title = "  " * depth + branch + f"{decision.id} · {_short(decision.text)}"
-    detail = t("decisions.decisions.line", kind=kind_word(decision.kind),
-               strength=strength_word(decision.strength), topic=decision.topic,
+    title = "  " * depth + branch + _short(decision.text)
+    detail = t("decisions.decisions.line", level=level_word(decision),
                verdict=state_word(decision))
+    weak = weak_parent_line(decision, decisions) if decisions is not None else None
+    if weak:
+        detail += " · " + weak
     note = rejection_note(decision)
     if note:
         detail += " · " + t("decisions.review.note", note=_short(note, 70))
-    if decision.parent is None:
-        detail += " · " + t("decisions.decisions.root")
     if pending_below:
         detail += " · " + t("decisions.decisions.pending_below", count=pending_below)
     if not in_filter:
         detail += " · " + t("decisions.decisions.context")
+    detail += " · " + decision.id
     return title, detail
 
 
@@ -168,37 +204,45 @@ def _paint(theme, style, text):
 
 
 def plain(decisions, filter_name="pending", theme=None):
-    """The review as text: the counts, then the filtered tree grouped by data file.
+    """The review as text, in the screen's order: layer by layer, from the constitution down.
 
-    `theme` is the CLI `Theme`; it paints the review state and the rejection note, and with no
-    color (pipe, NO_COLOR, TERM=dumb) the text is the same as without it."""
+    Each line shows its text, level and state; above a line, as context, the lines it comes from
+    (only when they change from the previous line). `theme` is the CLI `Theme`; it paints the review
+    state and the rejection note, and with no color (pipe, NO_COLOR, TERM=dumb) the text is the
+    same as without it."""
     out = [t("decisions.plain.title"), counts_line(core.counts(decisions)),
            t("decisions.plain.filter", filter=filter_word(filter_name)), ""]
     if not core.filter_decisions(decisions, filter_name):
         out.append(t("decisions.plain.empty", filter=filter_word(filter_name)))
         return "\n".join(out)
-    for file_name, group in core.groups(decisions):
-        rows = core.grouped_rows(group, filter_name)
+    for key, group in layers.present(decisions):
+        rows = layers.rows(decisions, key, filter_name)
         if not rows:
             continue
-        pending = core.subtree_pending(group)
-        shown = [decision for decision in group if core.matches(decision, filter_name)]
-        out.append(f"{file_name}: {document_line(shown)}")
+        out.append(f"{layer_title(key)}: {layer_line(group)}")
+        shown_context = None
         for decision, depth, in_filter in rows:
+            above = [node for node in layers.context(decision, decisions)
+                     if layers.layer(node) != key]
+            if depth == 0 and above and [node.id for node in above] != shown_context:
+                for node in above:
+                    out.append("  " + _paint(theme, verdict_color(node.verdict),
+                                             context_line(node)))
+            if depth == 0:
+                shown_context = [node.id for node in above]
             verdict = _paint(theme, verdict_color(decision.verdict), state_word(decision))
-            line = t("decisions.plain.item", id=decision.id, verdict=verdict,
-                     kind=kind_word(decision.kind), topic=decision.topic,
-                     text=_short(decision.text))
-            if pending.get(decision.id):
-                line += " · " + t("decisions.decisions.pending_below",
-                                  count=pending.get(decision.id))
+            line = t("decisions.plain.item", verdict=verdict, level=level_word(decision),
+                     text=" ".join(decision.text.split()), id=decision.id)
+            weak = weak_parent_line(decision, decisions)
+            if weak:
+                line += " · " + _paint(theme, "warn", weak)
             if not in_filter:
                 line += " · " + t("decisions.decisions.context")
-            out.append("  " * depth + line)
+            out.append("    " + "  " * depth + line)
             if decision.review is not None and decision.review.note:
                 note = t("decisions.plain.note", note=decision.review.note)
                 if rejection_note(decision):
                     note = _paint(theme, "error", note)
-                out.append("  " * depth + note)
+                out.append("    " + "  " * depth + note)
         out.append("")
     return "\n".join(out).rstrip()

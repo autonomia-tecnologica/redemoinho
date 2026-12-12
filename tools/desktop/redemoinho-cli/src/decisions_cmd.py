@@ -19,15 +19,16 @@ Context: prints the state an agent reads, by domain file; it is the only way an 
 decisions (the old `digest` subcommand is gone; the installer still renders its HARNESS.md from
 `decisions.harness_digest`, in code). Every agent-facing view (context, topic, open and the summary
 lists) leaves out a decision whose last review is a rejection: it stays in the state, inert, until
-the person approves it again. The validator subcommands expose the package modules that used to be standalone
-scripts: the report body keeps its existing words, and every other message the person reads comes
-from i18n.
+the person approves it again. The validator subcommands expose the package modules that used to
+be standalone scripts: the report body keeps its existing words, and every other message the person
+reads comes from i18n. The review screen and `--plain` run layer by layer (`decisions_layers.py`).
 """
 import sys
 from pathlib import Path
 
 import decisions as core
 import decisions_import as importer
+import decisions_layers as layers
 import decisions_validate as validate
 import colors
 import decisions_view as view
@@ -78,14 +79,10 @@ def _selected(decisions, topic, file_name):
     return out
 
 
-def _start_file(decisions, file_name):
-    files = sorted({decision.file for decision in decisions})
-    if len(files) == 1:
-        return files[0]
-    if file_name:
-        match = [name for name in files if name == file_name or name.endswith(file_name)]
-        return match[0] if len(match) == 1 else None
-    return None
+def _start_layer(decisions):
+    """The layer to open straight away when the selection holds only one; else the layer list."""
+    found = layers.present(decisions)
+    return found[0][0] if len(found) == 1 else None
 
 
 def _directory(args, data_dir):
@@ -255,4 +252,4 @@ def main(rest, interactive=None, data_dir=None, reviews_path=None):
     import decisions_tui  # local: Textual is optional and loads only when the screen opens
     return decisions_tui.run(data_dir=data_dir, reviews_path=reviews_path, filter_name=filter_name,
                              topic=topic, file_name=file_name,
-                             start_file=_start_file(decisions, file_name))
+                             start_layer=_start_layer(decisions))
