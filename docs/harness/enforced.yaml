@@ -177,10 +177,10 @@ itens:
     regra: "Exceção do sandbox por comando para mídia e laboratório; nunca por diretório"
     texto: HARNESS.md
     tipo: sandbox
-    acao: "manter o sandbox ligado e rodar fora dele só os comandos de listas.fora_do_sandbox (dispositivo de vídeo, KVM, sockets unix do lab); segredos, freios, admin e /dev/bus/usb continuam negados"
+    acao: "manter o sandbox ligado e rodar fora dele só os comandos de docs/harness/environment.json (kind sandbox_exclude; sec-099) (dispositivo de vídeo, KVM, sockets unix do lab); segredos, freios, admin e /dev/bus/usb continuam negados"
     falha: "fechar"
     status: decidida
-    aplicacao: "pendente: a pessoa roda `/sandbox exclude <padrão>` para cada item de listas.fora_do_sandbox; a sessão não altera o settings"
+    aplicacao: "pendente: a pessoa roda `redemoinho harness update`; a exceção sai de docs/harness/environment.json e a sessão não altera o settings"
 
 listas:
   admin:

@@ -16,6 +16,7 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
+import ai_env_cmd       # noqa: E402
 import backlog_cmd      # noqa: E402
 import completion       # noqa: E402
 import config_cmd       # noqa: E402
@@ -83,6 +84,8 @@ def harness_command(rest):
         return config_cmd.main(["update", *args])
     if sub == "config" and not args:
         return config_cmd.main([])
+    if sub in ai_env_cmd.SUBCOMMANDS:
+        return ai_env_cmd.main(sub, args, repo_root(), apply=lambda: config_cmd.update(True))
     print(t("cli.harness.usage", program=PROGRAM), file=sys.stderr)
     return 2
 

@@ -1,0 +1,76 @@
+# Ambiente de IA: exceções do sandbox e permissões
+
+Toda limitação de uma ferramenta de IA é regra do redemoinho. A pessoa não edita a configuração da
+ferramenta à mão, e o redemoinho não depende de uma ferramenta só. Por isso as regras moram num lugar
+só, versionado, e a configuração de cada ferramenta é gerada dele.
+
+## Fonte única
+
+`docs/harness/environment.json` guarda as regras aprovadas. Cada regra tem `id`, `kind`, `pattern`,
+`category`, `owner` (a área que responde por ela, nunca o nome de uma pessoa), `reason`, `decisions` e
+`approved` (`by: person`). O esquema é validado em `src/ai_env.py` e conferido por
+`tests/tools/desktop/redemoinho-cli/test_ai_env.py`.
+
+| `kind` | vira, no Claude Code |
+|---|---|
+| `sandbox_exclude` | `sandbox.excludedCommands` |
+| `allow` | `permissions.allow` |
+| `deny` | `permissions.deny` |
+| `credential_read` | `sandbox.filesystem.allowRead` |
+
+O padrão é uma forma de uso de um comando concreto (`git push origin *`), nunca um guarda-chuva
+(`python3 *`) nem um comando composto. Pendências ficam em `instance/harness/environment-pending.json`
+e não valem nada até a pessoa aprovar.
+
+## Comandos
+
+```
+redemoinho harness list [--tool T]                  efetivo, pendentes e o que a permissão anula
+redemoinho harness propose <kind> <padrão> --category C --owner O --reason T [--decision ID]
+redemoinho harness approve <id>                     só a pessoa, num terminal, digitando o id
+redemoinho harness reject <id>
+redemoinho harness render [--tool T] [--print]      trecho de cada ferramenta, para conferir
+redemoinho harness explain "<comando>"              qual camada bloqueia e o que a pessoa roda
+```
+
+`approve` grava a fonte, gera os trechos em `instance/harness/generated/` e oferece rodar
+`redemoinho harness update`, que aplica nas settings do Claude Code. A sessão de IA não aprova: sem
+terminal o comando recusa, e `harness approve`, `harness reject` e a edição de `environment.json`
+são negados ao agente (`BUILTIN_DENY` em `src/ai_env_render.py`).
+
+## Outra ferramenta (opencode)
+
+Cada ferramenta é uma função que recebe as regras aprovadas e devolve o seu trecho:
+`ai_env_render.register("opencode", funcao)`. A fonte não muda; uma regra pode se limitar a algumas
+ferramentas com `tools`. Ainda não há gerador do opencode.
+
+## O que cada campo do Claude Code exige
+
+Conferido nas páginas de sandbox, settings e permissions da documentação do Claude Code.
+
+- `excludedCommands`: vale em qualquer escopo e as listas se somam. **Só tira o comando do sandbox; não
+  concede permissão.** Comando excluído segue o fluxo normal: sem regra `allow`, pede confirmação.
+- `filesystem.allowRead`: a documentação manda pôr o caminho nas settings de usuário.
+- `permissions.allow`: vale em qualquer escopo; a de projeto só depois de confiar na pasta.
+- `permissions.deny`: vale na hora; deny vence ask, que vence allow, em todos os escopos. Por isso uma
+  exceção de sandbox para `git push` não adianta enquanto `Bash(git push:*)` está em deny.
+- `credentials.preset` só vale em settings de usuário ou gerenciadas.
+- Onde a regra chega: `--settings` da sessão (gerado por perfil) e `~/.claude/settings.json`
+  (`harness update`, que só soma entradas e nunca remove: revogar exige limpar a settings do usuário).
+- Reiniciar: a documentação diz que o Claude Code recarrega as settings sem reiniciar, mas não afirma
+  isso para as chaves de `sandbox`. Se a exceção não pegar na sessão aberta, abra uma nova.
+
+## O que se observou na prática
+
+- Uma exceção só vale para o comando **sozinho**: `cd x && cmd`, pipe, `;` e redirecionamento devolvem a
+  chamada ao sandbox. Padrão sem `*` (`gh pr create`) só casa o comando sem argumentos; use `gh pr create *`.
+- O sandbox esconde `~/.config/gh`: `gh auth status` falha com "não autenticado", enquanto `gh repo view`
+  (excluído) enxerga a credencial. A exclusão vale para a credencial; a causa provável do `gh pr create`
+  que falhou foi o padrão sem `*`, que não casava com os argumentos (não reproduzido: abrir PR tem efeito).
+- `git push` foi negado pela camada de **permissão** (`deny`), não pelo sandbox. `harness explain` mostra a
+  camada e o comando `! ...` que a pessoa roda.
+
+## Limites
+
+- Exceção por máquina em `instance/` (backlog #516) não está feita: hoje só a fonte do repo.
+- Revogar uma regra regenera o `--settings` da sessão, mas não limpa o `~/.claude/settings.json`.
