@@ -1,8 +1,9 @@
 # Decisões como estado
 
 As decisões do arquiteto e as regras do harness têm fonte canônica nos arquivos JSONL desta pasta:
-um nó por decisão, regra ou restrição. Fato de estado e pergunta em aberto ficam no arquivo morto,
-salvo o que a pessoa já revisou. Os arquivos Markdown são documentação para pessoas, não fontes de
+um nó por decisão, em três níveis (constituição, regra geral e lei). O que não é decisão fica no
+arquivo morto, com o motivo e o destino. O critério do corte está em [`calibration.md`](calibration.md).
+Os arquivos Markdown são documentação para pessoas, não fontes de
 regras para LLMs. O `topic` é a chave de conflito: decisões sobre o mesmo assunto usam o mesmo `topic`.
 
 ## Peças
@@ -25,10 +26,10 @@ aceita, na ordem da tabela.
 
 | arquivo | o que pertence | o que não pertence |
 |---|---|---|
-| `constitution.jsonl` | a constituição: princípio que vale para o projeto inteiro e raramente muda (a visão do MANIFESTO em forma de regra); só `principle` | caminho, ferramenta, comando, versão ou número: isso é lei ordinária de um domínio |
+| `constitution.jsonl` | a constituição: princípio que vale para o projeto inteiro, raramente muda e continua valendo se amanhã não existir IA; só `principle`, sempre raiz | caminho, ferramenta, comando, versão, número ou orientação de IA |
 | `security.jsonl` | segredo e chave, privilégio (sudo e root), acesso e identidade, permissão da sessão, exposição de rede, modelo de ameaça, procedência e validação de entrada | organização de pastas, estilo ou fluxo da sessão, mesmo que citem segurança como motivo |
 | `architecture.jsonl` | o desenho do repo e da rede que cruza camadas: dependência, dono único por efeito, definição e instância, deploy, CLI e extensões, linguagens, código, documentação e escrita | como a sessão de IA trabalha, regra de uma pasta só e aparência |
-| `harness.jsonl` | como a sessão de IA trabalha com a pessoa: autonomia e quando perguntar, Fila e backlog, modelos, teste e validação pela IA, commit e contexto | o desenho do código (arquitetura) e o que é privilégio ou segredo (segurança) |
+| `harness.jsonl` | a parte de IA, separada do projeto: os princípios de IA (custo, abstração delegada, código pela IA, acesso, interação estruturada, viés) e como a sessão trabalha com a pessoa (Fila e backlog, modelos, teste e validação pela IA, commit e contexto) | o desenho do código (arquitetura) e o que é privilégio ou segredo (segurança) |
 | `layers.jsonl` | regra que vale dentro de uma pasta de topo só (`apps`, `services`, `ansible`, `tools`, `dotfiles`, a oficina em `docs/workshop`), com `scope` `camada:<pasta>` | regra que cruza camadas e a marca |
 | `brand.jsonl` | marca e tema: identidade visual, tokens, cor, tipografia, logos e o tema das superfícies (inclusive as cores da CLI) | validação de SVG e procedência de logo como defesa, que são segurança |
 
@@ -42,22 +43,28 @@ são origem antiga e só aparecem em nó já aprovado; mudam quando a pessoa edi
 
 ## Níveis
 
-O nível é o `kind`, do mais alto para o mais baixo:
+O nível sai do `kind` e do arquivo, do mais alto para o mais baixo:
 
-1. `principle` na constituição: o porquê, sem caso concreto. Poucos e estáveis.
-2. `principle` num domínio: a forma do princípio naquele assunto.
-3. `rule`: o que se faz, já com nome de pasta, comando ou ferramenta.
-4. `constraint`: o limite concreto, de preferência com freio em código (`enforced_by`).
+1. **Constituição**: `principle` em `constitution.jsonl`. Um princípio do projeto inteiro, sem citar
+   arquivo, ferramenta, comando ou número.
+2. **Regra geral**: `principle` num domínio. Mais explícita que o princípio, sem dizer com o quê.
+3. **Lei**: `rule` ou `constraint`. A escolha concreta, que poderia ter sido outra; aqui se citam
+   nomes. `constraint` é a lei que é um limite, de preferência com freio em código (`enforced_by`).
 
-O `parent` liga o nível de baixo ao de cima e pode cruzar arquivos: uma regra de domínio pode
-pender de um princípio da constituição. Casuística (um caso, um disco, um número de contexto) não é
-decisão; se ela se repete, sobe como regra ou princípio e o caso vai para `archive/`.
+Na parte de IA (`harness.jsonl`), o `principle` sem pai é um **princípio de IA**, a raiz da parte
+separada; o resto segue os mesmos níveis.
+
+O `parent` liga cada linha à de cima, e a linha precisa sair logicamente dela. Ele pode cruzar
+arquivos (uma lei de um domínio pende de uma regra geral de outro ou da constituição), com duas
+travas no validador: a constituição só tem raízes, e nenhum nó fora de `harness.jsonl` pende de um
+nó da parte de IA, para o projeto continuar de pé se ela for apagada. Todo nó ativo sobe até um
+princípio da constituição ou da parte de IA (o teste `tests/test_decisions.py` confere).
 
 ## Estado enxuto
 
-O estado ativo guarda princípio, regra e restrição. Fato, pergunta, duplicata, casuística e o que
-outra decisão tornou obsoleto vão para `archive/`, salvo o que a pessoa já revisou ou o que tem
-freio em código. Nada sai sem rastro: o nó arquivado leva o campo `archived` com `reason`,
+O estado ativo guarda só decisão. O que não é decisão (como foi feito, a lista que é código, a
+descrição que é documentação), a duplicata e o que outra decisão tornou obsoleto vão para
+`archive/`; o plano futuro vai para o backlog. Nada sai sem rastro: o nó arquivado leva o campo `archived` com `reason`,
 `merged_into` (o id que o absorveu, quando é duplicata) e `reviewed` (a última revisão dele). O nó
 que absorveu outros lista os ids antigos em `merged_from`, que não entra no `fingerprint`. A tela
 de revisão lê só `data/`; o arquivo morto serve para consulta e restauração.
