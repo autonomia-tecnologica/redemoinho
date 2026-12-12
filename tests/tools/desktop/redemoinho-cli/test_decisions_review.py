@@ -414,14 +414,14 @@ class ScreenTest(StateFixture):
 
         async def body(app, pilot):
             screen = app.screen
-            self.assertEqual([item.id for item in screen.entries], ["arq-001", "arq-002"])
-            await pilot.press("enter")  # o pai aprovado aparece como contexto do filho
+            self.assertEqual([item.id for item in screen.entries], ["arq-002"])
+            await pilot.press("enter")
             await pilot.pause(0.2)
             detail = app.screen
-            self.assertEqual(detail.decision_id, "arq-001")
-            await pilot.press("right")
-            await pilot.pause(0.2)
             self.assertEqual(detail.decision_id, "arq-002")
+            await pilot.press("left")  # o pai aprovado continua alcançável no detalhe
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-001")
 
         self.drive(body)
 
@@ -447,9 +447,12 @@ class ScreenTest(StateFixture):
 
         async def body(app, pilot):
             screen = app.screen
-            self.assertEqual([item.id for item in screen.entries], ["arq-001", "arq-002"])
+            self.assertEqual([item.id for item in screen.entries], ["arq-002"])
             row = screen.query_one("#decisions").children[0]
-            spans = row.query_one("Static").content.spans
+            parent_line, own_line = row.query("Static")  # o pai vem acima do próprio item
+            self.assertIn("Pai.", parent_line.content.plain)
+            self.assertIn("Filho pendente.", own_line.content.plain)
+            spans = parent_line.content.spans
             self.assertIn(app.st._style(view.verdict_color(core.APPROVED), False),
                           [str(span.style) for span in spans])
 
