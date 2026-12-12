@@ -101,6 +101,22 @@ make apks      # os APKs da suíte + iconpack em dist/
 
 `make -n test` mostra o que rodaria, sem executar.
 
+## Publicar pela sessão de IA
+
+A sessão envia branch e abre PR por um binário de dono `root`, que ela não altera. Ele sai de uma release
+montada pelo GitHub a partir da `main`; o merge e a tag são seus. Instale uma versão fixa (Linux x86_64):
+
+```sh
+VERSAO=publish-v1
+curl -fsSL "https://raw.githubusercontent.com/autonomia-tecnologica/redemoinho/$VERSAO/tools/desktop/redemoinho-cli/publish/install.sh" -o install.sh
+less install.sh
+sh install.sh "$VERSAO"
+```
+
+Em uma linha, sem ler o script antes: `curl -fsSL <mesmo endereço> | sh -s -- "$VERSAO"`. O SHA256 pega
+download corrompido ou binário trocado, mas não protege de quem controla o repositório, que trocaria os
+dois. O script mostra a sua `instance/publish.yaml`, pede confirmação e usa `sudo` só para instalar.
+
 ## Licença
 
 - Código: [MIT](LICENSE), copyright dos autores do redemoinho.
