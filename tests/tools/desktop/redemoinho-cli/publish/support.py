@@ -131,7 +131,7 @@ class PublishCase(unittest.TestCase):
 
     def vault(self, key="github_acme_token"):
         (self.checkout / "instance" / "dotfiles" / "secrets.enc.yaml").write_text(
-            f"{key}: ENC[AES256_GCM,fake]\n", encoding="utf-8")
+            f"{key}: fake\n", encoding="utf-8")
 
     def use_github(self, url=GITHUB_URL, token=True):
         self.git(self.work, "remote", "set-url", "origin", url)
