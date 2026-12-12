@@ -33,4 +33,4 @@ mais recente.
 - Nada de `[CÂMERA]`, `[DESENHO]` ou `[MÍDIA]`: isso é cena, não memória.
 - O `lesson.json` ao lado guarda interlúdios, stages, assets e seed.
 
-O contrato completo para a IA está em `HARNESS.md`.
+O contrato completo para a IA está em `harness.md`.

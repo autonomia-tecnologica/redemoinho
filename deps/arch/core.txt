@@ -28,3 +28,7 @@ python-fonttools
 imagemagick
 # Motor do `redemoinho deploy` (playbooks em `ansible/`).
 ansible-core
+# Guia de estudo de `redemoinho teach`: markdown para HTML (BSD).
+python-markdown
+# Conversa de `redemoinho teach` com o OBS WebSocket (BSD).
+python-websockets

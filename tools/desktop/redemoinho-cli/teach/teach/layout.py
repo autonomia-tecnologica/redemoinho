@@ -21,8 +21,8 @@ CORNER_MARGIN = 32
 CAMERA_FPS = 60
 
 # Microphone: the system default (the Fifine is the default input here). Pinning the PipeWire name
-# `alsa_input.usb-0c76_USB_PnP_Audio_Device-00.pro-input-0` recorded digital silence (-91 dB) on
-# 2026-12-11: OBS did not find a source by that name. RNNoise runs in OBS, before the recording.
+# `alsa_input.usb-0c76_USB_PnP_Audio_Device-00.pro-input-0` records digital silence (-91 dB):
+# OBS does not find a source by that name. RNNoise runs in OBS, before the recording.
 MIC_DEVICE = "default"
 MIC_SOURCE = "Microfone"
 MIC_VOLUME = 0.7  # the 70% the Fifine had on Windows; OBS volume is a linear multiplier (about -3 dB)
