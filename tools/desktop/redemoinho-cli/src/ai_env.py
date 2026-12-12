@@ -42,7 +42,7 @@ UMBRELLAS = frozenset({
 })
 # An exception only applies to one simple command, so a compound pattern could never match.
 COMPOUND = (";", "|", "&", "<", ">", "`", "$(", "\n")
-TOO_BROAD_PATHS = frozenset({"~", "~/", "/", "/home", "/etc", "/usr", "/var", "/root"})
+TOO_BROAD_PATHS = frozenset({"~", "/", "/home", "/etc", "/usr", "/var", "/root"})
 
 SOURCE_RELATIVE = Path("docs") / "harness" / "environment.json"
 PENDING_RELATIVE = Path("instance") / "harness" / "environment-pending.json"
@@ -94,7 +94,7 @@ def _command_problems(rule):
 def _path_problems(rule):
     pattern = rule["pattern"]
     problems = []
-    if not (pattern.startswith("~/") or pattern.startswith("/")):
+    if not (pattern.startswith("/") or pattern.partition("/")[:2] == ("~", "/")):
         problems.append(("aienv.err.path_form", {"id": rule["id"], "pattern": pattern}))
     elif "*" in pattern or pattern.rstrip("/") in TOO_BROAD_PATHS or pattern.rstrip("/").count("/") < 2:
         problems.append(("aienv.err.path_broad", {"id": rule["id"], "pattern": pattern}))

@@ -31,7 +31,7 @@ from teach import config
 from teach import media as media_pool
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT_DIR = ROOT / "script"
+SCRIPT_DIR = Path(__file__).resolve().parents[5] / "docs" / "tools" / "teach" / "script"
 HARNESS = SCRIPT_DIR / "harness.md"
 TEMPLATE = SCRIPT_DIR / "template.md"
 FONT = ROOT / "assets" / "fonts" / "Quicksand.ttf"

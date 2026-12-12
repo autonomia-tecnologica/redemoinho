@@ -3,7 +3,7 @@
 The visible state is `program`; what the person last asked for is `target` (the last key wins,
 nothing queues). Phases: OPEN -> CLOSING -> CLOSED -> OPENING -> OPEN. Everything that changes
 what is under the curtain (OBS camera item, board mode/media, ink) happens only in CLOSED.
-Contract and timings: script/TRANSITIONS.md.
+Contract and timings: docs/tools/teach/script/transitions.md.
 
 Kinds: camera (Ctrl+1, camera full), draw (Ctrl+2, board with a medium camera in the lower right
 corner), media (Ctrl+3, media engine, no camera), vignette (Ctrl+4, alone, then back to the camera
