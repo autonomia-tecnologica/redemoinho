@@ -166,7 +166,8 @@ class StateScreenTest(StateFixture):
     def app(self, filter_name="pending"):
         import decisions_tui
         return decisions_tui.DecisionsApp(data_dir=self.data, reviews_path=self.reviews,
-                                          filter_name=filter_name, start_file="test.jsonl")
+                                          filter_name=filter_name,
+                                          start_layer=("project", "law"))
 
     def drive(self, body, app=None):
         app = self.app() if app is None else app
