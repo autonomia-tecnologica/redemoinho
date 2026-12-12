@@ -1218,19 +1218,20 @@ def _stale_status_line(config):
 
 
 def _merge_global_policy(config, base):
-    """Bring the gate's `permissions.deny` and `sandbox` into the person's global settings, in place.
+    """Bring the gate's `permissions.deny`/`allow` and `sandbox` into the person's global settings, in place.
 
-    Deny is a union (nothing the person has is removed). `sandbox` booleans are set to the gate's
+    Deny and allow are unions (nothing the person has is removed). `sandbox` booleans are set to the gate's
     value; its lists are unions. True when `config` changed."""
     before = json.dumps(config, sort_keys=True)
-    deny = (base.get("permissions") or {}).get("deny")
-    if isinstance(deny, list) and deny:
-        permissions = config.get("permissions")
-        if not isinstance(permissions, dict):
-            permissions = config["permissions"] = {}
-        current = permissions.get("deny")
-        current = current if isinstance(current, list) else []
-        permissions["deny"] = current + [entry for entry in deny if entry not in current]
+    for kind in ("deny", "allow"):
+        wanted = (base.get("permissions") or {}).get(kind)
+        if isinstance(wanted, list) and wanted:
+            permissions = config.get("permissions")
+            if not isinstance(permissions, dict):
+                permissions = config["permissions"] = {}
+            current = permissions.get(kind)
+            current = current if isinstance(current, list) else []
+            permissions[kind] = current + [entry for entry in wanted if entry not in current]
     sandbox = base.get("sandbox")
     if isinstance(sandbox, dict):
         target = config.get("sandbox")

@@ -90,6 +90,14 @@ class Decision:
         return self.review.verdict if self.review.fingerprint == self.fingerprint else STALE
 
     @property
+    def rejected_by_person(self):
+        """The last review is a rejection, even when the text changed afterwards.
+
+        A rejected decision stays in the state, inert: it is never a rule for an agent until the
+        person approves it again, so a rewrite alone does not bring it back."""
+        return self.review is not None and self.review.verdict == REJECTED
+
+    @property
     def source_label(self):
         return f"{self.source.get('file', '')}:{self.source.get('lines', '')}"
 
@@ -147,10 +155,32 @@ def harness_decisions(decisions):
     The scope selects the node, so a harness decision stays in the digest even when it lives in
     another data file. The two canonical files come first, in their own order; facts and open
     questions never enter the digest."""
-    selected = [decision for decision in decisions
+    selected = [decision for decision in in_force(decisions)
                 if decision.scope == HARNESS_SCOPE and decision.status == "decided"
                 and decision.kind in HARNESS_KINDS]
     return sorted(selected, key=_harness_order)
+
+
+def in_force(decisions):
+    """The decisions an agent may treat as rules: decided and not rejected by the person."""
+    return [decision for decision in decisions
+            if decision.status == "decided" and not decision.rejected_by_person]
+
+
+def rejected_ids(reviews):
+    """Ids whose last review is a rejection; every agent-facing view leaves them out."""
+    return {identifier for identifier, review in reviews.items() if review.verdict == REJECTED}
+
+
+def attach_reviews(decisions, reviews):
+    for decision in decisions:
+        decision.review = reviews.get(decision.id)
+    return decisions
+
+
+def load_reviewed(data_dir=None, root=None, reviews_path=None):
+    """The decisions with their last review attached."""
+    return attach_reviews(load_decisions(data_dir, root), load_reviews(reviews_path))
 
 
 def _digest_excerpt(decision):
@@ -213,9 +243,34 @@ def render_harness(decisions, max_bytes=DIGEST_MAX_BYTES):
     return best
 
 
-def harness_digest(data_dir=None, root=None):
-    """The generated HARNESS.md from the active state (`docs/decisions/data/*.jsonl`)."""
-    return render_harness(load_decisions(data_dir, root))
+def harness_digest(data_dir=None, root=None, reviews_path=None):
+    """The generated HARNESS.md from the active state, without the decisions the person rejected."""
+    return render_harness(load_reviewed(data_dir, root, reviews_path))
+
+
+def render_context(decisions, domains=None):
+    """The state an agent reads: every decision in force, grouped by domain file and topic.
+
+    `domains` keeps only the given files (with or without `.jsonl`). Rejected decisions never
+    appear; the count of what was left out is in the heading so the omission is visible."""
+    wanted = {name if name.endswith(".jsonl") else name + ".jsonl" for name in domains or ()}
+    chosen = [decision for decision in decisions if not wanted or decision.file in wanted]
+    active = in_force(chosen)
+    lines = [t("decisions.context.title"), "",
+             t("decisions.context.notice", left_out=len(chosen) - len(active)), ""]
+    for file_name, group in groups(active):
+        lines.append(f"## {file_name}")
+        for topic, rows in _digest_groups(group):
+            lines.append(f"### {topic}")
+            for decision in rows:
+                lines.append(f"- `{decision.id}` ({kind_label(decision)}) "
+                             f"{_digest_excerpt(decision)}")
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
+
+
+def kind_label(decision):
+    return t(f"decisions.kind.{decision.kind}")
 
 
 def load_reviews(path=None):

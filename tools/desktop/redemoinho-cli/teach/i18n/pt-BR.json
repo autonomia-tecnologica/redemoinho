@@ -1,0 +1,61 @@
+{
+  "key.1": "câmera em tela cheia",
+  "key.2": "desenho, com a câmera no canto",
+  "key.3": "motor de mídias, sem câmera",
+  "key.4": "vinheta; depois volta para a câmera",
+  "key.5": "pausa",
+
+  "cmd.start": "sobe servidor, OBS e lousa; as gravações vão para a pasta da lesson",
+  "cmd.stop": "fecha a lousa e o OBS iniciado pela ferramenta",
+  "cmd.status": "mostra a lesson, o modo, a mídia e a gravação",
+  "cmd.scene": "troca a cena (1 a 5)",
+  "cmd.record": "controla a gravação",
+  "cmd.lessons": "lista as lessons existentes (pasta e título)",
+  "cmd.lesson": "cria uma lesson: título e pasta das gravações",
+  "cmd.script": "roteiro em markdown, impresso em A4",
+  "cmd.pool": "lista ou abre o pool de mídia",
+  "cmd.media": "escolhe uma mídia do pool",
+  "cmd.doctor": "confere OBS, câmera, atalhos e assets",
+  "cmd.install": "instala coleção, perfil, atalhos e o launcher",
+
+  "arg.lesson": "lesson a abrir, pelo título ou pela pasta (padrão: a última aberta)",
+  "arg.title": "título da lesson, como \"Introdução\" (a pasta é derivada dele)",
+  "arg.slug": "nome da pasta, se não quiser o derivado do título",
+  "arg.description": "uma frase sobre o vídeo (opcional)",
+
+  "start.lesson": "lesson",
+  "start.folder": "gravações em",
+  "start.ready": "pronto",
+  "start.keys": "Ctrl+1 câmera · Ctrl+2 desenho · Ctrl+3 mídias · Ctrl+4 vinheta · Ctrl+5 pausa",
+  "start.record": "Ctrl+Enter grava · Ctrl+Shift+Enter pausa e retoma",
+  "start.no_lessons": "nenhuma lesson em scripts/; crie uma com `redemoinho teach lesson new \"Título\"`",
+
+  "stop.not_running": "o redemoinho teach não está rodando",
+  "stop.done": "redemoinho teach parado",
+
+  "status.stopped": "parado",
+  "status.running": "rodando",
+  "status.lesson": "lesson",
+  "status.mode": "modo",
+  "status.media": "mídia",
+  "status.recording": "gravação",
+  "status.rec_on": "gravando",
+  "status.rec_paused": "pausada",
+  "status.rec_off": "parada",
+  "status.folder": "pasta",
+
+  "lessons.empty": "nenhuma lesson ainda; crie uma com `redemoinho teach lesson new \"Título\"`",
+  "lessons.last": "última aberta",
+  "lessons.head_folder": "pasta",
+  "lessons.head_title": "título",
+
+  "lesson.created": "lesson criada",
+  "lesson.to_record": "para gravar",
+  "lesson.optional": "roteiro e guia são opcionais; quando quiser",
+
+  "doctor.title": "redemoinho teach doctor",
+  "doctor.ok": "tudo certo",
+
+  "error.prefix": "erro",
+  "warn.prefix": "aviso"
+}

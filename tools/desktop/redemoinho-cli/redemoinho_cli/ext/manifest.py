@@ -1,16 +1,19 @@
 """`redemoinho-extension.json`: the declaration of one extension folder.
 
 The manifest is data, never code: the dispatcher, `--help` and completion read it without importing
-anything from the extension. `entry` is `modulo:funcao` (the module is importable from the extension
-root); an `exec` extension declares a relative `path` instead. Unknown keys and unknown capabilities
-fail closed so a typo does not silently weaken the contract.
+anything from the extension. `complete` maps a subcommand to the subcommand that lists the
+candidates of its argument (`{"start": "lessons"}`): the shell runs that one with stdout piped and
+reads `value<TAB>description` lines, so the extension ships no completion code. `notes` are
+extra lines the CLI prints at the end of the command help. `entry` is `modulo:funcao` (the module
+is importable from the extension root); an `exec` extension declares a relative `path` instead.
+Unknown keys and unknown capabilities fail closed so a typo does not silently weaken the contract.
 """
 
 from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from redemoinho_cli.base.names import NAME_RE, RESERVED
@@ -22,7 +25,7 @@ TYPES = ("python", "exec")
 _IDENTIFIER = re.compile(r"^[A-Za-z_]\w*$")
 _MODULE = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$")
 _TOP_KEYS = {"schema", "id", "api", "type", "capabilities", "commands"}
-_COMMAND_KEYS = {"description", "subcommands", "entry", "path", "cwd"}
+_COMMAND_KEYS = {"description", "subcommands", "complete", "notes", "entry", "path", "cwd"}
 
 
 class ManifestError(Exception):
@@ -39,6 +42,8 @@ class CommandSpec:
     entry: str | None = None
     path: Path | None = None
     cwd: Path | None = None
+    complete: dict[str, str] = field(default_factory=dict)
+    notes: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -79,6 +84,28 @@ def _subcommands(raw: object, name: str) -> dict[str, str]:
     ):
         raise ManifestError(f"{name}: 'subcommands' deve mapear nome para descrição")
     return dict(raw)
+
+
+def _complete(raw: object, name: str, subcommands: dict[str, str]) -> dict[str, str]:
+    """Subcommand -> the subcommand that lists its candidates; both must be declared."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict) or not all(
+        key in subcommands and isinstance(value, str) and value in subcommands
+        for key, value in raw.items()
+    ):
+        raise ManifestError(
+            f"{name}: 'complete' deve mapear subcomando para o subcomando que lista os candidatos"
+        )
+    return dict(raw)
+
+
+def _notes(raw: object, name: str) -> tuple[str, ...]:
+    if raw is None:
+        return ()
+    if not isinstance(raw, list) or not all(isinstance(line, str) for line in raw):
+        raise ManifestError(f"{name}: 'notes' deve ser uma lista de textos")
+    return tuple(raw)
 
 
 def _python_command(name: str, raw: dict) -> CommandSpec:
@@ -140,8 +167,11 @@ def _commands(root: Path, raw: object, kind: str) -> dict[str, CommandSpec]:
             raise ManifestError(f"{name}: chave desconhecida: {', '.join(sorted(unknown))}")
         if not isinstance(item.get("description"), str):
             raise ManifestError(f"{name}: 'description' deve ser texto")
-        commands[name] = (
-            _python_command(name, item) if kind == "python" else _exec_command(root, name, item)
+        spec = _python_command(name, item) if kind == "python" else _exec_command(root, name, item)
+        commands[name] = replace(
+            spec,
+            complete=_complete(item.get("complete"), name, spec.subcommands),
+            notes=_notes(item.get("notes"), name),
         )
     return commands
 

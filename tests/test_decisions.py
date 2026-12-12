@@ -20,6 +20,9 @@ CLI = ROOT / "tools" / "desktop" / "redemoinho-cli" / "redemoinho"
 SRC = ROOT / "tools" / "desktop" / "redemoinho-cli" / "src"
 VALIDATOR = SRC / "decisions_validate.py"
 IMPORTER = SRC / "decisions_import.py"
+# The active state is split in these domains; docs/decisions/readme.md says what belongs to each.
+DOMAINS = {"constitution.jsonl", "security.jsonl", "architecture.jsonl", "harness.jsonl",
+           "layers.jsonl", "brand.jsonl"}
 
 sys.path.insert(0, str(SRC))
 
@@ -66,6 +69,46 @@ class DecisionRecords(unittest.TestCase):
             _nodes, errors, _warnings = decisions_validate.load(data, ROOT)
             self.assertTrue(errors)
             self.assertIn("duplicata", " ".join(errors))
+
+    def _load(self, files):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            for name, rows in files.items():
+                body = "".join(json.dumps(row) + "\n" for row in rows)
+                (data / name).write_text(body, encoding="utf-8")
+            _nodes, errors, _warnings = decisions_validate.load(data, ROOT)
+            return errors
+
+    def test_parent_may_live_in_another_domain(self):
+        errors = self._load({
+            "constitution.jsonl": [{**ROW, "id": "x-001", "kind": "principle"}],
+            "architecture.jsonl": [{**ROW, "id": "x-002", "text": "Outra.", "parent": "x-001"}],
+        })
+        self.assertEqual(errors, [])
+
+    def test_missing_parent_is_refused_in_the_whole_state(self):
+        errors = self._load({"architecture.jsonl": [{**ROW, "id": "x-002", "parent": "x-009"}]})
+        self.assertIn("não existe no estado", " ".join(errors))
+
+    def test_constitution_holds_only_principles(self):
+        errors = self._load({"constitution.jsonl": [{**ROW, "id": "x-001"}]})
+        self.assertIn("só guarda principle", " ".join(errors))
+
+    def test_merged_from_must_name_archived_ids(self):
+        errors = self._load({"architecture.jsonl": [
+            {**ROW, "id": "x-001", "merged_from": ["x-002"]},
+            {**ROW, "id": "x-002", "text": "Outra."},
+        ]})
+        self.assertIn("ainda está ativo", " ".join(errors))
+        errors = self._load({"architecture.jsonl": [{**ROW, "id": "x-001", "merged_from": "x-002"}]})
+        self.assertIn("merged_from precisa", " ".join(errors))
+
+    def test_active_domains_are_the_documented_ones(self):
+        names = {path.name for path in DATA.glob("*.jsonl")}
+        self.assertEqual(names, DOMAINS)
+        readme = (ROOT / "docs" / "decisions" / "readme.md").read_text(encoding="utf-8")
+        for name in DOMAINS:
+            self.assertIn(f"`{name}`", readme)
 
     def test_active_state_stays_lean(self):
         reviews = ROOT / "docs" / "decisions" / "reviews.jsonl"
