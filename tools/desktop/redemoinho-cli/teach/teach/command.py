@@ -23,6 +23,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 from teach import config
@@ -338,6 +339,74 @@ def cmd_script(args: argparse.Namespace) -> int:
     return script_doc.main(args)
 
 
+def render_name(suffix: str, ext: str, now: datetime | None = None) -> str:
+    """`<data> <hora> <sufixo>.<ext>`: ordena a pasta de renders e o último é o mais recente."""
+    return f"{(now or datetime.now()).strftime('%Y-%m-%d %H-%M-%S')} {suffix}.{ext}"
+
+
+def cmd_polish(args: argparse.Namespace) -> int:
+    """Edits a recording: opening vignette, stabilization, short pauses, loud voice (post/polish.py)."""
+    slug = args.lesson or (config.LESSON_FILE.read_text(encoding="utf-8").strip() if config.LESSON_FILE.exists() else "")
+    folder = config.record_dir(slug)
+    takes = sorted((p for p in folder.glob("*.mp4") if not p.stem.endswith((" editado", " preview"))),
+                   key=lambda p: p.stat().st_mtime)
+    if not slug or not takes:
+        ui.say_error(t("polish.no_takes", folder=folder))
+        return 1
+    if args.take and Path(args.take).is_file():
+        take = Path(args.take)
+    elif args.take:
+        by_name = [p for p in takes if args.take in p.name]
+        if not by_name:
+            ui.say_error(t("polish.no_take", take=args.take))
+            return 1
+        take = by_name[-1]
+    else:
+        take = max(takes, key=lambda p: p.stat().st_size)  # the long one; --take picks another
+    suffix = "preview" if args.preview else "projeto" if args.project else "editado"
+    ext = "kdenlive" if args.project else "mp4"
+    out_dir = config.render_dir(slug)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / render_name(suffix, ext)
+    cmd = [sys.executable, "-I", str(ROOT / "post" / "polish.py"), str(take), str(out), "--start", str(args.start)]
+    for flag in ("preview", "project", "no_stabilize", "no_vignette"):
+        if getattr(args, flag):
+            cmd.append("--" + flag.replace("_", "-"))
+    ui.say(t("polish.running", take=take.name, out=out.name))
+    code = subprocess.run(cmd, check=False).returncode
+    if code == 0:
+        ui.say(t("polish.done", out=out))
+    return code
+
+
+def cmd_subtitles(args: argparse.Namespace) -> int:
+    """Transcribes the latest render into a pt-BR SRT (faster-whisper) and checks it."""
+    module = str(ROOT / "post" / "subtitles.py")
+    if args.check:
+        return subprocess.run([sys.executable, "-I", module, "check", args.check],
+                              check=False).returncode
+    slug = config.resolve_lesson(args.lesson) if args.lesson else config.resolve_lesson(None)
+    if args.video:
+        video = Path(args.video)
+    else:
+        renders = sorted(config.render_dir(slug).glob("* editado.mp4"),
+                         key=lambda path: path.stat().st_mtime)
+        if not renders:
+            ui.say_error(t("subtitles.no_video", folder=config.render_dir(slug)))
+            return 1
+        video = renders[-1]
+    out = Path(args.out) if args.out else config.scripts_dir() / slug / f"{slug}.pt-BR.srt"
+    words = config.CACHE / "subtitles" / f"{slug}.words.json"
+    cmd = [sys.executable, "-I", module, "make", str(video), str(out),
+           "--words", str(words),
+           "--python", args.python or config.whisper_python(),
+           "--model", args.model or str(config.whisper_model())]
+    if args.refresh:
+        cmd.append("--refresh")
+    ui.say(t("subtitles.running", video=video.name, out=out.name))
+    return subprocess.run(cmd, check=False).returncode
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="redemoinho teach",
@@ -346,7 +415,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("start", help=t("cmd.start"))
-    p.add_argument("lesson", nargs="?", help=t("arg.lesson"))
+    p.add_argument("lesson", nargs="?", metavar="aula", help=t("arg.lesson"))
     p.set_defaults(func=cmd_start)
     p = sub.add_parser("stop", help=t("cmd.stop"))
     p.set_defaults(func=cmd_stop)
@@ -392,6 +461,26 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("path", nargs="?")
     p.add_argument("--study", action="store_true", help="print/open do guia de estudo (study.md)")
+
+    p = sub.add_parser("polish", help=t("cmd.polish"))
+    p.add_argument("lesson", nargs="?", metavar="aula", help=t("arg.polish_lesson"))
+    p.add_argument("--take", help=t("arg.take"))
+    p.add_argument("--start", type=float, default=0.0, help=t("arg.start"))
+    p.add_argument("--preview", action="store_true", help=t("arg.preview"))
+    p.add_argument("--project", action="store_true", help=t("arg.project"))
+    p.add_argument("--no-stabilize", action="store_true", help=t("arg.no_stabilize"))
+    p.add_argument("--no-vignette", action="store_true", help=t("arg.no_vignette"))
+    p.set_defaults(func=cmd_polish)
+
+    p = sub.add_parser("subtitles", help=t("cmd.subtitles"))
+    p.add_argument("lesson", nargs="?", metavar="aula", help=t("arg.subtitle_lesson"))
+    p.add_argument("--video", help=t("arg.subtitle_video"))
+    p.add_argument("--out", help=t("arg.subtitle_out"))
+    p.add_argument("--check", help=t("arg.subtitle_check"))
+    p.add_argument("--refresh", action="store_true", help=t("arg.subtitle_refresh"))
+    p.add_argument("--python", help=t("arg.subtitle_python"))
+    p.add_argument("--model", help=t("arg.subtitle_model"))
+    p.set_defaults(func=cmd_subtitles)
 
     p = sub.add_parser("doctor", help=t("cmd.doctor"))
     p.set_defaults(func=cmd_doctor)

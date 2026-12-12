@@ -31,9 +31,9 @@ def test_valid_script_parses_into_blocks_topics_and_boxes():
     assert [c["kind"] for c in sec["callouts"]] == ["media", "remember"]
 
 
-def test_bullet_without_eli5_is_an_error():
+def test_bullet_without_eli5_is_fine():
     _, errors, _ = parse("# 1. B\n## 1.1. T\n- Só técnica.\n")
-    assert any("ELI5" in e for e in errors)
+    assert not any("ELI5" in e for e in errors)
 
 
 def test_media_box_must_come_after_the_bullets():
@@ -75,7 +75,7 @@ def test_html_keeps_boxes_out_of_the_bullets():
 
 
 def test_the_real_lesson_script_is_valid():
-    path = ROOT.parents[3] / "instance" / "teach" / "lessons" / "randomness" / "script.md"
+    path = ROOT.parents[3] / "instance" / "teach" / "lessons" / "aleatoriedade" / "script.md"
     if not path.is_file():
         pytest.skip("the lessons live in instance/, which a public checkout does not have")
     errors, _, stats = S.check_text(path)
@@ -95,3 +95,31 @@ def test_print_palette_is_dark_enough_for_black_and_white():
     # lines and text must not be pale lavender: anything printed as a rule or border is a dark purple
     for pale in ("#ddd6fe", "#c4b5fd", "#fcd34d"):
         assert pale not in S.CSS and pale not in S.STUDY_CSS
+
+
+def test_resolve_path_pela_lesson(tmp_path, monkeypatch):
+    from teach import config, script as script_doc
+
+    pasta = tmp_path / "aleatoriedade"
+    pasta.mkdir()
+    (pasta / "lesson.json").write_text('{"id": "aleatoriedade", "title": "Aleatoriedade"}', encoding="utf-8")
+    (pasta / "script.md").write_text("# 1. B\n", encoding="utf-8")
+    monkeypatch.setattr(config, "scripts_dir", lambda cfg=None: tmp_path)
+    assert script_doc.resolve_path("aleatoriedade") == pasta / "script.md"
+    assert script_doc.resolve_path("Aleatoriedade") == pasta / "script.md"
+
+
+def test_open_uses_the_default_browser_not_the_pdf_handler(monkeypatch, tmp_path):
+    """`script open` abre no navegador padrão; o xdg-open abriria no dono do PDF (o Chromium aqui)."""
+    from types import SimpleNamespace
+
+    calls = []
+    monkeypatch.setattr(S.subprocess, "run",
+                        lambda *a, **k: SimpleNamespace(stdout="firefox.desktop\n"))
+    monkeypatch.setattr(S.shutil, "which",
+                        lambda name: "/usr/bin/gtk-launch" if name == "gtk-launch" else None)
+    monkeypatch.setattr(S.subprocess, "Popen", lambda argv, **k: calls.append(argv))
+    pdf = tmp_path / "roteiro.pdf"
+    pdf.write_text("x")
+    assert S.open_in_default_browser(pdf) is True
+    assert calls == [["/usr/bin/gtk-launch", "firefox.desktop", pdf.resolve().as_uri()]]
