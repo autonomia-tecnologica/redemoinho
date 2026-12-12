@@ -316,7 +316,8 @@ class BacklogApp(App):
     def __init__(self, spaces, colors=None, start=None, hours=view.STALE_HOURS, opener=None, show_all=False):
         super().__init__()
         self.spaces, self.start, self.hours, self.opener = list(spaces), start, hours, opener
-        colors = session_ui.palette() if colors is None else colors
+        # The brand surfaces with the CLI scheme on top, the same colors as the decisions screen.
+        colors = session_ui.brand_palette() if colors is None else colors
         self.st = session_ui.Styles(colors)
         theme = session_ui.brand_theme(colors)
         if theme:

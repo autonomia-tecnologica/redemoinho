@@ -2,14 +2,26 @@
 
 **Uma rede inteira em uma pasta.**
 
+## Antes de usar
+
+O redemoinho não é um repositório pronto para usar direto. É o repositório vivo do idealizador, um ponto
+de partida, sem a pretensão de ser a melhor forma de fazer o que propõe.
+
+Para ser o arquiteto do seu próprio ambiente, faça uma cópia sua (fork) e modifique como quiser. Ela pode
+ser pública, desde que você tenha conferido que nenhum dado seu está sendo publicado: o `make secrets`
+ajuda, mas não garante. No GitHub, o fork de um repositório público é sempre público; para ter uma cópia
+privada, clone e envie para um repositório seu.
+
+A sua cópia vai se afastar do redemoinho (drift), e as mudanças daqui não chegam sozinhas. Cada
+atualização pede uma análise do que mudou, para você escolher o que trazer.
+
 O redemoinho é a definição de estado de uma rede doméstica de pequeno porte: máquinas, serviços,
 aplicativos, identidade visual e regras de segurança, tudo declarado neste repositório. A máquina é só
 o recipiente: o Ansible aplica, a CLI `redemoinho` gerencia, e o que a pessoa mudar à mão pode se
 perder na próxima aplicação.
 
-É para quem administra as próprias máquinas e quer a rede em um lugar só, versionada e revisável. Não
-é um aplicativo pronto: aplicar a definição muda máquinas e usa `sudo`, então quem não administra
-sistemas deve pedir a quem administra para explicar o que muda, em quais máquinas e como voltar. O
+É para quem administra as próprias máquinas e quer a rede em um lugar só, versionada e revisável.
+Aplicar a definição muda máquinas e usa `sudo`, então quem não administra sistemas deve pedir a quem administra para explicar o que muda, em quais máquinas e como voltar. O
 [`docs/glossary.md`](docs/glossary.md) traduz os termos.
 
 A definição é versionada, inclusive o código que usa `sudo`; a proteção está na chave. O dado individual
@@ -20,7 +32,7 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 
 - [`MANIFESTO.md`](MANIFESTO.md): por que o projeto existe; só o idealizador edita.
 - [`ARCH.md`](ARCH.md): arquitetura e segurança em bullets, a entrada do repositório.
-- [`docs/architecture.md`](docs/architecture.md): mapa completo, camadas, donos e dívidas.
+- [`docs/architecture.md`](docs/architecture.md): mapa completo, pastas, donos e dívidas.
 - [`docs/decisions/readme.md`](docs/decisions/readme.md): decisões como estado JSONL.
 
 ## Como a pessoa trabalha com a IA
@@ -33,9 +45,9 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 - O controle determinístico é o `forced-harness`: uma TUI agnóstica que orquestra backlog, plano e
   tarefa e chama Claude, Codex e OpenCode como subagentes.
 
-## Camadas
+## Pastas
 
-| camada | doc | o que é |
+| pasta | doc | o que é |
 |---|---|---|
 | `apps/` | [`docs/apps/apps.md`](docs/apps/apps.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
 | `services/` | [`docs/services/services.md`](docs/services/services.md) | serviços da casa, `services/<local>/<stack>/` |

@@ -59,7 +59,7 @@ class DecisionRecords(unittest.TestCase):
             for line in lines:
                 json.loads(line)
             nodes += len(lines)
-        self.assertGreaterEqual(nodes, 400, "o estado ativo encolheu além do esperado")
+        self.assertGreaterEqual(nodes, 300, "o estado ativo encolheu além do esperado")
 
     def test_duplicate_text_in_the_same_topic_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -94,6 +94,39 @@ class DecisionRecords(unittest.TestCase):
         errors = self._load({"constitution.jsonl": [{**ROW, "id": "x-001"}]})
         self.assertIn("só guarda principle", " ".join(errors))
 
+    def test_constitution_principles_are_roots(self):
+        errors = self._load({"constitution.jsonl": [
+            {**ROW, "id": "x-001", "kind": "principle"},
+            {**ROW, "id": "x-002", "kind": "principle", "text": "Outra.", "parent": "x-001"},
+        ]})
+        self.assertIn("não tem pai", " ".join(errors))
+
+    def test_the_project_never_hangs_from_the_ai_part(self):
+        errors = self._load({
+            "harness.jsonl": [{**ROW, "id": "x-001", "kind": "principle"}],
+            "architecture.jsonl": [{**ROW, "id": "x-002", "text": "Outra.", "parent": "x-001"}],
+        })
+        self.assertIn("parte de IA", " ".join(errors))
+        errors = self._load({
+            "constitution.jsonl": [{**ROW, "id": "x-001", "kind": "principle"}],
+            "harness.jsonl": [{**ROW, "id": "x-002", "text": "Outra.", "parent": "x-001"}],
+        })
+        self.assertEqual(errors, [])
+
+    def test_every_active_node_is_a_decision_under_a_root_principle(self):
+        nodes, _errors, _warnings = decisions_validate.load(DATA, ROOT)
+        by_id = {node["id"]: node for node in nodes}
+        for node in nodes:
+            self.assertIn(node["kind"], ("principle", "rule", "constraint"),
+                          f"{node['id']} é {node['kind']}: o que não é decisão vai para archive")
+            top = node
+            while top["parent"] in by_id:
+                top = by_id[top["parent"]]
+            where = top["_where"].split(":")[0]
+            self.assertIn(where, ("constitution.jsonl", "harness.jsonl"),
+                          f"{node['id']} não descende da constituição nem da parte de IA")
+            self.assertEqual(top["kind"], "principle", f"{node['id']} sobe até {top['id']}")
+
     def test_merged_from_must_name_archived_ids(self):
         errors = self._load({"architecture.jsonl": [
             {**ROW, "id": "x-001", "merged_from": ["x-002"]},
@@ -111,9 +144,11 @@ class DecisionRecords(unittest.TestCase):
             self.assertIn(f"`{name}`", readme)
 
     def test_active_state_stays_lean(self):
-        reviews = ROOT / "docs" / "decisions" / "reviews.jsonl"
         reviewed = set()
-        if reviews.is_file():
+        for reviews in (ROOT / "docs" / "decisions" / "endorsements.jsonl",
+                        ROOT / "instance" / "decisions" / "reviews.jsonl"):
+            if not reviews.is_file():
+                continue
             for line in reviews.read_text(encoding="utf-8").splitlines():
                 if line.strip():
                     reviewed.add(json.loads(line)["decision"])

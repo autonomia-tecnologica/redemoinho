@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Apoio do `redemoinho emulation`: caminho, checksum do manifesto e user-data.
 
-Só stdlib. Não importa `brand/`, `dotfiles/` nem outra camada: lê os arquivos
+Só stdlib. Não importa `brand/`, `dotfiles/` nem outra pasta: lê os arquivos
 por caminho, como dado. O `build.sh` chama este módulo por linha de comando.
 """
 

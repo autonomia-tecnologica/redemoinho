@@ -1,4 +1,4 @@
-"""`decisions.harness_digest` and `redemoinho decisions digest` (src/decisions.py).
+"""`decisions.harness_digest` (src/decisions.py), used by the installer, and the gone subcommand.
 
 The digest is the generated HARNESS.md: only decided harness principles, rules and constraints,
 one topic heading and one line per node with its id. Every test reads a temporary state, so the
@@ -112,16 +112,14 @@ class DigestCommandTests(unittest.TestCase):
         return subprocess.run([sys.executable, str(REDEMOINHO), "decisions", *args],
                               capture_output=True, text=True, env=env, timeout=60)
 
-    def test_digest_prints_the_generated_harness(self):
+    def test_the_digest_subcommand_is_gone_and_context_is_the_agent_reading(self):
         result = self.run_cli("digest")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue(result.stdout.startswith("# HARNESS.md"))
-        self.assertLessEqual(len(result.stdout.encode("utf-8")), 25_000)
-
-    def test_digest_refuses_extra_arguments_with_usage(self):
-        result = self.run_cli("digest", "extra")
         self.assertEqual(result.returncode, 2)
         self.assertIn("decisions", result.stderr)
+        self.assertNotIn("decisions digest", result.stderr)
+        result = self.run_cli("context")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(result.stdout.strip())
 
 
 if __name__ == "__main__":

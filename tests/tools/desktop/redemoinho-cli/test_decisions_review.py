@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import decisions as core  # noqa: E402
 import decisions_cmd  # noqa: E402
 import decisions_edit as edit  # noqa: E402
+import decisions_layers as layers  # noqa: E402
 import decisions_view as view  # noqa: E402
 from i18n import t  # noqa: E402
 
@@ -35,6 +36,9 @@ def record(identifier, text=None, topic="um-assunto", kind="rule", status="decid
         "strength": strength, "text": text or f"Uma decisão {identifier}.", "quote": None,
         "parent": parent, "enforced_by": None, "contradicts_hint": None,
     }
+
+
+LAW = (layers.PROJECT, layers.LAW)
 
 
 class StateFixture(unittest.TestCase):
@@ -170,7 +174,7 @@ class TreeTest(StateFixture):
         found = self.load()
         core.record_review(self.reviews, found[0], core.APPROVED)
         found[0].review = core.load_reviews(self.reviews)["arq-001"]
-        rows = core.tree_rows(found, "pending")
+        rows = layers.rows(found, LAW, "pending")
         self.assertEqual([(item.id, depth, shown) for item, depth, shown in rows],
                          [("arq-001", 0, False), ("arq-002", 1, True)])
         self.assertEqual(core.subtree_pending(found)["arq-001"], 1)
@@ -186,8 +190,8 @@ class TreeTest(StateFixture):
             pending_below=pending.get("arq-001", 0))
         child_title, _child_detail = view.decision_line(
             found[1], depth=1, children=0, pending_below=0)
-        self.assertTrue(parent_title.startswith("▸ arq-001"))
-        self.assertTrue(child_title.startswith("  · arq-002"))
+        self.assertTrue(parent_title.startswith("▸ Pai."))
+        self.assertTrue(child_title.startswith("  · Filho pendente."))
         self.assertIn(t("decisions.decisions.pending_below", count=1), parent_detail)
 
     def test_extra_ids_keep_a_filtered_out_node_in_the_tree(self):
@@ -195,7 +199,7 @@ class TreeTest(StateFixture):
         found = self.load()
         core.record_review(self.reviews, found[0], core.APPROVED)
         found[0].review = core.load_reviews(self.reviews)["arq-001"]
-        rows = core.tree_rows(found, "pending", extra_ids={"arq-001"})
+        rows = layers.rows(found, LAW, "pending", extra_ids={"arq-001"})
         self.assertEqual([(item.id, shown) for item, _depth, shown in rows],
                          [("arq-001", False), ("arq-002", True)])
 
@@ -209,22 +213,6 @@ class TreeTest(StateFixture):
         hints = core.similar_hints(self.load())
         self.assertEqual([other for other, _score in hints["arq-001"]], ["arq-002"])
         self.assertNotIn("arq-003", [other for other, _score in hints.get("arq-003", [])])
-
-    def test_topics_stay_together_in_file_order(self):
-        self.write([record("arq-001", topic="alfa"), record("arq-002", topic="beta"),
-                    record("arq-003", topic="alfa")])
-        rows = core.grouped_rows(self.load(), "all")
-        self.assertEqual([item.id for item, _depth, _shown in rows],
-                         ["arq-001", "arq-003", "arq-002"])
-
-    def test_roots_are_counted_in_the_header_and_labelled_in_the_row(self):
-        self.write([record("arq-001"), record("arq-002", parent="arq-001"), record("arq-003")])
-        found = self.load()
-        self.assertIn(t("decisions.header.roots", count=2), view.document_line(found))
-        self.assertIn(t("decisions.decisions.root"),
-                      view.decision_line(found[2], depth=0)[1])
-        self.assertNotIn(t("decisions.decisions.root"),
-                         view.decision_line(found[1], depth=1)[1])
 
     def test_the_detail_shows_the_parent_chain_and_the_children(self):
         self.write([record("arq-001", text="Pai."),
@@ -280,7 +268,7 @@ class ScreenTest(StateFixture):
     def app(self, filter_name="pending"):
         import decisions_tui
         return decisions_tui.DecisionsApp(data_dir=self.data, reviews_path=self.reviews,
-                                          filter_name=filter_name, start_file="test.jsonl")
+                                          filter_name=filter_name, start_layer=LAW)
 
     def drive(self, body, app=None):
         app = self.app() if app is None else app
@@ -397,46 +385,6 @@ class ScreenTest(StateFixture):
 
         self.drive(body)
 
-    def test_arrows_walk_a_topic_group_before_the_next(self):
-        self.write([record("arq-001", topic="alfa", text="Alfa um."),
-                    record("arq-002", topic="beta", text="Beta."),
-                    record("arq-003", topic="alfa", text="Alfa dois.")])
-
-        async def body(app, pilot):
-            await pilot.press("enter")
-            await pilot.pause(0.2)
-            detail = app.screen
-            self.assertEqual(detail.decision_id, "arq-001")
-            await pilot.press("right")
-            await pilot.pause(0.2)
-            self.assertEqual(detail.decision_id, "arq-003")  # o mesmo tópico vem antes
-            await pilot.press("right")
-            await pilot.pause(0.2)
-            self.assertEqual(detail.decision_id, "arq-002")  # só então o próximo grupo
-            await pilot.press("left")
-            await pilot.pause(0.2)
-            self.assertEqual(detail.decision_id, "arq-003")
-
-        self.drive(body)
-
-    def test_focus_keeps_the_whole_topic_group_in_the_list(self):
-        self.write([record("arq-001", topic="alfa", text="Alfa aprovada."),
-                    record("arq-002", topic="beta", text="Beta pendente."),
-                    record("arq-003", topic="alfa", text="Alfa pendente.")])
-        core.record_review(self.reviews, self.load()[0], core.APPROVED)
-
-        async def body(app, pilot):
-            screen = app.screen
-            self.assertEqual([item.id for item in screen.entries], ["arq-003", "arq-002"])
-            await pilot.press("enter")
-            await pilot.pause(0.2)
-            await pilot.press("escape")
-            await pilot.pause(0.2)
-            self.assertEqual([item.id for item in app.screen.entries],
-                             ["arq-001", "arq-003", "arq-002"])
-
-        self.drive(body)
-
     def test_the_walk_reaches_a_node_the_filter_hides_and_the_list_follows(self):
         self.write([record("arq-001", text="Aprovada."), record("arq-002", text="Pendente.")])
         core.record_review(self.reviews, self.load()[0], core.APPROVED)
@@ -466,23 +414,20 @@ class ScreenTest(StateFixture):
 
         async def body(app, pilot):
             screen = app.screen
-            self.assertEqual([item.id for item in screen.entries], ["arq-001", "arq-002"])
-            await pilot.press("enter")  # o pai aprovado aparece como contexto do filho
+            self.assertEqual([item.id for item in screen.entries], ["arq-002"])
+            await pilot.press("enter")
             await pilot.pause(0.2)
             detail = app.screen
-            self.assertEqual(detail.decision_id, "arq-001")
-            await pilot.press("right")
-            await pilot.pause(0.2)
             self.assertEqual(detail.decision_id, "arq-002")
+            await pilot.press("left")  # o pai aprovado continua alcançável no detalhe
+            await pilot.pause(0.2)
+            self.assertEqual(detail.decision_id, "arq-001")
 
         self.drive(body)
 
-    def test_arrow_keys_do_not_cross_into_another_data_file(self):
-        self.write([record("arq-001", text="Primeira.")])
-        other = self.data / "outro.jsonl"
-        row = record("out-001", text="Outra.")
-        row["source"] = {"file": "docs/decisions/data/outro.jsonl", "lines": "1-1"}
-        other.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    def test_arrow_keys_do_not_cross_into_another_layer(self):
+        self.write([record("arq-001", text="Lei."),
+                    record("arq-002", kind="principle", text="Regra geral.")])
 
         async def body(app, pilot):
             await pilot.press("enter")
@@ -491,7 +436,7 @@ class ScreenTest(StateFixture):
             self.assertEqual(detail.decision_id, "arq-001")
             await pilot.press("right")
             await pilot.pause(0.1)
-            self.assertEqual(detail.decision_id, "arq-001")  # outro JSONL é outra fila
+            self.assertEqual(detail.decision_id, "arq-001")  # a regra geral é outra camada
 
         self.drive(body)
 
@@ -502,9 +447,12 @@ class ScreenTest(StateFixture):
 
         async def body(app, pilot):
             screen = app.screen
-            self.assertEqual([item.id for item in screen.entries], ["arq-001", "arq-002"])
+            self.assertEqual([item.id for item in screen.entries], ["arq-002"])
             row = screen.query_one("#decisions").children[0]
-            spans = row.query_one("Static").content.spans
+            parent_line, own_line = row.query("Static")  # o pai vem acima do próprio item
+            self.assertIn("Pai.", parent_line.content.plain)
+            self.assertIn("Filho pendente.", own_line.content.plain)
+            spans = parent_line.content.spans
             self.assertIn(app.st._style(view.verdict_color(core.APPROVED), False),
                           [str(span.style) for span in spans])
 

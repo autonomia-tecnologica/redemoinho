@@ -14,7 +14,7 @@ existir, entra como tipo e fonte próprios, com revisão e critério de seguran�
 - "Sem dado" não é "ok". Fonte muda mantém o último estado e vira leitura desatualizada, não resolução.
 - O alerta é somente leitura no aparelho: o vigia lê a API, mostra e notifica, sem biometria e sem
   escrever de volta (decisão do item 409 e `arch-134`).
-- A mensagem diz o quê, onde, desde quando e o que fazer, em português brasileiro direto e sem alarmismo.
+- A mensagem diz o quê, onde, desde quando e o que fazer, no idioma de quem lê (original em pt-BR), direto e sem alarmismo.
 
 ## Esquema versão 1
 

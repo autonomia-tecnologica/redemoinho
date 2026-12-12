@@ -1,7 +1,8 @@
 """The one TUI standard of the CLI: brand colors, styles, list refill, tab navigation and CSS.
 
-`backlog_tui.py` and `decisions_tui.py` draw with this module, so every screen has the same look,
-the same keys and the same color rule. Textual is optional and imported only when a screen opens;
+`backlog_tui.py` (with the session screens of `session_tui.py`) and `decisions_tui.py` draw with
+this module and `brand_palette`, so every screen has the same look, the same keys and the same
+color rule. Textual is optional and imported only when a screen opens;
 this module itself only holds the pieces the screens share.
 """
 import json

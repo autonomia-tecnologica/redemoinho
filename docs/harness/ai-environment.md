@@ -30,7 +30,7 @@ redemoinho harness propose <kind> <padrão> --category C --owner O --reason T [-
 redemoinho harness approve <id>                     só a pessoa, num terminal, digitando o id
 redemoinho harness reject <id>
 redemoinho harness render [--tool T] [--print]      trecho de cada ferramenta, para conferir
-redemoinho harness explain "<comando>"              qual camada bloqueia e o que a pessoa roda
+redemoinho harness explain "<comando>"              o que bloqueia e o que a pessoa roda
 ```
 
 `approve` grava a fonte, gera os trechos em `instance/harness/generated/` e oferece rodar
@@ -67,8 +67,8 @@ Conferido nas páginas de sandbox, settings e permissions da documentação do C
 - O sandbox esconde `~/.config/gh`: `gh auth status` falha com "não autenticado", enquanto `gh repo view`
   (excluído) enxerga a credencial. A exclusão vale para a credencial; a causa provável do `gh pr create`
   que falhou foi o padrão sem `*`, que não casava com os argumentos (não reproduzido: abrir PR tem efeito).
-- `git push` foi negado pela camada de **permissão** (`deny`), não pelo sandbox. `harness explain` mostra a
-  camada e o comando `! ...` que a pessoa roda.
+- `git push` foi negado pela **permissão** (`deny`), não pelo sandbox. `harness explain` mostra o
+  bloqueio e o comando `! ...` que a pessoa roda.
 
 ## Limites
 

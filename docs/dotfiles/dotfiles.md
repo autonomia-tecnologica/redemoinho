@@ -3,7 +3,7 @@
 Dono do ambiente de sistema desta máquina (hoje Manjaro; o alvo é Arch Linux base).
 Reproduz o estado do ambiente a partir de uma pasta: `clone → decrypt → apply`.
 
-Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`architecture.md`](../architecture.md).
+Contrato da pasta (responsabilidade, proibições, donos de efeito e caminhos-chave): [`architecture.md`](../architecture.md).
 
 O desktop como IDE no SO (Sway, Waybar, bandeja, navegador e terminal como superfície, sem app
 único de IDE) está em [`../linux-ide.md`](../linux-ide.md).
@@ -345,7 +345,7 @@ Onde a lista vive, como gerar e o que fazer sem a pasta da instância está em
 [`pkg/package-lists.md`](pkg/package-lists.md).
 
 O `pkg/arch-base.txt` fica de fora: é alvo declarado do desktop Arch, não snapshot da máquina, e o
-script nunca o toca. O teste da camada (`tests/dotfiles/home/.local/bin/test_pkg_snapshot.py`) usa um
+script nunca o toca. O teste da pasta (`tests/dotfiles/home/.local/bin/test_pkg_snapshot.py`) usa um
 `pacman` falso no `PATH` e não consulta o banco real. Os snapshots anteriores a este mecanismo
 seguem congelados na data que carregam até a próxima execução do script.
 

@@ -1,0 +1,15 @@
+#!/usr/bin/env -S python3 -I
+"""`redemoinho publish`: entry script. The behavior lives in the `publish_*` modules beside it."""
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent)]
+
+from publish_flow import main  # noqa: E402
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(130)

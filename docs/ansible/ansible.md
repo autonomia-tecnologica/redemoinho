@@ -20,7 +20,7 @@ em `ansible/files/<máquina>/bin/`.
 | `tools/desktop/redemoinho-cli/deploy/` | a lógica executável de deploy chamada no controlador (render, gates, guests, sonda do NAS) |
 | `tests/ansible/` | a suíte do próprio Ansible (espelho em `tests/` na raiz) |
 
-`ansible/files/` é o antigo `hosts/`: a config da máquina não é uma camada à
+`ansible/files/` é o antigo `hosts/`: a config da máquina não é uma pasta à
 parte; ela é parte do `ansible/` e é aplicada pelos roles. A definição do serviço — `compose.yaml`,
 units e config do app, inclusive a variante que roda numa máquina — fica em
 `services/<local>/<stack>/` (`nas`, `desktop` ou `vps`);

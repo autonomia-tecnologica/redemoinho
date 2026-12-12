@@ -33,10 +33,10 @@ import session_relations as rel
 import session_tui_text as text
 from i18n import t
 from tui_common import (CSS, FLOOR, GAP, POLL_SECONDS, TAB_BINDINGS, Styles, TabNavigation,
-                        brand_theme, palette, refill)
+                        brand_palette, brand_theme, palette, refill)
 
 __all__ = ["CSS", "FLOOR", "GAP", "POLL_SECONDS", "TAB_BINDINGS", "Styles", "TabNavigation",
-           "brand_theme", "palette", "refill"]
+           "brand_palette", "brand_theme", "palette", "refill"]
 
 
 class ConfirmScreen(ModalScreen[bool]):

@@ -15,7 +15,7 @@
         "reject": "descarta uma proposta pendente (só a pessoa, num terminal)",
         "pending": "ids das propostas pendentes, um por linha (alimenta o autocomplete)",
         "render": "gera o trecho de configuração de cada ferramenta (--tool escolhe, --print só mostra)",
-        "explain": "diz qual camada bloqueia um comando (permissão ou sandbox/credencial) e o comando que a pessoa roda"
+        "explain": "diz o que bloqueia um comando (permissão ou sandbox/credencial) e o comando que a pessoa roda"
       },
       "complete": {
         "approve": "pending",
@@ -62,7 +62,7 @@
       "builtin": true,
       "subcommands": {
         "review": "abre a tela de revisão (--plain imprime; --all, --topic e --file filtram)",
-        "digest": "imprime o HARNESS.md gerado do escopo de harness do JSONL",
+        "context": "imprime o estado vigente para agente, sem as reprovadas (a única leitura da IA)",
         "check": "valida o estado (sai 1 com erro)",
         "summary": "imprime o relatório sem a árvore",
         "report": "imprime o relatório completo",
@@ -148,6 +148,10 @@
     "pii-scan": {
       "description": "Varre repos git atrás de dado pessoal e relata arquivo:linha por categoria, sem imprimir o valor",
       "builtin": true
+    },
+    "publish": {
+      "description": "Envia a branch do repo atual ao origin e abre o PR, com a credencial da pessoa e sem merge (--dry-run, --checks)",
+      "path": "tools/desktop/redemoinho-cli/publish/redemoinho-publish"
     },
     "secrets": {
       "description": "Grava o cofre cifrado da instância pelos scripts existentes do popup, importação e geração WireGuard",

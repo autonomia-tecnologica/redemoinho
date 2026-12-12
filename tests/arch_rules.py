@@ -61,7 +61,7 @@ MARKDOWN_ALLOWLIST = {
     "AGENTS.md": "entrypoint dos agentes; só aponta para o MANIFESTO, o ARCH e o README",
     "CLAUDE.md": "entrypoint exigido pelo Claude Code; só aponta para o AGENTS.md",
     "dotfiles/home/.claude/claude.md": "entrypoint do kit de restauração; só aponta para o HARNESS.md",
-    "brand/readme.md": "índice da camada de marca, ao lado do dado que descreve",
+    "brand/readme.md": "índice da pasta de marca, ao lado do dado que descreve",
     "brand/identity/readme.md": "índice da identidade, ao lado dos SVGs e do dado",
     "brand/identity/autonomia/readme.md": "documento da marca Autonomia ao lado do dado dela",
     "brand/identity/redemoinho/readme.md": "documento da marca Redemoinho ao lado do dado dela",
@@ -136,8 +136,8 @@ def top_level_dirs(paths: list[str]) -> set[str]:
 
 
 def named_in_layers(arch_text: str, name: str) -> bool:
-    """A pasta aparece como `nome/` na seção Camadas."""
-    body = section_body(arch_text, "## Camadas")
+    """A pasta aparece como `nome/` na seção Pastas."""
+    body = section_body(arch_text, "## Pastas")
     return bool(re.search(rf"(?<![\w-]){re.escape(name)}/", body))
 
 
@@ -147,7 +147,7 @@ def taxonomy_problems(
     arch_text: str,
     taxonomy: dict[str, tuple[str, str | None]] | None = None,
 ) -> list[str]:
-    """Pasta de topo sem classificação, sem linha na Camadas ou sem o doc do tipo."""
+    """Pasta de topo sem classificação, sem linha na Pastas ou sem o doc do tipo."""
     if taxonomy is None:
         taxonomy = TAXONOMY
     problems: list[str] = []
@@ -158,9 +158,9 @@ def taxonomy_problems(
         if name not in present:
             continue
         if kind in ("layer", "deps") and not named_in_layers(arch_text, name):
-            problems.append(f"{name}/: sem linha na seção Camadas")
+            problems.append(f"{name}/: sem linha na seção Pastas")
         if kind == "automation" and not named_in_layers(arch_text, name):
-            problems.append(f"{name}/: automação sem linha na seção Camadas")
+            problems.append(f"{name}/: automação sem linha na seção Pastas")
         if doc is None:
             continue
         path = base / doc
@@ -309,7 +309,7 @@ def fixed_path_problems(
         for line, kind in fixed_path_hits(base, relative):
             label = "/srv" if kind == "srv" else "caminho de usuário"
             problems.append(
-                f"{relative}:{line}: {label} fixo; resolva pela raiz da camada"
+                f"{relative}:{line}: {label} fixo; resolva pela raiz da pasta"
             )
     for relative, reason in sorted(allowlist.items()):
         if relative not in present:
@@ -322,7 +322,7 @@ def fixed_path_problems(
 
 
 # Escrita por dono: o código escreve no próprio domínio. Literal de outra
-# camada em chamada de escrita (`write_text`, `open` em modo escrita, `cp`,
+# pasta em chamada de escrita (`write_text`, `open` em modo escrita, `cp`,
 # `install`, redirecionamento) reprova. O `tools/desktop/redemoinho-cli/secrets` passa por caminho
 # dinâmico, não por literal. Entrada obsoleta reprova.
 WRITE_ALLOWLIST: dict[str, str] = {}
@@ -361,7 +361,7 @@ def _open_writes(node: ast.Call) -> bool:
 
 
 def python_write_targets(text: str) -> list[tuple[int, str]]:
-    """(linha, destino) de escrita com literal de camada em Python."""
+    """(linha, destino) de escrita com literal de pasta em Python."""
     try:
         tree = ast.parse(text)
     except SyntaxError:
@@ -389,7 +389,7 @@ def python_write_targets(text: str) -> list[tuple[int, str]]:
 
 
 def shell_write_targets(text: str) -> list[tuple[int, str]]:
-    """(linha, destino) de escrita com literal de camada em shell."""
+    """(linha, destino) de escrita com literal de pasta em shell."""
     import shlex
 
     targets: list[tuple[int, str]] = []
@@ -463,7 +463,7 @@ def write_problems(
     paths: list[str],
     allowlist: dict[str, str] | None = None,
 ) -> list[str]:
-    """Escrita com literal de outra camada, ou allowlist obsoleta."""
+    """Escrita com literal de outra pasta, ou allowlist obsoleta."""
     if allowlist is None:
         allowlist = WRITE_ALLOWLIST
     problems: list[str] = []
@@ -471,7 +471,7 @@ def write_problems(
         for line, token in write_targets(base, relative):
             if _cross_layer(relative, token):
                 problems.append(
-                    f"{relative}:{line}: escrita em `{token}` de outra camada"
+                    f"{relative}:{line}: escrita em `{token}` de outra pasta"
                 )
     for relative, reason in sorted(allowlist.items()):
         if relative not in write_offenders(base, paths, {}):

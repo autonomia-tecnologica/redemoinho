@@ -6,7 +6,7 @@ O ambiente inteiro é a superfície: Sway, Waybar, bandeja, navegador e terminal
 
 Este documento formaliza o princípio, separa o que é SO do que é IDE, declara o que fica de fora e
 registra o que aproveitar de projetos de SO-como-IDE. Ele não instala nem configura nada: o contrato
-de camadas e donos de efeito continua no [`ARCH.md`](architecture.md), o ambiente aplicado continua em
+de pastas e donos de efeito continua no [`ARCH.md`](architecture.md), o ambiente aplicado continua em
 [`dotfiles/`](dotfiles/dotfiles.md) e a fatia visual do desktop continua em
 [`brand/desktop/`](brand/desktop/desktop.md).
 
@@ -147,7 +147,7 @@ monolítica que transforma o editor em sistema operacional. No Redemoinho o edit
 O que aproveitar:
 
 - **módulo com interface explícita**: fronteira pequena, contrato claro e implementação substituível;
-  é a mesma direção de camadas e dono único por efeito do `ARCH.md`.
+  é a mesma direção de pastas e dono único por efeito do `ARCH.md`.
 - **texto executável**: no Sistema Oberon, selecionar um comando num texto e executá-lo é parte da
   interface. A ideia útil é tratar comando como texto nomeado, não como botão escondido.
 - **sistema pequeno**: pouca superfície, biblioteca enxuta e ausência de framework desnecessário.
@@ -175,7 +175,7 @@ persistente é arquivo texto e o efeito é reproduzível por script.
 ### Unix e outros
 
 - **pipe e pequenas ferramentas**: cada comando faz uma coisa, compõe por texto e devolve código de
-  saída; é o mesmo espírito de `tools/desktop/redemoinho-cli` e dos scripts de camada.
+  saída; é o mesmo espírito de `tools/desktop/redemoinho-cli` e dos scripts de pasta.
 - **arquivo como contrato**: config declarativa, `Makefile`, `README` e `ARCH.md` valem mais que uma
   tela de configuração.
 - **leitura sob demanda**: sem barramento nem processo residente; sinal acorda, estado vem por

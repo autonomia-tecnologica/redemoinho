@@ -121,13 +121,53 @@ class RejectedIsInertTest(StateFixture):
         self.assertEqual(code, 2)
 
 
+class PlaceIsNotMeaningTest(StateFixture):
+    """A new parent or another domain file is not a new meaning: the review stays valid."""
+
+    def test_parent_and_scope_do_not_change_the_fingerprint(self):
+        base = record("arq-001", text="Mesma regra.")
+        moved = dict(base, parent="arq-009", scope="security")
+        self.assertEqual(core.fingerprint(base), core.fingerprint(moved))
+        self.assertNotEqual(core.fingerprint(base), core.fingerprint(dict(base, text="Outra.")))
+        self.assertNotEqual(core.fingerprint(base), core.fingerprint(dict(base, kind="principle")))
+
+    def test_an_approval_survives_a_move_to_another_parent(self):
+        self.write([record("arq-001", text="Pai."), record("arq-002", text="Filho.")])
+        found = self.load()
+        core.record_review(self.reviews, found[1], core.APPROVED)
+        self.write([record("arq-001", text="Pai."),
+                    record("arq-002", text="Filho.", parent="arq-001")])
+        found = core.load_reviewed(self.data, root=self.root, reviews_path=self.reviews)
+        self.assertEqual(found[1].verdict, core.APPROVED)
+
+    def test_the_migration_keeps_every_verdict_and_note_and_only_rehashes(self):
+        seen = record("arq-001", text="Vista.", parent="arq-009")
+        rejected = record("arq-002", text="Reprovada.")
+        unknown = {"decision": "arq-003", "verdict": "approved", "note": None,
+                   "fingerprint": "sem-versao"}
+        rows = [{"decision": "arq-001", "verdict": "approved", "note": None,
+                 "fingerprint": core.legacy_fingerprint(seen)},
+                {"decision": "arq-002", "verdict": "rejected", "note": "Falta a fonte.",
+                 "fingerprint": core.legacy_fingerprint(rejected)},
+                unknown]
+        new, changed = core.migrate_review_rows(rows, {"arq-001": [seen], "arq-002": [rejected]})
+        self.assertEqual(changed, 2)
+        self.assertEqual([(r["decision"], r["verdict"], r["note"]) for r in new],
+                         [(r["decision"], r["verdict"], r["note"]) for r in rows])
+        self.assertEqual(new[0]["fingerprint"], core.fingerprint(dict(seen, parent=None)))
+        self.assertEqual(new[1]["fingerprint"], core.fingerprint(rejected))
+        self.assertEqual(new[2], unknown)
+        self.assertEqual(rows[0]["fingerprint"], core.legacy_fingerprint(seen))
+
+
 @unittest.skipUnless(HAVE_TEXTUAL, "python-textual is optional")
 @unittest.skipUnless(HAVE_TEXTUAL, "python-textual is optional")
 class StateScreenTest(StateFixture):
     def app(self, filter_name="pending"):
         import decisions_tui
         return decisions_tui.DecisionsApp(data_dir=self.data, reviews_path=self.reviews,
-                                          filter_name=filter_name, start_file="test.jsonl")
+                                          filter_name=filter_name,
+                                          start_layer=("project", "law"))
 
     def drive(self, body, app=None):
         app = self.app() if app is None else app
