@@ -1,12 +1,12 @@
 # Harness de roteiro do teach-helper
 
-Este arquivo é para a IA que ajuda o Rafael a preparar uma lesson. Ele não é um
+Este arquivo é para a IA que ajuda a pessoa a preparar uma lesson. Ele não é um
 modelo de texto para copiar. É o contrato do que serve e do que não serve.
 
 ## A regra que manda em todas
 
 O roteiro é um **markdown curto**, impresso como uma folha A4 **bonita, em fonte sem serifa** (até
-2 páginas), para o Rafael focar no conteúdo. Ele não mostra o que fazer em cena e não é o guia de
+2 páginas), para a pessoa focar no conteúdo. Ele não mostra o que fazer em cena e não é o guia de
 estudo: é o lembrete do que ele estudou **e de como quer contar**.
 
 Estrutura (só `x` e `x.x` levam número):
@@ -22,26 +22,26 @@ Estrutura (só `x` e `x.x` levam número):
 
 - **Bloco (`x`)** e **tópico (`x.x`)** são os únicos numerados. Bullets são lista sem número e **sem
   aninhar**.
-- **Todo bullet é um par:** uma frase técnica (para o Rafael lembrar do que estudou) e uma frase
-  `ELI5:` (para lembrar como quer passar). Cada bullet é algo que ele desenvolve na hora.
+- **Todo bullet é uma frase técnica** (para a pessoa lembrar do que estudou); a frase `ELI5:` logo
+  abaixo é opcional e só entra em aula complexa (para lembrar como quer passar). Cada bullet é algo que ele desenvolve na hora.
 - **Datas e pessoas** entram **dentro da frase técnica** quando são curtas ("Bayer e Diaconis
   (1992): ..."). O que não cabe vai numa caixa `> Lembrar:` do mesmo tópico ou bloco.
 - **Mídias** nunca se misturam aos bullets. São uma caixa `> Mídias:` que diz quais slides existem
   naquele assunto (`anim:hand`, `video:arquivo.mp4`, `img:arquivo.png`), só para lembrar. Não diz
-  quando mostrar; o Rafael decide na hora.
+  quando mostrar; a pessoa decide na hora.
 - **Caixas ficam no fim do tópico**, depois dos bullets. A caixa de um bloco inteiro fica logo
   abaixo do `# bloco`.
 - O cabeçalho do PDF (título e duração) vem do `lesson.json`; o roteiro não tem título próprio.
 - Um bloco cujo título é um interlúdio ganha a etiqueta "interlúdio" no papel.
 
-O `redemoinho teach script check` recusa bullet sem ELI5, bullet aninhado, prosa solta, numeração
+O `redemoinho teach script check` recusa bullet aninhado, prosa solta, numeração
 fora de ordem, bullet depois de caixa, `anim:` que não existe e tópico sem bullets. Avisa de frase
 técnica longa (mais de 220 caracteres, a ideia é curta). Na impressão, avisa se passar de 2 páginas.
 Se não cabe, **corte**; não diminua a fonte.
 
 ## O que entra no roteiro
 
-Entra o que o Rafael quer ter à mão para desenvolver na fala: o recorte do assunto, com a versão
+Entra o que a pessoa quer ter à mão para desenvolver na fala: o recorte do assunto, com a versão
 técnica e a versão ELI5 de cada ponto. Números, nomes, datas, listas e exceções são o que mais some
 da memória, então vão dentro da frase ou na caixa `Lembrar`. O papel carrega o detalhe; a voz carrega
 a aula.
@@ -52,7 +52,7 @@ A IA é **parceira de estrutura e de fato**, não ghostwriter.
 
 - Pode organizar os blocos, cortar, apontar buraco, sugerir hierarquia e conferir se cabe.
 - Pode revisar datas, nomes, números e definições e sugerir a correção mínima.
-- Pode rascunhar a frase técnica e a ELI5 de um bullet curto, mas o Rafael decide a fala e o tom.
+- Pode rascunhar a frase técnica e a ELI5 de um bullet curto, mas a pessoa decide a fala e o tom.
 - Não escreve o fluxo da aula, não escreve parágrafo, não escreve artigo.
 - Não inventa demonstração, número, fonte ou história. Se faltar, pergunta.
 - Não acrescenta ideia nova para "enriquecer". O trabalho é cortar e lembrar.
@@ -60,7 +60,7 @@ A IA é **parceira de estrutura e de fato**, não ghostwriter.
 
 ## O formato do vídeo
 
-O vídeo é uma **aula solta**, no espírito de uma aula de faculdade: o Rafael
+O vídeo é uma **aula solta**, no espírito de uma aula de faculdade: a pessoa
 fala, divaga, usa metáfora, erra e se corrige. Não é um vídeo formatado, com
 cada frase validada e cada fonte conferida. O máximo possível é citado de
 memória ou no vídeo, mas sem bibliografia e sem prometer rigor que o formato
@@ -81,7 +81,7 @@ de fundo nem muleta para prender atenção.
 - **Cor chapada e luz chapada**, com contraste. Nada de shader cartunesco, toon,
   contorno grosso, halftone ou chiado. Simples e legível.
 - Formas curvas quando houver desenho; a carta é uma carta.
-- A caneta de desenho começa **roxa**. O Rafael troca na hora se quiser.
+- A caneta de desenho começa **roxa**. A pessoa troca na hora se quiser.
 - **Use a logo e as cores do Autonomia nas animações, nunca na vinheta além do logo.** A carta tem as costas
   com a logo normal em cima e a mesma logo de cabeça para baixo embaixo, como
   carta de baralho. Onde couber marca, use a marca.
@@ -94,12 +94,12 @@ de fundo nem muleta para prender atenção.
 - Costas da carta: logo oficial do Autonomia (`assets/at-logo-on-*.png`, `at-symbol-on-*.png`), com
   simetria de 180° (logo de cima e de baixo, símbolos das pontas, tudo o mesmo desenho girado).
 - Animação **não leva texto** por padrão: sem título, sem frase, sem legenda.
-  Texto em animação só quando o Rafael pedir.
+  Texto em animação só quando a pessoa pedir.
 
 ## Palco e direção
 
-As animações são atores num palco 3D. O Rafael é o diretor. A IA é a
-cinematografista: define a câmera inicial e o movimento automático, e o Rafael
+As animações são atores num palco 3D. A pessoa é quem dirige; a IA é a
+cinematografista: define a câmera inicial e o movimento automático, e a pessoa
 aprova ou corrige.
 
 - `Ctrl` + arrastar (mouse ou Wacom) orbita em volta do alvo.
@@ -127,7 +127,7 @@ Tempo e reset (nenhuma animação para; tudo roda em loop infinito):
   regra do hook é reiniciar a animação e a câmera, e toda transição limpa a
   tinta.
 - O movimento automático da câmera só acontece no primeiro passe. Depois ele
-  segura a pose final, a menos que o Rafael assuma ou dê `Ctrl+0`.
+  segura a pose final, a menos que a pessoa assuma ou dê `Ctrl+0`.
 - Pausar não reseta nada; retomar continua de onde parou.
 
 ## Desenho
@@ -173,7 +173,7 @@ preset, seed, asset, paleta e câmera. O comportamento fica no player.
 
 ```json
 {
-  "id": "randomness",
+  "id": "aleatoriedade",
   "title": "Aleatoriedade",
   "script": "script.md",
   "duration": "10 min",
@@ -220,19 +220,19 @@ roteiro; o guia o segue.** A cadeia é:
 
 1. **O roteiro** (`script.md`) define o que vai no vídeo e o tom: cada ponto é uma frase técnica
    curta e uma frase ELI5 (público leigo: uma imagem e uma frase por conceito, sem fórmula).
-2. **O guia de estudo** (`study.md`) explica, com rigor, cada ponto do roteiro. É o que o Rafael lê
+2. **O guia de estudo** (`study.md`) explica, com rigor, cada ponto do roteiro. É o que a pessoa lê
    **antes** de gravar. É para ele, técnico e completo, sem limite de páginas.
 
 O guia **não é casado pau a pau** com o roteiro: usa os mesmos blocos e os mesmos nomes de tópico, na
 mesma ordem, **sem numeração**. O roteiro nunca tem mais do que o guia sustenta; o guia pode ter mais
-(o que o Rafael precisa saber para não errar), e isso fica numa seção final **Fora do roteiro**, que
+(o que a pessoa precisa saber para não errar), e isso fica numa seção final **Fora do roteiro**, que
 ele pode apagar. Regras do guia:
 
 - Cada tópico do roteiro tem uma seção no guia, com o mesmo nome.
 - Datas e pessoas moram **dentro do tópico** a que pertencem, como no roteiro; não há tabela solta.
 - Número, data e nome conferidos (conta rodada ou fonte); o que não deu para conferir leva **[confirmar]**.
 - Nada de pesquisa só para enfeitar: ponto sem fonte conferida fica com a ideia, sem citar origem.
-- No fim, o guia lista o que o roteiro cobre e ele não consegue sustentar, para o Rafael decidir.
+- No fim, o guia lista o que o roteiro cobre e ele não consegue sustentar, para a pessoa decidir.
 
 ## Publicação e impressão
 

@@ -28,7 +28,7 @@ mais recente.
 ```
 
 - Só bloco (`x`) e tópico (`x.x`) levam número; bullets não, e não aninham.
-- Todo bullet é uma frase técnica e uma frase `ELI5:`.
+- Todo bullet é uma frase técnica; a frase `ELI5:` logo abaixo é opcional, só para aula complexa.
 - Mídias ficam numa caixa no fim do tópico, só para lembrar que existem; nunca no meio dos bullets.
 - Nada de `[CÂMERA]`, `[DESENHO]` ou `[MÍDIA]`: isso é cena, não memória.
 - O `lesson.json` ao lado guarda interlúdios, stages, assets e seed.

@@ -6,7 +6,7 @@ motor de mídias (slides).
 
 ## Palavra-chave
 
-Quando o Rafael disser **“quero usar a teach-helper”** e passar definições de
+Quando a pessoa disser **“quero usar a teach-helper”** e passar definições de
 animação, vídeo ou foto, é esta ferramenta. As mídias entram no pool
 (`~/Videos/teach-helper/pool/`), a lesson aponta os assets e stages, e a
 seleção é o motor de mídias (veja abaixo): `Ctrl+3` abre no último slide, as
@@ -27,7 +27,8 @@ vivo: vivem na edição.
 - Lousa em `http://127.0.0.1` local, aberta em kiosk na tela de trabalho.
 - OBS na tela de resultado, em fullscreen, mostrando o programa.
 - OBS WebSocket local em `127.0.0.1:4455`; a senha fica no config do OBS.
-- Saída de gravação em `~/Videos/Autonomia Tecnológica/<lesson>/`, uma pasta por lesson.
+- Saída em `~/Videos/Autonomia Tecnológica/<lesson>/`: `recordings/` recebe as tomadas do OBS e
+  `renders/` os acabamentos, uma pasta por lesson.
 
 ## Antes de gravar
 
@@ -36,15 +37,16 @@ vivo: vivem na edição.
    `.gif` e `.svg`. A ordem é alfabética.
 2. Rode `redemoinho teach doctor` e confira câmera, OBS WebSocket e atalhos.
 3. No OBS, escolha o Fifine em `Configurações > Áudio > Mic/Aux`.
+   O `Desktop Audio` já vem mutado e fora de todas as trilhas: a aula grava só o microfone.
    Se a captura HDMI estiver conectada, escolha o dispositivo em
    `Câmera (HDMI)`. Sem captura, `Ctrl+1` mostra o aviso de câmera.
 4. Imprima o roteiro:
 
 ```sh
-redemoinho teach script open scripts/randomness/script.md
+redemoinho teach script open Aleatoriedade
 ```
 
-Sem caminho, `redemoinho teach script open` usa o roteiro mais recente e abre o PDF.
+Sem caminho, `redemoinho teach script open` usa o roteiro mais recente e abre o PDF no navegador padrão.
 O PDF é A4, sans serif, até 2 páginas. 
 
 ## Visual do terminal e o `redemoinho teach`
@@ -92,7 +94,7 @@ introducao` acrescenta o `script.md` depois; o guia de estudo pode vir depois do
 
 ```sh
 redemoinho teach start              # a última lesson aberta (ou a mais recente, na primeira vez)
-redemoinho teach start randomness   # ou uma lesson pelo título ou pela pasta
+redemoinho teach start Aleatoriedade   # ou uma lesson pelo título ou pela pasta
 ```
 
 `redemoinho teach lessons` lista as lessons existentes (pasta e título). Em zsh, bash e fish,
@@ -103,7 +105,7 @@ completion própria.
 O `start` mostra a lesson e a pasta onde as gravações vão cair. A lesson vem das pastas de
 `scripts/`: um nome que não existe é recusado (com a lista das que existem), então um erro de
 digitação nunca cria uma pasta nova. A cada `Ctrl+Enter` que começa uma gravação, o OBS é apontado
-de novo para a pasta da lesson.
+de novo para `recordings/` da lesson.
 
 Isso sobe o servidor local, abre o OBS na tela de resultado e a lousa na tela
 de trabalho, e deixa o OBS na câmera. O terminal pode continuar aberto; a lousa
@@ -188,8 +190,8 @@ A barra de ferramentas some sozinha. Passe o mouse perto do rodapé ou aperte
 
 ## No fim
 
-`Ctrl+Enter` para a gravação. O arquivo fica em `~/Videos/Autonomia Tecnológica/<lesson>/`, com a
-data e a hora no nome (`AAAA-MM-DD HH-MM-SS.mp4`), um por gravação.
+`Ctrl+Enter` para a gravação. O arquivo fica em `~/Videos/Autonomia Tecnológica/<lesson>/recordings/`,
+com a data e a hora no nome (`AAAA-MM-DD HH-MM-SS.mp4`), um por gravação.
 `Ctrl+Shift+Enter` pausa a gravação, não a aula; use quando precisar resolver
 algo sem gravar.
 
@@ -203,7 +205,7 @@ redemoinho teach stop
 
 O harness completo está em `teach/script/harness.md`. O roteiro é um markdown curto que sai em PDF A4
 bonito, em sans serif (até 2 páginas). Só bloco (`x`) e tópico (`x.x`) levam número. Cada bullet é
-uma frase técnica e uma frase `ELI5:`; datas e pessoas entram na frase técnica. Mídias aparecem só
+uma frase técnica, com uma frase `ELI5:` opcional logo abaixo (só em aula complexa); datas e pessoas entram na frase técnica. Mídias aparecem só
 numa caixa `> Mídias:` no fim do tópico, para lembrar que existem, sem dizer quando mostrar. O
 roteiro manda e o guia de estudo (`study.md`, técnico e completo) o segue, com os mesmos
 nomes de tópico, sem numeração casada.
@@ -227,8 +229,69 @@ redemoinho teach script print scripts/minha-aula/script.md
 redemoinho teach script open scripts/minha-aula/script.md
 ```
 
-O `check` recusa bullet sem ELI5, bullet aninhado, prosa solta, numeração fora de ordem,
-mídia desconhecida e caixa no meio dos bullets. O `open` gera o PDF e abre.
+O `check` recusa bullet aninhado, prosa solta, numeração fora de ordem,
+mídia desconhecida e caixa no meio dos bullets. O `open` gera o PDF e abre no navegador padrão (não no dono do PDF).
+
+## Editar a gravação
+
+Tudo se refere pela lesson, pela pasta (`introducao`) ou pelo título (`Introdução`), nunca pelo
+arquivo; a pasta é o slug do título que você escreveu (`Aleatoriedade` vira `aleatoriedade`).
+
+```sh
+redemoinho teach polish Introdução --start 9 --preview   # pequeno e rápido, com o áudio final
+redemoinho teach polish Introdução --start 9             # final, 1080p60
+redemoinho teach polish Introdução --project            # só o projeto do Kdenlive, com os cortes
+redemoinho teach script open Introdução                  # o roteiro, em PDF
+```
+
+O `polish` pega a maior gravação de `recordings/` (`--take` escolhe outra pelo pedaço do nome) e
+grava em `renders/`, com o horário na frente: `AAAA-MM-DD HH-MM-SS editado.mp4`, `... preview.mp4`
+ou `... projeto.kdenlive`. A pasta ordena por nome, então o último é o mais recente. A edição sempre
+coloca a vinheta de abertura (`assets/vignette-at-dark.mp4`; ao vivo não precisa do `Ctrl+4`),
+estabiliza (`--no-stabilize`), encurta pausas acima de 1 s para 0,5 s sem mexer na velocidade (estalo
+de boca e respiração ficam) e deixa o áudio com corte de graves, compressão leve e -14 LUFS.
+`--start` corta o começo. `--project` não renderiza nada: escreve só o projeto do Kdenlive com os
+trechos já cortados e a vinheta, apontando para a gravação original, sem filtro; você confere os
+cortes na timeline e o vídeo final sai depois, quando você pedir. O motor é `post/polish.py`. O
+render final leva uns 2 min por minuto de vídeo.
+
+## Legendas
+
+O `subtitles` transcreve o último `editado.mp4` da aula com o faster-whisper (modelo aberto, local em
+`models/`) e monta o SRT com as convenções de legenda de filme: duas linhas de até 42 caracteres,
+entre 0,8 s e 6 s por cue, no máximo 20 caracteres por segundo, corte em pontuação (nunca num
+respiro), sem fragmento solto e com as linhas equilibradas. O SRT fica na pasta da
+aula (`instance/teach/lessons/<aula>/<aula>.pt-BR.srt`); o cache das palavras fica em
+`~/.cache/teach-helper/subtitles/`.
+
+```sh
+redemoinho teach subtitles Introdução
+redemoinho teach subtitles Introdução --video "renders/....mp4" --out "instance/teach/lessons/introducao/introducao.pt-BR.srt"
+redemoinho teach subtitles --check "instance/teach/lessons/introducao/introducao.pt-BR.srt"
+```
+
+O `--check` confere qualquer SRT (tempo, sobreposição, linhas, CPS) sem modelo nenhum. A legenda sai
+só em pt-BR, a língua original; a tradução é a automática do YouTube. A revisão do texto não fica na
+CLI: é trabalho da sessão de IA, que lê o SRT, corrige e roda o `--check`. Modelos baixados ficam em
+`models/` na raiz, fora do git; o
+`whisper_model` do `config.json` aponta para `models/faster-whisper-medium` e o `whisper_python` para
+o intérprete que tem o faster-whisper.
+
+## Fluxo de um vídeo
+
+1. `redemoinho teach start <aula>` grava em `recordings/`.
+2. `redemoinho teach polish <aula> --project` escreve o projeto do Kdenlive em `renders/`; os cortes
+   finos são feitos na timeline.
+3. `redemoinho teach polish <aula>` renderiza o `editado.mp4` em `renders/` (vinheta e áudio em
+   -14 LUFS; a estabilização só entra se a câmera precisar).
+4. `redemoinho teach subtitles <aula>` transcreve o `editado.mp4` e escreve o SRT pt-BR na pasta da
+   aula; a revisão do texto é da sessão de IA, fora da CLI.
+5. Publique e registre a linha em `instance/teach/publications.jsonl` (aula, YouTube, vídeo, legenda,
+   thumb).
+
+O vídeo fica fora da instância (`~/Videos/.../renders/`); projeto, legenda, thumb e texto de
+publicação ficam na aula, em `instance/teach/lessons/<aula>/`. O backup dos vídeos ainda não foi
+decidido; o YouTube não é o arquivo.
 
 ## Estrutura
 

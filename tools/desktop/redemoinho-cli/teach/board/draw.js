@@ -86,20 +86,12 @@
     for (let i = Math.max(1, from); i < points.length; i += 1) {
       const previous = points[i - 1];
       const current = points[i];
-      const next = points[i + 1];
       const width = (widthFor(stroke, previous) + widthFor(stroke, current)) / 2;
-      const endX = next ? (current.x + next.x) / 2 : current.x;
-      const endY = next ? (current.y + next.y) / 2 : current.y;
 
       ctx.beginPath();
       ctx.lineWidth = width;
-      if (i === 1) {
-        ctx.moveTo(previous.x, previous.y);
-      } else {
-        const before = points[i - 2];
-        ctx.moveTo((before.x + previous.x) / 2, (before.y + previous.y) / 2);
-      }
-      ctx.quadraticCurveTo(current.x, current.y, endX, endY);
+      ctx.moveTo(previous.x, previous.y);
+      ctx.lineTo(current.x, current.y);
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -107,8 +99,9 @@
   }
 
   function paintTail(stroke) {
-    const from = Math.max(1, stroke.painted - 1);
-    paint(stroke, from);
+    // Só os pontos novos: um traço reto de um ponto ao seguinte, sem repintar o anterior (o
+    // repinte deixava a ponta antiga aparecendo e parecia mais de uma linha ao desenhar rápido).
+    paint(stroke, Math.max(1, stroke.painted));
     stroke.painted = stroke.points.length;
   }
 

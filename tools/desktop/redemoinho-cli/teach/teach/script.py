@@ -6,11 +6,11 @@ Source format (`script.md`):
     > Mídias: anim:hand (embaralhar)    optional box, right under the block heading
     ## 1.1. Tópico                     number x.x: a topic
     - Frase técnica.                   bullets are not numbered
-      ELI5: A mesma ideia para uma criança.
+      ELI5: A mesma ideia para uma criança.   optional, for complex subjects
     > Mídias: anim:table                optional boxes, only AFTER the bullets of the topic
     > Lembrar: 1949, von Neumann       for what is hard to memorize and does not fit the sentence
 
-Every bullet is one technical sentence and one ELI5 sentence. Dates and people go inside the
+Every bullet is one technical sentence; the ELI5 sentence under it is optional (complex lessons). Dates and people go inside the
 technical sentence when short; a "Lembrar" box is for the rest. Media is never mixed into the
 bullets: it is a box that says which slides exist in that subject.
 """
@@ -57,7 +57,16 @@ def slugify(text: str) -> str:
 def resolve_path(value: str | None) -> Path:
     if value:
         path = Path(value)
-        return path if path.is_absolute() else Path.cwd() / path
+        path = path if path.is_absolute() else Path.cwd() / path
+        if path.is_file():
+            return path
+        slug = config.resolve_lesson(value)  # the lesson, by folder or title: `introducao`, `Introdução`
+        path = config.scripts_dir() / slug / "script.md"
+        if not path.is_file():
+            raise RuntimeError(
+                f"a lesson `{slug}` não tem roteiro (script.md); crie com `redemoinho teach script new {slug}`"
+            )
+        return path
     path = config.latest_script()
     if path is None:
         raise RuntimeError(
@@ -88,16 +97,10 @@ def parse(text: str) -> tuple[list[dict], list[str], list[str]]:
     block: dict | None = None
     section: dict | None = None
     pending: dict | None = None  # a bullet waiting for its ELI5 line
-    pending_line = 0
 
     def close_pending() -> None:
         nonlocal pending
-        if pending is not None:
-            errors.append(
-                f"linha {pending_line}: o bullet precisa da frase ELI5 logo abaixo "
-                "(`  ELI5: ...`, com 2 espaços)."
-            )
-            pending = None
+        pending = None  # the ELI5 line is optional; it only applies right under its bullet
 
     for number, line in enumerate(text.splitlines(), 1):
         if not line.strip():
@@ -153,7 +156,7 @@ def parse(text: str) -> tuple[list[dict], list[str], list[str]]:
                 )
             bullet = {"tech": m_bullet.group(1), "eli5": ""}
             section["bullets"].append(bullet)
-            pending, pending_line = bullet, number
+            pending = bullet
             if len(bullet["tech"]) > LONG_TECH:
                 warnings.append(
                     f"linha {number}: frase técnica de {len(bullet['tech'])} caracteres; "
@@ -184,14 +187,14 @@ def parse(text: str) -> tuple[list[dict], list[str], list[str]]:
             continue
 
         if line.lstrip().startswith(("-", "*", "+")) and line.startswith(" "):
-            errors.append(f"linha {number}: sem bullet aninhado; cada bullet é técnica + ELI5.")
+            errors.append(f"linha {number}: sem bullet aninhado; cada bullet é uma frase técnica (com ELI5 opcional logo abaixo).")
         elif line.startswith("#"):
             errors.append(f"linha {number}: use `# 1. Bloco` ou `## 1.1. Tópico`.")
         elif line.startswith(">"):
             errors.append(f"linha {number}: caixa é `> Mídias: ...` ou `> Lembrar: ...`.")
         else:
             errors.append(
-                f"linha {number}: sem prosa solta; use bullet com a frase técnica e o ELI5."
+                f"linha {number}: sem prosa solta; use bullet com a frase técnica."
             )
     close_pending()
 
@@ -310,7 +313,8 @@ def render_html(blocks: list[dict], lesson: dict | None) -> str:
         for sec in block["sections"]:
             points = "".join(
                 f'<li><div class="tech">{_inline(b["tech"])}</div>'
-                f'<div class="eli5"><b>ELI5</b>{_inline(b["eli5"])}</div></li>'
+                + (f'<div class="eli5"><b>ELI5</b>{_inline(b["eli5"])}</div>' if b["eli5"] else "")
+                + "</li>"
                 for b in sec["bullets"]
             )
             body.append(
@@ -488,6 +492,30 @@ def cmd_print(args: argparse.Namespace) -> int:
     return _print_pdf(resolve_path(args.path), getattr(args, "study", False))
 
 
+def open_in_default_browser(path: Path) -> bool:
+    """Abre `path` no navegador padrão; o `xdg-open` usaria o dono do PDF (talvez o Chromium)."""
+    try:
+        browser = subprocess.run(["xdg-settings", "get", "default-web-browser"],
+                                 capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        browser = ""
+    launcher = shutil.which("gtk-launch")
+    if browser and launcher:
+        subprocess.Popen(
+            [launcher, browser, path.resolve().as_uri()],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+        )
+        return True
+    opener = shutil.which("xdg-open")
+    if not opener:
+        return False
+    subprocess.Popen(
+        [opener, str(path)],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+    )
+    return True
+
+
 def cmd_open(args: argparse.Namespace) -> int:
     path = resolve_path(args.path)
     study = getattr(args, "study", False)
@@ -495,17 +523,10 @@ def cmd_open(args: argparse.Namespace) -> int:
     if result != 0:
         return result
     pdf_path = (study_path(path) if study else path).with_suffix(".pdf")
-    opener = shutil.which("xdg-open")
-    if opener:
-        subprocess.Popen(
-            [opener, str(pdf_path)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-        )
+    if open_in_default_browser(pdf_path):
         print(f"aberto: {pdf_path}")
     else:
-        print(f"pdf: {pdf_path} (xdg-open não encontrado)")
+        print(f"pdf: {pdf_path} (navegador não encontrado)")
     return 0
 
 

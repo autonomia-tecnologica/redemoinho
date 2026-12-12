@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]  # tools/desktop/redemoinho-cli/teach
@@ -20,6 +21,27 @@ def load() -> dict:
 
 def expand(value: str) -> Path:
     return Path(value).expanduser()
+
+
+def repo_path(value: str) -> Path:
+    """Caminho absoluto ou relativo ao checkout (models/, scripts_dir/)."""
+    path = Path(value)
+    return path if path.is_absolute() else REPO / path
+
+
+def models_dir(cfg: dict | None = None) -> Path:
+    """Pasta central de modelos baixados (gitignorada)."""
+    return repo_path((cfg or load()).get("models_dir", "models"))
+
+
+def whisper_model(cfg: dict | None = None) -> Path:
+    """Modelo do faster-whisper: pasta local, por padrão em models/."""
+    return repo_path((cfg or load()).get("whisper_model", "models/faster-whisper-medium"))
+
+
+def whisper_python(cfg: dict | None = None) -> str:
+    """Intérprete com faster-whisper instalado (o do venv configurado)."""
+    return (cfg or load()).get("whisper_python") or sys.executable
 
 
 def pool_dir(cfg: dict | None = None) -> Path:
@@ -117,8 +139,13 @@ def set_active_lesson(name: str | None) -> None:
 
 
 def record_dir(lesson: str, cfg: dict | None = None) -> Path:
-    """Where the takes of a lesson go: <output_dir>/<lesson>/."""
-    return output_dir(cfg) / lesson
+    """Where the takes of a lesson go: <output_dir>/<lesson>/recordings/."""
+    return output_dir(cfg) / lesson / "recordings"
+
+
+def render_dir(lesson: str, cfg: dict | None = None) -> Path:
+    """Where the polished videos of a lesson go: <output_dir>/<lesson>/renders/."""
+    return output_dir(cfg) / lesson / "renders"
 
 
 def latest_script() -> Path | None:
