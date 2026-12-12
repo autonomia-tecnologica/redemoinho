@@ -247,6 +247,21 @@ def _set_hook_command(settings, command):
 
 
 def security_base_settings():
+    """Gate settings plus the AI environment rules (`docs/harness/environment.json`), every tool's
+    exceptions and permissions in one place. A source that cannot be read stops the render: a half-applied
+    policy is worse than none."""
+    settings = _gate_base_settings()
+    try:
+        import ai_env
+        import ai_env_render
+        rules = ai_env.effective_rules(ai_env.repo_root(), "claude")
+        ai_env_render.merge_fragment(settings, ai_env_render.claude_fragment(rules))
+    except ai_env.EnvError as error:
+        raise SettingsError(str(error))
+    return settings
+
+
+def _gate_base_settings():
     """Hooks + deny of the deterministic gate. The installed harness is used when it has a
     enforced.yaml; otherwise the committed security/settings.json is the explicit fallback."""
     installed = paths.harness_dir()

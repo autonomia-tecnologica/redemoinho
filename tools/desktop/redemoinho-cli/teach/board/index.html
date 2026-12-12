@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR" style="background:#000">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#000000">
+<title>Teach Helper Board</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; background: transparent; }
+</style>
+<link rel="stylesheet" href="/board.css">
+</head>
+<body>
+<div id="stage">
+  <img id="media-image" alt="" hidden>
+  <video id="media-video" playsinline loop hidden></video>
+  <iframe id="media-anim" title="animação" hidden></iframe>
+  <div id="scene-label" hidden>CÂMERA</div>
+  <canvas id="canvas"></canvas>
+</div>
+
+<div id="toolbar" aria-hidden="true">
+  <div class="group colors" id="colors" aria-label="cores"></div>
+  <div class="group tools" id="tools" aria-label="lápis"></div>
+  <div class="group actions">
+    <button type="button" data-action="undo" title="desfazer (Z)">desfazer</button>
+    <button type="button" data-action="clear" title="limpar (C)">limpar</button>
+  </div>
+</div>
+
+<div id="help" class="is-visible">
+  <div class="brand">Teach Helper</div>
+  <div><b>C</b> limpar · <b>Z</b> desfazer · <b>[ ]</b> espessura · <b>1–6</b> cor · <b>P</b> lápis · <b>E</b> borracha</div>
+  <div><b>← →</b> troca slide · <b>Ctrl</b>+arrastar orbita · <b>Shift</b>+arrastar move</div>
+  <div><b>Espaço</b> pausa/retoma 3D · <b>Ctrl+0</b> volta a câmera · <b>Tab</b> barra · <b>H</b> ajuda</div>
+</div>
+
+<script src="/draw.js"></script>
+<script src="/board.js"></script>
+</body>
+</html>

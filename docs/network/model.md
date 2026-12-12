@@ -87,7 +87,7 @@ instância e entram por referência. O arquivo público descreve a forma; o valo
 
 ### Vocabulário provisório
 
-O registro `arch-100` e o item 355 deixam os nomes e os tipos de entidade da rede como decisão do
+O registro `arch-127` e o item 355 deixam os nomes e os tipos de entidade da rede como decisão do
 dono. Este desenho não renomeia role, não cria tipo definitivo e não mexe no role `nas`. Para não
 travar o desenho, o modelo usa dois níveis:
 

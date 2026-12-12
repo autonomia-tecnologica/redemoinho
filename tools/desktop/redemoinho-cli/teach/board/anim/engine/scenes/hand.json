@@ -1,0 +1,10 @@
+{"v":1,"stage":"table","seed":20261210,"cycle":18,
+ "actors":{"deck":{"kind":"deck","count":52,"tones":["purple","lavender"],"split":26}},
+ "home":{"formation":"home"},
+ "loop":"continue",
+ "beats":[
+  {"do":"cut","dur":3},
+  {"do":"riffle","dur":6},
+  {"do":"cut","dur":3},
+  {"do":"riffle","dur":6}],
+ "camera":{"shot":"hand-side","drift":"off"}}

@@ -144,7 +144,7 @@ na mesma tela e com as mesmas teclas do backlog: arquivos, decisões e o detalhe
 `a` aprova, `r` reprova com nota e `f` troca o filtro (pendentes, aprovadas, reprovadas, todas).
 A revisão é uma linha em `docs/decisions/reviews.jsonl`, com `decision`, `verdict`, `note` e
 `fingerprint`; o JSONL canônico não é editado. Reprovar exige nota; aprovar não. Se a decisão mudar
-depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como desatualizada e pedir de novo.
+depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como alterada (laranja) e pedir de novo.
 `--plain` imprime o mesmo estado, e `--topic`/`--file` limitam a revisão.
 
 ## Cores e banner
@@ -167,11 +167,13 @@ pede um estilo pelo uso, nunca pela cor, e o `Theme` decide como ele aparece:
 - Sem cor quando há `NO_COLOR`, `TERM=dumb` ou a saída não é terminal (`FORCE_COLOR` força).
   `COLORTERM=truecolor` usa 24 bits; sem ele, aproxima para 256 cores.
 
-O banner (`redemoinho_cli/app/banner.py`) aparece em `redemoinho`, `--help` e `-h`, só quando a saída
-é um terminal com UTF-8: a espiral da marca em braille (`app/logo.txt`, desenhada a partir de
-`brand/redemoinho.svg`), o nome em blocos, o lema e a versão. A espiral vai do azul da borda ao luar do
-miolo, e uma faixa de luz a atravessa em menos de meio segundo; `REDEMOINHO_NO_ANIMATION=1` desliga.
-Em pipe ou arquivo a ajuda sai em texto puro, igual a antes.
+O banner (`redemoinho_cli/app/banner.py`) é só a espiral da marca em braille (`app/logo.txt`, desenhada a
+partir de `brand/redemoinho.svg`), com o lema e a revisão do checkout centralizados embaixo; não tem o
+nome ao lado, para caber em tela estreita (40 colunas). Aparece apenas antes de uma ajuda (`redemoinho`,
+`--help`, `-h` e a ajuda de uma extensão, como `redemoinho teach --help`), e só quando a saída é um
+terminal com UTF-8. O único ponto que decide isso é `banner.show_in_help`; comando nenhum desenha o
+banner. A espiral vai do azul da borda ao luar do miolo, e uma faixa de luz a atravessa em menos de meio
+segundo; `REDEMOINHO_NO_ANIMATION=1` desliga. Em pipe ou arquivo a ajuda sai em texto puro.
 
 ## Completion
 
@@ -241,8 +243,15 @@ partial match: `har` não casa `harness`.
 | `type` | `python` (padrão, mesmo processo) ou `exec` (executável da própria pasta) |
 | `capabilities` | `loopback-server` e `opens-browser`, quando a extensão precisa delas |
 | `commands` | mapa nome → `description`, `subcommands` e `entry` (`modulo:funcao`) ou `path`/`cwd` no tipo `exec` |
+| `commands.<nome>.complete` | opcional: subcomando → subcomando que lista os candidatos do argumento (`{"start": "lessons"}`); o completion roda `redemoinho <nome> lessons` com a saída em pipe e lê uma linha `valor<TAB>descrição` por candidato |
+| `commands.<nome>.notes` | opcional: linhas que a CLI mostra no fim da ajuda do comando (atalhos, dicas) |
 
 O loader lê só JSON: a ajuda, o `list` e o completion listam a extensão sem importar o código dela.
+A ajuda de uma extensão com subcomandos (`redemoinho <nome>`, `--help` ou `-h`) é desenhada pela CLI a
+partir do manifesto, com o mesmo banner e as mesmas cores do `redemoinho --help`; a extensão não guarda
+texto de ajuda próprio. O completion também é só da CLI: a extensão declara em `complete` de onde vêm
+os candidatos e não carrega código de shell. O shim instalado confere o `commands.json` e cada
+manifesto, e regenera o cache quando um deles muda.
 Pasta ausente (extras não clonado) é pulada sem erro; manifesto inválido vira aviso no `list` e a
 extensão é ignorada; nome repetido ou igual a um comando do núcleo derruba só a extensão. Um erro de
 import ou de execução devolve código `70` e não derruba a ajuda.

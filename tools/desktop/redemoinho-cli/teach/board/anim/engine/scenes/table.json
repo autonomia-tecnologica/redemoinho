@@ -1,0 +1,10 @@
+{"v":1,"stage":"table","seed":20261211,"cycle":12,
+ "actors":{"deck":{"kind":"deck","count":52,"tones":["lavender","purple"],"split":26}},
+ "home":{"formation":"home","anchor":[0.6,-0.4],"rotY":0.4},
+ "loop":"perfect",
+ "beats":[
+  {"do":"deal","to":{"formation":"scatter","clusters":7},"dur":3.5,"stagger":"random"},
+  {"do":"swirl","passes":3,"dur":4.0},
+  {"do":"gather","to":"home","dur":3.0,"stagger":"rank"},
+  {"do":"wait","dur":1.5}],
+ "camera":{"shot":"table-34","drift":"off"}}

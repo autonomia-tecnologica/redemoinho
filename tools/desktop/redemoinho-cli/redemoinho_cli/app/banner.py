@@ -1,8 +1,12 @@
-"""Banner da CLI: a espiral da marca (`logo.txt`, derivada de brand/redemoinho.svg), o nome e a versão.
+"""Banner da CLI: só a espiral da marca (`logo.txt`, derivada de brand/redemoinho.svg), com o lema
+e a revisão do checkout embaixo, centralizados. Sem o nome ao lado: a espiral cabe em tela estreita.
 
 A espiral é colorida pela distância ao centro, do azul da borda ao luar do miolo, e uma faixa de luz
-a atravessa quando a saída é um terminal que comporta a animação. Sem cor ou sem UTF-8, o banner
-vira só o nome e a versão. Quem pinta é o `Theme` de `base/colors.py`; aqui não há escape de cor.
+a atravessa quando a saída é um terminal que comporta a animação. Sem cor, só desaparece a cor.
+Sem UTF-8 não há banner. Quem pinta é o `Theme` de `base/colors.py`; aqui não há escape de cor.
+
+`show_in_help` é o único ponto que decide quando o banner aparece; o dispatcher o chama em toda
+ajuda (`redemoinho`, `--help`, `-h` e a ajuda de uma extensão), e nenhum comando desenha o banner.
 """
 
 from __future__ import annotations
@@ -17,25 +21,7 @@ from redemoinho_cli.base.colors import PALETTES, R, Theme, hex_rgb, rgb_fg
 
 LOGO = Path(__file__).with_name("logo.txt")
 TAGLINE = "uma rede numa pasta"
-GAP = "   "
 FRAMES, FRAME_DELAY = 14, 0.035
-
-# Three-row wordmark in half blocks.
-FONT = {
-    "R": ("█▀▄", "█▀▄", "▀ ▀"),
-    "E": ("█▀▀", "█▀▀", "▀▀▀"),
-    "D": ("█▀▄", "█ █", "▀▀ "),
-    "M": ("█▄ ▄█", "█ ▀ █", "▀   ▀"),
-    "O": ("█▀█", "█ █", "▀▀▀"),
-    "I": ("▀█▀", " █ ", "▀▀▀"),
-    "N": ("█▄ █", "█ ▀█", "▀  ▀"),
-    "H": ("█ █", "███", "▀ ▀"),
-}
-
-
-def wordmark(name: str = "REDEMOINHO") -> list[str]:
-    return [" ".join(FONT[letter][row] for letter in name) for row in range(3)]
-
 
 def logo_lines() -> list[str]:
     return LOGO.read_text(encoding="utf-8").splitlines()
@@ -77,23 +63,20 @@ def render_logo(theme: Theme, light_at: float | None = None) -> list[str]:
     return out
 
 
-def side_text(theme: Theme, version: str) -> list[str]:
-    """The wordmark with tagline and version, as the right column of the banner."""
-    mark = [theme.paint("brand", line) for line in wordmark()]
-    return ["", *mark, "", theme.paint("muted", f"{TAGLINE}  ·  {version}")]
+def footer(theme: Theme, version: str, width: int) -> list[str]:
+    """The tagline and the checkout revision, each centered under the swirl."""
+    lines = []
+    for text in (TAGLINE, version):
+        pad = " " * max(0, (width - len(text)) // 2)
+        lines.append(pad + theme.paint("muted", text))
+    return lines
 
 
 def render(theme: Theme, version: str, light_at: float | None = None) -> str:
-    logo = render_logo(theme, light_at)
-    side = side_text(theme, version)
-    top = max(0, (len(logo) - len(side)) // 2)
-    width = max(len(line) for line in logo_lines())
-    lines = []
-    for index, art in enumerate(logo):
-        text = side[index - top] if 0 <= index - top < len(side) else ""
-        pad = " " * (width - len(logo_lines()[index]))
-        lines.append(f"{art}{pad}{GAP}{text}".rstrip())
-    return "\n".join(lines)
+    source = logo_lines()
+    width = max(len(line) for line in source)
+    lines = [line.rstrip() for line in render_logo(theme, light_at)]
+    return "\n".join([*lines, "", *footer(theme, version, width)])
 
 
 def can_animate(stream, theme: Theme, environ=None) -> bool:
@@ -104,8 +87,8 @@ def can_animate(stream, theme: Theme, environ=None) -> bool:
         size = os.get_terminal_size(stream.fileno())
     except (OSError, ValueError):
         return False
-    rows = len(logo_lines())
-    return size.lines > rows + 2 and size.columns > max(len(line) for line in logo_lines()) + 40
+    rows = len(logo_lines()) + 3  # swirl, blank line, tagline, revision
+    return size.lines > rows + 2 and size.columns > max(len(line) for line in logo_lines()) + 2
 
 
 def show(stream, version: str, environ=None) -> bool:
@@ -116,8 +99,8 @@ def show(stream, version: str, environ=None) -> bool:
     if not can_animate(stream, theme, environ):
         print(render(theme, version), file=stream)
         return True
-    rows = len(logo_lines())
-    span = max(len(line) for line in logo_lines()) + rows * 2 + 14
+    rows = len(logo_lines()) + 3
+    span = max(len(line) for line in logo_lines()) + len(logo_lines()) * 2 + 14
     stream.write("\x1b[?25l")
     try:
         for frame in range(FRAMES):
@@ -129,6 +112,13 @@ def show(stream, version: str, environ=None) -> bool:
         stream.write("\x1b[?25h")
         stream.flush()
     return True
+
+
+def show_in_help(stream, version: str, environ=None) -> bool:
+    """The one rule for where the banner appears: on a terminal, before a help, and nowhere else.
+
+    Returns True when it printed (the caller then leaves a blank line before the help text)."""
+    return bool(stream.isatty()) and show(stream, version, environ)
 
 
 if __name__ == "__main__":

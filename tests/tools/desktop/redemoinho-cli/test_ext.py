@@ -235,6 +235,52 @@ class ExtensionTest(unittest.TestCase):
         listed = self.run_cli("list")
         self.assertIn("api deve ser 1", listed.stderr)
 
+    def test_help_without_arguments_comes_from_the_manifest_with_its_notes(self):
+        marker = self.fixture.root / "imported"
+        manifest = json.loads(json.dumps(MANIFEST))
+        manifest["commands"]["hello"].update(
+            subcommands={"wave": "acena", "names": "lista os nomes"},
+            complete={"wave": "names"},
+            notes=["dica: acene com calma"],
+        )
+        self.fixture.write_commands({}, schema=2, extensions=["ext/hello"])
+        self.fixture.write_extension(
+            "ext/hello",
+            manifest,
+            {
+                "hello_pkg/__init__.py": "",
+                "hello_pkg/command.py": (
+                    "import os\nopen(os.environ['MARK'], 'w').write('imported')\n"
+                    "def main(ctx, argv):\n    return 0\n"
+                ),
+            },
+        )
+        env = dict(self.env, MARK=str(marker))
+
+        for argv in ((), ("--help",), ("-h",)):
+            with self.subTest(argv=argv):
+                result = self.fixture.run("hello", *argv, env=env)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("wave", result.stdout)
+                self.assertIn("dica: acene com calma", result.stdout)
+        self.assertFalse(marker.exists(), "the extension help imported the extension")
+
+    def test_complete_must_point_at_declared_subcommands(self):
+        cli_root = str(HERE.parents[3] / "tools" / "desktop" / "redemoinho-cli")
+        if cli_root not in sys.path:
+            sys.path.append(cli_root)
+        from redemoinho_cli.ext import manifest as manifest_module
+
+        for complete in ({"wave": "missing"}, {"missing": "names"}, ["wave"]):
+            with self.subTest(complete=complete):
+                bad = json.loads(json.dumps(MANIFEST))
+                bad["commands"]["hello"].update(
+                    subcommands={"wave": "acena", "names": "lista"}, complete=complete
+                )
+                root = self.fixture.write_extension("ext/bad", bad)
+                with self.assertRaises(manifest_module.ManifestError):
+                    manifest_module.load(root)
+
     def test_schema_1_refuses_extensions(self):
         self.fixture.write_commands(self.core(), schema=1, extensions=["ext/hello"])
 

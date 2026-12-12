@@ -1,7 +1,8 @@
 """Validate canonical JSONL decisions and generate a human-readable report.
 
 Each line is a node. `topic` is the conflict key, and `parent` links the tree
-within the same file. JSONL sources point to canonical records; remaining Markdown
+across the whole state, so a domain rule can hang from a constitution principle.
+`merged_from` (optional) lists the archived ids a node absorbed. JSONL sources point to canonical records; remaining Markdown
 sources are historical references.
 
 Standard library only. Validates schema, IDs, parents, sources, and citations. The
@@ -34,6 +35,8 @@ STOPWORDS = set(
     "a o as os um uma de do da das dos e ou que se no na nos nas para por com sem como ao aos "
     "e sao ser mais menos ja nao em entre sobre cada".split())
 
+# The constitution holds only principles; every other domain file may hold any decided kind.
+CONSTITUTION = "constitution.jsonl"
 CAMADA = re.compile(r"^camada:[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINES = re.compile(r"^(\d+)-(\d+)$")
 
@@ -154,24 +157,33 @@ def load(data_dir, root):
                         if norm(str(row["quote"])) not in chunk:
                             warnings.append(f"{where}: citação não é trecho literal de {rel}:{lines}")
 
-        file_ids = {row["id"] for row in rows}
-        for row in rows:
-            if row["parent"] is not None and row["parent"] not in file_ids:
-                errors.append(f"{row['_where']}: parent {row['parent']} não existe em {path.name}")
+            if path.name == CONSTITUTION and row["kind"] != "principle":
+                errors.append(f"{where}: {CONSTITUTION} só guarda principle, não {row['kind']}")
+            merged = row.get("merged_from")
+            if merged is not None and (not isinstance(merged, list) or not merged
+                                       or not all(isinstance(x, str) and ID.match(x) for x in merged)):
+                errors.append(f"{where}: merged_from precisa ser lista de ids")
         by_file[path.name] = rows
         nodes.extend(rows)
 
-    # Check for cycles in each file's parent tree.
-    for name, rows in by_file.items():
-        parents = {row["id"]: row["parent"] for row in rows}
-        for row in rows:
-            seen, current = set(), row["id"]
-            while current is not None and current in parents:
-                if current in seen:
-                    errors.append(f"{name}: ciclo no parent a partir de {row['id']}")
-                    break
-                seen.add(current)
-                current = parents[current]
+    # The parent tree spans the whole state: a domain rule may hang from a constitution principle.
+    parents = {row["id"]: row["parent"] for row in nodes}
+    for row in nodes:
+        if row["parent"] is not None and row["parent"] not in parents:
+            errors.append(f"{row['_where']}: parent {row['parent']} não existe no estado")
+        merged = row.get("merged_from")
+        if isinstance(merged, list):
+            for old in merged:
+                if old in parents:
+                    errors.append(f"{row['_where']}: merged_from cita {old}, que ainda está ativo")
+    for row in nodes:
+        seen, current = set(), row["id"]
+        while current is not None and current in parents:
+            if current in seen:
+                errors.append(f"{row['_where']}: ciclo no parent a partir de {row['id']}")
+                break
+            seen.add(current)
+            current = parents[current]
     for first, second, score in duplicate_pairs(nodes, DUPLICATE_ERROR):
         errors.append(f"{first['_where']} e {second['_where']}: duplicata provável ({score:.2f})")
     return nodes, errors, warnings
@@ -205,7 +217,11 @@ def where(node: dict) -> str:
     return f"{source['file']}:{source['lines']}"
 
 
-def report(nodes: list[dict], errors: list[str], warnings: list[str], full: bool = True) -> str:
+def report(nodes: list[dict], errors: list[str], warnings: list[str], full: bool = True,
+           rejected: set[str] | frozenset[str] = frozenset()) -> str:
+    """The state report. `rejected` ids are listed by id only and left out of every rule list."""
+    inert = [node for node in nodes if node["id"] in rejected]
+    nodes = [node for node in nodes if node["id"] not in rejected]
     decided = sum(node["status"] == "decided" for node in nodes)
     open_nodes = sum(node["status"] == "open" for node in nodes)
     brake = sum(bool(node["enforced_by"]) for node in nodes)
@@ -216,6 +232,9 @@ def report(nodes: list[dict], errors: list[str], warnings: list[str], full: bool
     if warnings and full:
         out += [f"- {w}" for w in warnings[:40]]
         out.append("")
+    out += ["## Reprovadas pela pessoa (inertes, não valem como regra)", ""]
+    out += [f"- `{node['id']}` [{node['_where']}]" for node in inert] or ["- nenhuma"]
+    out.append("")
 
     out += ["## Possíveis duplicatas (mesmo topic)", ""]
     duplicates = duplicate_pairs(nodes, DUPLICATE_WARN)
@@ -262,9 +281,13 @@ def report(nodes: list[dict], errors: list[str], warnings: list[str], full: bool
     if not full:
         return "\n".join(out) + "\n"
 
+    # A parent in another domain (or one left out) makes the node a root of its own file's tree.
+    file_of = {node["id"]: node["_where"].split(":")[0] for node in nodes}
     children: dict[tuple[str, str | None], list[dict]] = defaultdict(list)
     for node in nodes:
-        children[(node["_where"].split(":")[0], node["parent"])].append(node)
+        name = file_of[node["id"]]
+        parent = node["parent"] if file_of.get(node["parent"]) == name else None
+        children[(name, parent)].append(node)
 
     out += ["## Árvore por documento", ""]
     for name in sorted({node["_where"].split(":")[0] for node in nodes}):

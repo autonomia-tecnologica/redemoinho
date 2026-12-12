@@ -276,7 +276,6 @@ class CommandTest(StateFixture):
             self.assertEqual(decisions_cmd.main(["--help"], interactive=False), 0)
 
 
-@unittest.skipUnless(HAVE_TEXTUAL, "python-textual is optional")
 class ScreenTest(StateFixture):
     def app(self, filter_name="pending"):
         import decisions_tui
@@ -506,7 +505,7 @@ class ScreenTest(StateFixture):
             self.assertEqual([item.id for item in screen.entries], ["arq-001", "arq-002"])
             row = screen.query_one("#decisions").children[0]
             spans = row.query_one("Static").content.spans
-            self.assertIn(app.st._style(view.verdict_color(core.APPROVED), True),
+            self.assertIn(app.st._style(view.verdict_color(core.APPROVED), False),
                           [str(span.style) for span in spans])
 
         self.drive(body)

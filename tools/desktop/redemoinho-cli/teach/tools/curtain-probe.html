@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-BR" style="background:transparent">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach Helper Curtain</title>
+<link rel="stylesheet" href="../board/curtain.css">
+</head>
+<body>
+<div id="curtain" data-shape="disc" aria-hidden="true">
+  <div id="veil">
+    <div class="cover-blob cover-blob-a"></div>
+    <div class="cover-blob cover-blob-b"></div>
+    <div class="cover-arc cover-arc-a"></div>
+    <div class="cover-arc cover-arc-b"></div>
+    <div class="cover-grain"></div>
+    <div id="content" data-kind="plain">
+      <div class="cover-inner">
+        <img id="cover-logo" class="cover-logo" src="/assets/at-logo-dark.png" alt="" hidden>
+      </div>
+      <img id="pause-art" src="/assets/pause.png" alt="" hidden>
+    </div>
+  </div>
+  <div id="ring"></div>
+</div>
+<script>
+window.__log=[];
+const L=(m)=>{window.__log.push(((performance.now()|0)+"ms ")+m);};
+const cmds=[
+ {at:300,c:{seq:1,want:"open",content:{kind:"plain"},close_ms:250,open_ms:350,style:"iris"}},
+ {at:900,c:{seq:2,want:"closed",content:{kind:"vignette"},close_ms:250,open_ms:350,style:"iris"}},
+ {at:1800,c:{seq:3,want:"open",content:{kind:"plain"},close_ms:250,open_ms:600,style:"iris"}},
+];
+let sent=0;
+window.fetch=(url,opt)=>{
+  if(String(url).includes("/api/ack")){L("ACK "+opt.body);return Promise.resolve({ok:true,json:()=>({})});}
+  if(String(url).includes("/api/wait")){
+    const m=/seq=(-?\d+)/.exec(url); const have=m?+m[1]:-1;
+    const next=cmds.find(x=>x.c.seq>have);
+    return new Promise((res)=>{
+      const wait=next?Math.max(0,next.at-performance.now()):60000;
+      setTimeout(()=>{ if(next){L("CMD seq="+next.c.seq+" want="+next.c.want);}
+        res({ok:true,json:()=>({version:1,curtain:next?next.c:undefined})}); },wait);
+    });
+  }
+  return Promise.resolve({ok:true,json:()=>({})});
+};
+window.addEventListener("error",e=>L("ERROR "+e.message));
+setInterval(()=>{const c=document.getElementById("curtain"); if(c){const cs=getComputedStyle(c);
+ L("state r="+cs.getPropertyValue("--r")+" vis="+cs.visibility+" cls="+c.className+" shape="+c.dataset.shape);}},250);
+setTimeout(()=>{document.title="DONE";document.body.setAttribute("data-log",window.__log.join("\n"));
+ const pre=document.createElement("pre");pre.id="log";pre.textContent=window.__log.join("\n");document.body.appendChild(pre);},3500);
+</script>
+<script src="../board/curtain-core.js"></script>
+<script src="../board/curtain.js"></script>
+</body>
+</html>

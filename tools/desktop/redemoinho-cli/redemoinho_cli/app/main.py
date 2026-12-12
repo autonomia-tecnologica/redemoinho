@@ -74,9 +74,43 @@ def show_help(commands: dict[str, dict]) -> None:
     """Banner (only on a terminal) and the help, painted when stdout takes color."""
     from redemoinho_cli.app import banner  # lazy: a piped help never loads it
 
-    if sys.stdout.isatty() and banner.show(sys.stdout, version()):
+    if banner.show_in_help(sys.stdout, version()):
         print()
     print(help_text(commands, Theme(sys.stdout)))
+
+
+def extension_help_text(
+    name: str,
+    description: str,
+    subcommands: dict[str, str],
+    theme: Theme | None = None,
+    notes: tuple[str, ...] = (),
+) -> str:
+    """Help of an extension command, from its manifest; the extension draws nothing of its own."""
+    paint = theme.paint if theme else (lambda _style, text: text)
+    width = max((len(sub) for sub in subcommands), default=0)
+    lines = [
+        f"{paint('brand', f'{PROGRAM} {name}')}: {description}",
+        "",
+        paint("heading", "Uso:"),
+        f"  {paint('command', f'{PROGRAM} {name}')} <subcomando> [args...]",
+        "",
+        paint("heading", "Subcomandos:"),
+        *(f"  {paint('command', sub.ljust(width))}  {text}" for sub, text in subcommands.items()),
+    ]
+    if notes:
+        lines.extend(["", *(paint("muted", line) for line in notes)])
+    return "\n".join(lines)
+
+
+def show_extension_help(name: str, catalog) -> None:
+    from redemoinho_cli.app import banner  # lazy: a piped help never loads it
+
+    spec = catalog.commands[name].spec
+    if banner.show_in_help(sys.stdout, version()):
+        print()
+    theme = Theme(sys.stdout)
+    print(extension_help_text(name, spec.description, spec.subcommands, theme, spec.notes))
 
 
 def unknown(token: str, commands: dict[str, dict], invalid: bool = False) -> int:
@@ -184,4 +218,13 @@ def main(argv: list[str] | None = None) -> int:
         return unknown(token, commands, invalid=True)
     if token not in catalog.commands:
         return unknown(token, commands)
+    command = catalog.commands[token]
+    if (
+        command.extension is not None
+        and command.spec is not None
+        and command.spec.subcommands
+        and args[1:] in ([], ["--help"], ["-h"])
+    ):
+        show_extension_help(token, catalog)  # same banner and look as `redemoinho --help`
+        return 0
     return run_command(token, args[1:], catalog)

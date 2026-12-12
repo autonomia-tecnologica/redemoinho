@@ -35,8 +35,34 @@ def verdict_word(verdict):
     return t(f"decisions.verdict.{verdict}")
 
 
+# The review state and the CLI scheme style that paints it (`redemoinho_cli/base/colors.py`):
+# pending is new and not read yet (the brand accent), stale was reviewed and changed afterwards
+# (orange warning), rejected carries the person's note (red error) and approved is a quiet green.
+VERDICT_STYLE = {core.PENDING: "brand", core.STALE: "warn", core.REJECTED: "error",
+                 core.APPROVED: "ok"}
+QUIET = {core.APPROVED}   # drawn without bold, so the eye goes to what still needs a look
+
+
 def verdict_color(verdict):
-    return {"approved": "ok", "rejected": "bad", "stale": "warn"}.get(verdict, "muted")
+    return VERDICT_STYLE.get(verdict, "muted")
+
+
+def verdict_bold(verdict):
+    return verdict not in QUIET
+
+
+def state_word(decision):
+    """The verdict word, telling apart a decision edited after the person rejected it."""
+    if decision.verdict == core.STALE and decision.rejected_by_person:
+        return t("decisions.verdict.stale_rejected")
+    return verdict_word(decision.verdict)
+
+
+def rejection_note(decision):
+    """The person's note when the last review is a rejection, else None."""
+    if decision.rejected_by_person and decision.review.note:
+        return decision.review.note
+    return None
 
 
 def percentage(counts):
@@ -70,7 +96,10 @@ def decision_line(decision, depth=0, children=0, pending_below=0, in_filter=True
     title = "  " * depth + branch + f"{decision.id} · {_short(decision.text)}"
     detail = t("decisions.decisions.line", kind=kind_word(decision.kind),
                strength=strength_word(decision.strength), topic=decision.topic,
-               verdict=verdict_word(decision.verdict))
+               verdict=state_word(decision))
+    note = rejection_note(decision)
+    if note:
+        detail += " · " + t("decisions.review.note", note=_short(note, 70))
     if decision.parent is None:
         detail += " · " + t("decisions.decisions.root")
     if pending_below:
@@ -118,7 +147,7 @@ def detail_pairs(decision, by_id=None, children=None, pending_below=None, simila
         (t("decisions.field.hint"), decision.contradicts_hint or t("decisions.empty_value")),
     ]
     if decision.review is not None:
-        value = verdict_word(decision.verdict)
+        value = state_word(decision)
         if decision.review.note:
             value += " · " + t("decisions.review.note", note=decision.review.note)
         pairs.append((t("decisions.field.review"), value))
@@ -134,8 +163,15 @@ def detail_text(decision):
     return "\n".join(f"{label}: {value}" for label, value in detail_pairs(decision))
 
 
-def plain(decisions, filter_name="pending"):
-    """The review as text: the counts, then the filtered tree grouped by data file."""
+def _paint(theme, style, text):
+    return theme.paint(style, text) if theme is not None else text
+
+
+def plain(decisions, filter_name="pending", theme=None):
+    """The review as text: the counts, then the filtered tree grouped by data file.
+
+    `theme` is the CLI `Theme`; it paints the review state and the rejection note, and with no
+    color (pipe, NO_COLOR, TERM=dumb) the text is the same as without it."""
     out = [t("decisions.plain.title"), counts_line(core.counts(decisions)),
            t("decisions.plain.filter", filter=filter_word(filter_name)), ""]
     if not core.filter_decisions(decisions, filter_name):
@@ -149,9 +185,10 @@ def plain(decisions, filter_name="pending"):
         shown = [decision for decision in group if core.matches(decision, filter_name)]
         out.append(f"{file_name}: {document_line(shown)}")
         for decision, depth, in_filter in rows:
-            line = t("decisions.plain.item", id=decision.id,
-                     verdict=verdict_word(decision.verdict), kind=kind_word(decision.kind),
-                     topic=decision.topic, text=_short(decision.text))
+            verdict = _paint(theme, verdict_color(decision.verdict), state_word(decision))
+            line = t("decisions.plain.item", id=decision.id, verdict=verdict,
+                     kind=kind_word(decision.kind), topic=decision.topic,
+                     text=_short(decision.text))
             if pending.get(decision.id):
                 line += " · " + t("decisions.decisions.pending_below",
                                   count=pending.get(decision.id))
@@ -159,6 +196,9 @@ def plain(decisions, filter_name="pending"):
                 line += " · " + t("decisions.decisions.context")
             out.append("  " * depth + line)
             if decision.review is not None and decision.review.note:
-                out.append("  " * depth + t("decisions.plain.note", note=decision.review.note))
+                note = t("decisions.plain.note", note=decision.review.note)
+                if rejection_note(decision):
+                    note = _paint(theme, "error", note)
+                out.append("  " * depth + note)
         out.append("")
     return "\n".join(out).rstrip()
