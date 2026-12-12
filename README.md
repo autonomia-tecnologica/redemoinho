@@ -32,7 +32,7 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 
 - [`MANIFESTO.md`](MANIFESTO.md): por que o projeto existe; só o idealizador edita.
 - [`ARCH.md`](ARCH.md): arquitetura e segurança em bullets, a entrada do repositório.
-- [`docs/architecture.md`](docs/architecture.md): mapa completo, camadas, donos e dívidas.
+- [`docs/architecture.md`](docs/architecture.md): mapa completo, pastas, donos e dívidas.
 - [`docs/decisions/readme.md`](docs/decisions/readme.md): decisões como estado JSONL.
 
 ## Como a pessoa trabalha com a IA
@@ -45,9 +45,9 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 - O controle determinístico é o `forced-harness`: uma TUI agnóstica que orquestra backlog, plano e
   tarefa e chama Claude, Codex e OpenCode como subagentes.
 
-## Camadas
+## Pastas
 
-| camada | doc | o que é |
+| pasta | doc | o que é |
 |---|---|---|
 | `apps/` | [`docs/apps/apps.md`](docs/apps/apps.md) | apps com tela: um app por pasta, plataforma em subpasta (`android/`, `linux/`) |
 | `services/` | [`docs/services/services.md`](docs/services/services.md) | serviços da casa, `services/<local>/<stack>/` |

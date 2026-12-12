@@ -3,7 +3,7 @@
 Kit recomendado por atividade: o que comprar, a especificação que importa e o que evitar. Não é
 inventário, o que já existe, onde foi comprado, preço pago e garantia ficam na `~/Documents/Biblioteca`.
 
-Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave):
+Contrato da pasta (responsabilidade, proibições, donos de efeito e caminhos-chave):
 [`architecture.md`](../architecture.md).
 
 | atividade | arquivo | cobre |

@@ -142,7 +142,7 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
 `redemoinho decisions review` abre a revisão das decisões canônicas de `docs/decisions/data/*.jsonl`
 na mesma tela e com as mesmas teclas do backlog: arquivos, decisões e o detalhe de cada decisão;
 `a` aprova, `r` reprova com nota e `f` troca o filtro (pendentes, aprovadas, reprovadas, todas).
-A revisão é uma linha em `docs/decisions/reviews.jsonl`, com `decision`, `verdict`, `note` e
+A revisão é uma linha em `instance/decisions/reviews.jsonl`, com `decision`, `verdict`, `note` e
 `fingerprint`; o JSONL canônico não é editado. Reprovar exige nota; aprovar não. Se a decisão mudar
 depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como alterada (laranja) e pedir de novo.
 `--plain` imprime o mesmo estado, e `--topic`/`--file` limitam a revisão.

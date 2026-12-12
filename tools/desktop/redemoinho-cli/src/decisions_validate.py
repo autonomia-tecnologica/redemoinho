@@ -26,7 +26,7 @@ REQUIRED = (
 KINDS = {"principle", "rule", "constraint", "fact", "question"}
 STATUSES = {"decided", "open"}
 STRENGTHS = {"hard", "soft", None}
-SCOPES = {"manifesto", "readme", "arch", "seguranca", "harness", "outro"}
+SCOPES = {"manifesto", "readme", "arch", "security", "harness", "other"}
 ID = re.compile(r"^[a-z0-9]+-\d{3}$")
 TOPIC = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 DUPLICATE_ERROR = 0.85      # the same topic with almost the same text is a duplicate
@@ -40,7 +40,7 @@ STOPWORDS = set(
 # project stands without it (a domain rule may still hang from a constitution principle).
 CONSTITUTION = "constitution.jsonl"
 AI_DOMAIN = "harness.jsonl"
-CAMADA = re.compile(r"^camada:[a-z0-9]+(?:-[a-z0-9]+)*$")
+FOLDER = re.compile(r"^folder:[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINES = re.compile(r"^(\d+)-(\d+)$")
 
 
@@ -117,7 +117,7 @@ def load(data_dir, root):
             ids[row["id"]] = where
             if not TOPIC.match(row["topic"]):
                 errors.append(f"{where}: topic inválido {row['topic']!r}")
-            if row["scope"] not in SCOPES and not CAMADA.match(row["scope"]):
+            if row["scope"] not in SCOPES and not FOLDER.match(row["scope"]):
                 errors.append(f"{where}: scope inválido {row['scope']!r}")
             if row["kind"] not in KINDS:
                 errors.append(f"{where}: kind inválido {row['kind']!r}")

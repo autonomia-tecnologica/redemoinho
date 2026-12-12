@@ -5,7 +5,7 @@ assinatura da Autonomia Tecnológica e do Redemoinho, os ícones dos serviços e
 interface da web/Android. Esta pasta guarda só dado (config, imagem e markdown): quem desenha uma peça nova segue o que está aqui, e
 a marca própria começa em `identity/`. O código que gera tema, ícones e prévias mora em `apps/brand-generator/`.
 
-Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`architecture.md`](../architecture.md).
+Contrato da pasta (responsabilidade, proibições, donos de efeito e caminhos-chave): [`architecture.md`](../architecture.md).
 
 ## Regra
 

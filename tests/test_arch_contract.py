@@ -181,7 +181,7 @@ class MarkdownPlacement(unittest.TestCase):
 
 
 class LayerShape(unittest.TestCase):
-    """Raiz de camada só tem pastas de assunto."""
+    """Raiz de pasta só tem pastas de assunto."""
 
     def test_layer_roots_are_folders_only(self):
         paths = _paths()
@@ -190,7 +190,7 @@ class LayerShape(unittest.TestCase):
         self.assertEqual(
             arch_rules.layer_root_entries(paths),
             set(arch_rules.LAYER_ROOT_ALLOWLIST),
-            "allowlist de raiz de camada só encolhe",
+            "allowlist de raiz de pasta só encolhe",
         )
 
 
@@ -274,7 +274,7 @@ class HouseValues(unittest.TestCase):
 
 
 class WriteOwnership(unittest.TestCase):
-    """Código escreve no próprio domínio, não na camada vizinha."""
+    """Código escreve no próprio domínio, não na pasta vizinha."""
 
     def test_no_cross_layer_write(self):
         paths = _paths()
@@ -317,7 +317,7 @@ class BrakeSelfTests(unittest.TestCase):
     """O freio reprova o defeito de propósito: vermelho antes de verde."""
 
     def test_unclassified_dir_fails(self):
-        problems = arch_rules.taxonomy_problems(ROOT, ["novo/arquivo.py"], "## Camadas\n")
+        problems = arch_rules.taxonomy_problems(ROOT, ["novo/arquivo.py"], "## Pastas\n")
         self.assertTrue(any("sem tipo" in problem for problem in problems))
 
     def test_missing_layer_doc_fails(self):
@@ -325,7 +325,7 @@ class BrakeSelfTests(unittest.TestCase):
             base = Path(tmp)
             (base / "apps").mkdir()
             problems = arch_rules.taxonomy_problems(
-                base, ["apps/x.py"], "## Camadas\n\n| Apps | `apps/` |\n"
+                base, ["apps/x.py"], "## Pastas\n\n| Apps | `apps/` |\n"
             )
             self.assertTrue(any("falta o doc" in problem for problem in problems))
 
@@ -540,7 +540,7 @@ class MapSelfTests(unittest.TestCase):
         self.assertTrue(any("sem motivo" in p for p in row_problems(rows)))
 
     def test_missing_section_fails(self):
-        rows, problems = parse_rows("# ARCH\n\n## Camadas\n")
+        rows, problems = parse_rows("# ARCH\n\n## Pastas\n")
         self.assertEqual(rows, [])
         self.assertTrue(any("## Freios" in problem for problem in problems))
 

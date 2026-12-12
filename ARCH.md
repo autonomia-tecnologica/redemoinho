@@ -19,7 +19,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - `docs/` é para pessoas; não carrega regra para agente.
 - `SECURITY.md` é detalhe opcional: os invariantes de segurança estão aqui.
 
-## Camadas
+## Pastas
 
 - `apps/`: app por pasta, plataforma em subpasta (`android/`, `linux/`).
 - `services/`: um stack por pasta, `services/<local>/<stack>/`.
@@ -34,12 +34,13 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 
 ## Dependências
 
-- A direção é de cima para baixo; camada de baixo não importa camada de cima.
+- Uma pasta da raiz só usa outra quando isso está declarado; duas pastas nunca dependem uma da outra.
+- Arquivos de uma mesma pasta não dependem em círculo. Exceção: import dentro da função, com o motivo
+  escrito no arquivo.
 - `brand/` é dado e montante; nenhum consumidor escreve nele. O gerador fica em `apps/brand-generator/`.
 - `tools/` é folha; não importa `apps/`, `brand/`, `dotfiles/` nem `services/`.
 - `apps/` não importa `dotfiles/` nem `tools/`.
 - `services/` lê `dotfiles/`, nunca escreve, e não conhece `ansible/`.
-- Ciclo entre camadas é proibido; dentro da mesma camada, só import local com motivo no arquivo.
 
 ## Dono único por efeito
 
@@ -85,16 +86,16 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 
 ## Operação
 
-- Código em inglês; texto para pessoas em pt-BR.
+- Código em inglês; texto para pessoas no idioma delas, com o original em pt-BR.
 - Commit termina com `AI Generated`, sem coautoria de ferramenta.
 - Arquivo-fonte até 600 linhas; acima disso, quebre em módulos.
 - `make lint`, `make test` e `make check` são a validação; a CI roda a mesma sequência.
 - Decisão nova entra primeiro no JSONL; documento é atualizado depois.
-- Mudou camada, dono ou dívida, o JSONL muda no mesmo commit.
+- Mudou pasta, dono ou dívida, o JSONL muda no mesmo commit.
 
 ## Detalhe
 
-- `docs/architecture.md`: mapa completo, camadas, donos, eventos, ciclo de vida e dívidas.
+- `docs/architecture.md`: mapa completo, pastas, donos, eventos, ciclo de vida e dívidas.
 - `docs/tools/forced-harness.md`: papel, fronteira e ACP do app de controle determinístico.
 - `docs/decisions/readme.md`: formato e fluxo dos registros JSONL.
 - `SECURITY.md`: modelo de ameaça e invariantes em detalhe.

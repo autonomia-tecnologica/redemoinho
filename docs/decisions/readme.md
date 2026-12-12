@@ -12,7 +12,8 @@ regras para LLMs. O `topic` é a chave de conflito: decisões sobre o mesmo assu
 |---|---|
 | `data/*.jsonl` | o estado canônico ativo, enxuto: princípio, regra e restrição |
 | `archive/*.jsonl` | o que saiu do estado ativo; não é lido pelo validador nem pela tela |
-| `reviews.jsonl` | a revisão da pessoa: aprovação ou reprovação com nota, uma linha por revisão |
+| `endorsements.jsonl` | o selo do idealizador: os textos que ele aprovou; informa e não decide |
+| `instance/decisions/reviews.jsonl` | a revisão do arquiteto, na instância: aprovação ou reprovação com nota |
 | `../../ARCH.md` | entrada de arquitetura e segurança; o formato dos registros está neste documento |
 | `tools/desktop/redemoinho-cli/src/decisions_validate.py` | o freio: schema, ids, pai, fonte e citação; e o relatório de leitura |
 | `tools/desktop/redemoinho-cli/src/decisions_import.py` | ferramenta de importação das extrações para `data/` |
@@ -28,9 +29,9 @@ aceita, na ordem da tabela.
 |---|---|---|
 | `constitution.jsonl` | a constituição: princípio que vale para o projeto inteiro, raramente muda e continua valendo se amanhã não existir IA; só `principle`, sempre raiz | caminho, ferramenta, comando, versão, número ou orientação de IA |
 | `security.jsonl` | segredo e chave, privilégio (sudo e root), acesso e identidade, permissão da sessão, exposição de rede, modelo de ameaça, procedência e validação de entrada | organização de pastas, estilo ou fluxo da sessão, mesmo que citem segurança como motivo |
-| `architecture.jsonl` | o desenho do repo e da rede que cruza camadas: dependência, dono único por efeito, definição e instância, deploy, CLI e extensões, linguagens, código, documentação e escrita | como a sessão de IA trabalha, regra de uma pasta só e aparência |
+| `architecture.jsonl` | o desenho do repo e da rede que cruza pastas: dependência, dono único por efeito, definição e instância, deploy, CLI e extensões, linguagens, código, documentação e escrita | como a sessão de IA trabalha, regra de uma pasta só e aparência |
 | `harness.jsonl` | a parte de IA, separada do projeto: os princípios de IA (custo, abstração delegada, código pela IA, acesso, interação estruturada, viés) e como a sessão trabalha com a pessoa (Fila e backlog, modelos, teste e validação pela IA, commit e contexto) | o desenho do código (arquitetura) e o que é privilégio ou segredo (segurança) |
-| `layers.jsonl` | regra que vale dentro de uma pasta de topo só (`apps`, `services`, `ansible`, `tools`, `dotfiles`, a oficina em `docs/workshop`), com `scope` `camada:<pasta>` | regra que cruza camadas e a marca |
+| `layers.jsonl` | regra que vale dentro de uma pasta de topo só (`apps`, `services`, `ansible`, `tools`, `dotfiles`, a oficina em `docs/workshop`), com `scope` `folder:<pasta>` | regra que cruza pastas e a marca |
 | `brand.jsonl` | marca e tema: identidade visual, tokens, cor, tipografia, logos e o tema das superfícies (inclusive as cores da CLI) | validação de SVG e procedência de logo como defesa, que são segurança |
 
 O prefixo do id é a origem do registro (`arch-`, `har-`, `sec-`, `layer-`, `svc-`), não o domínio:
@@ -38,7 +39,7 @@ um nó movido de arquivo mantém o id, e a revisão continua valendo se o texto 
 o prefixo do domínio em que nasce. O `topic` é a chave de conflito.
 
 O `scope` diz onde a regra se aplica e acompanha o domínio (`manifesto` na constituição,
-`seguranca`, `arch`, `harness`, `camada:<pasta>` e `camada:brand`). Os valores `readme` e `outro`
+`security`, `arch`, `harness`, `folder:<pasta>` e `folder:brand`). Os valores `readme` e `outro`
 são origem antiga e só aparecem em nó já aprovado; mudam quando a pessoa editar o nó.
 
 ## Níveis
@@ -71,17 +72,22 @@ de revisão lê só `data/`; o arquivo morto serve para consulta e restauração
 
 ## Revisão como legislador
 
-`redemoinho decisions review` revisa de cima para baixo, uma camada por vez: primeiro a constituição
+`redemoinho decisions review` revisa de cima para baixo, um nível por vez: primeiro a constituição
 inteira, depois as regras gerais, depois as leis do projeto; a parte de IA vem depois, marcada como
-separada do projeto, com os mesmos três níveis. A primeira tela lista as camadas, cada uma com
-quantas linhas faltam; Enter abre a camada, com o texto de cada linha em primeiro lugar, o nível, o
+separada do projeto, com os mesmos três níveis. A primeira tela lista os níveis, cada um com
+quantas linhas faltam; Enter abre o nível, com o texto de cada linha em primeiro lugar, o nível, o
 estado nas cores da CLI e o id discreto no fim. Enter abre o item: acima dele aparecem, só como
 contexto, as linhas de onde ele descende (princípio, regra geral), cada uma com o seu estado, e um
 aviso quando a linha de cima está pendente, alterada ou reprovada. `a` aprova e `r` reprova com
-nota, um item por vez; ←→ anda na mesma camada. `--plain` imprime a mesma ordem e a mesma hierarquia.
+nota, um item por vez; ←→ anda no mesmo nível. `--plain` imprime a mesma ordem e a mesma hierarquia.
 
 No item, ↑↓ escolhe o campo e Enter edita; o JSONL canônico é gravado só se o estado inteiro passar
 no validador, e a linha volta se não passar. A revisão (aprovar/reprovar) continua no ledger.
+
+A revisão fica na instância porque cada arquiteto aprova as próprias regras. Ao lado dela,
+`instance/decisions/config.json` tem duas chaves, desligadas quando o arquivo não existe:
+`idealizer` (aprovar também grava o selo público) e `require_approval` (a IA só recebe o que foi
+aprovado; desligada enquanto a revisão está no começo).
 
 `reviews.jsonl` fica fora de `data/` porque `data/` é lido como decisão. Cada linha é um objeto só
 com `decision`, `verdict` (`approved` ou `rejected`), `note` e `fingerprint`; a última linha de uma

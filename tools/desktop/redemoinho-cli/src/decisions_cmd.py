@@ -2,7 +2,7 @@
 
 Review: with a terminal it opens the screen (`decisions_tui.py`, Textual, loaded only then); in a
 pipe or with `--plain` it prints the same state as text. Approving or rejecting writes an append-only
-review in `docs/decisions/reviews.jsonl`; the screen can edit one field of the canonical JSONL after
+review in `instance/decisions/reviews.jsonl`; the screen can edit one field of the canonical JSONL after
 the whole state validates, and this command line never edits it.
 
     redemoinho decisions review [--plain] [--all | --pending | --approved | --rejected]
@@ -101,6 +101,14 @@ def _rejected(reviews_path):
     return core.rejected_ids(core.load_reviews(reviews_path))
 
 
+def _not_rules(data_dir, reviews_path):
+    """Ids an agent must not read as rules: rejected, or not approved when approval is required."""
+    decisions = core.load_reviewed(data_dir, reviews_path=reviews_path)
+    allowed = {decision.id for decision in core.in_force(decisions)}
+    return {decision.id for decision in decisions
+            if decision.status == "decided" and decision.id not in allowed}
+
+
 def _context(args, data_dir, reviews_path):
     try:
         decisions = core.load_reviewed(data_dir, reviews_path=reviews_path)
@@ -134,8 +142,10 @@ def _report(args, data_dir, full, reviews_path):
     if rest:
         return _usage()
     nodes, errors, warnings = _load(directory)
-    print(validate.report(nodes, errors, warnings, full=full,
-                          rejected=_rejected(reviews_path)), end="")
+    rejected = _rejected(reviews_path)
+    hidden = _not_rules(directory, reviews_path) - rejected
+    print(validate.report([node for node in nodes if node["id"] not in hidden], errors, warnings,
+                          full=full, rejected=rejected), end="")
     return 1 if errors else 0
 
 
@@ -160,9 +170,9 @@ def _topic(args, data_dir, reviews_path):
     if rest:
         return _usage()
     nodes, _errors, _warnings = _load(directory)
-    rejected = _rejected(reviews_path)
+    hidden = _not_rules(directory, reviews_path)
     for node in nodes:
-        if node["topic"] == topic and node["status"] == "decided" and node["id"] not in rejected:
+        if node["topic"] == topic and node["status"] == "decided" and node["id"] not in hidden:
             print(f"{node['id']} ({node['scope']}, {node['strength']}): "
                   f"{node['text']} [{validate.where(node)}]")
     return 0
@@ -233,8 +243,7 @@ def main(rest, interactive=None, data_dir=None, reviews_path=None):
     except core.ReviewError as refused:
         print(t(refused.key, **refused.values), file=sys.stderr)
         return 1
-    for decision in decisions:
-        decision.review = reviews.get(decision.id)
+    core.attach_reviews(decisions, reviews, reviews_path)
     decisions = _selected(decisions, topic, file_name)
     if not decisions:
         print(t("decisions.none"))

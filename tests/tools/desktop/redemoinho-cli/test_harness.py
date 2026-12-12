@@ -565,17 +565,17 @@ class HarnessRulesTest(unittest.TestCase):
 
     def test_tests_start_with_the_code(self):
         text = self.rule_text()
-        self.assertIn("teste nasce com o código", text)
+        self.assertIn("escreve junto com o código", text)
         self.assertIn("não é opcional", text)
         self.assertIn("roda a validação e devolve números", text)
         self.assertIn("exceção ou pr", text)
 
     def test_little_assistance_is_the_default(self):
         text = self.rule_text()
-        self.assertIn("pouca assistência", text)
+        self.assertIn("pouca intervenção", text)
         self.assertIn("decide a implementação", text)
-        self.assertIn("pergunta só a decisão grande", text)
-        self.assertIn("não significa bypasspermissions", text)
+        self.assertIn("só pergunta à pessoa em três casos", text)
+        self.assertIn("bypasspermissions", text)
 
     def test_harness_requires_headless_tests(self):
         text = self.rule_text()

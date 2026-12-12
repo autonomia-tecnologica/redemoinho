@@ -5,7 +5,7 @@ sem AndroidX e sem Gradle (`build.py` compila, assina e confere); os APKs saem e
 repo (gitignored), que o Syncthing leva ao celular. Linux: pacote Python com entry point próprio,
 serviço de usuário e superfície na Waybar mais o `tools/desktop/redemoinho-cli`.
 
-Contrato da camada (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](../../ARCH.md).
+Contrato da pasta (responsabilidade, proibições, donos de efeito e caminhos-chave): [`ARCH.md`](../../ARCH.md).
 
 ## Catálogo único
 

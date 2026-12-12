@@ -1,8 +1,8 @@
 """Freio de arquitetura do Redemoinho (dívida declarada no `ARCH.md`).
 
 Reprova o que o `arch-format.md` exige: as seções mínimas do `ARCH.md` na ordem,
-toda pasta de código citada na seção Camadas e nenhum import de módulo entre
-camadas na direção proibida. Também cobra a ficha `ARCH.md` de cada camada, para
+toda pasta de código citada na seção Pastas e nenhum import de módulo entre
+pastas na direção proibida. Também cobra a ficha `ARCH.md` de cada pasta, para
 o detalhe que saiu da raiz não sumir. Só `unittest` e stdlib: sem
 dependência nova.
 
@@ -34,7 +34,7 @@ ARCH = ROOT / "docs" / "architecture.md"
 
 # Títulos exatos, nesta ordem (`~/.local/share/ai-workspace/harness/arch-format.md`).
 REQUIRED_SECTIONS = (
-    "## Camadas",
+    "## Pastas",
     "## Direção de dependência",
     "## Dono único por efeito",
     "## Eventos",
@@ -47,7 +47,7 @@ REQUIRED_SECTIONS = (
     "## Manutenção",
 )
 
-# Pastas de código de topo que precisam aparecer na seção Camadas.
+# Pastas de código de topo que precisam aparecer na seção Pastas.
 CODE_DIRS = ("apps", "brand", "deps", "dotfiles", "services", "tools")
 
 # Human-readable indexes for the repository's main layers.
@@ -61,7 +61,7 @@ LAYER_DOCS = {
     "workshop": "workshop",
 }
 
-# Import de módulo proibido por camada, na direção declarada no `ARCH.md`.
+# Import de módulo proibido por pasta, na direção declarada no `ARCH.md`.
 FORBIDDEN_IMPORTS = {
     "brand": {"apps", "dotfiles", "services", "tools"},
     "apps": {"dotfiles", "tools"},
@@ -70,7 +70,7 @@ FORBIDDEN_IMPORTS = {
     "tools": {"apps", "brand", "dotfiles", "services"},
 }
 
-# Pasta gerada, ambiente local, cache ou instância privada: não é código-fonte da camada.
+# Pasta gerada, ambiente local, cache ou instância privada: não é código-fonte da pasta.
 # `instance/` é outro repo (gitignored), montado dentro do checkout só para uso local.
 # Pasta oculta de código (`.local`, `.config`) NÃO entra aqui: o freio de tamanho conta
 # o arquivo.
@@ -154,8 +154,8 @@ def section_problems(text: str) -> list[str]:
 
 
 def unlisted_code_dirs(text: str) -> list[str]:
-    """Pastas de código de topo que não aparecem na seção Camadas."""
-    body = section_body(text, "## Camadas")
+    """Pastas de código de topo que não aparecem na seção Pastas."""
+    body = section_body(text, "## Pastas")
     return [
         name
         for name in CODE_DIRS
@@ -188,7 +188,7 @@ def python_files(folder: Path) -> list[Path]:
 
 
 def import_problems(base: Path) -> list[str]:
-    """Imports de módulo na direção proibida entre camadas."""
+    """Imports de módulo na direção proibida entre pastas."""
     problems: list[str] = []
     for layer, forbidden in FORBIDDEN_IMPORTS.items():
         for path in python_files(base / layer):
@@ -350,7 +350,7 @@ class ArchitectureDocument(unittest.TestCase):
         self.assertEqual(
             missing,
             [],
-            "pasta de código fora da seção Camadas: " + ", ".join(missing),
+            "pasta de código fora da seção Pastas: " + ", ".join(missing),
         )
 
 
@@ -365,7 +365,7 @@ class LayerDocs(unittest.TestCase):
 
 
 class LayerImports(unittest.TestCase):
-    """Nenhum módulo de camada importa outra na direção proibida."""
+    """Nenhum módulo de pasta importa outra na direção proibida."""
 
     def test_no_forbidden_cross_layer_imports(self):
         problems = import_problems(ROOT)
@@ -409,7 +409,7 @@ class BrakeSelfTests(unittest.TestCase):
         self.assertTrue(section_problems("\n".join(titles)))
 
     def test_unlisted_code_dir_fails(self):
-        text = "## Camadas\n\n`apps/` e `deps/arch/core.txt`\n"
+        text = "## Pastas\n\n`apps/` e `deps/arch/core.txt`\n"
         self.assertIn("brand", unlisted_code_dirs(text))
 
     def test_cross_layer_import_fails(self):

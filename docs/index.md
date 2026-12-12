@@ -3,8 +3,8 @@
 Este índice reúne a documentação escrita para pessoas. As decisões canônicas ficam nos registros
 JSONL em `decisions/data/`; o formato e o fluxo desses registros estão em [`decisions/readme.md`](decisions/readme.md).
 
-Este é o índice da documentação. Tudo que descreve uma camada, um host, um serviço ou uma ferramenta
-mora em `docs/`; o código e os artefatos continuam na pasta da camada. A árvore abaixo é navegável
+Este é o índice da documentação. Tudo que descreve uma pasta, um host, um serviço ou uma ferramenta
+mora em `docs/`; o código e os artefatos continuam na pasta da pasta. A árvore abaixo é navegável
 sem abrir arquivo por arquivo.
 
 ## Entrada do projeto
@@ -19,9 +19,9 @@ sem abrir arquivo por arquivo.
 - [`SECURITY.md`](../SECURITY.md): modelo de ameaça, invariantes e o que o gerador recusa.
 - [`glossary.md`](glossary.md): glossário em linguagem simples de tudo que o repo usa (ferramentas, máquinas, serviços e conceitos).
 
-## Camadas
+## Pastas
 
-| camada | documentação | índice |
+| pasta | documentação | índice |
 |---|---|---|
 | `apps/` | [`apps/apps.md`](apps/apps.md) | [`docs/apps/apps.md`](apps/apps.md) |
 | `brand/` | [`brand/brand.md`](brand/brand.md) | [`docs/brand/brand.md`](brand/brand.md) (dado; código em `apps/brand-generator/`) |

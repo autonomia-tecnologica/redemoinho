@@ -56,7 +56,10 @@ def state_word(decision):
     """The verdict word, telling apart a decision edited after the person rejected it."""
     if decision.verdict == core.STALE and decision.rejected_by_person:
         return t("decisions.verdict.stale_rejected")
-    return verdict_word(decision.verdict)
+    word = verdict_word(decision.verdict)
+    if decision.endorsed and decision.verdict != core.APPROVED:
+        word += " · " + t("decisions.endorsed")
+    return word
 
 
 def rejection_note(decision):
@@ -195,7 +198,7 @@ def detail_pairs(decision, by_id=None, children=None, pending_below=None, simila
             value += " · " + t("decisions.review.note", note=decision.review.note)
         pairs.append((t("decisions.field.review"), value))
     else:
-        pairs.append((t("decisions.field.review"), t("decisions.verdict.pending")))
+        pairs.append((t("decisions.field.review"), state_word(decision)))
     if similar:
         pairs.append((t("decisions.field.similar"),
                       "\n".join(f"{other} ({score:.2f})" for other, score in similar)))

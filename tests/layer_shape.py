@@ -1,13 +1,13 @@
-"""Freio de estrutura fixa das camadas (`LayerShape` no `ARCH.md`).
+"""Freio de estrutura fixa das pastas (`LayerShape` no `ARCH.md`).
 
-A raiz de camada só tem pastas de assunto. Só
+A raiz de pasta só tem pastas de assunto. Só
 stdlib; as funções recebem a lista de arquivos versionados.
 """
 
 from __future__ import annotations
 
-# Estrutura fixa das camadas de código. A raiz da camada só tem pastas de assunto;
-# arquivo solto reprova salvo allowlist com motivo. `tests/` na raiz da camada reprova (a suíte mora na pasta do
+# Estrutura fixa das pastas de código. A raiz da pasta só tem pastas de assunto;
+# arquivo solto reprova salvo allowlist com motivo. `tests/` na raiz da pasta reprova (a suíte mora na pasta do
 # assunto; código e teste compartilhados vão em `apps/shared/`). Entrada
 # obsoleta reprova. `dotfiles/` fica fora: tem forma própria.
 SHAPED_LAYERS = ("apps", "brand", "services", "tools")
@@ -15,7 +15,7 @@ LAYER_ALLOWED_DIRS: dict[str, set[str]] = {}
 LAYER_FORBIDDEN_DIRS = {"tests"}
 BRAND_CORE = "núcleo da identidade"
 LAYER_ROOT_ALLOWLIST: dict[str, str] = {
-    "brand/readme.md": "índice humano da camada de marca; o dado continua nas pastas de assunto",
+    "brand/readme.md": "índice humano da pasta de marca; o dado continua nas pastas de assunto",
     "brand/manifest.json": BRAND_CORE,
     "brand/redemoinho.svg": BRAND_CORE,
     "brand/tokens.json": BRAND_CORE,
@@ -23,7 +23,7 @@ LAYER_ROOT_ALLOWLIST: dict[str, str] = {
 
 
 def layer_root_entries(paths: list[str], layers=SHAPED_LAYERS) -> set[str]:
-    """Itens soltos na raiz de camada: arquivo, ou pasta proibida (`tests`)."""
+    """Itens soltos na raiz de pasta: arquivo, ou pasta proibida (`tests`)."""
     found: set[str] = set()
     for relative in paths:
         parts = relative.split("/")
@@ -42,7 +42,7 @@ def layer_shape_problems(
     allowed_dirs: dict[str, set[str]] | None = None,
     layers=SHAPED_LAYERS,
 ) -> list[str]:
-    """Arquivo solto na raiz de camada, pasta fora da lista e allowlist obsoleta."""
+    """Arquivo solto na raiz de pasta, pasta fora da lista e allowlist obsoleta."""
     if allowlist is None:
         allowlist = LAYER_ROOT_ALLOWLIST
     if allowed_dirs is None:
@@ -51,16 +51,16 @@ def layer_shape_problems(
     present = layer_root_entries(paths, layers)
     for relative in sorted(present - set(allowlist)):
         problems.append(
-            f"{relative}: solto na raiz da camada; mova para uma pasta de assunto"
+            f"{relative}: solto na raiz da pasta; mova para uma pasta de assunto"
             " (ou allowlist com motivo)"
         )
     for relative, reason in sorted(allowlist.items()):
         if relative not in present:
             problems.append(
-                f"{relative}: allowlist de raiz de camada sem item; remova a entrada"
+                f"{relative}: allowlist de raiz de pasta sem item; remova a entrada"
             )
         if not reason.strip():
-            problems.append(f"{relative}: allowlist de raiz de camada sem motivo")
+            problems.append(f"{relative}: allowlist de raiz de pasta sem motivo")
     for layer, allowed in sorted(allowed_dirs.items()):
         folders = {
             relative.split("/")[1]

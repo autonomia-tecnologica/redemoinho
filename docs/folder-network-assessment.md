@@ -15,7 +15,7 @@ pasta que **descreve** a rede, e só parte dela **aplica** a rede.
 
 O que já está bom:
 
-- As camadas (`apps`, `services`, `hosts`, `tools`, `dotfiles`, `brand`, `ansible`) têm dono e regra
+- As pastas (`apps`, `services`, `hosts`, `tools`, `dotfiles`, `brand`, `ansible`) têm dono e regra
   escrita, e testes que travam o desenho (`tests/test_architecture.py`, `test_arch_contract.py`).
 - O público está separado do pessoal: valor real só na `instance/`, segredo só no cofre sops, e o
   histórico público foi reescrito sem dado pessoal.
@@ -48,7 +48,7 @@ Legado e duplicado encontrado:
 - `dotfiles/home/.zshrc`: cópia velha, fora do git, diferente da que o `~/.zshrc` usa; é dado pessoal
   esperando um `git add` errado (item 344).
 - O motor antigo de deploy e o `ansible/scripts/nas/deploy.py` seguem no repo até o 327.
-- A tabela de camadas do `ARCH.md` cita `workshop/`, pasta que não existe (item 312).
+- A tabela de pastas do `ARCH.md` cita `workshop/`, pasta que não existe (item 312).
 
 Riscos, do maior para o menor:
 
