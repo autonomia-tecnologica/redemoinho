@@ -544,10 +544,11 @@ class YamlSubsetTest(unittest.TestCase):
 class HarnessRulesTest(unittest.TestCase):
     """The written harness must state the new default: the AI writes code and tests together.
 
-    HARNESS.md is not versioned: it is generated from the canonical JSONL state (`redemoinho
-    decisions digest`, see installer.py). The test renders that text from the module, in memory,
-    instead of reading a tracked file or the harness installed on the machine. The budget is lifted
-    only here so the full decision text is visible: the installed digest shortens each line to fit.
+    HARNESS.md is not versioned: it is generated from the canonical JSONL state
+    (`decisions.harness_digest`, see installer.py). The test renders that text from the module, in
+    memory, instead of reading a tracked file or the harness installed on the machine. The budget is
+    lifted only here so the full decision text is visible: the installed digest shortens each line
+    to fit.
     """
 
     @classmethod
@@ -564,17 +565,17 @@ class HarnessRulesTest(unittest.TestCase):
 
     def test_tests_start_with_the_code(self):
         text = self.rule_text()
-        self.assertIn("teste nasce com o código", text)
+        self.assertIn("escreve junto com o código", text)
         self.assertIn("não é opcional", text)
         self.assertIn("roda a validação e devolve números", text)
         self.assertIn("exceção ou pr", text)
 
     def test_little_assistance_is_the_default(self):
         text = self.rule_text()
-        self.assertIn("pouca assistência", text)
+        self.assertIn("pouca intervenção", text)
         self.assertIn("decide a implementação", text)
-        self.assertIn("pergunta só a decisão grande", text)
-        self.assertIn("não significa bypasspermissions", text)
+        self.assertIn("só pergunta à pessoa em três casos", text)
+        self.assertIn("bypasspermissions", text)
 
     def test_harness_requires_headless_tests(self):
         text = self.rule_text()

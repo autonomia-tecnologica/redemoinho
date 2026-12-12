@@ -1,9 +1,9 @@
 # Arquitetura do repositório
 
-Mapa descritivo do Redemoinho para pessoas: camadas, dependências, donos de efeitos e organização do
+Mapa descritivo do Redemoinho para pessoas: pastas, dependências, donos de efeitos e organização do
 repositório. A entrada é o `ARCH.md` da raiz, em bullets; este mapa é o detalhe. As decisões canônicas
 ficam em `docs/decisions/data/*.jsonl`; este mapa não cria regras nem substitui os registros. Os
-índices das camadas também ficam em `docs/`.
+índices das pastas também ficam em `docs/`.
 
 A interação do arquiteto com a sessão acontece em `redemoinho backlog`: a IA trabalha e deixa ali uma
 fila única, na ordem recomendada, com o que ele precisa decidir, rodar e avaliar (decisões, comandos e
@@ -71,22 +71,22 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | o que é útil mas não é a definição da rede (mídia, jogos e afins) | extensão declarada pela instância, com o clone em `extras/` (fora do git do repo de definição); até a migração, os clones antigos `media/` e `games/` na instância | a pessoa decide a migração |
 | documentos pessoais (compras, garantias, notas) | `~/Documents/Biblioteca`, fora do repo | a pessoa |
 
-## Camadas
+## Pastas
 
-| camada | pasta/arquivos | responsabilidade | proibido |
+| nome | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
 | Marca | `brand/` (dado) e `apps/brand-generator/` (código): [`docs/brand/brand.md`](brand/brand.md) | `brand/` guarda config, imagem e markdown (tokens, SVG-fonte, manifesto e `dist/`); o app gera tema, ícones e prévias e escreve em `brand/dist/` | guardar código em `brand/`; pintar tela de app; falar com serviço externo |
 | Apps | `apps/`: [`docs/apps/apps.md`](apps/apps.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`) e o firmware do aparelho que o app controla em `firmware/`; build headless, ícone derivado da marca; o backend do painel (API, PKI e CLI da CA) fica em `apps/panel/backend/` e o agente de monitoramento de cada máquina (heartbeat para a API, sem SSH) em `apps/panel/agent/` | instalar no aparelho; guardar dado do usuário |
 | Ambiente | `dotfiles/`: [`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); gravar segredo em claro |
 | Serviços | `services/`: [`docs/services/services.md`](services/services.md) | a definição do serviço por local (`nas`, `desktop`, `vps`), inclusive a variante por máquina; a máquina que o `ansible/` declara aplica | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
-| Ferramentas | `tools/`: [`docs/tools/tools.md`](tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `desktop/redemoinho-cli` (a CLI `redemoinho`, com `vm/` e `emulation/`) e `atchi` | virar camada de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
+| Ferramentas | `tools/`: [`docs/tools/tools.md`](tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `desktop/redemoinho-cli` (a CLI `redemoinho`, com `vm/` e `emulation/`) e `atchi` | virar pasta de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
 | Ansible | `ansible/`: [`docs/ansible/ansible.md`](ansible/ansible.md) | playbooks, roles genéricos de deploy (cada um opt-in), `preflight` que falha sem a lista de features e `files/`/`scripts/` com a config e os scripts das máquinas; sem dado de máquina | embutir dado pessoal; rodar sem opt-in declarado na instância; conectar em máquina fora do comando da pessoa |
 | Dependências | `deps/` | arquivos por ecossistema (`arch/`, `python/` e `pins/`): pacotes Arch, pacote Python e pins buscados por URL/sha256 ou git; cada pacote com a finalidade no comentário de cima, e só o que o idealizador aprovou | pacote de AUR ou de derivado; pacote sem finalidade escrita ou sem aprovação do idealizador |
-| Automação | `Makefile`, `tests/`, `.github/workflows/`, `.githooks/` | rodar as suítes, a validação de camadas e a CI headless | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); guardar segredo |
+| Automação | `Makefile`, `tests/`, `.github/workflows/`, `.githooks/` | rodar as suítes, a validação de pastas e a CI headless | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); guardar segredo |
 | Oficina | `docs/workshop/` (só documentação, sem pasta de topo): [`docs/workshop/workshop.md`](workshop/workshop.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
 | Documentos | `MANIFESTO.md`, `README.md`, `SECURITY.md` e `docs/architecture.md` | a visão do idealizador (o `MANIFESTO.md`, que só ele edita), resumo do projeto, segurança e arquitetura derivada | virar histórico ou diário |
 
-Cada camada de código tem a documentação humana citada na tabela; `deps/` é um conjunto de arquivos
+Cada pasta de código tem a documentação humana citada na tabela; `deps/` é um conjunto de arquivos
 por ecossistema e a automação e os documentos vivem na raiz. Toda suíte mora em `tests/` na raiz,
 espelhando a pasta testada (`tests/ansible/`, `tests/services/<local>/<stack>/`), e roda pelo
 `make test-<suíte>`. `services/` guarda a definição do serviço
@@ -102,22 +102,23 @@ ela declara o conjunto do ambiente e não substitui o alvo de pacotes
 
 - `brand/` é dado (config, imagem e markdown) e é a montante: guarda `tokens.json` e os SVG-fonte;
   o código que gera e escreve `brand/dist/` mora em `apps/brand-generator/`. Nenhum consumidor
-  escreve em `brand/`; chamar o dono (rodar o gerador ou ler o SVG) não é importar a camada.
+  escreve em `brand/`; chamar o dono (rodar o gerador ou ler o SVG) não é importar a pasta.
 - `dotfiles/` aplica o que saiu de `brand/dist/`; `apps/shared/brand_icon.py` lê o SVG de `brand/` no build.
 - `ansible/files/` referencia `services/` por caminho e mantém cópia dos ícones de
-  `brand/services/own/`, `brand/services/upstream/` e `brand/ui/`; não importa código de outra camada.
+  `brand/services/own/`, `brand/services/upstream/` e `brand/ui/`; não importa código de outra pasta.
 - `apps/brand-generator/` lê o dado de `brand/` e não importa `dotfiles/`, `services/` nem `tools/`.
 - `services/` pode ler `dotfiles/` (segredos e `pkg/`), nunca escrever nele; não conhece `ansible/`.
 - `tools/` não importa `apps/`, `brand/`, `dotfiles/` nem `services/`; é folha. Exceções de
   caminho: `tools/desktop/redemoinho-cli/secrets` lê e escreve `instance/dotfiles/secrets.enc.yaml`; `tools/desktop/redemoinho-cli/vm`
   lê a chave WireGuard do mesmo cofre (nunca a escreve) e o `redemoinho` a chama em `commands.json`.
 - `apps/` não importa `dotfiles/` nem `tools/`.
-- Camada de baixo não importa camada de cima. Ciclo entre camadas é proibido; ciclo dentro da mesma
-  camada só com import local e motivo declarado no arquivo.
+- Uma pasta da raiz só usa outra quando isso está declarado; duas pastas nunca dependem uma da outra.
+- Arquivos de uma mesma pasta não dependem em círculo. Exceção: import dentro da função, com o motivo
+  escrito no arquivo.
 
 ## Dono único por efeito
 
-Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `ARCH.md` da camada.
+Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `ARCH.md` da pasta.
 
 | efeito | dono | como se pede |
 |---|---|---|
@@ -127,16 +128,16 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 | ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
 | build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/shared/brand_icon.py` ([`docs/apps/apps.md`](apps/apps.md)) | roda na pasta do app |
 | cada chamada a serviço externo | `tools/desktop/atchi/atchi/core/jev.py` (Jev) e o doc de cada stack em `docs/services/<stack>.md` ([`docs/tools/tools.md`](tools/tools.md), [`docs/services/services.md`](services/services.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
-| escrita de arquivo e persistência | a camada dona do domínio: `brand/dist/`, `$HOME`, APK, máquina (`ansible/files/`, aplicado pelos roles) ou o arquivo de estado da ferramenta | escreve só no próprio domínio; o resto pede ao dono |
-| formatação de caminho | `pathlib` na camada dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/shared/brand_icon.py` e nos scripts de `dotfiles/`/`tools/desktop/redemoinho-cli/deploy/` | resolve com a raiz da camada; não monta string com `/home/...` |
+| escrita de arquivo e persistência | a pasta dona do domínio: `brand/dist/`, `$HOME`, APK, máquina (`ansible/files/`, aplicado pelos roles) ou o arquivo de estado da ferramenta | escreve só no próprio domínio; o resto pede ao dono |
+| formatação de caminho | `pathlib` na pasta dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/shared/brand_icon.py` e nos scripts de `dotfiles/`/`tools/desktop/redemoinho-cli/deploy/` | resolve com a raiz da pasta; não monta string com `/home/...` |
 | id do backlog | backlog local, não versionado (próximo id no topo) | a sessão principal escreve |
-| texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o doc da camada em `docs/` | não nasce no meio da lógica |
+| texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o doc da pasta em `docs/` | não nasce no meio da lógica |
 | configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/desktop/redemoinho-cli` ([`docs/tools/tools.md`](tools/tools.md)) | a pessoa edita a config; a ferramenta escreve o estado |
 
 ## Papéis
 
 Nomenclatura canônica de gente, equipamento e servidor, usada por `ansible/`, `services/` e
-`SECURITY.md`. O detalhe de cada papel mora na ficha da camada que o aplica.
+`SECURITY.md`. O detalhe de cada papel mora na ficha da pasta que o aplica.
 
 | dimensão | papéis | definição |
 |---|---|---|
@@ -268,7 +269,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `dotfiles/pkg/arch-base.txt` | alvo curado do desktop | a pessoa |
 | `apps/<nome>/config.json` | `build.py` do app | a pessoa |
 
-Cada ficha de camada repete só os arquivos do próprio domínio.
+Cada ficha de pasta repete só os arquivos do próprio domínio.
 
 ## Idioma e contratos
 
@@ -310,7 +311,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 
 | dívida | motivo | direção da correção |
 |---|---|---|
-| `ARCH.md` derivado do código | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Camadas e Dono único; o que ela mudar vale sobre o texto atual |
+| `ARCH.md` derivado do código | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Pastas e Dono único; o que ela mudar vale sobre o texto atual |
 | 5 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
 | o que cada pasta XDG da home (`~/Documents` e as demais) pode receber, e como conversa com o Redemoinho, não está decidido | a regra do `~/Documents/Biblioteca` é uma recomendação; o resto da home segue em aberto | a pessoa decide; até lá a sessão não grava nada na home |
 | os tipos de entidade da rede (desktop, servidor, roteador, modem, KVM, celular) e os nomes deles não estão decididos, e roteador, modem e KVM ainda não têm definição no repo | tipos e nomes são decisão do idealizador, em aberto na fila do [`docs/decisions/readme.md`](decisions/readme.md) (item A); até lá o role `nas` não é renomeado e nenhum nome é inventado | o idealizador decide tipos e nomes; depois, uma definição Ansible simples por tipo, só com as configurações a fazer (fixar IP, DNS do AdGuard e afins), sem tratar marca de modem ou roteador; o KVM é do idealizador |
@@ -319,8 +320,8 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
 
 ## Manutenção
 
-- Mudou camada, dono, evento ou dívida, o `docs/architecture.md` muda no mesmo commit do código; mudou o
-  detalhe de uma camada, muda o `ARCH.md` daquela pasta.
+- Mudou pasta, dono, evento ou dívida, o `docs/architecture.md` muda no mesmo commit do código; mudou o
+  detalhe de uma pasta, muda o `ARCH.md` daquela pasta.
 - A migração que fecha uma dívida tira a linha daqui e a do freio no mesmo commit.
 - Este arquivo é um documento fechado: descreve só o estado atual, sem data, autor nem "substitui a de".
   O histórico mora no commit.
@@ -329,7 +330,7 @@ Cada ficha de camada repete só os arquivos do próprio domínio.
   exceção.
 - Pedido novo do arquiteto que conflite com seção existente: a sessão aponta o conflito e espera a
   decisão; não reescreve a seção por conta própria.
-- A raiz fica enxuta: detalhe que só vale para uma camada desce para `<camada>/ARCH.md`; o contrato
+- A raiz fica enxuta: detalhe que só vale para uma pasta desce para `<pasta>/ARCH.md`; o contrato
   comum sobe para cá.
 
 ## Freios
@@ -342,9 +343,9 @@ encolhe: entrada obsoleta reprova no mesmo commit.
 | regra | freio | teste | estado |
 |---|---|---|---|
 | seções e ordem do contrato | `tests/test_architecture.py::ArchitectureDocument` | `test_required_sections_in_order` | ok |
-| pasta de código na seção Camadas | `tests/test_architecture.py::ArchitectureDocument` | `test_code_dirs_listed_in_layers` | ok |
-| ficha de cada camada em `docs/` | `tests/test_architecture.py::LayerDocs` | `test_layer_documentation_exists` | ok |
-| import de camada na direção proibida | `tests/test_architecture.py::LayerImports` | `test_no_forbidden_cross_layer_imports` | ok |
+| pasta de código na seção Pastas | `tests/test_architecture.py::ArchitectureDocument` | `test_code_dirs_listed_in_layers` | ok |
+| ficha de cada pasta em `docs/` | `tests/test_architecture.py::LayerDocs` | `test_layer_documentation_exists` | ok |
+| import de pasta na direção proibida | `tests/test_architecture.py::LayerImports` | `test_no_forbidden_cross_layer_imports` | ok |
 | `brand/` é dado, não código | `tests/test_architecture.py::BrandIsDataOnly` | `test_no_code_under_brand` | allowlist: BRAND_CODE_ALLOWLIST |
 | `ansible/` declara a máquina, não carrega lógica de deploy | `tests/test_architecture.py::AnsibleIsDeclaration` | `test_no_deploy_code_under_ansible` | allowlist: ANSIBLE_CODE_ALLOWLIST |
 | escrita fora do próprio dono | `tests/test_arch_contract.py::WriteOwnership` | `test_no_cross_layer_write` | allowlist: WRITE_ALLOWLIST |
@@ -353,7 +354,7 @@ encolhe: entrada obsoleta reprova no mesmo commit.
 | instância guarda só valor, nunca definição copiada | `tests/test_instance_variables.py::InstanceVariablesOnly` | `test_instance_keeps_only_values` | ok |
 | dado pessoal em texto livre fora do público | - | - | texto: coberto pelo `gitleaks` (pre-commit e CI) e pelo `tools/desktop/redemoinho-cli/pii-scan`, com os padrões fora do git; não existe lista pública desses valores para um teste ler |
 | pasta de topo classificada e com doc do tipo | `tests/test_arch_contract.py::LayoutTaxonomy` | `test_top_level_dirs_classified` | ok |
-| raiz de camada só com pastas | `tests/test_arch_contract.py::LayerShape` | `test_layer_roots_are_folders_only` | allowlist: LAYER_ROOT_ALLOWLIST |
+| raiz de pasta só com pastas | `tests/test_arch_contract.py::LayerShape` | `test_layer_roots_are_folders_only` | allowlist: LAYER_ROOT_ALLOWLIST |
 | toda suíte em `tests/` na raiz, espelhando a pasta testada | `tests/test_arch_contract.py::TestsLocation` | `test_no_tests_dir_outside_root` | allowlist: TESTS_ALLOWLIST |
 | markdown fora de `docs/` com motivo | `tests/test_arch_contract.py::MarkdownPlacement` | `test_no_unlisted_markdown` | allowlist: MARKDOWN_ALLOWLIST |
 | caminho fixo de usuário e `/srv` fora de `ansible/files/` | `tests/test_arch_contract.py::FixedPaths` | `test_no_fixed_user_path` | allowlist: FIXED_PATH_ALLOWLIST |
@@ -367,7 +368,7 @@ encolhe: entrada obsoleta reprova no mesmo commit.
 
 - Um módulo por responsabilidade e um arquivo por módulo. Arquivo que serve a duas responsabilidades
   é dividido, não comentado.
-- Arquivo não acumula camadas: regra de negócio, I/O, formatação e acesso a serviço externo não moram
+- Arquivo não acumula pastas: regra de negócio, I/O, formatação e acesso a serviço externo não moram
   no mesmo arquivo. O ponto de entrada é fino; a lógica fica em módulo importável e testável.
 - A divisão existe para o trabalho paralelo: uma fatia deve tocar poucos arquivos e `Caminhos`
   disjuntos, para duas fatias não disputarem o mesmo arquivo no merge.

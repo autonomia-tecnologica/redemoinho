@@ -1,13 +1,12 @@
-"""`redemoinho decisions`: review, digest and the canonical JSONL validator.
+"""`redemoinho decisions`: review, the agent context and the canonical JSONL validator.
 
 Review: with a terminal it opens the screen (`decisions_tui.py`, Textual, loaded only then); in a
 pipe or with `--plain` it prints the same state as text. Approving or rejecting writes an append-only
-review in `docs/decisions/reviews.jsonl`; the screen can edit one field of the canonical JSONL after
+review in `instance/decisions/reviews.jsonl`; the screen can edit one field of the canonical JSONL after
 the whole state validates, and this command line never edits it.
 
     redemoinho decisions review [--plain] [--all | --pending | --approved | --rejected]
                                 [--topic TOPICO] [--file ARQUIVO]
-    redemoinho decisions digest
     redemoinho decisions context [DOMINIO ...]
     redemoinho decisions check [DIR]
     redemoinho decisions summary [DIR]
@@ -16,18 +15,20 @@ the whole state validates, and this command line never edits it.
     redemoinho decisions topic TOPICO [DIR]
     redemoinho decisions import [--src DIR] [--dest DIR] [--only LISTA]
 
-Digest: prints the compact HARNESS.md generated from the decided harness scope; the installer uses
-the same renderer. Context: prints the state an agent reads, by domain file. Every agent-facing view
-(digest, context, topic, open and the summary lists) leaves out a decision whose last review is a
-rejection: it stays in the state, inert, until the person approves it again. The validator subcommands expose the package modules that used to be standalone
-scripts: the report body keeps its existing words, and every other message the person reads comes
-from i18n.
+Context: prints the state an agent reads, by domain file; it is the only way an agent reads the
+decisions (the old `digest` subcommand is gone; the installer still renders its HARNESS.md from
+`decisions.harness_digest`, in code). Every agent-facing view (context, topic, open and the summary
+lists) leaves out a decision whose last review is a rejection: it stays in the state, inert, until
+the person approves it again. The validator subcommands expose the package modules that used to
+be standalone scripts: the report body keeps its existing words, and every other message the person
+reads comes from i18n. The review screen and `--plain` run layer by layer (`decisions_layers.py`).
 """
 import sys
 from pathlib import Path
 
 import decisions as core
 import decisions_import as importer
+import decisions_layers as layers
 import decisions_validate as validate
 import colors
 import decisions_view as view
@@ -78,28 +79,10 @@ def _selected(decisions, topic, file_name):
     return out
 
 
-def _start_file(decisions, file_name):
-    files = sorted({decision.file for decision in decisions})
-    if len(files) == 1:
-        return files[0]
-    if file_name:
-        match = [name for name in files if name == file_name or name.endswith(file_name)]
-        return match[0] if len(match) == 1 else None
-    return None
-
-
-def _digest(data_dir, reviews_path):
-    try:
-        decisions = core.load_reviewed(data_dir, reviews_path=reviews_path)
-    except core.ReviewError as refused:
-        print(t(refused.key, **refused.values), file=sys.stderr)
-        return 1
-    try:
-        print(core.render_harness(decisions), end="")
-    except core.ReviewError as refused:
-        print(t(refused.key, **refused.values), file=sys.stderr)
-        return 1
-    return 0
+def _start_layer(decisions):
+    """The layer to open straight away when the selection holds only one; else the layer list."""
+    found = layers.present(decisions)
+    return found[0][0] if len(found) == 1 else None
 
 
 def _directory(args, data_dir):
@@ -116,6 +99,14 @@ def _load(data_dir):
 def _rejected(reviews_path):
     """Ids the person rejected; a malformed ledger refuses, so nothing rejected slips through."""
     return core.rejected_ids(core.load_reviews(reviews_path))
+
+
+def _not_rules(data_dir, reviews_path):
+    """Ids an agent must not read as rules: rejected, or not approved when approval is required."""
+    decisions = core.load_reviewed(data_dir, reviews_path=reviews_path)
+    allowed = {decision.id for decision in core.in_force(decisions)}
+    return {decision.id for decision in decisions
+            if decision.status == "decided" and decision.id not in allowed}
 
 
 def _context(args, data_dir, reviews_path):
@@ -151,8 +142,10 @@ def _report(args, data_dir, full, reviews_path):
     if rest:
         return _usage()
     nodes, errors, warnings = _load(directory)
-    print(validate.report(nodes, errors, warnings, full=full,
-                          rejected=_rejected(reviews_path)), end="")
+    rejected = _rejected(reviews_path)
+    hidden = _not_rules(directory, reviews_path) - rejected
+    print(validate.report([node for node in nodes if node["id"] not in hidden], errors, warnings,
+                          full=full, rejected=rejected), end="")
     return 1 if errors else 0
 
 
@@ -177,9 +170,9 @@ def _topic(args, data_dir, reviews_path):
     if rest:
         return _usage()
     nodes, _errors, _warnings = _load(directory)
-    rejected = _rejected(reviews_path)
+    hidden = _not_rules(directory, reviews_path)
     for node in nodes:
-        if node["topic"] == topic and node["status"] == "decided" and node["id"] not in rejected:
+        if node["topic"] == topic and node["status"] == "decided" and node["id"] not in hidden:
             print(f"{node['id']} ({node['scope']}, {node['strength']}): "
                   f"{node['text']} [{validate.where(node)}]")
     return 0
@@ -214,10 +207,6 @@ def main(rest, interactive=None, data_dir=None, reviews_path=None):
         return _usage(0)
     command = args[0] if args else ""
     tail = args[1:]
-    if command == "digest":
-        if tail:
-            return _usage()
-        return _digest(data_dir, reviews_path)
     if command == "context":
         return _context(tail, data_dir, reviews_path)
     if command == "check":
@@ -254,8 +243,7 @@ def main(rest, interactive=None, data_dir=None, reviews_path=None):
     except core.ReviewError as refused:
         print(t(refused.key, **refused.values), file=sys.stderr)
         return 1
-    for decision in decisions:
-        decision.review = reviews.get(decision.id)
+    core.attach_reviews(decisions, reviews, reviews_path)
     decisions = _selected(decisions, topic, file_name)
     if not decisions:
         print(t("decisions.none"))
@@ -273,4 +261,4 @@ def main(rest, interactive=None, data_dir=None, reviews_path=None):
     import decisions_tui  # local: Textual is optional and loads only when the screen opens
     return decisions_tui.run(data_dir=data_dir, reviews_path=reviews_path, filter_name=filter_name,
                              topic=topic, file_name=file_name,
-                             start_file=_start_file(decisions, file_name))
+                             start_layer=_start_layer(decisions))

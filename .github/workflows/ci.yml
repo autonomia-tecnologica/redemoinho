@@ -75,6 +75,8 @@ jobs:
             dir: tests/ansible
           - name: tools/desktop/redemoinho-cli
             dir: tests/tools/desktop/redemoinho-cli
+          - name: tools/desktop/redemoinho-cli/publish
+            dir: tests/tools/desktop/redemoinho-cli/publish
           - name: tools/desktop/redemoinho-cli/deploy
             dir: tests/tools/desktop/redemoinho-cli/deploy
           - name: tools/desktop/redemoinho-cli/vm

@@ -1,6 +1,6 @@
 # Formato de `docs/architecture.md`
 
-`docs/architecture.md` é uma projeção de arquitetura do Redemoinho: camadas, direção das dependências e dono de cada
+`docs/architecture.md` é uma projeção de arquitetura do Redemoinho: pastas, direção das dependências e dono de cada
 efeito. As decisões canônicas moram em `docs/decisions/data/*.jsonl`; este arquivo registra a estrutura esperada desta projeção.
 
 ## Arquivo
@@ -12,13 +12,13 @@ efeito. As decisões canônicas moram em `docs/decisions/data/*.jsonl`; este arq
 - Onde código e documentação discordarem sobre uma decisão registrada, o JSONL diz o que vale; atualize
   a implementação e a documentação derivada. Divergência técnica ainda não decidida vira pergunta no
   registro JSONL, não uma regra criada pela projeção.
-- Enxuto: camadas, direção, donos, dívidas. Não é documento de produto nem histórico.
+- Enxuto: pastas, direção, donos, dívidas. Não é documento de produto nem histórico.
 
 ## Seções mínimas
 
 Os títulos são exatos e nesta ordem:
 
-- `## Camadas`
+- `## Pastas`
 - `## Direção de dependência`
 - `## Dono único por efeito`
 - `## Eventos`
@@ -44,23 +44,23 @@ Os títulos novos são mínimos:
   socket, servidor ou API própria.
 - `## Config e estado`: arquivo → dono do formato → escritores.
 
-## Camadas
+## Pastas
 
-Uma tabela por camada, com as colunas:
+Uma tabela com uma linha por pasta e as colunas:
 
-| camada | pasta/arquivos | responsabilidade | proibido |
+| nome | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
 
-- Toda pasta e todo módulo de código aparecem em uma camada.
-- "Responsabilidade" diz o que a camada pode produzir; "proibido" diz o que ela não pode.
-- Neste repo não há camada de desenho: a interface é externa. Quem precisa de interface pede à
+- Toda pasta e todo módulo de código aparecem em uma pasta.
+- "Responsabilidade" diz o que a pasta pode produzir; "proibido" diz o que ela não pode.
+- Neste repo não há nível de desenho de tela: a interface é externa. Quem precisa de interface pede à
   ferramenta de sessão, não pinta nada.
 
 ## Direção de dependência
 
 - A direção permitida, de cima para baixo, e a proibida, de baixo para cima.
-- Deixe explícito que camada de baixo não importa camada de cima.
-- Ciclo entre camadas diferentes é proibido. Ciclo dentro da mesma camada só com import local e o
+- Deixe explícito que uma pasta só usa outra quando isso está declarado.
+- Ciclo entre pastas diferentes é proibido. Ciclo dentro da mesma pasta só com import local e o
   motivo declarado.
 - `src/` não importa `tests/` nem a pasta do harness.
 
@@ -100,7 +100,7 @@ Uma tabela com dívida, motivo e direção da correção:
 
 ## Manutenção
 
-- Mudou camada, dono ou dívida, `docs/architecture.md` muda no mesmo commit do código.
+- Mudou pasta, dono ou dívida, `docs/architecture.md` muda no mesmo commit do código.
 - A migração que fecha uma dívida tira a linha daqui e a linha da allowlist do teste no mesmo commit.
 - Freio em teste quando der: `docs/architecture.md` ausente, uma seção mínima faltando ou um módulo não citado
   devem reprovar. Sem freio possível, a lacuna fica declarada aqui.

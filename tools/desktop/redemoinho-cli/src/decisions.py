@@ -2,7 +2,7 @@
 
 The decisions live in `docs/decisions/data/*.jsonl`, read through the package's own validator
 (`decisions_validate.py`), so the screen and the validation never disagree about a record.
-The review is a separate, append-only ledger at `docs/decisions/reviews.jsonl`: one JSON object per
+The review is a separate, append-only ledger at `instance/decisions/reviews.jsonl`: one JSON object per
 line, never inside `data/` (that folder is parsed as decisions). The last line for a decision wins,
 and a review carries the fingerprint of the record it saw: when the decision text changes, the old
 review becomes stale and the screen asks for a new look.
@@ -22,12 +22,13 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+import decisions_seal as seal
 import decisions_validate
 from i18n import t
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 DATA_DIR = REPO_ROOT / "docs" / "decisions" / "data"
-REVIEWS = REPO_ROOT / "docs" / "decisions" / "reviews.jsonl"
+REVIEWS = seal.REVIEWS
 
 APPROVED = "approved"
 REJECTED = "rejected"
@@ -43,8 +44,14 @@ HARNESS_SCOPE = "harness"
 HARNESS_KINDS = ("principle", "rule", "constraint")
 DIGEST_MAX_BYTES = 25_000
 
-FINGERPRINT_FIELDS = ("id", "topic", "scope", "kind", "status", "strength", "text", "parent",
-                      "enforced_by", "contradicts_hint")
+# What the person reviewed: the meaning of the decision. The parent and the scope are its place in
+# the tree and in the domain files, not its meaning, so moving a node under another parent or into
+# another file keeps the review. `LEGACY_FINGERPRINT_FIELDS` is the older hash, which also covered
+# the parent and the scope; it is read only to migrate the ledger.
+FINGERPRINT_FIELDS = ("id", "topic", "kind", "status", "strength", "text", "enforced_by",
+                      "contradicts_hint")
+LEGACY_FINGERPRINT_FIELDS = ("id", "topic", "scope", "kind", "status", "strength", "text",
+                             "parent", "enforced_by", "contradicts_hint")
 
 
 class ReviewError(Exception):
@@ -81,6 +88,8 @@ class Decision:
     line: int
     fingerprint: str
     review: Review | None = None
+    needs_approval: bool = False
+    endorsed: bool = False
 
     @property
     def verdict(self):
@@ -102,11 +111,45 @@ class Decision:
         return f"{self.source.get('file', '')}:{self.source.get('lines', '')}"
 
 
-def fingerprint(record):
-    """Stable hash of the decision: editing its text (or meaning) makes an old review stale."""
-    payload = {name: record.get(name) for name in FINGERPRINT_FIELDS}
+def _hash(record, fields):
+    payload = {name: record.get(name) for name in fields}
     text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def fingerprint(record):
+    """Stable hash of the decision: editing its text (or meaning) makes an old review stale.
+
+    A new parent or another domain file is not a new meaning: the review stays valid."""
+    return _hash(record, FINGERPRINT_FIELDS)
+
+
+def legacy_fingerprint(record):
+    """The older hash, which also covered `parent` and `scope`; used only by the migration."""
+    return _hash(record, LEGACY_FINGERPRINT_FIELDS)
+
+
+def migrate_review_rows(rows, versions):
+    """Rewrite the legacy fingerprint of each ledger row as the current one, nothing else.
+
+    `rows` are the ledger lines as dicts, in order; `versions` maps an id to every version of that
+    record ever seen (from the history). A row whose fingerprint matches the legacy hash of one of
+    those versions gets the current hash of that same version, so the review keeps guarding the
+    text the person saw. The decision, the verdict, the note and the order never change, no row is
+    added or dropped, and a row with no matching version keeps its old fingerprint (it stays
+    stale). Returns the new rows and how many were rewritten."""
+    out, changed = [], 0
+    for row in rows:
+        row = dict(row)
+        for version in versions.get(row["decision"], ()):
+            if legacy_fingerprint(version) == row["fingerprint"]:
+                new = fingerprint(version)
+                if new != row["fingerprint"]:
+                    row["fingerprint"] = new
+                    changed += 1
+                break
+        out.append(row)
+    return out, changed
 
 
 def load_decisions(data_dir=None, root=None):
@@ -162,9 +205,11 @@ def harness_decisions(decisions):
 
 
 def in_force(decisions):
-    """The decisions an agent may treat as rules: decided and not rejected by the person."""
+    """The decisions an agent may treat as rules: decided and not rejected by the person; with
+    `require_approval` on, only the ones the person approved as they read now."""
     return [decision for decision in decisions
-            if decision.status == "decided" and not decision.rejected_by_person]
+            if decision.status == "decided" and not decision.rejected_by_person
+            and (not decision.needs_approval or decision.verdict == APPROVED)]
 
 
 def rejected_ids(reviews):
@@ -172,15 +217,20 @@ def rejected_ids(reviews):
     return {identifier for identifier, review in reviews.items() if review.verdict == REJECTED}
 
 
-def attach_reviews(decisions, reviews):
+def attach_reviews(decisions, reviews, reviews_path=None):
+    """Put on each decision the person's last review, the idealizer's seal and the approval gate."""
+    gate = seal.settings(reviews_path)["require_approval"]
+    sealed = seal.seals(reviews_path)
     for decision in decisions:
         decision.review = reviews.get(decision.id)
+        decision.needs_approval = gate
+        decision.endorsed = sealed.get(decision.id) == decision.fingerprint
     return decisions
 
 
 def load_reviewed(data_dir=None, root=None, reviews_path=None):
     """The decisions with their last review attached."""
-    return attach_reviews(load_decisions(data_dir, root), load_reviews(reviews_path))
+    return attach_reviews(load_decisions(data_dir, root), load_reviews(reviews_path), reviews_path)
 
 
 def _digest_excerpt(decision):
@@ -435,70 +485,6 @@ def subtree_pending(decisions):
         if decision.id not in memo:
             count(decision.id)
     return memo
-
-
-def grouped_rows(decisions, filter_name, extra_ids=()):
-    """`tree_rows` reordered by topic, as `(decision, depth, in_filter)`.
-
-    All decisions of one topic stay together, in file order, so a review runs one context at a
-    time. The depth is counted only inside the topic, so a parent from another topic does not
-    indent the group. `extra_ids` works the same as in `tree_rows`.
-    """
-    rows = tree_rows(decisions, filter_name, extra_ids)
-    kept = {decision.id: shown for decision, _depth, shown in rows}
-    topics = []
-    for decision in decisions:
-        if decision.topic not in topics:
-            topics.append(decision.topic)
-
-    grouped = []
-    for topic in topics:
-        group = [decision for decision in decisions if decision.topic == topic and decision.id in kept]
-        if not group:
-            continue
-        ids = {decision.id for decision in group}
-        by_id = {decision.id: decision for decision in group}
-        for decision in group:
-            depth = 0
-            parent = decision.parent
-            seen = set()
-            while parent in ids and parent not in seen:
-                seen.add(parent)
-                depth += 1
-                parent = by_id[parent].parent
-            grouped.append((decision, depth, kept[decision.id]))
-    return grouped
-
-
-def tree_rows(decisions, filter_name, extra_ids=()):
-    """Depth-first rows of the parent tree under a filter, as `(decision, depth, in_filter)`.
-
-    A decision is visible when `matches` says so; an ancestor that does not match is kept as
-    context so a visible child stays attached to its parent. `extra_ids` keeps the node the detail
-    is showing (and its ancestors) in the list even when the filter would hide it. Roots and
-    children keep file order.
-    """
-    by_id, children = tree_maps(decisions)
-    visible = {decision.id for decision in decisions if matches(decision, filter_name)}
-    keep = set(visible) | set(extra_ids)
-    for decision in decisions:
-        if decision.id in keep:
-            for parent in ancestors(decision, by_id):
-                keep.add(parent.id)
-
-    rows = []
-
-    def walk(decision, depth):
-        if decision.id not in keep:
-            return
-        rows.append((decision, depth, decision.id in visible))
-        for child in children.get(decision.id, []):
-            walk(child, depth + 1)
-
-    for decision in decisions:
-        if decision.parent not in by_id:
-            walk(decision, 0)
-    return rows
 
 
 def data_files(data_dir=None):

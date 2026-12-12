@@ -57,11 +57,11 @@ bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
     [`tests/test_harness.py`](../../../../tests/tools/desktop/redemoinho-cli/test_harness.py); limite em
     [`SECURITY.md`](../../../../SECURITY.md), seção "Harness: forçado e recomendado".
 
-- [ ] **7. Dono único e camadas.**
-  - Conferir: a fatia não criou um segundo dono de efeito nem importou camada de cima; `src/` não
+- [ ] **7. Dono único e pastas.**
+  - Conferir: a fatia não criou um segundo dono de efeito nem importou pasta não declarada; `src/` não
     importa `security/`, `tests/` nem `docs/harness/`.
   - Prova: `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli -p 'test_architecture*.py'`;
-    [`architecture.md`](../../../architecture.md) (Camadas e Direção de dependência),
+    [`architecture.md`](../../../architecture.md) (Pastas e Direção de dependência),
     [`docs/harness/choke-point.md`](../../../harness/choke-point.md) e F09 em
     [`enforced.yaml`](../../../harness/enforced.yaml).
 

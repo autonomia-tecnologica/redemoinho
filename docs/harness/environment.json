@@ -192,6 +192,23 @@
         "at": "2026-12-11",
         "via": "migrated"
       }
+    },
+    {
+      "id": "redemoinho-publish",
+      "kind": "sandbox_exclude",
+      "pattern": "redemoinho publish *",
+      "category": "network",
+      "owner": "git",
+      "reason": "Publica branch e PR com a credencial da pessoa sem entregá-la à sessão",
+      "decisions": [
+        "arch-053",
+        "sec-200"
+      ],
+      "approved": {
+        "by": "person",
+        "at": "2026-12-12",
+        "via": "approve"
+      }
     }
   ]
 }

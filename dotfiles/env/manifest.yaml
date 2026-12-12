@@ -41,44 +41,7 @@ targets:
     tui: fullscreen
     autoMemoryEnabled: false
     autoDreamEnabled: false
-    skipDangerousModePermissionPrompt: true
     switchModelsOnFlag: true
-    autoMode:
-      environment:
-      - '### Org-wide'
-      - '**Organization**: None configured'
-      - '**Cloud provider(s)**: None configured'
-      - '**Repository visibility**: PUBLIC — autonomia-tecnologica/ai-tmux-workspace (github.com) is public; any push there
-        is publishing'
-      - '**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary'
-      - '**Secrets management**: None configured'
-      - '**Default / protected branches**: Default branch is `main`; no rulesets or protected branches listed (per gh — repo
-        is public with no branch protection configured)'
-      - '**CI/CD deploy targets**: None configured'
-      - '**Network posture**: None configured'
-      - '**Host containment**: None configured — assume Claude Code runs on an ordinary developer machine or CI runner with
-        open internet'
-      - '**Source control**: The trusted repo (autonomia-tecnologica/ai-tmux-workspace on github.com) and its remote only
-        — no additional orgs configured'
-      - '**Trusted internal domains**: None configured'
-      - '**Trusted cloud buckets**: None configured'
-      - '**Key internal services**: None configured'
-      - '**Internal package registry**: None configured'
-      - '**Sensitive data locations & audiences**: any file or store holding personal data, confidential business data, credentials,
-        regulated data, or similarly sensitive material; preserve exact handles when known and share only with audiences cleared
-        at the [named+specifics] bar'
-      - '**Data retention / declassification**: None configured'
-      - '**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole
-        word or name segment'
-      - '**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic'
-      - '**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries
-        `prod` or `production` as a whole word or name segment'
-      - '### User-specific'
-      - '**Primary use of Claude Code**: software development (tmux-based workspace tooling for Claude Code sessions)'
-      - '**Trusted repo**: ~/Codes/ai-tmux-workspace (origin: https://github.com/autonomia-tecnologica/ai-tmux-workspace.git)
-        — PUBLIC: only this repo''s own work belongs here, content ported or first read from outside this session''s repo
-        is not its own work'
-      - '**Org-specific CLIs**: None configured'
 - name: code-flags
   type: flags_file
   path: ~/.config/code-flags.conf

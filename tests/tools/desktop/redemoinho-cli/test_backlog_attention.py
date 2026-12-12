@@ -120,7 +120,7 @@ class PlainSpacesTest(Plant):
 class ScreenTest(Plant):
     def run_app(self, body, found=None):
         app = backlog_tui.BacklogApp(self.found if found is None else found,
-                                     colors=session_tui.palette())
+                                     colors=session_tui.brand_palette())
 
         async def drive():
             async with app.run_test(size=(100, 36)) as pilot:
