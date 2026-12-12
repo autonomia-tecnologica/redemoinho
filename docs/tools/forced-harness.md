@@ -7,8 +7,6 @@ camada que orquestra o que já existe e despacha as ferramentas de sessão como 
 
 - Gerente de projeto e de segurança: lê o backlog, propõe plano, abre tarefa e confere a entrega.
 - Orquestra backlog e branch, e chama Claude, Codex e OpenCode como subagentes por ACP.
-- No Redemoinho o desenvolvimento é só branch e nunca worktree (decisão canônica); worktree só em
-  repositório que permitir.
 - Usa DeepSeek como modelo padrão; pedido explícito da pessoa troca o subagente.
 - Uma conversa só. Sem sessões paralelas na mesma tela.
 
