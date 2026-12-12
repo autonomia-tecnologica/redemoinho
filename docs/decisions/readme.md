@@ -68,7 +68,11 @@ no validador, e a linha volta se não passar. A revisão (aprovar/reprovar) cont
 `reviews.jsonl` fica fora de `data/` porque `data/` é lido como decisão. Cada linha é um objeto só
 com `decision`, `verdict` (`approved` ou `rejected`), `note` e `fingerprint`; a última linha de uma
 decisão vale, e o `fingerprint` guarda a decisão que foi revista: se o texto mudar, a revisão fica
-desatualizada e a tela pede de novo. Reprovar exige nota; aprovar não. A tela e o comando são
+desatualizada e a tela pede de novo. O `fingerprint` cobre o sentido (`id`, `topic`, `kind`,
+`status`, `strength`, `text`, `enforced_by` e `contradicts_hint`), não o lugar: mudar só o `parent`
+ou o arquivo (e com ele o `scope`) não desatualiza a revisão. O hash antigo também cobria pai e
+escopo; o ledger foi migrado uma vez, reescrevendo só o `fingerprint` de cada linha a partir da versão
+do registro que a pessoa viu (`decisions.migrate_review_rows`), sem veredito novo nem perdido. Reprovar exige nota; aprovar não. A tela e o comando são
 `redemoinho decisions review`.
 
 ## Reprovada não é regra

@@ -43,8 +43,14 @@ HARNESS_SCOPE = "harness"
 HARNESS_KINDS = ("principle", "rule", "constraint")
 DIGEST_MAX_BYTES = 25_000
 
-FINGERPRINT_FIELDS = ("id", "topic", "scope", "kind", "status", "strength", "text", "parent",
-                      "enforced_by", "contradicts_hint")
+# What the person reviewed: the meaning of the decision. The parent and the scope are its place in
+# the tree and in the domain files, not its meaning, so moving a node under another parent or into
+# another file keeps the review. `LEGACY_FINGERPRINT_FIELDS` is the older hash, which also covered
+# the parent and the scope; it is read only to migrate the ledger.
+FINGERPRINT_FIELDS = ("id", "topic", "kind", "status", "strength", "text", "enforced_by",
+                      "contradicts_hint")
+LEGACY_FINGERPRINT_FIELDS = ("id", "topic", "scope", "kind", "status", "strength", "text",
+                             "parent", "enforced_by", "contradicts_hint")
 
 
 class ReviewError(Exception):
@@ -102,11 +108,45 @@ class Decision:
         return f"{self.source.get('file', '')}:{self.source.get('lines', '')}"
 
 
-def fingerprint(record):
-    """Stable hash of the decision: editing its text (or meaning) makes an old review stale."""
-    payload = {name: record.get(name) for name in FINGERPRINT_FIELDS}
+def _hash(record, fields):
+    payload = {name: record.get(name) for name in fields}
     text = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def fingerprint(record):
+    """Stable hash of the decision: editing its text (or meaning) makes an old review stale.
+
+    A new parent or another domain file is not a new meaning: the review stays valid."""
+    return _hash(record, FINGERPRINT_FIELDS)
+
+
+def legacy_fingerprint(record):
+    """The older hash, which also covered `parent` and `scope`; used only by the migration."""
+    return _hash(record, LEGACY_FINGERPRINT_FIELDS)
+
+
+def migrate_review_rows(rows, versions):
+    """Rewrite the legacy fingerprint of each ledger row as the current one, nothing else.
+
+    `rows` are the ledger lines as dicts, in order; `versions` maps an id to every version of that
+    record ever seen (from the history). A row whose fingerprint matches the legacy hash of one of
+    those versions gets the current hash of that same version, so the review keeps guarding the
+    text the person saw. The decision, the verdict, the note and the order never change, no row is
+    added or dropped, and a row with no matching version keeps its old fingerprint (it stays
+    stale). Returns the new rows and how many were rewritten."""
+    out, changed = [], 0
+    for row in rows:
+        row = dict(row)
+        for version in versions.get(row["decision"], ()):
+            if legacy_fingerprint(version) == row["fingerprint"]:
+                new = fingerprint(version)
+                if new != row["fingerprint"]:
+                    row["fingerprint"] = new
+                    changed += 1
+                break
+        out.append(row)
+    return out, changed
 
 
 def load_decisions(data_dir=None, root=None):
