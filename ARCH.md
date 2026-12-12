@@ -56,7 +56,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - Senhas, chaves e tokens: cofre sops na instância, aberto por chave fora do repo.
 - `sudo` é normal e é a pessoa que roda; a sessão de IA nunca é root nem acessa servidor.
 - Serviço da casa só na tailnet; exceções públicas são Authelia e os endpoints da VPN.
-- A IA não tem acesso solto: lê o repo, não lê o cofre, não publica e não faz push.
+- A IA não tem acesso solto: lê o repo, não lê o cofre e só publica a pedido, por `redemoinho publish`.
 - Freio é código: deny por padrão, falha fechada, allowlist que só encolhe.
 - Scan de segredo no commit e de PII no push; o achado diz onde, nunca o valor.
 - Monitoramento nunca depende de SSH: agente por máquina, central na API do painel e aviso pelo ntfy.
@@ -82,7 +82,8 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - `instance/` guarda valor e composição: `redemoinho.yaml` (`values`, `env` e `extensions`), inventário, cofre e manifesto do NAS.
 - O que não é definição da rede mora em extensão declarada pela instância.
 - O desktop é a única máquina que clona; VPS e NAS recebem artefato do deploy.
-- Push, deploy e acesso remoto são da pessoa.
+- Merge, deploy e acesso remoto são da pessoa; a pedido dela, a IA envia branch e abre PR com
+  `redemoinho publish`.
 
 ## Operação
 
