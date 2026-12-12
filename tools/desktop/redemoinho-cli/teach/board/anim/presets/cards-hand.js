@@ -11,7 +11,7 @@ import { planAll, poseAt } from "../engine/core/overhand.js";
  */
 
 const DURATION = 30;
-const MOVES = 10; // o número que o Rafael costuma fazer
+const MOVES = 10; // o número usual
 const MAX_MOVES = 24;
 const TOTAL = 52;
 const HALF = 26;

@@ -47,3 +47,9 @@ services/nas/netmap/proto/out/
 # Saída do gerador de cenas do OBS da teach: tem caminho absoluto da máquina e é regravada na instalação
 tools/desktop/redemoinho-cli/teach/obs/teach-helper.json
 tools/desktop/redemoinho-cli/teach/obs/profile/basic.ini
+
+# modelos baixados (whisper etc.), fora do git
+models/
+
+# Rascunhos locais (propostas, saídas), nunca versionados
+tmp/

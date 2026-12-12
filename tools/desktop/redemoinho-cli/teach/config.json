@@ -40,5 +40,8 @@
   },
   "vignette": {
     "seconds": 4
-  }
+  },
+  "models_dir": "models",
+  "whisper_model": "models/faster-whisper-medium",
+  "whisper_python": "/home/admin/Repos/redemoinho/instance/repos/ultrastar-chart-generator/.venv/bin/python"
 }
