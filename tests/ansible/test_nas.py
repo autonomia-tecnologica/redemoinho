@@ -1,6 +1,6 @@
 """NAS por Ansible: o role `nas` roda de verdade, local, contra um manifesto temporario e arvores git
 reais (sem NAS, sem rede, sem root: tudo em tmp, escopo `user`, systemd desligado, docker falso).
-O host recebe o artefato do que esta commitado no desktop, nunca um clone. Pula sem ansible e git."""
+O host recebe o artefato da arvore de trabalho do desktop, nunca um clone. Pula sem ansible e git."""
 
 from __future__ import annotations
 
@@ -130,26 +130,40 @@ class NasRole(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result
 
-    def test_first_run_installs_every_section_from_the_artifact(self):
+    def test_install_repeat_and_update_from_the_worktree(self):
+        # Um cenario so: cada execucao do playbook custa caro, entao as conferencias a compartilham.
+        out, host = self.lab.out, self.lab.host
+
+        # Primeira execucao: instala cada secao e o host recebe o artefato, sem git.
         self.ok()
-        out = self.lab.out
-        self.assertEqual(os.readlink(out / "systemd" / "a.service"), str(self.lab.host["core"] / "a.service"))
+        self.assertEqual(os.readlink(out / "systemd" / "a.service"), str(host["core"] / "a.service"))
         self.assertEqual((out / "systemd" / "b.service").read_text(), "[Unit]\nDescription=v1\n")
         self.assertEqual((out / "dropin.d" / "x.conf").read_text(), "x=1\n")
         self.assertEqual((out / "lib" / "run.sh").stat().st_mode & 0o777, 0o755)
-        self.assertEqual(os.readlink(out / "bin" / "run"), str(self.lab.host["core"] / "bin" / "run.sh"))
-
-    def test_artifact_reports_the_worktree(self):
-        self.ok()
-        stamp = (self.lab.host["core"] / ".redemoinho-artifact").read_text().splitlines()
+        self.assertEqual(os.readlink(out / "bin" / "run"), str(host["core"] / "bin" / "run.sh"))
+        stamp = (host["core"] / ".redemoinho-artifact").read_text().splitlines()
         self.assertEqual(len(stamp), 2)
         self.assertRegex(stamp[0], r"^[0-9a-f]{64}$")
         self.assertEqual(stamp[1], "worktree")
-
-    def test_no_git_directory_reaches_the_host(self):
-        self.ok()
         for name in ("core", "instance"):
-            self.assertFalse((self.lab.host[name] / ".git").exists(), name)
+            self.assertFalse((host[name] / ".git").exists(), name)
+
+        # Repetir sem mudanca nao altera nada.
+        second = self.ok()
+        self.assertEqual(changed(second), 0, second.stdout)
+
+        # Commit novo chega ao host e o que sobrou la e descartado.
+        (host["core"] / "local.txt").write_text("sobra\n")
+        self.lab.publish("core", "conf/x.conf", "x=2\n")
+        self.ok()
+        self.assertEqual((out / "dropin.d" / "x.conf").read_text(), "x=2\n")
+        self.assertFalse((host["core"] / "local.txt").exists())
+
+        # Mudanca sem commit tambem e publicada.
+        (self.lab.work["core"] / "bin" / "run.sh").write_text("mexido\n")
+        self.ok()
+        self.assertEqual((out / "lib" / "run.sh").read_text(), "mexido\n")
+        self.assertEqual(changed(self.ok()), 0)
 
     def test_stack_env_comes_from_unified_values_and_never_overwrites_the_host_env(self):
         self.ok()
@@ -168,32 +182,6 @@ class NasRole(unittest.TestCase):
         self.assertEqual(env.read_text(), "WEB_DOMAIN=novo.example.test\n")
         log = (self.lab.tmp / "docker.log").read_text()
         self.assertIn(f"--env-file {host_env}", log)
-
-    def test_second_run_changes_nothing(self):
-        self.ok()
-        second = self.ok()
-        self.assertEqual(changed(second), 0, second.stdout)
-
-    def test_new_commit_advances_the_artifact_and_copies(self):
-        self.ok()
-        self.lab.publish("core", "conf/x.conf", "x=2\n")
-        self.ok()
-        self.assertEqual((self.lab.out / "dropin.d" / "x.conf").read_text(), "x=2\n")
-        self.assertEqual(changed(self.ok()), 0)
-
-    def test_local_file_on_the_host_is_discarded_by_the_artifact(self):
-        self.ok()
-        (self.lab.host["core"] / "local.txt").write_text("sobra\n")
-        self.lab.publish("core", "conf/x.conf", "x=9\n")
-        self.ok()
-        self.assertEqual((self.lab.out / "dropin.d" / "x.conf").read_text(), "x=9\n")
-        self.assertFalse((self.lab.host["core"] / "local.txt").exists())
-
-    def test_uncommitted_work_is_published(self):
-        self.ok()
-        (self.lab.work["core"] / "bin" / "run.sh").write_text("mexido\n")
-        self.ok()
-        self.assertEqual((self.lab.out / "lib" / "run.sh").read_text(), "mexido\n")
 
     def test_check_diff_writes_nothing(self):
         self.ok()
