@@ -10,7 +10,7 @@ determinístico é o [`forced-harness`](../tools/forced-harness.md).
 ## Documentos
 
 - [`harness.md`](harness.md): documento histórico do fluxo antigo. Não é fonte: o instalador gera o
-  `HARNESS.md` a partir do estado JSONL (`redemoinho decisions digest`) e o instala em
+  `HARNESS.md` a partir do estado JSONL (pela função `decisions.harness_digest`) e o instala em
   `~/.local/share/ai-workspace/harness/`. O arquivo permanece porque registros canônicos ainda citam
   suas linhas como origem.
 - [`enforced.yaml`](enforced.yaml): configuração de mecanismos de aplicação.

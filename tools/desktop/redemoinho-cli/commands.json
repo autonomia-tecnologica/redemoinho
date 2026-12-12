@@ -62,7 +62,7 @@
       "builtin": true,
       "subcommands": {
         "review": "abre a tela de revisão (--plain imprime; --all, --topic e --file filtram)",
-        "digest": "imprime o HARNESS.md gerado do escopo de harness do JSONL",
+        "context": "imprime o estado vigente para agente, sem as reprovadas (a única leitura da IA)",
         "check": "valida o estado (sai 1 com erro)",
         "summary": "imprime o relatório sem a árvore",
         "report": "imprime o relatório completo",
