@@ -337,7 +337,7 @@ class ScreenTest(SessionFixture):
                 self.assertIn("$ false", text)                     # the whole command
                 self.assertIn("Irreversível", text)
                 self.assertEqual(str(popup.query_one("#danger").styles.background.hex).lower(),
-                                 "#d98080")
+                                 session_tui.brand_palette()["bad"].lower())
                 self.assertEqual(str(popup.query_one("#danger").styles.color.hex).lower(), "#061b31")
                 await pilot.press("enter")                         # a single Enter never runs
                 await pilot.pause(0.2)
@@ -366,6 +366,18 @@ class ScreenTest(SessionFixture):
         theme = session_tui.brand_theme(colors)
         self.assertEqual((theme.background, theme.accent), (colors["bg"], colors["accent"]))
         self.assertIsNone(session_tui.brand_theme({}))
+
+    def test_backlog_and_session_screens_use_the_brand_colors(self):
+        import backlog_tui
+        import session_tui
+        from redemoinho_cli.base import colors as cli_colors
+        app = backlog_tui.BacklogApp([])
+        scheme = cli_colors.PALETTES["dark"]
+        self.assertEqual(app.st.c, session_tui.brand_palette())
+        for name in ("brand", "text", "muted", "ok", "warn", "error"):
+            self.assertEqual(app.st.c[name], scheme[name])
+        self.assertEqual(app.st.c["bad"], scheme["error"])
+        self.assertEqual(app.st.c["bg"], session_tui.palette()["bg"])
 
 
 if __name__ == "__main__":
