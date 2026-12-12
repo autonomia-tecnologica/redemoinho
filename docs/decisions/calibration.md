@@ -59,5 +59,5 @@ da pessoa.") e uma lei de IA abaixo dela.
 ## Comparar em blocos
 
 Pôr lado a lado um princípio, as regras gerais e as leis abaixo dele é um exercício de calibração,
-feito em conversa numa sessão com LLM para acertar o nível e o pai de cada linha. Não é um recurso da
-ferramenta: `redemoinho decisions review` aprova uma linha de cada vez.
+que acontece em conversa numa sessão com LLM para acertar o nível e o pai de cada linha. Não é um
+recurso da ferramenta: `redemoinho decisions review` aprova uma linha de cada vez.
