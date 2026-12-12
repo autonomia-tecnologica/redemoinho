@@ -239,7 +239,6 @@ Termo ou motivo: `rules/glossary.md`, quando não estiver claro.
 
 - Última linha da mensagem: `AI Generated`.
 - Scan de segredos antes de todo commit; achado diz onde, nunca o valor.
-- Custo no corpo do commit, quando disponível.
 
 ## Segredos
 

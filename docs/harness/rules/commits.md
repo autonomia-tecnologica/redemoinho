@@ -11,4 +11,3 @@ Detalhe do que o `HARNESS.md` resume na seção **Commits**.
   arquivo para "conferir".
 - Achado em arquivo que o git ignora não viaja no commit, mas segredo em claro continua fora da pasta
   de trabalho (ver `segredos.md`).
-- **Custo:** registrar tokens e retrabalho no corpo do commit, quando disponível.
