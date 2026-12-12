@@ -96,7 +96,8 @@ def session_app(colors=None):
     import session_tui
     import spaces
     found = spaces.discover()
-    return backlog_tui.BacklogApp(found, colors=session_tui.brand_palette() if colors is None else colors,
+    colors = session_tui.brand_palette() if colors is None else colors
+    return backlog_tui.BacklogApp(found, colors=colors,
                                   start=found[0])
 
 
