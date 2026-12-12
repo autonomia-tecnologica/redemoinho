@@ -163,7 +163,7 @@ escondido.
 O OBS tem uma única cena `Program` (lousa, câmera, tinta com *color key* preto e
 a curtain web por cima). É a camada de tinta que faz o desenho aparecer sobre a
 câmera sem o fundo da lousa. As trocas passam pela curtain (fecha, troca por
-baixo, abre); veja `script/TRANSITIONS.md`. O menu
+baixo, abre); veja `teach/script/transitions.md`. O menu
 continua só no desenho; a tinta vale em qualquer cena.
 
 Interlúdios (os títulos entre os blocos) não são tocados ao vivo: entram na
@@ -189,7 +189,7 @@ A barra de ferramentas some sozinha. Passe o mouse perto do rodapé ou aperte
 ## No fim
 
 `Ctrl+Enter` para a gravação. O arquivo fica em `~/Videos/Autonomia Tecnológica/<lesson>/`, com a
-data e a hora no nome (`2026-12-11 14-03-22.mp4`), um por gravação.
+data e a hora no nome (`AAAA-MM-DD HH-MM-SS.mp4`), um por gravação.
 `Ctrl+Shift+Enter` pausa a gravação, não a aula; use quando precisar resolver
 algo sem gravar.
 
@@ -201,7 +201,7 @@ redemoinho teach stop
 
 ## Roteiro
 
-O harness completo está em `script/HARNESS.md`. O roteiro é um markdown curto que sai em PDF A4
+O harness completo está em `teach/script/harness.md`. O roteiro é um markdown curto que sai em PDF A4
 bonito, em sans serif (até 2 páginas). Só bloco (`x`) e tópico (`x.x`) levam número. Cada bullet é
 uma frase técnica e uma frase `ELI5:`; datas e pessoas entram na frase técnica. Mídias aparecem só
 numa caixa `> Mídias:` no fim do tópico, para lembrar que existem, sem dizer quando mostrar. O
