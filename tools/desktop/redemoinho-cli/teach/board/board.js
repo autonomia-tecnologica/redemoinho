@@ -15,6 +15,8 @@
 
   const READY_TIMEOUT_MS = 600;
   const FADE_MS = 75;
+  const FRAME_TIMEOUT_MS = 120;
+  const PAINT_TIMEOUT_MS = 2500;
 
   const state = {
     mode: "draw",
@@ -25,9 +27,9 @@
     program: { kind: "camera" },
     version: -1,
     transition: undefined,
+    recover: undefined,
   };
   let ackedVersion = -1;
-  let queue = Promise.resolve();
   let curtainSeq = -1; // only to keep the long-poll quiet; the curtain owns it
 
   // ---- media / server ----------------------------------------------
@@ -45,8 +47,30 @@
   }
 
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-  const frames = () =>
-    new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+  // A hidden window stops requestAnimationFrame; waiting for it would freeze the paint
+  // queue forever. The timeout always wins, so a state is applied even off screen.
+  function frames(timeout = FRAME_TIMEOUT_MS) {
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve();
+      };
+      const timer = setTimeout(finish, timeout);
+      if (document.visibilityState === "visible") {
+        requestAnimationFrame(() => requestAnimationFrame(finish));
+      } else {
+        finish();
+      }
+    });
+  }
+
+  function dbg(message) {
+    console.log(`[board] ${message}`);
+  }
 
   function withTimeout(promise) {
     return Promise.race([promise.catch(() => {}), sleep(READY_TIMEOUT_MS)]);
@@ -142,22 +166,27 @@
     if (crossfade) {
       stage.classList.remove("is-fading");
     }
-    if (state.version !== ackedVersion) {
-      ackedVersion = state.version;
-      json("/api/ack", { client: "board", version: state.version }).catch(() => {});
-    }
   }
 
-  // States are painted one at a time, in order.
-  function applyState(data, fade = false) {
+  // The newest state wins: if two keys arrive while a paint is running, the board skips
+  // the middle one instead of falling behind and acknowledging an old scene. A paint that
+  // misses its deadline is not acknowledged, so the server reloads the board instead of
+  // opening the curtain over stale content.
+  const queue = BoardQueue.createQueue({
+    paintTimeoutMs: PAINT_TIMEOUT_MS,
+    paint: (data, fade) => paint(data, fade),
+    ack: (data) => {
+      ackedVersion = data.version;
+      json("/api/ack", { client: "board", version: data.version }).catch(() => {});
+    },
+  });
+
+  function applyState(data, fade = false, force = false) {
     if (!data || typeof data.version !== "number") return Promise.resolve();
-    queue = queue
-      .then(() => {
-        if (data.version === state.version && (data.transition || 0) === state.transition) return;
-        return paint(data, fade);
-      })
-      .catch((error) => console.error(error));
-    return queue;
+    if (!force && data.version === state.version && (data.transition || 0) === state.transition) {
+      return Promise.resolve();
+    }
+    return queue.offer(data, fade);
   }
 
   async function loop() {
@@ -173,6 +202,15 @@
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || response.statusText);
         if (data.curtain && typeof data.curtain.seq === "number") curtainSeq = data.curtain.seq;
+        if (typeof data.recover === "number") {
+          // The server saw an ack timeout: a reload is the only way out of a hung renderer.
+          if (state.recover === undefined) state.recover = data.recover;
+          else if (data.recover > state.recover) {
+            dbg(`server asked for recovery (${state.recover} -> ${data.recover})`);
+            location.reload();
+            return;
+          }
+        }
         await applyState(data);
       } catch (error) {
         await sleep(300); // the server may be restarting; keep the last frame
@@ -300,6 +338,15 @@
   });
 
   // ---- wiring -------------------------------------------------------
+
+  // A window that was hidden (desktop scene) may have applied its last state without a real
+  // frame. Coming back, paint the current state again and re-ack it.
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    json("/api/state")
+      .then((data) => applyState(data, false, true))
+      .catch(() => {});
+  });
 
   mediaVideo.addEventListener("error", hideMedia);
 
