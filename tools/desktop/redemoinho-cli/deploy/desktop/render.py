@@ -36,9 +36,6 @@ DEFAULT_CATALOG = REPO_DIR / "ansible" / "files" / "desktop" / "services.yaml"
 # Onde moram os stacks que o lint olha: services/<local>/<stack> e ansible/files/<host>.
 DEFAULT_INFRA_DIRS = [REPO_DIR / "services", REPO_DIR / "ansible" / "files"]
 
-# Pastas que o lint não olha (da VPS).
-LINT_EXCLUDED = {"vps"}
-
 EXPOSURES = ("admin", "guest", "local", "internal")
 LOGINS = ("authelia", "oidc", "app", "none")
 # Login padrão de tudo que tem rota: o Authelia, por forward_auth. Quem foge do padrão escreve
@@ -54,8 +51,12 @@ TLS_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 TLS_FILES_NAME = "tls-files.txt"
 # Variável de ambiente do token DNS-01 no desktop (vem de ~/.config/caddy/.env).
 CLOUDFLARE_ENV = "CLOUDFLARE_API_TOKEN"
-
-PORT_FLAG_RE = re.compile(r"--port=(\d+)")
+# Ponto de troca do TLS do Caddy de nó, lido de CADDY_TLS (caddy.env do deploy):
+# `dns01` (padrão, produção) emite o curinga por DNS-01 da Cloudflare; `static` serve o certificado
+# de arquivo em /etc/caddy (só o redemoinho lab, com a CA interna do estado do lab, e só com domínio
+# `.test`: produção nunca usa).
+TLS_MODES = ("dns01", "static")
+STATIC_TLS_FILES = ("tls-server.crt", "tls-server.key")
 
 
 class CatalogError(ValueError):
@@ -168,6 +169,9 @@ def _env_overrides(data: dict) -> None:
         value = os.environ.get(name, "").strip()
         return value or None
 
+    tls_mode = text("CADDY_TLS")
+    if tls_mode:
+        data["tls_mode"] = tls_mode
     domain = text("VPN_DOMAIN") or text("CADDY_DOMAIN")
     if domain:
         data["domain"] = domain
@@ -201,6 +205,11 @@ def load_catalog(path: Path, extra_catalogs: list[Path] | None = None) -> dict:
     for key in ("domain", "desktop_tailnet_ip", "desktop_pc", "authelia", "services"):
         if key not in data:
             raise CatalogError(f"falta a chave `{key}`")
+    data.setdefault("tls_mode", TLS_MODES[0])
+    if data["tls_mode"] not in TLS_MODES:
+        raise CatalogError(f"`CADDY_TLS` precisa ser {' ou '.join(TLS_MODES)}")
+    if data["tls_mode"] == "static" and not str(data.get("domain")).endswith(".test"):
+        raise CatalogError("`CADDY_TLS=static` é só do lab: exige domínio `.test`")
     _check_ipv4("desktop_tailnet_ip", data["desktop_tailnet_ip"])
     # Sem `nodes:` vale só o desktop (o comportamento de antes). Com `nodes:`, o do desktop
     # tem de ser o desktop_tailnet_ip (é dele o bind padrão e o A do curinga).
@@ -470,13 +479,16 @@ def _host_block(catalog: dict, svc: dict) -> list[str]:
     out.append(f"\tbind {catalog['nodes'][svc['node']]}")
     out.append("\timport accesslog")
     tls = svc.get("tls")
+    static = _static_tls(catalog)
     if tls:
-        out.append("\ttls {")
+        out.append(f"\ttls{static} {{")
         out.append("\t\tclient_auth {")
         out.append("\t\t\tmode verify_if_given")
         out.append(f"\t\t\ttrust_pool file /etc/caddy/{tls['client_auth_ca']}")
         out.append("\t\t}")
         out.append("\t}")
+    elif static:
+        out.append(f"\ttls{static}")
 
     if svc["remote_user_map"]:
         mapping = svc["remote_user_map"]
@@ -560,6 +572,13 @@ def _host_block(catalog: dict, svc: dict) -> list[str]:
     return out
 
 
+def _static_tls(catalog: dict) -> str:
+    """Argumentos da diretiva `tls` no modo `static` (cert e chave em /etc/caddy); vazio no `dns01`."""
+    if catalog.get("tls_mode") != "static":
+        return ""
+    return "".join(f" /etc/caddy/{name}" for name in STATIC_TLS_FILES)
+
+
 def config_file_name(catalog: dict, node: str) -> str:
     """desktop.caddy para o desktop (o nome de sempre); desktop-<nó>.caddy para os outros."""
     return "desktop.caddy" if node == catalog["desktop_pc"] else f"desktop-{node}.caddy"
@@ -573,19 +592,28 @@ def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
     """
     node = node or catalog["desktop_pc"]
     bind = catalog["nodes"][node]
+    static = _static_tls(catalog)
+    if static:
+        issuer = ["# TLS `static` (só o redemoinho lab): certificado de arquivo em /etc/caddy."]
+        global_tls: list[str] = []
+        wildcard_tls = [f"\ttls{static}"]
+    else:
+        issuer = ["# Espera no desktop: CLOUDFLARE_API_TOKEN no ambiente; admin-ips.caddy na mesma",
+                  "# pasta (remote_ip)."]
+        global_tls = [f"\tacme_dns cloudflare {{env.{CLOUDFLARE_ENV}}}"]
+        wildcard_tls = []
     out = [
         "# Gerado por tools/desktop/redemoinho-cli/deploy/desktop/render.py a partir de services.yaml.",
         "# Caddyfile do Caddy do desktop (container, network_mode host). Não editar à mão.",
         *([f"# Nó {node} (`nodes` do services.yaml): só os serviços com node: {node}."]
           if node != catalog["desktop_pc"] else []),
-        "# Espera no desktop: CLOUDFLARE_API_TOKEN no ambiente; admin-ips.caddy na mesma",
-        "# pasta (remote_ip).",
+        *issuer,
         "{",
         "\tlog {",
         "\t\toutput stdout",
         "\t\tformat json",
         "\t}",
-        f"\tacme_dns cloudflare {{env.{CLOUDFLARE_ENV}}}",
+        *global_tls,
         "}",
         "",
         "# Log de acesso por site: arquivo único em /var/log/caddy/access.log (montado do host).",
@@ -604,6 +632,7 @@ def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
         f"*.{catalog['domain']} {{",
         f"\tbind {bind}",
         "\timport accesslog",
+        *wildcard_tls,
         "\trespond 404",
         "}",
         "",
@@ -615,7 +644,7 @@ def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
 
 def _tls_files(catalog: dict, node: str | None = None) -> list[str]:
     """Arquivos TLS (cert/chave/CA) que o Caddyfile do nó referencia em /etc/caddy."""
-    files: set[str] = set()
+    files: set[str] = set(STATIC_TLS_FILES) if _static_tls(catalog) else set()
     for svc in desktop_services(catalog, node):
         tls = svc.get("tls") or {}
         files.update(tls.values())
@@ -638,84 +667,14 @@ def write_outputs(catalog: dict, out_dir: Path, node: str | None = None) -> list
 # ---------------------------------------------------------------- lint
 
 
-def _compose_published_ports(path: Path) -> list[tuple[str, str, str]]:
-    """Portas publicadas de um compose: (rótulo, IP de bind, porta do host, como texto).
-    IP de bind vazio = sem IP no compose (publica em todas as interfaces)."""
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    found: list[tuple[str, str, str]] = []
-    for svc_name, svc in (data.get("services") or {}).items():
-        for entry in (svc or {}).get("ports") or []:
-            if isinstance(entry, dict):
-                host_part = str(entry.get("published", ""))
-                host_ip = str(entry.get("host_ip", ""))
-            elif isinstance(entry, int):
-                continue  # só porta do container, não publica
-            else:
-                text = str(entry).split("/")[0]
-                parts = text.split(":")
-                if len(parts) == 1:
-                    continue
-                host_part = parts[-2]
-                host_ip = ":".join(parts[:-2])
-            if not host_part:
-                continue
-            found.append((f"{svc_name}: {entry}", host_ip, host_part))
-    return found
-
-
-def _is_loopback(host_ip: str) -> bool:
-    """Vazio, nome ou IP que não é loopback (127.0.0.0/8, ::1) conta como não-loopback."""
-    try:
-        return ipaddress.ip_address(host_ip.strip("[]")).is_loopback
-    except ValueError:
-        return False
-
-
 def lint(catalog_ports: set[int], infra_dirs: Path | list[Path],
          internal_ports: set[int] | frozenset[int] = frozenset()) -> list[str]:
-    """Problemas: porta publicada em services/<local>/<stack> ou ansible/files/<host> sem entrada no catálogo do desktop.
-    `internal_ports` (catálogo: internal_ports) só passa quando o compose publica a porta em loopback."""
-    if isinstance(infra_dirs, Path):
-        infra_dirs = [infra_dirs]
-    problems: list[str] = []
-    for infra_dir in infra_dirs:
-        problems += _lint_dir(catalog_ports, infra_dir, internal_ports)
-    return problems
+    """Porta publicada sem entrada no catálogo; o detalhe mora em render_lint.py (mesma pasta)."""
+    # Import local da mesma pasta, só no lint: o render_vps.py carrega este arquivo por caminho e
+    # não precisa do lint.
+    import render_lint
 
-
-def _lint_dir(catalog_ports: set[int], infra_dir: Path,
-              internal_ports: set[int] | frozenset[int] = frozenset()) -> list[str]:
-    problems: list[str] = []
-    for stack in sorted(infra_dir.iterdir()):
-        if not stack.is_dir() or stack.name in LINT_EXCLUDED:
-            continue
-        for path in sorted(stack.rglob("*")):
-            if not path.is_file() or "__pycache__" in path.parts:
-                continue
-            rel = path.relative_to(infra_dir.parent)
-            if path.name in ("compose.yaml", "docker-compose.yml"):
-                for label, host_ip, raw in _compose_published_ports(path):
-                    try:
-                        port = int(raw)
-                    except ValueError:
-                        problems.append(f"{rel}: porta não resolvida ({label})")
-                        continue
-                    if port in internal_ports:
-                        if not _is_loopback(host_ip):
-                            problems.append(
-                                f"{rel}: porta {port} é interna (internal_ports) e só pode ser "
-                                f"publicada em 127.0.0.1 ({label})"
-                            )
-                        continue
-                    if port in catalog_ports:
-                        continue
-                    problems.append(f"{rel}: porta {port} sem entrada no catálogo ({label})")
-            elif path.suffix == ".service":
-                for match in PORT_FLAG_RE.finditer(path.read_text(encoding="utf-8")):
-                    port = int(match.group(1))
-                    if port not in catalog_ports:
-                        problems.append(f"{rel}: porta {port} sem entrada no catálogo (--port)")
-    return problems
+    return render_lint.lint(catalog_ports, infra_dirs, internal_ports)
 
 
 # ---------------------------------------------------------------- CLI

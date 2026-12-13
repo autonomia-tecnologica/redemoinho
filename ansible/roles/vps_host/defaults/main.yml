@@ -14,6 +14,11 @@ vps_host_src_dir: ""
 vps_host_vpn_root: /srv/vpn
 vps_host_secrets_root: /etc/infra/secrets
 vps_host_admin_user: ""
+# Ponto de troca do TLS do Caddy: qual arquivo de host/caddy/tls/ vira /etc/caddy/tls.caddy.
+# dns01 (padrao, producao: DNS-01 da Cloudflare) ou static (certificado estatico em
+# <vpn_root>/caddy/tls/server.{crt,key}, como o redemoinho lab entrega a partir da CA dele). O role
+# so aceita static com vps_domain `.test`: producao nunca usa.
+vps_host_caddy_tls: dns01
 # IP do NAS na tailnet (o vigia faz ping e o sudoers libera so essa linha).
 vps_host_nas_ip: ""
 # Lado da VPS do backup: chave publica do NAS (so a linha `ssh-... base64 comentario`, nunca a

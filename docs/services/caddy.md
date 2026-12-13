@@ -31,6 +31,10 @@ Esta pasta guarda só a imagem e o compose. A config não mora aqui:
   `chown root:1000` e `chmod 0640`. Teste: `ssh nas 'tail -1 /home/admin/.local/state/caddy/access.log'`.
   Mudar `user:` exige recriar o container (não basta o `caddy reload`).
 - `$CADDY_CONFIG` (padrão `desktop-nas.caddy`): o Caddyfile do nó dentro de `/etc/caddy`.
+- Ponto de troca do TLS: `nas_caddy_tls` do role `nas`. `dns01` (padrão, produção) não
+  escreve nada a mais no `/etc/redemoinho/caddy.env` e o Caddyfile emite o curinga por DNS-01. `static`
+  existe só para o `redemoinho lab` (o role e o render exigem domínio `.test`): vira `CADDY_TLS=static`, o `render.py` tira o `acme_dns` e cada site
+  serve `/etc/caddy/tls-server.crt` e `tls-server.key`, certificado da CA interna do lab.
 
 ## Imagem
 
