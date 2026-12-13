@@ -447,18 +447,16 @@ def create_lesson(title: str, description: str = "", slug: str = "") -> tuple[Pa
     return folder, lesson_path
 
 
-def cmd_lesson_new(args: argparse.Namespace) -> int:
-    from teach import ui
-    from teach.ui import t
-
+def cmd_lesson_new(ctx, args: argparse.Namespace) -> int:
     folder, lesson_path = create_lesson(args.title, args.description or "", args.slug or "")
-    say = ui.say
-    say(ui.ok(f"{t('lesson.created')}: {ui.paint('brand', args.title.strip())}"))
-    say(ui.row(t("start.folder"), str(config.record_dir(folder.name)), style="link"))
-    say(ui.row("lesson.json", str(lesson_path), style="link"))
-    say()
-    say(f"  {ui.muted(t('lesson.to_record') + ':')} {ui.command('redemoinho teach start ' + folder.name)}")
-    say(f"  {ui.muted(t('lesson.optional') + ':')} {ui.command('redemoinho teach script new ' + folder.name)}")
+    out, t = ctx.out, ctx.t
+    paint = ctx.theme.paint
+    out.ok(f"{t('lesson.created')}: {paint('brand', args.title.strip())}")
+    out.row(t("start.folder"), str(config.record_dir(folder.name)), style="link")
+    out.row("lesson.json", str(lesson_path), style="link")
+    out.say()
+    out.say(f"  {paint('muted', t('lesson.to_record') + ':')} {paint('command', 'redemoinho teach start ' + folder.name)}")
+    out.say(f"  {paint('muted', t('lesson.optional') + ':')} {paint('command', 'redemoinho teach script new ' + folder.name)}")
     return 0
 
 

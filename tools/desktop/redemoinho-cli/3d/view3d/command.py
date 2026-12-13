@@ -1,4 +1,4 @@
-"""The `3d` command of the model3d extension: parse the arguments and run the loopback viewer."""
+"""The `3d` command of the `3d` extension: parse the arguments and run the loopback viewer."""
 
 from __future__ import annotations
 
@@ -15,10 +15,10 @@ TOKENS = Path("brand") / "dist" / "web" / "tokens.css"
 
 def main(ctx: Context, argv: list[str], opener=webbrowser.open) -> int:
     """Run `redemoinho 3d`; `opener` is injectable so the test does not open a browser."""
-    parser = argparse.ArgumentParser(prog="redemoinho 3d", description=ctx.t("view3d.description"))
-    parser.add_argument("file", help=ctx.t("view3d.arg_file"))
-    parser.add_argument("--port", type=int, default=0, help=ctx.t("view3d.arg_port"))
-    parser.add_argument("--no-open", action="store_true", help=ctx.t("view3d.arg_no_open"))
+    parser = argparse.ArgumentParser(prog="redemoinho 3d")
+    parser.add_argument("file")
+    parser.add_argument("--port", type=int, default=0)
+    parser.add_argument("--no-open", action="store_true")
     args = parser.parse_args(argv)
     glb = Path(args.file).expanduser()
     if glb.suffix.lower() != SUFFIX:

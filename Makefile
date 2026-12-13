@@ -54,7 +54,7 @@ SUITES := \
 	tools/desktop/redemoinho-cli/teach \
 	tools/desktop/redemoinho-cli/theme \
 	tools/desktop/redemoinho-cli/vars \
-	tools/model3d \
+	tools/desktop/redemoinho-cli/3d \
 	tools/desktop/redemoinho-cli/web-helper \
 	tools/desktop/redemoinho-cli/waydroid-helper \
 	tools/desktop/redemoinho-cli/pii-scan \
@@ -87,7 +87,7 @@ SUITE_tools/desktop/redemoinho-cli/emulation := tests/tools/desktop/redemoinho-c
 SUITE_tools/desktop/redemoinho-cli/teach := tests/tools/desktop/redemoinho-cli/teach
 SUITE_tools/desktop/redemoinho-cli/theme := tests/tools/desktop/redemoinho-cli/theme
 SUITE_tools/desktop/redemoinho-cli/vars := tests/tools/desktop/redemoinho-cli/vars
-SUITE_tools/model3d := tests/tools/model3d
+SUITE_tools/desktop/redemoinho-cli/3d := tests/tools/desktop/redemoinho-cli/3d
 SUITE_tools/desktop/redemoinho-cli/web-helper := tests/tools/desktop/redemoinho-cli/web-helper
 SUITE_tools/desktop/redemoinho-cli/waydroid-helper := tests/tools/desktop/redemoinho-cli/waydroid-helper
 SUITE_tools/desktop/redemoinho-cli/pii-scan := tests/tools/desktop/redemoinho-cli/pii-scan

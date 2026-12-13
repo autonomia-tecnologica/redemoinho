@@ -6,6 +6,7 @@ internal-command loading and the `redemoinho <name>` folder rule. Project decisi
 JSONL; this test does not read Markdown as a rule source.
 """
 import ast
+import json
 import sys
 import tempfile
 import unittest
@@ -279,6 +280,48 @@ class LazyBuiltinTest(unittest.TestCase):
                                 check=False, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip().splitlines()[-1], "builtins-loaded: False")
+
+
+# An extension folder reaches the core only through its public API (tests live outside the folder).
+EXTENSION_API = "redemoinho_cli.ext.api"
+
+
+def extension_violations(text):
+    """Every `redemoinho_cli` import, at any depth, that is not the public extension API."""
+    bad = []
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names = ([f"{node.module}.{alias.name}" for alias in node.names]
+                     if node.module in (PACKAGE_NAME, f"{PACKAGE_NAME}.ext") else [node.module])
+        else:
+            continue
+        bad.extend(name for name in names
+                   if name.split(".")[0] == PACKAGE_NAME
+                   and name != EXTENSION_API and not name.startswith(EXTENSION_API + "."))
+    return bad
+
+
+class ExtensionImportTest(unittest.TestCase):
+    def test_extensions_import_only_the_public_api(self):
+        repo = ROOT.parent.parent.parent
+        folders = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))["extensions"]
+        bad = {}
+        for folder in folders:
+            for path in sorted((repo / folder).rglob("*.py")):
+                found = extension_violations(path.read_text(encoding="utf-8"))
+                if found:
+                    bad[path.relative_to(repo).as_posix()] = found
+        self.assertEqual(bad, {}, "an extension imports only redemoinho_cli.ext.api: " + repr(bad))
+
+    def test_other_imports_are_reproved(self):
+        self.assertEqual(extension_violations("def f():\n    from redemoinho_cli.base import colors\n"),
+                         ["redemoinho_cli.base"])
+        self.assertEqual(extension_violations("from redemoinho_cli.ext import api, loader\n"),
+                         ["redemoinho_cli.ext.loader"])
+        self.assertEqual(extension_violations("from redemoinho_cli.ext import api\n"
+                                              "from redemoinho_cli.ext.api import Context\n"), [])
 
 
 if __name__ == "__main__":

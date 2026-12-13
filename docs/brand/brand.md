@@ -107,7 +107,6 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `desktop/NOTICE.md` | marcas e licenças dos logos de terceiros |
 | `desktop/symbolic/` | símbolos chapados desenhados por nós para apps sem `-symbolic` oficial |
 | `brand/desktop/upstream/` | logos oficiais versionados quando o pacote não instala o SVG |
-| `apps/brand-generator/desktop/claude-statusline.py` | status line do Claude Code (Python stdlib): modelo, repositório, branch e contexto, em ANSI truecolor da paleta |
 | `apps/brand-generator/desktop/make_wallpaper.py` | gera o papel de parede de desktop (3840×2160 e 1920×1080) com o símbolo e os tokens |
 | `tests/brand/apps/test_make_icons.py` | testes do script de ícones (formato, tamanhos, zona segura, recusa de SVG ruim) |
 | `tests/brand/services/test_make_services.py` | testes dos serviços: 8 classificados, próprio na grade, oficial composto na caixa, sha256/licença, portal em dia |
@@ -123,7 +122,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 
 ## Como rodar
 
-- Selecionar os temas dos agentes: no Claude Code, `/theme` e escolha `Redemoinho` (slug `custom:redemoinho`). A status line do Claude usa `redemoinho claude-statusline` em `statusLine.command`.
+- Selecionar os temas dos agentes: no Claude Code, `/theme` e escolha `Redemoinho` (slug `custom:redemoinho`).
 - Gerar os temas de plataforma (saída padrão `brand/dist/`, fora do git): `python3 apps/brand-generator/theme/make_theme.py`
 - Outra pasta: `python3 apps/brand-generator/theme/make_theme.py --out <pasta>`
 - Conferir se `brand/dist/` está atualizado: `python3 apps/brand-generator/theme/make_theme.py --check`

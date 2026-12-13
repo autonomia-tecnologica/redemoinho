@@ -172,8 +172,17 @@ class DeployCommandTest(unittest.TestCase):
                      "--ask-become-pass", "nas, vps ou desktop"):
             self.assertIn(text, result.stdout)
 
-    def test_no_host_is_a_usage_error(self):
-        self.assertEqual(self.deploy().returncode, 2)
+    def test_no_host_shows_the_help_from_the_manifest_and_runs_nothing(self):
+        result = self.deploy()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("redemoinho deploy", result.stdout)
+        self.assertNotIn("ansible-playbook", self.calls())
+
+    def test_host_help_lists_its_arguments_and_runs_nothing(self):
+        result = self.deploy("nas", "--help")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--login-user", result.stdout)
+        self.assertNotIn("ansible-playbook", self.calls())
 
     def test_two_hosts_is_a_usage_error(self):
         self.assertEqual(self.deploy("nas", "vps").returncode, 2)

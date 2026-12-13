@@ -1,5 +1,6 @@
 """recordings/ e renders/ por lesson: ~/Videos/Autonomia Tecnológica/<lesson>/."""
 
+import json
 import sys
 from pathlib import Path
 from unittest import mock
@@ -190,7 +191,7 @@ def test_lessons_listing_puts_the_last_opened_first(scripts, capsys):
     from teach import command as cli
 
     config.set_active_lesson("randomness")
-    cli.cmd_lessons(None)
+    cli.cmd_lessons(None, None)
     lines = capsys.readouterr().out.splitlines()
     assert lines[0].split("\t")[0] == "randomness"
     assert {line.split("\t")[0] for line in lines} == {"outra", "randomness"}
@@ -223,10 +224,9 @@ def test_extension_manifest_is_valid_for_the_redemoinho_cli():
 
 
 def test_scene_texts_exist_for_every_scene():
-    from teach import ui
-
-    for scene in "12345":
-        assert ui.t("key." + scene) != "key." + scene
+    texts = json.loads((ROOT / "i18n" / "pt-BR.json").read_text(encoding="utf-8"))
+    for scene in "123456":
+        assert texts.get("key." + scene)
 
 
 def test_help_comes_from_the_manifest_and_is_plain_when_piped():
@@ -311,3 +311,48 @@ def test_board_labels_the_camera_scene():
     page = (ROOT / "board" / "index.html").read_text(encoding="utf-8")
     assert 'id="scene-label"' in page and "CÂMERA" in page
     assert 'state.program.kind !== "camera"' in board
+
+
+def test_parser_declares_arguments_only_and_every_one_is_in_the_manifest():
+    """Help texts live in the manifest; argparse carries none, and no argument is left undescribed."""
+    import argparse
+
+    manifest, _ = _cli_package()
+    spec = manifest.load(ROOT).commands["teach"]
+    from teach import command as cli
+
+    action = next(a for a in cli.build_parser()._actions if isinstance(a, argparse._SubParsersAction))
+    for name in spec.subcommands:
+        parser = action.choices[name]
+        declared = [a for a in parser._actions if not isinstance(a, argparse._HelpAction)]
+        assert all(a.help is None for a in declared), name
+        assert bool(declared) == bool(spec.args.get(name)), name
+
+
+def test_subcommand_help_is_drawn_by_the_cli_and_sway_calls_still_run():
+    manifest, cli_main = _cli_package()
+    from redemoinho_cli.ext import loader
+
+    catalog = loader.load_catalog({}, (ROOT,), ROOT)
+    command = catalog.commands["teach"]
+    assert cli_main.help_request(command, ["start", "--help"]) == "start"
+    assert cli_main.help_request(command, ["--help"]) == ""
+    for shortcut in (["scene", "5"], ["scene", "6"], ["record", "toggle"], ["record", "toggle_pause"]):
+        assert cli_main.help_request(command, shortcut) is None
+    text = cli_main.subcommand_help_text("teach", "start", command.subcommands["start"], command.args["start"])
+    assert "redemoinho teach start [aula]" in text and "Argumentos:" in text
+
+
+@pytest.mark.parametrize("argv, expected", [
+    (["scene", "6"], ("/api/scene", {"n": "6"})),
+    (["record", "toggle"], ("/api/record", {"action": "toggle"})),
+])
+def test_sway_shortcut_commands_reach_the_server(argv, expected, monkeypatch, tmp_path):
+    _cli_package()
+    from redemoinho_cli.ext.testing import FakeContext
+    from teach import command as cli
+
+    calls = []
+    monkeypatch.setattr(cli, "api", lambda path, payload=None: calls.append((path, payload)) or {})
+    assert cli.main(FakeContext(tmp_path), argv) == 0
+    assert calls == [expected]

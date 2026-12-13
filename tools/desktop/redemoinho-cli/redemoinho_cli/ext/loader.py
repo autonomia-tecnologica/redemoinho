@@ -31,6 +31,9 @@ class Command:
     core: dict | None = None
     extension: manifest.Manifest | None = None
     spec: manifest.CommandSpec | None = None
+    complete: dict[str, str] = field(default_factory=dict)
+    notes: tuple[str, ...] = ()
+    args: dict[str, dict[str, str]] = field(default_factory=dict)
 
 
 @dataclass
@@ -48,6 +51,9 @@ def _core_command(name: str, entry: dict) -> Command:
         description=entry["description"],
         subcommands=dict(entry.get("subcommands", {})),
         core=entry,
+        complete=dict(entry.get("complete", {})),
+        notes=tuple(entry.get("notes", ())),
+        args=dict(entry.get("args", {})),
     )
 
 
@@ -77,6 +83,9 @@ def load_catalog(core: dict[str, dict], extension_folders: tuple[Path, ...], rep
                 subcommands=dict(spec.subcommands),
                 extension=extension,
                 spec=spec,
+                complete=dict(spec.complete),
+                notes=spec.notes,
+                args=dict(spec.args),
             )
     return catalog
 
@@ -88,7 +97,7 @@ def metadata(catalog: Catalog) -> dict[str, dict]:
         name: {
             "description": command.description,
             "subcommands": dict(command.subcommands),
-            "complete": dict(command.spec.complete) if command.spec else {},
+            "complete": dict(command.complete),
         }
         for name, command in sorted(catalog.commands.items())
     }

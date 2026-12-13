@@ -11,12 +11,12 @@ import threading
 import unittest
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
-EXTENSION = REPO / "tools" / "model3d"
+REPO = Path(__file__).resolve().parents[5]
+EXTENSION = REPO / "tools" / "desktop" / "redemoinho-cli" / "3d"
 sys.path.insert(0, str(EXTENSION))
 sys.path.insert(0, str(REPO / "tools" / "desktop" / "redemoinho-cli"))
 
-from model3d import command, server  # noqa: E402
+from view3d import command, server  # noqa: E402
 from redemoinho_cli.ext.testing import FakeContext  # noqa: E402
 
 GLB = b"glTF\x02\x00\x00\x00fake"
@@ -25,7 +25,7 @@ TOKENS = REPO / "brand" / "dist" / "web" / "tokens.css"
 
 def context():
     strings = json.loads((EXTENSION / "i18n" / "pt-BR.json").read_text(encoding="utf-8"))
-    return FakeContext(EXTENSION, extension_id="model3d", repo=REPO, strings=strings)
+    return FakeContext(EXTENSION, extension_id="3d", repo=REPO, strings=strings)
 
 
 class ViewerServerTest(unittest.TestCase):
@@ -154,9 +154,9 @@ class MainTest(unittest.TestCase):
 class ManifestTest(unittest.TestCase):
     def test_manifest_declares_3d_as_a_loopback_extension(self):
         data = json.loads((EXTENSION / "redemoinho-extension.json").read_text(encoding="utf-8"))
-        self.assertEqual(data["id"], "model3d")
-        self.assertEqual(data["api"], 1)
-        self.assertEqual(data["commands"]["3d"]["entry"], "model3d.command:main")
+        self.assertEqual(data["id"], "3d")
+        self.assertEqual(data["api"], 3)
+        self.assertEqual(data["commands"]["3d"]["entry"], "view3d.command:main")
         self.assertEqual(set(data["capabilities"]), {"opens-browser", "loopback-server"})
 
     def test_name_rule_still_blocks_path_and_shell_characters(self):
