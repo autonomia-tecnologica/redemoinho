@@ -53,7 +53,7 @@ O PDF é A4, sans serif, até 2 páginas.
 
 A saída usa as cores e o banner da CLI `redemoinho` (`th_ui.py` importa `redemoinho_cli.base.colors`
 e `app.banner`; não há paleta copiada). Sem a CLI por perto, ou com `NO_COLOR`, em pipe ou sem UTF-8,
-tudo sai em texto puro. Em pipe, `status`, `scene` e `record` imprimem JSON e `lessons` imprime
+tudo sai em texto puro. Em pipe, `status`, `scene` e `record` imprimem JSON e `list` imprime
 `pasta<TAB>título`, para scripts e para o autocomplete. O banner aparece só na ajuda (`redemoinho teach`, `--help`, `-h`), como no `redemoinho`.
 Os textos vivem em `i18n/pt-BR.json`.
 
@@ -79,7 +79,7 @@ ffmpeg -i "arquivo.mp4" -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean
 ## Criar uma lesson
 
 ```sh
-redemoinho teach lesson new "Introdução"
+redemoinho teach new "Introdução"
 redemoinho teach start Introdução
 ```
 
@@ -96,9 +96,9 @@ introducao` acrescenta o `script.md` depois; o guia de estudo pode vir depois do
 redemoinho teach start Aleatoriedade   # ou uma lesson pelo título ou pela pasta
 ```
 
-`redemoinho teach lessons` lista as lessons existentes (pasta e título). Em zsh, bash e fish,
-`redemoinho teach start <Tab>` completa com elas: o manifesto declara `"complete": {"start": "lessons"}`
-e o completion da CLI (`redemoinho completion install`) roda o `lessons` em pipe; a extensão não tem
+`redemoinho teach list` lista as lessons existentes (pasta e título). Em zsh, bash e fish,
+`redemoinho teach start <Tab>` completa com elas: o manifesto declara `"complete": {"start": "list"}`
+e o completion da CLI (`redemoinho completion install`) roda o `list` em pipe; a extensão não tem
 completion própria.
 
 O `start` mostra a lesson e a pasta onde as gravações vão cair. A lesson vem das pastas de

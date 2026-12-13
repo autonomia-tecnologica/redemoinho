@@ -94,7 +94,7 @@ def _by_title(name: str, available: list[str], cfg: dict | None) -> str | None:
 
 
 def lesson_titles(cfg: dict | None = None) -> list[tuple[str, str]]:
-    """(folder, title) of each lesson, newest first; used by `redemoinho teach lessons` and completion."""
+    """(folder, title) of each lesson, newest first; used by `redemoinho teach list` and completion."""
     base = scripts_dir(cfg)
     rows = []
     for slug in lessons(cfg):
@@ -115,7 +115,7 @@ def resolve_lesson(name: str | None = None, cfg: dict | None = None) -> str:
             name = _by_title(name, available, cfg) or name
         if name in available:
             return name
-    have = ", ".join(available) or "nenhuma; crie uma com `redemoinho teach lesson new <título>`"
+    have = ", ".join(available) or "nenhuma; crie uma com `redemoinho teach new <título>`"
     if name:
         raise ValueError(f"a aula `{name}` não existe em scripts/; existem: {have}")
     raise ValueError(f"diga qual é a aula; existem: {have}")

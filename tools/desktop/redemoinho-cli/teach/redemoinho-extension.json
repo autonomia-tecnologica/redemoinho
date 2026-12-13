@@ -16,8 +16,8 @@
         "status": "mostra a aula, o modo, a mídia e a gravação",
         "scene": "troca a cena (1 a 6)",
         "record": "controla a gravação",
-        "lessons": "lista as aulas existentes",
-        "lesson": "cria uma aula",
+        "list": "lista as aulas existentes",
+        "new": "cria uma aula",
         "script": "roteiro em markdown, impresso em A4",
         "polish": "edita a gravação: vinheta, estabilização, pausas curtas, áudio normalizado e o projeto do Kdenlive",
     "subtitles": "transcreve a gravação em pt-BR e monta o SRT, com conferência determinística",
@@ -38,9 +38,8 @@
         "record": {
           "<ação>": "start, stop, toggle, pause, resume, toggle_pause ou status"
         },
-        "lessons": {},
-        "lesson": {
-          "new": "cria a aula",
+        "list": {},
+        "new": {
           "<título>": "título da aula, como \"Introdução\" (a pasta é derivada dele)",
           "--slug <nome>": "nome da pasta, se não quiser o derivado do título",
           "-d, --description <frase>": "uma frase sobre o vídeo (opcional)"
@@ -78,13 +77,13 @@
         "install": {}
       },
       "complete": {
-        "start": "lessons"
+        "start": "list"
       },
       "notes": [
         "Atalhos do Sway (instalados por `redemoinho teach install`):",
         "  Ctrl+1 câmera · Ctrl+2 desenho · Ctrl+3 mídias · Ctrl+4 vinheta · Ctrl+5 desktop · Ctrl+6 pausa",
         "  Ctrl+Enter grava · Ctrl+Shift+Enter pausa e retoma",
-        "`redemoinho teach lessons` lista as aulas; `redemoinho teach start <aula>` grava."
+        "`redemoinho teach list` lista as aulas; `redemoinho teach start <aula>` grava."
       ],
       "entry": "teach.command:main"
     }
