@@ -1,10 +1,10 @@
 # Origem
 
-Tabela regra de origem → destino. Cada regra das fontes atuais aparece uma vez.
+Documento histórico. Tabela regra de origem → destino. Cada regra das fontes antigas aparece uma vez.
 
-Os destinos atuais são o `HARNESS.md` (resumo), os arquivos de `rules/` (detalhe) e o `CLAUDE.md`
-gerado pelo instalador (ponteiro). As fontes e os caminhos de origem abaixo são históricos; a tabela
-preserva de onde cada regra veio.
+Os destinos citados abaixo são históricos: o `HARNESS.md` (resumo), os arquivos de `rules/` (detalhe)
+e o `CLAUDE.md` (ponteiro) foram aposentados e não são instalados. As fontes e os caminhos de origem
+são históricos; a tabela preserva de onde cada regra veio.
 
 O antigo repositório de texto de regras do ambiente foi absorvido para dentro deste repositório: o texto de regra e a filosofia passam a morar aqui, e ele deixa de ser fonte.
 

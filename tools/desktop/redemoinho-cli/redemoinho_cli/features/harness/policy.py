@@ -1,13 +1,11 @@
 """The installed policy (`harness/`) and mechanism (`security/`): copy, overlay and source record."""
 import hashlib
 import json
-import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
-from redemoinho_cli.base import paths
 from redemoinho_cli.core.harness import drift
 from redemoinho_cli.features.harness import common
 
@@ -85,7 +83,7 @@ def security_files(source=None):
 def copy_harness(source, target):
     """Replace `target` with the policy (`enforced.yaml`) and install the mechanism next to it.
 
-    The harness text (`HARNESS.md`, `CLAUDE.md`, `rules/`) is retired and never installed. Returns the
+    Only the policy is installed; no text file is copied. Returns the
     render error text when settings.json could not be rendered, else None. Raises OSError when the
     policy is missing or the copy itself fails. Shared with `redemoinho harness update`."""
     source, target = Path(source), Path(target)
@@ -101,105 +99,9 @@ def copy_harness(source, target):
     return _render_and_record(source, target, security)
 
 
-# The overlay's own record: the files it installed in the copy (relative paths). Lives in state/
-# (paths.state_dir()), next to update-previous.json. Only the names in it may be removed from the copy.
-OVERLAY_RECORD = "harness-overlay.json"
-
-
-# Never removed, whatever the record says: the installed declaration and the source record.
-OVERLAY_KEEP = ("enforced.yaml", common.SOURCE_FILE)
-
-
-def overlay_record_path():
-    return paths.state_dir() / OVERLAY_RECORD
-
-
-def read_overlay_record():
-    """Names the overlay installed last time. No record yet: empty. Unreadable or malformed: OSError, so
-    nothing is removed or rewritten over a record that cannot be read."""
-    path = overlay_record_path()
-    if not path.exists():
-        return set()
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
-        raise OSError(f"registro do overlay ilegível: {path} ({error})") from error
-    names = data.get("files") if isinstance(data, dict) else None
-    if not isinstance(names, list) or not all(isinstance(name, str) for name in names):
-        raise OSError(f"registro do overlay com formato inesperado: {path}")
-    return set(names)
-
-
-def write_overlay_record(names):
-    """Replaces the record atomically (temporary file, then os.replace): a failure keeps the old one."""
-    path = overlay_record_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.write_text(json.dumps({"files": sorted(names)}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    os.replace(tmp, path)
-
-
-# Text that the retired harness installed; it is removed on the next install or update.
-RETIRED_HARNESS_TEXT = ("HARNESS.md", common.HISTORICAL_HARNESS, "CLAUDE.md", "ORIGEM.md",
-                        "readme.md", "arch-format.md", "choke-point.md", "origin.md",
-                        "session.example.json", "rules", "regras")
-
-
-def _overlay_names(source):
-    """Relative paths the overlay writes: only `enforced.yaml`, the policy the gate reads."""
-    names = {"enforced.yaml"} if (Path(source) / "enforced.yaml").is_file() else set()
-    return sorted(names)
-
-
-def _removable(name):
-    """A recorded name that may be removed: relative, inside the copy, and not one of OVERLAY_KEEP."""
-    parts = Path(name).parts
-    return (bool(parts) and not Path(name).is_absolute() and ".." not in parts
-            and Path(name).name not in OVERLAY_KEEP)
-
-
 def overlay_harness(source, target):
-    """Refresh the installed policy (`redemoinho harness update`) and drop the retired text.
-
-    Writes `enforced.yaml` over `target` and removes `HARNESS.md`, `CLAUDE.md`, `rules/` and the other
-    text files from the old layout. `enforced.yaml`, `source.json` and files the person added stay.
-    Returns the render error text or None. Raises OSError when the policy is missing or a copy fails."""
-    source, target = Path(source), Path(target)
-    security = target.parent / "security"
-    if not (source / "enforced.yaml").is_file():
-        raise OSError(f"fonte da política ausente: {source}")
-    written = _overlay_names(source)
-    previous = read_overlay_record()
-    stale = set(previous - set(written)) | {name for name in RETIRED_HARNESS_TEXT if name not in written}
-    write_overlay_record(previous | set(written) | stale)
-    target.mkdir(parents=True, exist_ok=True)
-    _write_over(source / "enforced.yaml", target / "enforced.yaml")
-    for name in sorted(stale):
-        if not _removable(name):
-            continue
-        path = target / name
-        if path.is_dir() and not path.is_symlink():
-            common.remove_path(path)
-        elif path.is_file() or path.is_symlink():
-            path.unlink()
-    install_policy_files(security)
-    warning = _render_and_record(source, target, security)
-    write_overlay_record(set(written))
-    return warning
-
-
-def _write_over(source, destination):
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    if destination.exists():
-        os.chmod(destination, 0o644)
-    shutil.copy2(source, destination)
-
-
-def _write_text_over(text, destination):
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    if destination.exists():
-        os.chmod(destination, 0o644)   # HARNESS.md is installed read-only
-    destination.write_text(text, encoding="utf-8")
+    """Refresh the installed policy (`redemoinho harness update`) by replacing the managed copy."""
+    return copy_harness(source, target)
 
 
 def _render_and_record(source, target, security):

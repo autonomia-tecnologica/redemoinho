@@ -28,7 +28,7 @@ from redemoinho_cli.features.backlog import spaces
 
 LOCK_NAME = ".backlog.lock"
 LOG_NAME = "backlog.log"
-# Field order of a new item and of an inserted field (docs/harness/rules/backlog.md).
+# Field order of a new item and of an inserted field (decisões em docs/decisions/data/).
 FIELDS = ("Descrição", "Categoria", "Tipo", "Pilar", "Prioridade", "Tamanho", "Status", "Sessão",
           "Épico", "Rótulos", "Depende de", "Caminhos", "Aceite", "Validação", "Suposições", "Decidido",
           "Falta decidir", "Estado")

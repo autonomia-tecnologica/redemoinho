@@ -198,7 +198,8 @@ contexto" manda ir ao máximo definido (no estilo `/goal`).
 
 `tools/desktop/redemoinho-cli` é o adaptador: toda diferença entre agentes (Claude e Codex) passa por ele, não
 por `if` espalhado. A sessão não escreve na cópia instalada do harness; entrega o comando de uma linha
-que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/redemoinho-cli/redemoinho-cli.md`](tools/redemoinho-cli/redemoinho-cli.md).
+que leva a política do repo à cópia instalada. A cópia guarda só `enforced.yaml` e `source.json`; não há
+texto de harness nem `rules/`. Contrato em [`docs/tools/redemoinho-cli/redemoinho-cli.md`](tools/redemoinho-cli/redemoinho-cli.md).
 
 ## Integração externa
 
@@ -288,7 +289,7 @@ Cada ficha de pasta repete só os arquivos do próprio domínio.
   Código e chave ficam em inglês; os IDs de papel e de equipamento (`admin`, `guest`, `desktop`,
   `mobile`, `nas`, `gateway`) são identificadores em inglês e não traduzem.
 - Chave de config e rótulo de formato ficam como string e são nomeados aqui quando fogem da regra.
-- Nome antigo só como constante `LEGACY_*`, para leitura e migração.
+- O código não guarda nome antigo nem caminho de transição: atualizar pode quebrar o uso, e não há camada de compatibilidade.
 
 ## Backlog
 
@@ -301,7 +302,7 @@ Cada ficha de pasta repete só os arquivos do próprio domínio.
   pilar e os campos do Formato 2; dentro da prioridade vale a ordem de ataque.
 - `P0` é o item que toca um dos quatro pilares (segurança, arquitetura, harness, documentação); dentro
   de `P0`, a ordem segue o pilar mais alto que o item toca.
-- `Categoria` continua sendo o freio do harness (`Segurança`, `HARNESS.md`, `Arquitetura`); não
+- `Categoria` continua sendo o freio do harness (`Segurança`, `Harness`, `Arquitetura`); não
   é seção nem ordem.
 - O parser do `tools/desktop/redemoinho-cli` lê o JSONL; a sessão não escreve direto.
 - O backlog só é escrito por `redemoinho backlog add|set|take|release|done` (dono:

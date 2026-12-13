@@ -61,7 +61,7 @@ MARKDOWN_ALLOWLIST = {
     "SECURITY.md": "modelo de ameaça do ambiente",
     "AGENTS.md": "entrypoint dos agentes; só aponta para o MANIFESTO, o ARCH e o README",
     "CLAUDE.md": "entrypoint exigido pelo Claude Code; só aponta para o AGENTS.md",
-    "dotfiles/home/.claude/claude.md": "entrypoint do kit de restauração; só aponta para o HARNESS.md",
+    "dotfiles/home/.claude/claude.md": "entrypoint do kit de restauração; só aponta para o AGENTS.md",
     "brand/readme.md": "índice da pasta de marca, ao lado do dado que descreve",
     "brand/identity/readme.md": "índice da identidade, ao lado dos SVGs e do dado",
     "brand/identity/autonomia/readme.md": "documento da marca Autonomia ao lado do dado dela",

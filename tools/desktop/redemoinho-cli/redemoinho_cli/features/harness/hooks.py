@@ -20,11 +20,6 @@ def claude_settings_path():
     return common.HOME / ".claude" / "settings.json"
 
 
-# The old layout registered hooks and a statusLine from `src/hook.py` and `src/statusline.py`. Those
-# files are gone; a settings entry that still points there makes Claude Code fail on every event.
-LEGACY_TREE = "ai-tmux-workspace"
-
-
 def _command_paths(command):
     """Absolute paths a hook command refers to, with variables and `~` expanded."""
     try:
@@ -43,11 +38,8 @@ def _command_paths(command):
 
 
 def _stale_command(command):
-    """True when the command points into the old tree or at a script that no longer exists."""
-    text = str(command or "")
-    if LEGACY_TREE in text:
-        return True
-    paths = _command_paths(text)
+    """True when the command points at a script that no longer exists."""
+    paths = _command_paths(str(command or ""))
     return bool(paths) and not Path(paths[0]).exists()
 
 
@@ -140,9 +132,9 @@ def _merge_sandbox(target, source):
 def install_claude_hooks(settings_path=None):
     """Register the gate hooks in the person's Claude Code settings.
 
-    Before adding, stale entries are removed: hooks whose command points into the old
-    `ai-tmux-workspace` tree or at a script that no longer exists, and a `statusLine` in the same
-    situation. Valid third-party hooks and statusLine are preserved. Returns
+    Before adding, stale entries are removed: hooks whose command points at a script that no longer
+    exists, and a `statusLine` in the same situation. Valid third-party hooks and statusLine are
+    preserved. Returns
     {"changed": [events], "path": str, "backup": str|None}. The file is written atomically and the
     previous content is kept as `settings.json.bak-workspace`. Raises ValueError for an invalid JSON,
     and OSError when the file cannot be read or written."""

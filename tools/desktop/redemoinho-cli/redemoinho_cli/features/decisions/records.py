@@ -37,9 +37,9 @@ STALE = "stale"
 VERDICTS = (APPROVED, REJECTED)
 FILTERS = (PENDING, APPROVED, REJECTED, "all")
 NOTE_MAX = 2000
-# The installed HARNESS.md is generated from the active harness scope: principles, rules and
-# constraints that were decided. The file is a compact index (id plus the decision excerpt), not a
-# second source of rules; the canonical text stays in the JSONL.
+# The rendered harness index comes from the active harness scope: principles, rules and constraints
+# that were decided. It is a compact view (id plus the decision excerpt), not an installed file and
+# not a second source of rules; the canonical text stays in the JSONL.
 HARNESS_SCOPE = "harness"
 HARNESS_KINDS = ("principle", "rule", "constraint")
 DIGEST_MAX_BYTES = 25_000
@@ -193,7 +193,7 @@ def _harness_order(decision):
 
 
 def harness_decisions(decisions):
-    """Active harness nodes that make up the generated HARNESS.md: decided principles and rules.
+    """Active harness nodes of the rendered index: decided principles, rules and constraints.
 
     The scope selects the node, so a harness decision stays in the digest even when it lives in
     another data file. The two canonical files come first, in their own order; facts and open
@@ -294,7 +294,9 @@ def render_harness(decisions, max_bytes=DIGEST_MAX_BYTES):
 
 
 def harness_digest(data_dir=None, root=None, reviews_path=None):
-    """The generated HARNESS.md from the active state, without the decisions the person rejected."""
+    """The rendered harness index from the active state, without the decisions the person rejected.
+
+    It is not installed and not written to disk; it exists for inspection and tests."""
     return render_harness(load_reviewed(data_dir, root, reviews_path))
 
 

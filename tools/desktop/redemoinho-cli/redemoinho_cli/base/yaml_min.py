@@ -5,7 +5,7 @@ JSON escapes, '...' with ''), true/false, null/~, integers and decimals, one-lin
 scalars ([a, "b"]), empty {} and [], and # comments. Anything else (anchors, tags, block scalars
 | and >, multi-line flow, flow mappings, several documents) raises YamlError.
 
-Writer output always reads back to the same object (lib checks this before migrating a config).
+Writer output always reads back to the same object.
 """
 import json
 import re

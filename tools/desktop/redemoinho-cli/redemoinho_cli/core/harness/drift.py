@@ -1,33 +1,20 @@
-"""Compares the installed harness with source.json, the canonical source and the code.
+"""Compares the installed policy with source.json and the canonical source.
 
-`features.doctor.command` reports it and `features.harness.update` acts on it. The roots used to
-resolve paths cited in the HARNESS.md are the canonical source (when it still exists), the installed
-harness and the running code (WS_DIR, falling back to this checkout).
+`features.doctor.command` reports it and `features.harness.update` acts on it.
 
 Stdlib only. All end-user text comes from i18n/pt-BR.json (`doctor.*` keys).
 """
 import hashlib
 import json
-import os
-import re
 import shutil
 import subprocess
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from redemoinho_cli.base import paths
 from redemoinho_cli.base.i18n import t
 from redemoinho_cli.core.config import store
 
-ROOT = Path(__file__).resolve().parents[3]   # CLI root
 SOURCE_FILE = "source.json"
-
-# Only code/config paths are checked: the HARNESS.md quotes prose, commands and anti-examples
-# (e.g. `docs/BACKLOG.md`) that must not turn into a false drift.
-CODE_EXTENSIONS = {".py", ".js", ".yaml", ".yml", ".json", ".sh", ".conf", ".toml", ".ini",
-                   ".cfg", ".bash", ".zsh"}
-# `harness` is the installed/packaged folder; in this monorepo the text lives in `docs/harness`,
-# and the source root (source.json) is what the cited-path check uses there.
-CODE_DIRS = {"src", "bin", "harness", "security", "config", "i18n", "tests"}
 
 
 def harness_dir():
@@ -37,12 +24,6 @@ def harness_dir():
     AT_WS_INSTALL_DIR points at the clone (`.../app`).
     """
     return paths.harness_dir()
-
-
-def code_root():
-    """The code that is running: WS_DIR when set, otherwise this checkout."""
-    value = os.environ.get("WS_DIR")
-    return Path(value).expanduser() if value else ROOT
 
 
 def sha256_file(path):
@@ -70,7 +51,7 @@ def git_commit(path):
 
 
 def read_record(installed):
-    """The source.json next to the installed HARNESS.md, or an error string."""
+    """The source.json next to the installed policy, or an error string."""
     path = Path(installed) / SOURCE_FILE
     if not path.is_file():
         return None, t("doctor.source_json_missing", path=str(path))
@@ -81,43 +62,6 @@ def read_record(installed):
     if not isinstance(data, dict) or not isinstance(data.get("source"), str):
         return None, t("doctor.source_json_invalid", path=str(path), error="missing source")
     return data, None
-
-
-def cited_paths(text):
-    """Relative code/config paths quoted in inline code spans, in order, without duplicates."""
-    found = []
-    for token in re.findall(r"`([^`\n]+)`", text):
-        candidate = token.strip()
-        if not candidate or " " in candidate or "\t" in candidate:
-            continue
-        if candidate.startswith(("/", "~")) or "://" in candidate:
-            continue
-        if any(char in candidate for char in "<>*${}\\"):
-            continue
-        parts = PurePosixPath(candidate).parts
-        if "/" not in candidate or not parts or ".." in parts or candidate.endswith("/"):
-            continue
-        if PurePosixPath(candidate).suffix in CODE_EXTENSIONS or parts[0] in CODE_DIRS:
-            if candidate not in found:
-                found.append(candidate)
-    return found
-
-
-def path_roots(installed, source):
-    """Existing roots where a path cited in the HARNESS.md may live."""
-    roots = [Path(installed), code_root()]
-    if source is not None and Path(source).is_dir():
-        roots.insert(0, Path(source))
-    unique, seen = [], set()
-    for root in roots:
-        try:
-            key = os.path.realpath(str(root))
-        except OSError:
-            key = str(root)
-        if key not in seen and Path(root).is_dir():
-            seen.add(key)
-            unique.append(Path(root))
-    return unique
 
 
 def check(installed=None):

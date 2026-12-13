@@ -18,11 +18,6 @@ def config_path():
     return paths.config_path()
 
 
-def legacy_path():
-    """Old settings.json (JSON), read while config.yaml does not exist."""
-    return paths.legacy_config_path()
-
-
 CONFIG_ERROR = None   # (path, line or None) of the last failed read; None when it read fine
 
 
@@ -36,15 +31,13 @@ def _read_file(path):
 
 
 def read_config():
-    """Config as a dict: config_path() when it exists; else the old settings.json; else {}.
-    A read error gives {} and marks CONFIG_ERROR."""
+    """Config as a dict: config_path() when it exists; else {}. A read error gives {} and marks
+    CONFIG_ERROR."""
     global CONFIG_ERROR
     CONFIG_ERROR = None
     try:
         if config_path().exists():
             return _read_file(config_path())
-        if legacy_path().exists():
-            return _read_file(legacy_path())
     except (OSError, ValueError) as e:
         CONFIG_ERROR = (str(config_path()), getattr(e, "line", None))
     return {}
@@ -56,7 +49,7 @@ def manage_enabled():
 
 
 def harness_managed():
-    """Whether the workspace manages the installed harness/HARNESS.md (default true)."""
+    """Whether the workspace manages the installed policy (default true)."""
     return read_config().get("harness_managed", True) is not False
 
 

@@ -23,7 +23,6 @@ class AdapterTest(unittest.TestCase):
         self.cfg = self.home / "config.yaml"
         self.harness = self.home / "harness"
         self.harness.mkdir()
-        (self.harness / "HARNESS.md").write_text("# harness\n", encoding="utf-8")
         env = mock.patch.dict(os.environ, {
             "HOME": str(self.home), "WS_STATE": str(self.state),
             "AT_WS_CONFIG": str(self.cfg), "AT_HARNESS_DIR": str(self.harness),

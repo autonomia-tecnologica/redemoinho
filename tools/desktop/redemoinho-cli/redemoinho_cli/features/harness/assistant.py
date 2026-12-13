@@ -30,7 +30,6 @@ from redemoinho_cli.features.harness import manifest as manifests
 from redemoinho_cli.features.harness import plan
 from redemoinho_cli.features.harness import policy as policy_files
 from redemoinho_cli.features.harness import prompt
-from redemoinho_cli.features.harness import shim as claude_shim
 
 
 # --- installer ---------------------------------------------------------------------------------
@@ -97,11 +96,11 @@ class Assistant:
         return 0
 
     def prepare_layout(self):
-        """Create the control plane and state folders and migrate the old state.
+        """Create the control plane and state folders.
 
         The folders are not manifest entries: `remove` only removes them when they end up empty, so
-        migrated state (the person's data) is never deleted by the killswitch. The installed copy
-        (`app/`, `harness/`, `security/`) is not touched here; `install_harness` owns it.
+        the person's data is never deleted by the killswitch. The installed copy (`app/`, `harness/`,
+        `security/`) is not touched here; `install_harness` owns it.
         """
         planned = (paths.state_dir(), paths.config_dir())
         created = set()
@@ -112,22 +111,13 @@ class Assistant:
                 if probe.parent == probe:
                     break
                 probe = probe.parent
-        try:
-            paths.ensure_layout(migrate=False)
-            moved = paths.migrate_state()
-        except OSError as error:
-            self.ui.warn(t("installer.migrate.failed", error=str(error)))
-            moved = []
+        paths.ensure_layout()
         manifest = self.manifest_for()
-        # Deepest first, so `remove` can rmdir from the leaves up. Directories that end up with the
-        # person's migrated state stay where they are (rmdir fails silently in cleanup).
+        # Deepest first, so `remove` can rmdir from the leaves up.
         for directory in sorted(created, key=lambda name: len(Path(name).parts), reverse=True):
             if directory not in manifest.state_dirs_created:
                 manifest.state_dirs_created.append(directory)
         manifest.save()
-        if moved:
-            self.ui.line(t("installer.migrate.moved", names=", ".join(moved),
-                           path=common.display(paths.state_dir())))
 
     def dependency_status(self):
         """(found labels, unmet (name, label) pairs) with the version probes the tests fake."""
@@ -219,16 +209,11 @@ class Assistant:
 
         Before writing anything: whether the workspace manages the agent options (`manage`), which
         providers to include, and which marked profile is the default. An existing config keeps
-        every other key and every profile it already had; the known legacy names are migrated and
-        the marked profiles are added or updated. The install never seeds the whole example, so
-        unmarked providers are not written."""
+        every other key and every profile it already had; the marked profiles are added or updated.
+        The install never seeds the whole example, so unmarked providers are not written."""
         self.ui.section(t("installer.config.title"))
         path = common.config_path()
-        legacy = common.legacy_config_path()
         existing = path.exists() or path.is_symlink()
-        if not existing and (legacy.exists() or legacy.is_symlink()):
-            self.ui.warn(t("installer.config.legacy", legacy=common.display(legacy), config=common.display(path)))
-            return
         self.manage = self.ui.yes_no("installer.manage.question")
         self.harness_managed = self.ui.yes_no("installer.harness_managed.question")
         selected = self.ui.providers("installer.providers.question")
@@ -247,7 +232,7 @@ class Assistant:
         profiles = data.get("profiles")
         if not isinstance(profiles, dict):
             profiles = {}
-        _applied, agent = agent_config.migrate_legacy_profiles(profiles, data.get("agent"))
+        agent = data.get("agent")
         for name in selected:
             profiles[name] = copy.deepcopy(agent_config.PROVIDER_PROFILES[name])
         if default:
@@ -273,15 +258,9 @@ class Assistant:
                      path=common.display(path)))
 
     def install_harness(self):
-        """Install only the policy the gate needs; the harness text is retired.
-
-        The installed folder keeps `enforced.yaml` and `source.json` (the gate and the renderer read
-        them) and drops `HARNESS.md`, `CLAUDE.md` and `rules/`. No shim is written; an existing one is
-        removed, because there is no harness text to import.
-        """
+        """Install only the policy the gate needs: `enforced.yaml` and `source.json`."""
         if not self.harness_managed:
             self.ui.line(t("installer.harness_managed.skipped"))
-            self.clear_shim()
             return
         self.ui.section(t("installer.harness.title"))
         source = common.harness_source()
@@ -311,12 +290,6 @@ class Assistant:
                            path=common.display(security / "settings.json"), error=warning))
         self.ui.ok(t("installer.harness.installed", path=common.display(target)))
         self.ui.ok(t("installer.security.installed", path=common.display(security)))
-        self.clear_shim()
-
-    def clear_shim(self):
-        """Remove the old `@HARNESS.md` block from ~/.claude/CLAUDE.md, if it is there."""
-        if claude_shim.remove_shim():
-            self.ui.ok(t("installer.harness.shim_removed", path=common.display(claude_shim.shim_path())))
 
     def install_hooks(self):
         """Register the gate hooks in the person's Claude Code settings.

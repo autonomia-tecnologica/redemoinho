@@ -182,8 +182,8 @@ Aprofundar: [`harness/rules/glossary.md`](harness/rules/glossary.md).
 ### Entry point
 
 Arquivo que existe porque uma ferramenta o exige, como o `CLAUDE.md` do Claude Code, e que só aponta
-para o `HARNESS.md`. Ele não tem regra própria: a regra fica no `HARNESS.md`, para não haver duas
-fontes que divergem.
+para o `AGENTS.md` e o `ARCH.md` do repositório. Ele não tem regra própria: a regra fica nas decisões
+em JSONL, para não haver duas fontes que divergem.
 
 Aprofundar: [`harness/readme.md`](harness/readme.md).
 
@@ -221,9 +221,9 @@ Aprofundar: [`development.md`](development.md).
 
 ### Harness
 
-Conjunto de regras que orienta a IA nas sessões. O texto principal é o `HARNESS.md`, que é copiado
-para fora do repo; a fonte mora em `docs/harness/`. Há dois tipos: o de inferência, que é só texto e
-pode ser ignorado, e o determinístico, que é código e força a regra.
+Conjunto de regras que orienta a IA nas sessões. A fonte canônica são as decisões em JSONL; o harness
+instalado guarda só a política (`enforced.yaml` e `source.json`), sem texto de regras. Há dois tipos:
+o de inferência, que é só texto e pode ser ignorado, e o determinístico, que é código e força a regra.
 
 Aprofundar: [`harness/readme.md`](harness/readme.md).
 
@@ -810,7 +810,7 @@ Aprofundar: [`tools/bitwarden-helper.md`](tools/bitwarden-helper.md).
 ### Claude Code
 
 Ferramenta de linha de comando que roda as sessões de IA do projeto. Ela lê o `CLAUDE.md` (entry point)
-do repo e o `HARNESS.md`, e as configurações dela ficam em `.claude/`.
+e o `AGENTS.md` do repo, e as configurações dela ficam em `.claude/`.
 
 Aprofundar: [`harness/readme.md`](harness/readme.md).
 

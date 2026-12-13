@@ -121,7 +121,7 @@ class BacklogTest(unittest.TestCase):
 
 ### 2. B
 - Contexto: so contexto
-- Categoria: HARNESS.md
+- Categoria: Harness
 
 ### 3. C
 - Aceite: so aceite

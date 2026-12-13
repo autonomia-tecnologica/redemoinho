@@ -1,7 +1,7 @@
 # Dono único por efeito (choke point)
 
 Regra operacional derivada das decisões do projeto. `docs/decisions/data/*.jsonl` é a fonte canônica;
-`HARNESS.md` instalado é uma cópia distribuída e pode estar desatualizada.
+o harness instalado guarda só a política (`enforced.yaml` e `source.json`), sem texto de regras.
 
 ## Regra
 

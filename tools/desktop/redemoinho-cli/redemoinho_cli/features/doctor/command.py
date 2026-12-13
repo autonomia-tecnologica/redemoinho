@@ -1,8 +1,7 @@
-"""`redemoinho doctor`: reports the drift of the installed harness (`core.harness.drift`).
+"""`redemoinho doctor`: reports the drift of the installed policy (`core.harness.drift`).
 
 `reload` calls it in warning mode (`--warn`), which never fails the reload. Exit code: 0 when the
-installed harness is consistent, 1 when the installed copy, the canonical source or a path cited in
-the HARNESS.md drifted.
+installed policy is consistent, 1 when the installed copy or the canonical source drifted.
 """
 import sys
 
