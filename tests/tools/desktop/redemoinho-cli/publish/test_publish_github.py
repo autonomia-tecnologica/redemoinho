@@ -152,6 +152,7 @@ class ChecksTest(PublishCase):
         self.assertEqual(code, 0, err)
         self.assertIn("esperando  test", out)
         self.assertIn("todos os checks passaram", out)
+        self.assertEqual(out.count("confirmando em 15s"), 1)
         self.assertEqual(self.log()[-1]["result"], "checks passed")
         self.assertNotIn("refs/heads/feature", self.remote_refs())
 

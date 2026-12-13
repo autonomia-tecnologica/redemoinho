@@ -1,0 +1,41 @@
+# Release do binário redemoinho-publish. Só dispara com tag publish-vN, que a pessoa cria, e só publica
+# commit que já está na main (sec-201). Nunca adicione gatilho de branch ou de pull request.
+name: publish release
+
+on:
+  push:
+    tags: ['publish-v*']
+
+permissions: {}
+
+jobs:
+  release:
+    name: redemoinho-publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803  # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Only commits of main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - name: Build
+        run: >-
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP/dist:/out" -w /src
+          python:3.14-slim-bookworm@sha256:82bc3c539b8813ada9d68c63b40158fa002f7f33de9bf3312a3dfdc0620dff56
+          sh -c 'apt-get update -qq && apt-get install -y -qq binutils && sh tools/desktop/redemoinho-cli/publish/build.sh /out'
+      - name: Attest origin
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/dist/redemoinho-publish
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag
+          --title "$GITHUB_REF_NAME" --notes "Binário redemoinho-publish (Linux x86_64)."
+          "$RUNNER_TEMP/dist/redemoinho-publish" "$RUNNER_TEMP/dist/redemoinho-publish.sha256"

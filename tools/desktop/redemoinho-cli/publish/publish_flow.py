@@ -216,6 +216,8 @@ class Publisher:
             if found != previous:
                 for name, state in found:
                     self.say(f"checks.{state}", name=name)
+                if done:             # silence here looked like a hang
+                    self.say("checks.confirming", seconds=POLL_SECONDS)
             elif done:               # the same finished list twice: no late check appeared
                 break
             previous = found

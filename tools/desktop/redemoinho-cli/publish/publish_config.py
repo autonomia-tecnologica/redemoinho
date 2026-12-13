@@ -10,6 +10,7 @@ import os
 import pwd
 import re
 import subprocess
+import sys
 import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -18,7 +19,9 @@ from pathlib import Path
 from redemoinho_cli.base import yaml_min
 from redemoinho_cli.base.i18n import t
 
-CHECKOUT = Path(__file__).resolve().parents[4]
+# The installed binary (see install.sh) reads the root-owned policy, never a checkout.
+INSTALLED = Path("/usr/local/lib/redemoinho/publish")
+CHECKOUT = INSTALLED if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[4]
 POLICY_RELATIVE = Path("instance") / "publish.yaml"
 VAULT_RELATIVE = Path("instance") / "dotfiles" / "secrets.enc.yaml"
 POLICY_KEYS = ("main_push", "hosts", "personal_credential_owners")
