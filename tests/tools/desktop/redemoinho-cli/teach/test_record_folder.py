@@ -33,9 +33,10 @@ def scripts(tmp_path, monkeypatch):
     return base
 
 
-def test_default_lesson_is_the_newest(scripts):
-    assert config.resolve_lesson(None) == "outra"
-    assert config.lessons() == ["outra", "randomness"]
+def test_lesson_is_never_guessed(scripts):
+    config.set_active_lesson("outra")  # even a remembered one does not count
+    with pytest.raises(ValueError, match="diga qual é a aula"):
+        config.resolve_lesson(None)
 
 
 def test_unknown_lesson_is_refused_with_the_list(scripts):
@@ -177,14 +178,6 @@ def test_lesson_new_takes_only_a_title(tmp_path, monkeypatch):
     script.cmd_new(Args)
     assert (folder / "script.md").is_file()
     assert json.loads(path.read_text(encoding="utf-8"))["script"] == "script.md"
-
-
-def test_start_without_a_name_reopens_the_last_lesson(scripts):
-    assert config.resolve_lesson(None) == "outra"  # nothing remembered: the newest
-    config.set_active_lesson("randomness")
-    assert config.resolve_lesson(None) == "randomness"  # even though "outra" is newer
-    config.set_active_lesson("some-that-was-deleted")
-    assert config.resolve_lesson(None) == "outra"
 
 
 def test_lessons_listing_puts_the_last_opened_first(scripts, capsys):
@@ -340,7 +333,7 @@ def test_subcommand_help_is_drawn_by_the_cli_and_sway_calls_still_run():
     for shortcut in (["scene", "5"], ["scene", "6"], ["record", "toggle"], ["record", "toggle_pause"]):
         assert cli_main.help_request(command, shortcut) is None
     text = cli_main.subcommand_help_text("teach", "start", command.subcommands["start"], command.args["start"])
-    assert "redemoinho teach start [aula]" in text and "Argumentos:" in text
+    assert "redemoinho teach start <aula>" in text and "Argumentos:" in text
 
 
 @pytest.mark.parametrize("argv, expected", [
