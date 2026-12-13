@@ -118,7 +118,7 @@ jobs:
           useradd --create-home --shell /bin/bash runner
           chown -R runner:runner "$GITHUB_WORKSPACE"
       - name: Brand generate
-        if: startsWith(matrix.suite.name, 'brand/') || matrix.suite.name == 'tools/desktop/redemoinho-cli'
+        if: startsWith(matrix.suite.name, 'brand/') || matrix.suite.name == 'tools/desktop/redemoinho-cli' || matrix.suite.name == 'tools/desktop/redemoinho-cli/theme'
         run: su runner -s /bin/bash -c "make -C apps/brand-generator generate"
       - name: Brand check
         if: matrix.suite.name == 'brand/lib'
