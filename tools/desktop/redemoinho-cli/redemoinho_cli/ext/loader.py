@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import signal
 import subprocess
 import sys
 import traceback
@@ -30,6 +31,9 @@ class Command:
     core: dict | None = None
     extension: manifest.Manifest | None = None
     spec: manifest.CommandSpec | None = None
+    complete: dict[str, str] = field(default_factory=dict)
+    notes: tuple[str, ...] = ()
+    args: dict[str, dict[str, str]] = field(default_factory=dict)
 
 
 @dataclass
@@ -47,6 +51,9 @@ def _core_command(name: str, entry: dict) -> Command:
         description=entry["description"],
         subcommands=dict(entry.get("subcommands", {})),
         core=entry,
+        complete=dict(entry.get("complete", {})),
+        notes=tuple(entry.get("notes", ())),
+        args=dict(entry.get("args", {})),
     )
 
 
@@ -76,6 +83,9 @@ def load_catalog(core: dict[str, dict], extension_folders: tuple[Path, ...], rep
                 subcommands=dict(spec.subcommands),
                 extension=extension,
                 spec=spec,
+                complete=dict(spec.complete),
+                notes=spec.notes,
+                args=dict(spec.args),
             )
     return catalog
 
@@ -87,7 +97,7 @@ def metadata(catalog: Catalog) -> dict[str, dict]:
         name: {
             "description": command.description,
             "subcommands": dict(command.subcommands),
-            "complete": dict(command.spec.complete) if command.spec else {},
+            "complete": dict(command.complete),
         }
         for name, command in sorted(catalog.commands.items())
     }
@@ -139,12 +149,15 @@ def _exec(extension: manifest.Manifest, spec: manifest.CommandSpec, argv: list[s
         raise RuntimeError("executável não declarado")
     if not os.access(spec.path, os.X_OK):
         raise OSError(f"executável sem permissão: {spec.path}")
-    completed = subprocess.run(
-        [str(spec.path), *argv],
-        cwd=str(spec.cwd or extension.root),
-        check=False,
-    )
-    return completed.returncode
+    with subprocess.Popen([str(spec.path), *argv], cwd=str(spec.cwd or extension.root)) as child:
+        # Ctrl-C reaches the whole process group: the child decides, the dispatcher only waits.
+        # Set after the spawn so the child does not inherit an ignored SIGINT.
+        previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+        try:
+            code = child.wait()
+        finally:
+            signal.signal(signal.SIGINT, previous)
+    return code if code >= 0 else 128 - code
 
 
 def run_extension(catalog: Catalog, name: str, argv: list[str]) -> int:

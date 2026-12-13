@@ -1,6 +1,5 @@
 # redemoinho-cli
 
-`redemoinho` é a CLI única do ambiente: harness, hooks, doctor, backlog, decisões, tema, status line do Claude e
 completion. Não existem `workspace`, `ai-workspace` nem scripts `redemoinho-*`. O despacho é uma
 allowlist: o nome do subcomando nunca vira busca no `PATH`, glob ou descoberta de arquivos, e só
 existe o que está escrito em `commands.json`. Contrato descritivo: [`architecture.md`](../../architecture.md); decisões canônicas no JSONL;
@@ -26,7 +25,6 @@ redemoinho decisions check|summary|report|open   # valida o estado JSONL e impri
 redemoinho decisions topic T       # o que está vigente sobre um assunto
 redemoinho decisions import [--src DIR] [--dest DIR] [--only LISTA]   # normaliza a extração
 redemoinho theme [--dry-run] [--no-reload] [--firefox]
-redemoinho claude-statusline       # status line do Claude Code (lê o JSON da sessão no stdin)
 redemoinho completion install      # grava o shim de zsh e bash
 redemoinho completion bash|zsh|fish
 redemoinho vm ...                  # máquinas virtuais Redemoinho
@@ -141,8 +139,8 @@ arquivo que a sessão edita.
 sessões (sessões que uma sessão de IA deixou) de cada repo próprio. Existe porque coisa importante
 se perde no texto longo da IA (`MANIFESTO.md`, item 7): pedido vai em texto aberto; decisão, comando
 e diff para avaliar chegam aqui, numa fila. A CLI é em inglês (comando e flags); a tela é interface para a pessoa e fala pt-BR, com os
-textos de `i18n/pt-BR.json`. Formato da sessão e do backlog: `docs/harness/rules/sessions.md` e
-`docs/harness/rules/backlog.md`.
+textos de `i18n/pt-BR.json`. O formato é validado por `redemoinho backlog --check`; a regra canônica
+está em `docs/decisions/data/`, e o detalhe histórico em `docs/harness/rules/`.
 
 ```text
 redemoinho backlog [--repo <nome>]           # a tela (sem terminal, o mesmo que --plain)
@@ -225,8 +223,9 @@ partir de `brand/redemoinho.svg`), com o lema e a revisão do checkout centraliz
 nome ao lado, para caber em tela estreita (40 colunas). Aparece apenas antes de uma ajuda (`redemoinho`,
 `--help`, `-h` e a ajuda de uma extensão, como `redemoinho teach --help`), e só quando a saída é um
 terminal com UTF-8. O único ponto que decide isso é `banner.show_in_help`; comando nenhum desenha o
-banner. A espiral vai do azul da borda ao luar do miolo, e uma faixa de luz a atravessa em menos de meio
-segundo; `REDEMOINHO_NO_ANIMATION=1` desliga. Em pipe ou arquivo a ajuda sai em texto puro.
+banner. A espiral vai do azul da borda ao luar do miolo e, na ajuda, fica parada. O `redemoinho logo`
+é a exceção: alterna 5 s da faixa de luz com um redemoinho em 3D, até `q` ou `Ctrl+C`. Em pipe ou arquivo a ajuda sai
+em texto puro.
 
 ## Completion
 
@@ -252,15 +251,17 @@ A árvore da CLI segue o comando que a pessoa roda:
 - `redemoinho <nome>` de um comando do núcleo → `tools/desktop/redemoinho-cli/<nome>/`: script e assets
   daquele comando ficam dentro da pasta dele (`vm/`, `emulation/`, `web-helper/`, `waydroid-helper/`,
   `pii-scan/`, `secrets/`); os testes moram no espelho `tests/tools/desktop/redemoinho-cli/<nome>/`.
-- Comando de ambiente pode ser uma **extensão**: mora fora do pacote (`tools/<assunto>/` ou
-  `extras/<assunto>/`), é declarado em `extensions` no `commands.json` e tem o próprio manifesto,
-  i18n, servidor (se declarado) e testes. `3d` é a primeira: mora em `tools/model3d/`.
-- Sinônimos (`set`, `get` e `unset`) não ganham pasta própria: o campo `folder` do `commands.json`
-  aponta para a pasta do dono (`vars/`).
+- Comando de ambiente pode ser uma **extensão**: mora fora do pacote
+  (`tools/desktop/redemoinho-cli/<nome>/` ou `extras/<assunto>/`), é declarado em `extensions` no
+  `commands.json` e tem o próprio manifesto, i18n e servidor (se declarado). São extensões `teach/`,
+  `deploy/`, `vars/` (com `set`, `get` e `unset`), `theme/`, `atchi/` (tipo `exec`, que roda
+  `tools/desktop/atchi`) e `3d` (`3d/`).
+- Sinônimo não ganha pasta própria: no núcleo, o campo `folder` do `commands.json` aponta para a
+  pasta do dono; na extensão, o mesmo manifesto declara os vários nomes (`vars/`).
 - `list`, `help` e `version` são meta do dispatcher e não contam como subcomando.
 - `redemoinho_cli/` guarda o dispatcher, com `base/` (stdlib, caminhos, nomes e i18n), `app/`
-  (allowlist, builtins e `main.py`) e `ext/` (API, manifesto, loader e `FakeContext`). O que ainda
-  está em `src/` é dívida de migração; a pasta homônima é o destino.
+  (allowlist, builtins, completion e `main.py`) e `ext/` (API, manifesto, loader e `FakeContext`).
+  `core/`, `ui/` e `features/` guardam o código dos comandos internos; a pasta homônima é o destino.
 
 O freio é `tests/tools/desktop/redemoinho-cli/test_architecture.py::CommandFolderTest`: ele lê o
 `commands.json` e exige a pasta de cada comando, ignorando só os meta.
@@ -273,9 +274,9 @@ O freio é `tests/tools/desktop/redemoinho-cli/test_architecture.py::CommandFold
 | campo | obrigatório | regra |
 |---|---|---|
 | `description` | sim | texto mostrado em `list`, na ajuda e no completion |
-| `builtin` | não | `true` para comando interno (código de `src/`, sem `path`) |
+| `builtin` | não | `true` para comando interno (código de `redemoinho_cli/`, sem `path`) |
 | `subcommands` | não | mapa nome para descrição dos subcomandos, usado pelo completion |
-| `folder` | não | pasta homônima do dono quando o comando é sinônimo (ex.: `set` → `vars`) |
+| `folder` | não | pasta homônima do dono quando o comando é sinônimo |
 | `path` | sim, se não for `builtin` | caminho relativo à raiz do repo; arquivo existente e executável |
 | `fallback` | não | lista argv (ex.: `["python3", "-m", "atchi"]`), usada só quando `path` não existe |
 | `cwd` | não | diretório relativo à raiz, validado; o dispatcher faz `chdir` antes do exec |
@@ -292,17 +293,19 @@ partial match: `har` não casa `harness`.
 |---|---|
 | `schema` | 1 |
 | `id` | nome simples (o mesmo regex do comando) |
-| `api` | inteiro; precisa ser igual à `API_VERSION` do núcleo (hoje 1) |
+| `api` | inteiro em `SUPPORTED_API` do núcleo (hoje 1, 2 ou 3); quem usa o que entrou numa versão declara essa versão (3: `args`, `ctx.theme`, `ctx.out.ok/row/heading`) |
 | `type` | `python` (padrão, mesmo processo) ou `exec` (executável da própria pasta) |
 | `capabilities` | `loopback-server` e `opens-browser`, quando a extensão precisa delas |
 | `commands` | mapa nome → `description`, `subcommands` e `entry` (`modulo:funcao`) ou `path`/`cwd` no tipo `exec` |
 | `commands.<nome>.complete` | opcional: subcomando → subcomando que lista os candidatos do argumento (`{"start": "lessons"}`); o completion roda `redemoinho <nome> lessons` com a saída em pipe e lê uma linha `valor<TAB>descrição` por candidato |
+| `commands.<nome>.own_help` | api 2, opcional: `true` faz a extensão escrever a própria ajuda (`vars`) |
 | `commands.<nome>.notes` | opcional: linhas que a CLI mostra no fim da ajuda do comando (atalhos, dicas) |
+| `commands.<nome>.args` | api 3, opcional: `{subcomando: {argumento: texto}}` (sem subcomandos, `{argumento: texto}`); a CLI desenha `<nome> <sub> --help`. `commands.json` aceita `complete`, `notes` e `args` para os comandos do núcleo |
 
 O loader lê só JSON: a ajuda, o `list` e o completion listam a extensão sem importar o código dela.
 A ajuda de uma extensão com subcomandos (`redemoinho <nome>`, `--help` ou `-h`) é desenhada pela CLI a
-partir do manifesto, com o mesmo banner e as mesmas cores do `redemoinho --help`; a extensão não guarda
-texto de ajuda próprio. O completion também é só da CLI: a extensão declara em `complete` de onde vêm
+partir do manifesto, com o mesmo banner e as mesmas cores do `redemoinho --help`; sem `own_help`, a
+extensão não guarda texto de ajuda próprio. O completion também é só da CLI: a extensão declara em `complete` de onde vêm
 os candidatos e não carrega código de shell. O shim instalado confere o `commands.json` e cada
 manifesto, e regenera o cache quando um deles muda.
 Pasta ausente (extras não clonado) é pulada sem erro; manifesto inválido vira aviso no `list` e a
@@ -311,8 +314,10 @@ import ou de execução devolve código `70` e não derruba a ajuda.
 
 A extensão recebe `ctx` com `paths` (repo, instância e estado próprio em `$WS_STATE/ext/<id>/`),
 `config` (somente leitura da seção `extensions.<id>`), `t` (i18n da própria pasta), `out` (say, warn,
-error, confirm) e `log`. O contrato é `def main(ctx, argv) -> int`. A primeira extensão é `3d` em
-`tools/model3d/`: `model3d.command:main`, com o servidor de `127.0.0.1` declarado como capacidade
+error, confirm) e `log`. O contrato é `def main(ctx, argv) -> int`. A api 2 acrescenta `out.err`,
+`api.checkout_root`, `api.config_section`, `api.house_values` (o dono de `instance/redemoinho.yaml`,
+em `redemoinho_cli/core/values.py`) e o YAML mínimo (`api.yaml_loads`, `api.yaml_dumps`). A primeira extensão é `3d` em
+`tools/desktop/redemoinho-cli/3d/`: `view3d.command:main`, com o servidor de `127.0.0.1` declarado como capacidade
 `loopback-server`.
 
 ## Segurança
@@ -333,11 +338,11 @@ error, confirm) e `log`. O contrato é `def main(ctx, argv) -> int`. A primeira 
    interno, `builtin: true` (mais `subcommands`); para externo, `path` e, se precisar, `fallback`/`cwd`.
    Registre o handler em `COMMANDS` de `redemoinho_cli/app/builtins.py` e escreva o texto ao usuário em
    `i18n/pt-BR.json`.
-2. Extensão: crie a pasta (`tools/<assunto>/` ou `extras/<assunto>/`) com o
+2. Extensão: crie a pasta (`tools/desktop/redemoinho-cli/<nome>/` ou `extras/<assunto>/`) com o
    `redemoinho-extension.json`, o pacote Python (ou o executável) e o i18n próprio; acrescente o
-   caminho em `extensions` no `commands.json`. A suíte vai para `tests/<pasta-da-extensão>/`.
+   caminho em `extensions` no `commands.json`. A suíte vai para o espelho em `tests/`.
 3. Crie `tools/desktop/redemoinho-cli/<nome>/` com scripts, testes e assets do comando do núcleo;
-   sinônimo declara a pasta do dono no campo `folder` (`set` → `vars`).
+   sinônimo declara a pasta do dono no campo `folder`.
 4. Abra a mudança para revisão. O `commands.json` é o único lugar que define nomes; não existe
    descoberta automática.
 
@@ -358,21 +363,16 @@ continuar declarada como dívida.
 
 | pasta pendente | motivo |
 |---|---|
-| `atchi/` | extensão externa ainda declara `tools/desktop/atchi` como caminho |
-| `backlog/` | tela, store e sessões ainda em `src/backlog*.py` |
-| `claude-statusline/` | script ainda em `apps/brand-generator/desktop/claude-statusline.py` |
-| `completion/` | comando ainda em `src/completion.py` |
-| `decisions/` | revisão, validação e importação ainda em `src/decisions*.py` |
-| `deploy/` | casca do Ansible ainda em `src/deploy_cmd.py` e `src/deploy_vars.py` |
-| `doctor/` | conferência de drift ainda em `src/drift.py` |
-| `harness/` | instalador ainda em `src/installer.py`; a config já está dividida em `src/config_cmd.py` (etapas) e `src/config_merge.py` (merge do texto) |
-| `hooks/` | registro de hooks ainda em `src/installer.py` |
-| `install/` | link da CLI ainda em `src/links.py` |
-| `theme/` | gerador do tema ainda em `src/theme_cmd.py` |
-| `vars/` | valores e os sinônimos ainda em `src/values_cmd.py` |
+| `backlog/` | o código está em `redemoinho_cli/features/backlog/`; falta a pasta homônima |
+| `completion/` | o código está em `redemoinho_cli/app/completion.py`; falta a pasta homônima |
+| `decisions/` | o código está em `redemoinho_cli/features/decisions/`; falta a pasta homônima |
+| `doctor/` | o código está em `redemoinho_cli/features/doctor/` e `core/harness/drift.py`; falta a pasta homônima |
+| `harness/` | o código está em `redemoinho_cli/features/harness/`; falta a pasta homônima |
+| `hooks/` | o registro está em `redemoinho_cli/features/harness/hooks.py`; falta a pasta homônima |
+| `install/` | o link está em `redemoinho_cli/features/harness/links.py`; falta a pasta homônima |
 
 `vm/`, `emulation/`, `web-helper/`, `waydroid-helper/`, `pii-scan/` e `secrets/` já saíram
-da dívida. `3d` saiu da CLI: virou a extensão `tools/model3d/`.
+da dívida, assim como `atchi/`, `deploy/`, `theme/` e `vars/`. `3d` saiu da CLI: virou a extensão `tools/desktop/redemoinho-cli/3d/`.
 
 ## Testes
 

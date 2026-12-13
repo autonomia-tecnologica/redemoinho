@@ -89,7 +89,8 @@ de fundo nem muleta para prender atenção.
 - **Interlúdio não existe ao vivo.** Ele vive na edição; o `lesson.json` guarda só os títulos
   (`interludes`). Só a vinheta leva a marca (logo e morse).
 - Teclas: `Ctrl+1` câmera cheia, `Ctrl+2` desenho com a câmera média no canto, `Ctrl+3` motor de
-  mídias (slides à mão, sem câmera), `Ctrl+4` vinheta (sozinha, volta para a câmera), `Ctrl+5` pausa.
+  mídias (slides à mão, sem câmera), `Ctrl+4` vinheta (sozinha, volta para a câmera), `Ctrl+5` desktop (tela
+  inteira, sem câmera), `Ctrl+6` pausa.
   Não existe cena OBS de vinheta: ela é o conteúdo da curtain web (ver `script/transitions.md`).
 - Costas da carta: logo oficial do Autonomia (`assets/at-logo-on-*.png`, `at-symbol-on-*.png`), com
   simetria de 180° (logo de cima e de baixo, símbolos das pontas, tudo o mesmo desenho girado).
@@ -253,7 +254,7 @@ O `check` confere o formato do roteiro (acima). O `open` gera o PDF (chromium) e
 
 ## Roteiro e guia são opcionais
 
-Uma lesson nasce com `redemoinho teach lesson new "<título>"` e só precisa do `lesson.json`; a descrição nasce vazia e é opcional (a CLI não gera texto).
+Uma lesson nasce com `redemoinho teach new "<título>"` e só precisa do `lesson.json`; a descrição nasce vazia e é opcional (a CLI não gera texto).
 As regras deste documento (formato do roteiro, 2 páginas, guia que segue o roteiro) valem **quando
 existe um `script.md`**; um vídeo livre não é obrigado a ter roteiro nem guia. O guia de estudo
 também pode ser escrito depois do vídeo, a partir do que foi dito.

@@ -59,7 +59,10 @@ class Host:
         self.events.append(("camera", layout))
 
     def focus_board(self):
-        pass
+        self.events.append(("window", "board"))
+
+    def show_desktop(self):
+        self.events.append(("window", "desktop"))
 
 
 def make():
@@ -232,6 +235,7 @@ def test_camera_layout_per_kind():
     assert D.camera_layout("draw") == "corner"
     assert D.camera_layout("media") == "off"
     assert D.camera_layout("pause") == "off"
+    assert D.camera_layout("desktop") == "desktop"
     d, clock, host, _ = make()
     for kind, layout in [("draw", "corner"), ("media", "off"), ("camera", "full")]:
         d.request(kind, media="a.png" if kind == "media" else "")
@@ -280,7 +284,7 @@ def test_missing_acks_fall_back_and_log():
 
 def test_never_disables_anything_but_the_camera_item():
     d, clock, host, _ = make()
-    for kind in ["draw", "vignette", "pause", "media", "camera", "draw"]:
+    for kind in ["draw", "vignette", "pause", "desktop", "media", "camera", "draw"]:
         d.request(kind, media="a.png" if kind == "media" else "")
         to_closed(d, clock)
         advance(d, clock, 800)
@@ -309,9 +313,38 @@ def test_min_opaque_before_opening():
     assert d.curtain["want"] == "open"
 
 
+def windows(host):
+    return [e[1] for e in host.events if e[0] == "window"]
+
+
+def test_desktop_never_forces_the_board_and_does_not_wait_for_it():
+    d, clock, host, logs = make()
+    d.request("desktop")
+    d.step()
+    d.ack_curtain(d.curtain["seq"], "closed")
+    d.step()
+    assert windows(host) == ["desktop"] and host.camera == "desktop"
+    assert d.curtain["want"] == "closed" and d.curtain["content"] == {"kind": "plain"}
+    advance(d, clock, 110)  # no board ack
+    assert d.curtain["want"] == "open" and d.program["kind"] == "desktop"
+    d.ack_curtain(d.curtain["seq"], "open")
+    d.step()
+    assert "FALLBACK" not in logs[-1]
+    # pause leaves the windows alone, and going back keeps the board away
+    host.events.clear()
+    d.request("pause")
+    finish(d, clock, host)
+    assert windows(host) == []
+    d.request("desktop")
+    finish(d, clock, host)
+    d.request("draw")
+    finish(d, clock, host)
+    assert windows(host) == ["desktop", "board"]
+
+
 # ---- Shared (server side) ----------------------------------------------
 
-SCENES = {"1": "Câmera", "2": "Desenho", "3": "Mídias", "4": "Vinheta", "5": "Pausa"}
+SCENES = {"1": "Câmera", "2": "Desenho", "3": "Mídias", "4": "Vinheta", "5": "Desktop", "6": "Pausa"}
 
 
 def make_shared():
@@ -385,6 +418,46 @@ def test_acks_and_long_poll():
     assert time.monotonic() - started < 0.5
 
 
+def test_keys_5_and_6_are_desktop_and_pause():
+    s = make_shared()
+    s.switch_scene("5")
+    assert s.director.target["kind"] == "desktop"
+    s.switch_scene("6")
+    assert s.director.target["kind"] == "pause"
+
+
+def test_desktop_takes_the_board_off_its_monitor_and_brings_it_back():
+    s = make_shared()
+    del s.focus_board  # the real one
+    s.cfg.update(board={"title": "Lousa"}, window={"work_output": "DP-2"})
+    s.sway = mock.Mock()
+    s.show_desktop()
+    sent = [c.args[0] for c in s.sway.call_args_list]
+    assert '[title="Lousa"] move container to workspace teach-board' in sent
+    assert not any("fullscreen enable" in c or c.endswith("] focus") for c in sent)
+    s.sway.reset_mock()
+    s.focus_board()
+    sent = [c.args[0] for c in s.sway.call_args_list]
+    assert sent == [
+        '[title="Lousa"] move container to output DP-2',
+        '[title="Lousa"] fullscreen enable',
+        '[title="Lousa"] focus',
+    ]
+
+
+def test_desktop_layout_turns_camera_and_ink_off():
+    obs = server.Obs.__new__(server.Obs)
+    calls = {}
+    obs.item_id = mock.Mock(return_value=1)
+    obs.set_item_enabled = lambda scene, name, enabled: calls.__setitem__(name, enabled)
+    obs.request = mock.Mock(return_value={"baseWidth": 1920, "baseHeight": 1080})
+    obs.set_camera_layout("desktop")
+    assert calls == {"Ink": False, "Câmera": False, "Desktop (ponteiro)": True}
+    calls.clear()
+    obs.set_camera_layout("off")
+    assert calls["Desktop (ponteiro)"] is False
+
+
 # ---- OBS collection layout ---------------------------------------------
 
 
@@ -399,14 +472,16 @@ def test_collection_layout():
     c = load_collection()
     by_name = {s["name"]: s for s in c["sources"]}
     pipewire = [s for s in c["sources"] if s["id"] == "pipewire-screen-capture-source"]
-    assert len(pipewire) == 1 and pipewire[0]["name"] == "Tela (DP-2)"
+    assert {s["name"]: s["settings"]["ShowCursor"] for s in pipewire} == {
+        "Tela (DP-2)": False, "Desktop (ponteiro)": True}
     assert c["current_program_scene"] == "Program"
     names = {n for n, s in by_name.items() if s["id"] == "scene"}
     assert names == {"Program", "Câmera", "Ink"}
     uuid_name = {s["uuid"]: s["name"] for s in c["sources"]}
     layers = [uuid_name[i["source_uuid"]] for i in by_name["Program"]["settings"]["items"]]
-    assert layers == ["Tela (DP-2)", "Câmera", "Ink", "Curtain"]
-    assert all(i["visible"] for i in by_name["Program"]["settings"]["items"])
+    assert layers == ["Tela (DP-2)", "Câmera", "Ink", "Desktop (ponteiro)", "Curtain"]
+    hidden = [uuid_name[i["source_uuid"]] for i in by_name["Program"]["settings"]["items"] if not i["visible"]]
+    assert hidden == ["Desktop (ponteiro)"]  # only Ctrl+5 turns it on
     assert [f["id"] for f in by_name["Ink"]["filters"]] == ["color_key_filter_v2"]
     assert by_name["Ink"]["filters"][0]["settings"]["key_color"] == 4278190080
     ink_items = [uuid_name[i["source_uuid"]] for i in by_name["Ink"]["settings"]["items"]]

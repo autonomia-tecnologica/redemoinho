@@ -10,7 +10,7 @@ SWAY_TARGET="$(readlink -f "$SWAY_CONFIG" 2>/dev/null || true)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
 if pgrep -x obs >/dev/null 2>&1; then
-  echo "OBS is running. Close it before installing teach-helper." >&2
+  echo "teach: o OBS está aberto; feche e rode redemoinho install de novo" >&2
   exit 1
 fi
 
@@ -110,18 +110,8 @@ EOF
   fi
 fi
 
-# Desktop entry (the `redemoinho` launcher and its completion belong to the CLI, not to this script).
-mkdir -p "$HOME/.local/share/applications"
-cat > "$HOME/.local/share/applications/teach-helper.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Teach Helper
-Comment=Aula ao vivo: câmera, desenho e pool de mídia
-Exec=redemoinho teach start
-Terminal=false
-Categories=AudioVideo;Video;
-Icon=video-display
-EOF
+# Sem lançador no menu: o `start` exige a aula. O lançador antigo sai.
+rm -f "$HOME/.local/share/applications/teach-helper.desktop"
 
 mkdir -p "$HOME/Videos/teach-helper/pool" "$HOME/.cache/teach-helper"
 chmod +x "$ROOT/make_assets.py" "$ROOT/obs/make_scenes.py"
@@ -133,6 +123,6 @@ fi
 echo "ok: coleção teach-helper"
 echo "ok: perfil teach-helper (1080p60, ~/Videos/Autonomia Tecnológica)"
 echo "ok: OBS WebSocket ligado em 127.0.0.1:4455 (senha no config do OBS)"
-echo "ok: atalhos Ctrl+1..5, Ctrl+Enter e Ctrl+Shift+Enter"
+echo "ok: atalhos Ctrl+1..6, Ctrl+Enter e Ctrl+Shift+Enter"
 echo "pool: ~/Videos/teach-helper/pool"
 echo "agora: redemoinho teach start"

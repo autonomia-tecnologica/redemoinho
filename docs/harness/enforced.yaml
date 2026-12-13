@@ -20,7 +20,6 @@ versao: 1
 itens:
   - id: F01
     regra: "Scan de segredos no pre-commit (gitleaks) e PII no pre-push (diff empurrado)"
-    texto: HARNESS.md
     tipo: hook
     evento: "antes de commit (gitleaks) e antes de push (pii-scan)"
     acao: "rodar o gitleaks no commit e o pii-scan nas linhas dos commits empurrados; bloquear se achar algo ou se o scan falhar"
@@ -30,7 +29,6 @@ itens:
 
   - id: F02
     regra: "Mensagem de commit sem coautoria nem rastro de ferramenta, com última linha AI Generated"
-    texto: HARNESS.md
     tipo: hook
     evento: "commit-msg"
     acao: "reprovar a mensagem que tenha linha de coautoria ou não termine com a linha de atribuição"
@@ -40,7 +38,6 @@ itens:
 
   - id: F03
     regra: "Comando administrativo é decisão da pessoa; a sessão nunca executa por conta própria"
-    texto: HARNESS.md
     tipo: deny
     alvo: Bash
     padrao: "@admin"
@@ -51,7 +48,6 @@ itens:
 
   - id: F04
     regra: "backlog/backlog.jsonl e sessões ignorados pelo git"
-    texto: HARNESS.md
     tipo: check
     alvo: ".gitignore do repo"
     padrao: "linha /backlog/"
@@ -61,7 +57,6 @@ itens:
 
   - id: F05
     regra: "Segredo em claro não é escrito em arquivo do repo"
-    texto: HARNESS.md
     tipo: deny
     alvo: "Write|Edit"
     padrao:
@@ -76,7 +71,6 @@ itens:
 
   - id: F06
     regra: "Imagem de container com tag exata de versão, nunca latest nem tag só de major"
-    texto: HARNESS.md
     tipo: check
     alvo: "arquivos de compose"
     padrao: "campo image sem tag exata, com latest, release ou tag só de major"
@@ -85,7 +79,6 @@ itens:
 
   - id: F08
     regra: "Chave de acesso nunca vive dentro do ambiente"
-    texto: HARNESS.md
     tipo: check
     alvo: "settings geradas ou gerenciadas pela CLI `redemoinho`, e arquivos do repo"
     padrao:
@@ -98,7 +91,6 @@ itens:
 
   - id: F09
     regra: "Todo efeito tem um dono único; código novo não abre um segundo dono"
-    texto: "choke-point.md"
     tipo: check
     alvo: "tests/test_architecture.py (allowlist por efeito)"
     acao: "reprovar arquivo novo que emita o efeito fora da allowlist; a lista só encolhe"
@@ -108,7 +100,6 @@ itens:
 
   - id: F10
     regra: "A sessão não tem acesso remoto no modo normal; o acesso emergencial depende de ativação explícita da pessoa"
-    texto: HARNESS.md
     tipo: deny
     alvo: Bash
     padrao:
@@ -123,7 +114,6 @@ itens:
 
   - id: F11
     regra: "Segredo da pessoa (chaves, CA, tokens) não é lido pela sessão"
-    texto: HARNESS.md
     tipo: deny
     alvo: "Read|Bash|Glob|Grep"
     padrao: "@segredos"
@@ -133,7 +123,6 @@ itens:
 
   - id: F12
     regra: "Os próprios freios (hooks do git, estado do workspace e units do usuário) não são escritos pela sessão"
-    texto: HARNESS.md
     tipo: deny
     alvo: "Write|Edit|NotebookEdit"
     padrao: "@freios"
@@ -143,7 +132,6 @@ itens:
 
   - id: F13
     regra: "A sessão roda dentro do sandbox do SO, com escrita limitada e rede por allowlist"
-    texto: HARNESS.md
     tipo: sandbox
     acao: "ligar `sandbox` no settings: escrita no repo e em listas.escrita, negada em listas.freios, leitura negada em listas.segredos, rede só para listas.rede, sem escape de comando fora do sandbox"
     falha: "fechar"
@@ -151,7 +139,6 @@ itens:
 
   - id: F15
     regra: "Despachar subagente exige item do backlog existente, refinado (`Status: ready`) e reservado (`Sessão:`) para a sessão"
-    texto: HARNESS.md
     tipo: hook
     evento: "antes da chamada de subagente"
     alvo: "Task|Agent"
@@ -163,7 +150,6 @@ itens:
 
   - id: F16
     regra: "Servidor nao clona repo: checkout so no desktop; VPS/NAS recebem artefatos"
-    texto: HARNESS.md
     tipo: check
     alvo: "instance/ansible/inventory/host_vars/{vps,nas}/features.yml"
     acao: "reprovar se checkout estiver nas features de VPS ou NAS; o deploy usa vps_sync"
@@ -175,7 +161,6 @@ itens:
 
   - id: F17
     regra: "Exceção do sandbox por comando para mídia e laboratório; nunca por diretório"
-    texto: HARNESS.md
     tipo: sandbox
     acao: "manter o sandbox ligado e rodar fora dele só os comandos de docs/harness/environment.json (kind sandbox_exclude; sec-099) (dispositivo de vídeo, KVM, sockets unix do lab); segredos, freios, admin e /dev/bus/usb continuam negados"
     falha: "fechar"

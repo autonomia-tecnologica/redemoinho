@@ -30,7 +30,7 @@ def ws_config() -> dict:
         raise ObsError(f"config do OBS WebSocket não encontrada: {OBS_WS_CONFIG}") from exc
     if not cfg.get("server_enabled"):
         raise ObsError(
-            "OBS WebSocket está desligado. Rode `redemoinho teach install` e abra o OBS."
+            "OBS WebSocket está desligado. Rode `redemoinho install` e abra o OBS."
         )
     return cfg
 
@@ -245,15 +245,22 @@ class Obs:
         )
 
     def set_camera_layout(self, layout: str, scene: str = obs_layout.PROGRAM) -> None:
-        """Camera item of Program: "full" frame, "corner" (medium, lower right) or "off"."""
+        """Camera item of Program: "full" frame, "corner" (medium, lower right) or "off"; "desktop"
+        is off without the ink layer."""
         width, height = obs_layout.CANVAS
+        if layout in ("off", "corner", "full", "desktop"):
+            try:
+                self.set_item_enabled(scene, obs_layout.DESKTOP, layout == "desktop")
+            except ObsError as exc:  # collection installed before this capture existed
+                print(f"[teach-helper] sem captura com ponteiro ({exc}); rode `redemoinho install`",
+                      flush=True)
         item_id = self.item_id(scene, obs_layout.CAMERA_SCENE)
         # The board is captured as a whole and the Ink layer lays everything on it that is not black
         # over the camera. With the camera full, the board only carries the "CÂMERA" label, so the
-        # layer is off there; in every other layout it is the drawing and stays on.
-        if layout in ("off", "corner", "full"):
-            self.set_item_enabled(scene, obs_layout.INK_SCENE, layout != "full")
-        if layout == "off":
+        # layer is off there, and off on the desktop (no color key over it); elsewhere it is the drawing.
+        if layout in ("off", "corner", "full", "desktop"):
+            self.set_item_enabled(scene, obs_layout.INK_SCENE, layout in ("off", "corner"))
+        if layout in ("off", "desktop"):
             self.set_item_enabled(scene, obs_layout.CAMERA_SCENE, False)
             return
         if layout == "corner":

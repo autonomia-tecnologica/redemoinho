@@ -7,22 +7,24 @@ import subprocess
 import sys
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli" / "src"
+CLI = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 
 CODE = """
 import sys
 sys.path.insert(0, sys.argv[1])
-import agents, lib
-name = sys.argv[2] or lib.default_profile()
+from redemoinho_cli.core import agents
+from redemoinho_cli.core.config import profiles, store
+from redemoinho_cli.core.config import settings
+name = sys.argv[2] or profiles.default_profile()
 try:
-    lib.validate_command(lib.profile_command(name), name)
+    settings.validate_command(profiles.profile_command(name), name)
     print(agents.adapter_for(name).launch(name))
-except lib.SettingsError as error:
+except store.SettingsError as error:
     print(error, file=sys.stderr)
     sys.exit(2)
 """
 
 
 def run_launch(env, profile=""):
-    return subprocess.run([sys.executable, "-c", CODE, str(SRC), profile], env=env,
+    return subprocess.run([sys.executable, "-c", CODE, str(CLI), profile], env=env,
                           capture_output=True, text=True, check=False, timeout=60)

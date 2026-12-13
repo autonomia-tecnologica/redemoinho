@@ -1,16 +1,5 @@
 {
   "hooks": {
-    "PostToolUse": [
-      {
-        "hooks": [
-          {
-            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-workspace/security/gate.py\"",
-            "type": "command"
-          }
-        ],
-        "matcher": "Read"
-      }
-    ],
     "PreToolUse": [
       {
         "hooks": [
@@ -19,7 +8,7 @@
             "type": "command"
           }
         ],
-        "matcher": "Write|Edit|NotebookEdit|Read|Glob|Grep|Bash|Task|Agent"
+        "matcher": "Read|Glob|Grep|Bash|Write|Edit|NotebookEdit|Task|Agent"
       },
       {
         "hooks": [
@@ -29,26 +18,6 @@
           }
         ],
         "matcher": "AskUserQuestion"
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-workspace/security/gate.py\"",
-            "type": "command"
-          }
-        ]
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-workspace/security/gate.py\"",
-            "type": "command"
-          }
-        ]
       }
     ]
   },

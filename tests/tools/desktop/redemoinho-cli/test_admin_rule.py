@@ -30,12 +30,10 @@ def read_rules():
 
 def rule_files():
     docs = REPO / "docs" / "tools" / "redemoinho-cli"
-    files = [HARNESS / "HARNESS.md", HARNESS / "README.md",
-             HARNESS / "ORIGEM.md", docs / "redemoinho-cli.md", docs / "SECURITY.md",
+    files = [HARNESS / "readme.md", docs / "redemoinho-cli.md", docs / "SECURITY.md",
              ROOT / "redemoinho"]
-    files.extend(sorted((HARNESS / "regras").glob("*.md")))
     files.extend(sorted((ROOT / "i18n").glob("*")))
-    files.extend(sorted((ROOT / "src").rglob("*.py")))
+    files.extend(sorted((ROOT / "redemoinho_cli").rglob("*.py")))
     return [path for path in files if path.is_file()]
 
 

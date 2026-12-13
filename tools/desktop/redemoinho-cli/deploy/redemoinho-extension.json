@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "id": "deploy",
+  "api": 3,
+  "commands": {
+    "deploy": {
+      "description": "Faz o deploy de uma máquina com o playbook Ansible do host (--check só mostra, --login-user escolhe a conta da primeira rodada; a senha de administrador é pedida no terminal)",
+      "subcommands": {
+        "nas": "NAS (empurra a instância e aplica o playbook)",
+        "vps": "VPS (VPS)",
+        "desktop": "desktop (desktop, local)"
+      },
+      "entry": "redemoinho_deploy.command:main",
+      "args": {
+        "nas": {
+          "--check": "só mostra o que mudaria (--check --diff do Ansible), sem escrever",
+          "--tags <tags>": "roda só as tags do playbook",
+          "--login-user <usuário>": "primeira rodada da migração: conecta como <usuário> (vence o inventário)",
+          "-K, --ask-become-pass": "pede a senha de administrador no terminal (padrão)",
+          "--no-ask-become-pass": "só para máquina com elevação sem senha"
+        },
+        "vps": {
+          "--check": "só mostra o que mudaria (--check --diff do Ansible), sem escrever",
+          "--tags <tags>": "roda só as tags do playbook",
+          "--login-user <usuário>": "primeira rodada da migração: conecta como <usuário> (vence o inventário)",
+          "-K, --ask-become-pass": "pede a senha de administrador no terminal (padrão)",
+          "--no-ask-become-pass": "só para máquina com elevação sem senha"
+        },
+        "desktop": {
+          "--check": "só mostra o que mudaria (--check --diff do Ansible), sem escrever",
+          "--tags <tags>": "roda só as tags do playbook",
+          "--login-user <usuário>": "primeira rodada da migração: conecta como <usuário> (vence o inventário)",
+          "-K, --ask-become-pass": "pede a senha de administrador no terminal (padrão)",
+          "--no-ask-become-pass": "só para máquina com elevação sem senha"
+        }
+      },
+      "notes": [
+        "Opções: redemoinho deploy <host> [--check] [--tags TAGS] [--login-user USUARIO] [--no-ask-become-pass]",
+        "",
+        "  host      nas, vps ou desktop (o que a config declarar)",
+        "  --check   só mostra o que mudaria (--check --diff do Ansible), sem escrever",
+        "  --tags    roda só as tags do playbook",
+        "  --login-user  primeira rodada da migração: conecta como USUARIO (vence o inventário; a segunda rodada já é `admin`)",
+        "  --ask-become-pass, -K  pede a senha de administrador no terminal (padrão; o Ansible lê a senha, nunca argv/ambiente)",
+        "  --no-ask-become-pass   só para máquina com elevação sem senha; o padrão pede a senha, inclusive no --check",
+        "",
+        "O playbook e os roles são do repo público (ansible/); a instância entrega só o inventário, as variáveis e o manifesto do NAS (instance/ansible/inventory e instance/hosts/nas/deploy.yaml).",
+        "Os valores da VPS vêm de instance/redemoinho.yaml: a CLI grava um arquivo temporário 0600 fora do repo e o passa como -e @arquivo (vence o host_vars).",
+        "A senha de administrador é pedida uma vez (--ask-become-pass) e fica só em memória. A chave de acesso precisa estar carregada no agente antes."
+      ]
+    }
+  }
+}

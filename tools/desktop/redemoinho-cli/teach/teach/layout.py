@@ -5,11 +5,15 @@ SCREEN = "Tela (DP-2)"  # the one PipeWire capture; the "Lousa" layer of Program
 CAMERA_SCENE = "Câmera"  # nested scene: "Câmera indisponível" + "Câmera (HDMI)"
 CAMERA_SOURCE = "Câmera (HDMI)"
 CAMERA_OFF = "Câmera indisponível"
+DESKTOP = "Desktop (ponteiro)"  # second capture of the same monitor, with the pointer (Ctrl+5)
 INK_SCENE = "Ink"  # nested scene: the same capture with a black color key
 INK_KEY = "Ink key"
 CURTAIN = "Curtain"  # browser source, transparent, on top
+# The one rule for the mouse pointer: it is recorded on the desktop (Ctrl+5) and nowhere else
+# (camera, drawing, media). The portal fixes it per capture, hence one capture for each answer.
+POINTER = {SCREEN: False, DESKTOP: True}
 # bottom to top
-PROGRAM_ITEMS = [SCREEN, CAMERA_SCENE, INK_SCENE, CURTAIN]
+PROGRAM_ITEMS = [SCREEN, CAMERA_SCENE, INK_SCENE, DESKTOP, CURTAIN]
 
 # Camera item of Program: full frame, medium in the lower right corner (Ctrl+2), or hidden.
 CANVAS = (1920, 1080)

@@ -1,4 +1,4 @@
-"""The session engine (src/session_core.py): the file format, locks, the log and running a task.
+"""The session engine (redemoinho_cli/features/backlog/runner.py): the file format, locks, the log and running a task.
 
 Everything runs in a temporary folder that stands in for `backlog/`. The engine is the only owner of
 the log and answers formats, so the rules the screen relies on are pinned here.
@@ -18,8 +18,8 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
-import session_core as core  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from redemoinho_cli.features.backlog import runner as core  # noqa: E402
 
 HAVE_SCRIPT = bool(shutil.which("script"))
 

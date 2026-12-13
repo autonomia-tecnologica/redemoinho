@@ -16,8 +16,11 @@
     - name: Modo de TLS conhecido
       tags: [vps_config]
       ansible.builtin.assert:
-        that: vps_host_caddy_tls in ['dns01', 'static']
-        fail_msg: "vps_host_caddy_tls precisa ser dns01 ou static"
+        that:
+          - vps_host_caddy_tls in ['dns01', 'static']
+          # Freio: producao nunca usa `static`; so o dominio `.test` (reservado) do lab passa.
+          - vps_host_caddy_tls == 'dns01' or (vps_domain | default('') | string).endswith('.test')
+        fail_msg: "vps_host_caddy_tls precisa ser dns01 ou static; static so vale com dominio .test (lab)"
         quiet: true
 
     - name: Ponto de troca do TLS (tls.caddy do modo escolhido)

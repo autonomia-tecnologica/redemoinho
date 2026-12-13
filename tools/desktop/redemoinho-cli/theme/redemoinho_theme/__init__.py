@@ -1,0 +1,1 @@
+"""`redemoinho theme` extension."""

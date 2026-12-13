@@ -45,21 +45,6 @@ class AskGateTest(unittest.TestCase):
     def set_mode(self, mode):
         self.config.write_text(f"notifications: true\nask_gate: {mode}\n", encoding="utf-8")
 
-    def test_legacy_config_is_read_when_the_new_path_is_absent(self):
-        legacy = self.home / ".config" / "ai-tmux-workspace" / "config.yaml"
-        legacy.parent.mkdir(parents=True)
-        legacy.write_text("ask_gate: block\n", encoding="utf-8")
-        env = self.env()
-        env.pop("AT_WS_CONFIG")
-        payload = {"hook_event_name": "PreToolUse", "session_id": "sess-legacy",
-                   "cwd": "/work/some-repo", "tool_name": "AskUserQuestion",
-                   "tool_input": {"questions": [question("Fazer commit?", RECOMMENDED)]}}
-        proc = subprocess.run([sys.executable, str(HARNESS)], input=json.dumps(payload), env=env,
-                              capture_output=True, text=True, check=False)
-        self.assertEqual(proc.returncode, 0, proc.stderr)
-        out = json.loads(proc.stdout)["hookSpecificOutput"]
-        self.assertEqual(out["permissionDecision"], "deny")
-
     def env(self):
         env = dict(os.environ, HOME=str(self.home), AT_WS_CONFIG=str(self.config),
                    WS_STATE=str(self.state), AT_HARNESS_DIR=str(self.harness),
@@ -180,7 +165,7 @@ class AskGateTest(unittest.TestCase):
         settings = json.loads(REPO_SETTINGS.read_text(encoding="utf-8"))
         pre = settings["hooks"]["PreToolUse"]
         self.assertEqual([entry["matcher"] for entry in pre],
-                         ["Write|Edit|NotebookEdit|Read|Glob|Grep|Bash|Task|Agent",
+                         ["Read|Glob|Grep|Bash|Write|Edit|NotebookEdit|Task|Agent",
                           "AskUserQuestion"])
         self.assertEqual(pre[1]["hooks"][0]["command"], PRODUCTION_COMMAND)
 

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 from typing import Any, Mapping
 
+from redemoinho_cli.base.colors import Theme
 from redemoinho_cli.ext import api
 
 
@@ -21,10 +23,22 @@ class FakeOut:
     def say(self, message: str = "") -> None:
         self.said.append(message)
 
+    def ok(self, message: str) -> None:
+        self.said.append(f"✓ {message}")
+
+    def heading(self, message: str) -> None:
+        self.said.append(message)
+
+    def row(self, label: str, value: str, style: str = "text", width: int = 14) -> None:
+        self.said.append(f"  {label.ljust(width)}{value}")
+
     def warn(self, message: str) -> None:
         self.warnings.append(message)
 
     def error(self, message: str) -> None:
+        self.errors.append(message)
+
+    def err(self, message: str = "") -> None:
         self.errors.append(message)
 
     def confirm(self, question: str) -> bool:
@@ -57,6 +71,7 @@ class FakeContext:
         self.config = dict(config or {})
         self.out = FakeOut(answer=answer)
         self.logs: list[str] = []
+        self.theme = Theme(io.StringIO(), environ={})
         self._strings = dict(strings or {})
 
     def t(self, key: str, **kw: Any) -> str:

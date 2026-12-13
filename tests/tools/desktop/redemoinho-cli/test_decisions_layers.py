@@ -1,4 +1,4 @@
-"""The review "as a legislator" (src/decisions_layers.py): layer by layer, text first.
+"""The review "as a legislator" (redemoinho_cli/features/decisions/layers.py): layer by layer, text first.
 
 The project's constitution, general rules and laws come first, the AI part after, marked as
 separate; a line shows the lines it comes from as context. Synthetic state in a temporary folder;
@@ -10,9 +10,9 @@ import unittest
 
 from test_decisions_review import HAVE_TEXTUAL, LAW, StateFixture, record
 
-import decisions_layers as layers
-import decisions_view as view
-from i18n import t
+from redemoinho_cli.features.decisions import layers
+from redemoinho_cli.features.decisions import view
+from redemoinho_cli.base.i18n import t
 
 
 class LayerTest(StateFixture):
@@ -64,7 +64,7 @@ class LayerTest(StateFixture):
 @unittest.skipUnless(HAVE_TEXTUAL, "python-textual is optional")
 class LayerScreenTest(StateFixture):
     def drive(self, body, app=None):
-        import decisions_tui
+        from redemoinho_cli.features.decisions.tui import app as decisions_tui
         if app is None:
             app = decisions_tui.DecisionsApp(data_dir=self.data, reviews_path=self.reviews,
                                              start_layer=LAW)
@@ -94,7 +94,7 @@ class LayerScreenTest(StateFixture):
     def test_the_first_screen_lists_the_layers_in_order(self):
         self.write([record("arq-001", kind="principle", text="Geral."),
                     record("arq-002", text="Lei.", parent="arq-001")])
-        import decisions_tui
+        from redemoinho_cli.features.decisions.tui import app as decisions_tui
         app = decisions_tui.DecisionsApp(data_dir=self.data, reviews_path=self.reviews)
 
         async def body(app, pilot):

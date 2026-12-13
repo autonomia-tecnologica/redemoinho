@@ -27,6 +27,7 @@ from layer_shape import (  # noqa: F401  (reexporta o freio de estrutura)
 )
 from test_architecture import (
     IGNORED_PARTS,
+    ROOT_IGNORED_PARTS,
     section_body,
 )
 
@@ -60,7 +61,7 @@ MARKDOWN_ALLOWLIST = {
     "SECURITY.md": "modelo de ameaça do ambiente",
     "AGENTS.md": "entrypoint dos agentes; só aponta para o MANIFESTO, o ARCH e o README",
     "CLAUDE.md": "entrypoint exigido pelo Claude Code; só aponta para o AGENTS.md",
-    "dotfiles/home/.claude/claude.md": "entrypoint do kit de restauração; só aponta para o HARNESS.md",
+    "dotfiles/home/.claude/claude.md": "entrypoint do kit de restauração; só aponta para o AGENTS.md",
     "brand/readme.md": "índice da pasta de marca, ao lado do dado que descreve",
     "brand/identity/readme.md": "índice da identidade, ao lado dos SVGs e do dado",
     "brand/identity/autonomia/readme.md": "documento da marca Autonomia ao lado do dado dela",
@@ -100,7 +101,8 @@ MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)>\s]+)>?(?:\s+\"[^\"]*\")?\s
 
 
 def is_ignored(relative: str) -> bool:
-    return any(part in IGNORED_PARTS for part in Path(relative).parts)
+    parts = Path(relative).parts
+    return any(part in IGNORED_PARTS for part in parts) or parts[0] in ROOT_IGNORED_PARTS
 
 
 def tracked_paths(base: Path) -> list[str]:

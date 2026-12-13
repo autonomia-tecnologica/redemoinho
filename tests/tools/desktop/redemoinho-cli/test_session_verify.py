@@ -1,4 +1,4 @@
-"""The `verify` field of a task (src/session_core.py): a read-only check after the task exits 0.
+"""The `verify` field of a task (redemoinho_cli/features/backlog/runner.py): a read-only check after the task exits 0.
 
 A failing check is a failure of the task: the log says so, the output is saved next to the log (0600), and
 the decisions that wait for the task stay locked. Everything runs in a temporary folder.
@@ -10,11 +10,11 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli" / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"))
 from test_session_core import Folder, spec_of, task  # noqa: E402
 from session_fixtures import SessionFixture, write_spec  # noqa: E402
-import session as sessions  # noqa: E402
-import session_core as core  # noqa: E402
+from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
+from redemoinho_cli.features.backlog import runner as core  # noqa: E402
 
 
 class VerifyParseTest(unittest.TestCase):

@@ -12,9 +12,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session_fixtures import SessionFixture, sessions, write_spec, session_app  # noqa: E402
-import backlog_view as view  # noqa: E402
-import spaces  # noqa: E402
-from i18n import t  # noqa: E402
+from redemoinho_cli.features.backlog import view  # noqa: E402
+from redemoinho_cli.features.backlog import spaces  # noqa: E402
+from redemoinho_cli.base.i18n import t  # noqa: E402
 
 FINISHED = {
     "schema": 2, "title": "Feita", "session": "feita-1", "summary": "Tudo certo.",
@@ -190,9 +190,9 @@ class DangerKeepsSessionOpenTest(unittest.TestCase):
         return {"decisions": [], "tasks": [task]}
 
     def test_unrun_danger_command_keeps_the_session_open(self):
-        import session_state
+        from redemoinho_cli.features.backlog import state as session_state
         self.assertFalse(session_state.finished(self.state(None)))
 
     def test_danger_command_that_ran_ok_lets_the_session_finish(self):
-        import session_state
+        from redemoinho_cli.features.backlog import state as session_state
         self.assertTrue(session_state.finished(self.state({"ok": True, "exit": 0, "at": "2000-01-01T00:00:00Z"})))

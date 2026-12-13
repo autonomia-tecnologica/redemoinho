@@ -7,14 +7,17 @@ Contract and timings: docs/tools/teach/script/transitions.md.
 
 Kinds: camera (Ctrl+1, camera full), draw (Ctrl+2, board with a medium camera in the lower right
 corner), media (Ctrl+3, media engine, no camera), vignette (Ctrl+4, alone, then back to the camera
-by itself) and pause (Ctrl+5).
+by itself), desktop (Ctrl+5, the screen capture full frame: no camera, no ink layer, board window
+put away) and pause (Ctrl+6).
 
 The host (Shared in production, a fake in tests) provides:
   vignette_seconds() -> float
   apply_target(kind, media, clear_ink) -> int | None   state only, cheap; new board version or None
   set_camera(layout)                                   OBS I/O, called without the lock; "full",
-                                                       "corner" or "off"
+                                                       "corner", "off" or "desktop"
   focus_board()                                        window I/O, called without the lock
+  show_desktop()                                       window I/O, called without the lock: takes
+                                                       the board off the captured monitor
 """
 
 from __future__ import annotations
@@ -44,11 +47,15 @@ def key_of(kind: str, media: str = "") -> tuple[str, str]:
 
 
 def camera_layout(kind: str) -> str:
-    """What the camera does under each kind: full frame, small in the corner, or off."""
+    """What the camera does under each kind: full frame, small in the corner, or off.
+
+    "desktop" is also off, and turns the ink layer (the black color key) off with it."""
     if kind in ("camera", "vignette"):
         return "full"
     if kind == "draw":
         return "corner"
+    if kind == "desktop":
+        return "desktop"
     return "off"
 
 
@@ -295,11 +302,14 @@ class Director:
                     self._camera = camera
             except Exception as exc:
                 self.log(f"OBS camera failed: {type(exc).__name__}: {exc}")
-            if kind != "pause":
-                try:
+            # pause leaves the windows alone: going back from it finds them as they were
+            try:
+                if kind == "desktop":
+                    self.host.show_desktop()
+                elif kind != "pause":
                     self.host.focus_board()
-                except Exception:
-                    pass
+            except Exception:
+                pass
         finally:
             self.cond.acquire()
         done = self.clock()
@@ -308,6 +318,9 @@ class Director:
             "deadline": done + BOARD_TIMEOUT,
             "ready_at": None,
         }
+        if kind == "desktop":
+            # the board is off screen and only paints (and acks) once it is back: do not wait
+            self._wait = {"version": None, "deadline": None, "ready_at": done + BOARD_MARGIN}
         if self._rec is not None:
             self._rec["swap_at"] = done
 

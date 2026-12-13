@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "vars",
+  "api": 2,
+  "commands": {
+    "vars": {
+      "description": "Valores da casa (não secretos): guarda, mostra e apaga",
+      "subcommands": {
+        "set": "guarda um valor (--export <arquivo> escreve no arquivo do deploy)",
+        "get": "mostra um valor",
+        "unset": "apaga um valor",
+        "list": "lista os valores"
+      },
+      "entry": "redemoinho_vars.command:main",
+      "own_help": true
+    },
+    "set": {
+      "description": "Guarda um valor da casa (atalho de `vars set`)",
+      "entry": "redemoinho_vars.command:main_set"
+    },
+    "get": {
+      "description": "Mostra um valor da casa (atalho de `vars get`)",
+      "entry": "redemoinho_vars.command:main_get"
+    },
+    "unset": {
+      "description": "Apaga um valor da casa (atalho de `vars unset`)",
+      "entry": "redemoinho_vars.command:main_unset"
+    }
+  }
+}

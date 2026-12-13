@@ -9,11 +9,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-SRC = ROOT / "src"
-sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(ROOT))
 
-import cli  # noqa: E402
-import completion  # noqa: E402
+from redemoinho_cli.app import builtins as cli  # noqa: E402
+from redemoinho_cli.app import completion  # noqa: E402
 
 REDEMOINHO = ROOT / "redemoinho"
 COMMANDS = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))["commands"]
@@ -111,11 +110,6 @@ class CliTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("arch-001", result.stdout)
 
-    def test_claude_statusline_reads_stdin_and_prints_one_line(self):
-        result = self.run_cli("claude-statusline", stdin="{}")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(result.stdout.strip().splitlines()), 1)
-
     def test_theme_dry_run_writes_nothing_under_home(self):
         result = self.run_cli("theme", "--dry-run")
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -152,13 +146,13 @@ class CompletionTest(unittest.TestCase):
                         self.assertIn(sub, result.stdout)
 
     def test_dynamic_candidates_come_from_the_declared_subcommand_in_every_shell(self):
-        """`teach start <Tab>` runs `redemoinho teach lessons`; teach ships no shell code."""
-        self.assertEqual(self.commands["teach"]["complete"], {"start": "lessons"})
+        """`teach start <Tab>` runs `redemoinho teach list`; teach ships no shell code."""
+        self.assertEqual(self.commands["teach"]["complete"], {"start": "list"})
         for shell in completion.SHELLS:
             with self.subTest(shell=shell):
                 result = self.run_completion(shell)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn("redemoinho teach lessons 2>/dev/null", result.stdout)
+                self.assertIn("redemoinho teach list 2>/dev/null", result.stdout)
 
     def test_shims_watch_the_extension_manifests(self):
         for path, content in completion.shim_files().items():

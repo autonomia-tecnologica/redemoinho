@@ -3,15 +3,21 @@
 # pelo Caddy do desktop (desktop.caddy), não por este. Ver ../README.md.
 #
 # Domínio: variável VPN_DOMAIN (padrão example.test, o mesmo do catálogo do desktop).
-# DNS-01 pela Cloudflare: token em arquivo montado, nunca no repo. Usado pelo certificado
-# de `apps.`, cujo nome aponta para o IP da tailnet (o HTTP-01 não alcança esse IP).
+#
+# Ponto de troca do TLS: tls.caddy (na mesma pasta) define os snippets tls_global e tls_site. O
+# role vps_host copia para lá um dos arquivos de host/caddy/tls/, conforme vps_host_caddy_tls:
+# - dns01 (padrão, produção): DNS-01 pela Cloudflare, token em arquivo montado, nunca no repo. Usado
+#   pelo certificado de `apps.`, cujo nome aponta para o IP da tailnet (o HTTP-01 não alcança esse IP).
+# - static (redemoinho lab): certificado estático da CA interna do lab, sem ACME.
+import tls.caddy
+
 {
 	admin 127.0.0.1:2019
 	log {
 		output stdout
 		format json
 	}
-	acme_dns cloudflare {file./run/secrets/cloudflare_dns01_token}
+	import tls_global
 	# Sem HTTP/3: na 1.ª requisição de uma conexão QUIC retomada (0-RTT) o app de apps
 	# recebia a página vazia (19 de 19 casos no log, 29/11/2026; F5 resolvia). h2 nunca falhou.
 	servers {
@@ -35,6 +41,7 @@
 # Só o protocolo do Headscale. O resto do vpn. é 404 (inclui /api, /metrics,
 # /debug e /swagger, bloqueados de propósito).
 vpn.{$VPN_DOMAIN} {
+	import tls_site
 	import accesslog
 	@blocked path /api/* /metrics /debug/* /swagger*
 	respond @blocked 404
@@ -51,6 +58,7 @@ vpn.{$VPN_DOMAIN} {
 
 # Portal do Authelia (login OIDC do Headscale e 2FA das rotas admin).
 auth.{$VPN_DOMAIN} {
+	import tls_site
 	import accesslog
 	# Ponte do App Alertas: o Authelia devolve o código por form_post (POST), e o Firefox
 	# não manda POST a um esquema próprio. Aqui o POST vira 303 para stream.redemoinho.alerts:/oauth2redirect

@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
-import sys
 import unittest
 
 from theme_support import ROOT, TOKENS, BuildCase, contrast, mt
@@ -69,60 +67,6 @@ class ClaudeThemeTests(BuildCase):
 
     def test_json_is_deterministic(self):
         self.assertEqual(self.read("claude/redemoinho.json"), mt.claude_theme(TOKENS))
-
-
-class ClaudeStatuslineTests(unittest.TestCase):
-    SCRIPT = ROOT / "apps" / "brand-generator" / "desktop" / "claude-statusline.py"
-
-    def run_statusline(self, payload: str) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            [sys.executable, str(self.SCRIPT)],
-            input=payload,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-
-    def plain(self, text: str) -> str:
-        return re.sub(r"\x1b\[[0-9;]*m", "", text)
-
-    def test_minimal_and_invalid_input_still_print_a_line(self):
-        for payload in ("", "{}", '{"model": {}}', "not json"):
-            with self.subTest(payload=payload):
-                result = self.run_statusline(payload)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertTrue(result.stdout.strip())
-                self.assertNotIn("Traceback", result.stderr)
-
-    def test_shows_model_repo_branch_and_context(self):
-        payload = json.dumps({
-            "model": {"display_name": "Flash"},
-            "workspace": {
-                "current_dir": "/tmp/redemoinho",
-                "project_dir": "/tmp/redemoinho",
-                "repo": {"name": "redemoinho"},
-            },
-            "worktree": {"branch": "desktop/themes"},
-            "context_window": {"used_percentage": 42},
-        })
-        result = self.run_statusline(payload)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("\x1b[38;2;", result.stdout)
-        text = self.plain(result.stdout)
-        for chunk in ("Flash", "redemoinho", "desktop/themes", "42%"):
-            with self.subTest(chunk=chunk):
-                self.assertIn(chunk, text)
-
-    def test_context_falls_back_to_current_usage(self):
-        payload = json.dumps({
-            "context_window": {
-                "context_window_size": 200000,
-                "current_usage": {"input_tokens": 100000},
-            }
-        })
-        result = self.run_statusline(payload)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("50%", self.plain(result.stdout))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 """The decision screen takes an open answer: any text typed under the options, as the decision itself
-(src/session_tui.py DecideScreen, the `open` input). The engine's rules are in test_session_core.py."""
+(redemoinho_cli/features/backlog/tui/screens.py DecideScreen, the `open` input). The engine's rules are in test_session_core.py."""
 import asyncio
 import sys
 from pathlib import Path
@@ -8,8 +8,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session_fixtures import (  # noqa: E402
     SessionFixture, open_session, session_app, write_spec,
 )
-import session_core as core  # noqa: E402
-import session_tui  # noqa: E402
+from redemoinho_cli.features.backlog import runner as core  # noqa: E402
+from redemoinho_cli.features.backlog.tui import screens as session_tui  # noqa: E402
 
 SPEC = {
     "schema": 2, "title": "Aberta", "session": "open-1",

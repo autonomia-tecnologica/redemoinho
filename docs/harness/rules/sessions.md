@@ -81,7 +81,7 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 
 - A sessão é **dado**, não código: um JSON em `backlog/sessao-<slug>.json`. A sessão só preenche
   textos e dependências; a lógica (validação, travas, log, respostas, execução) é do código da tela
-  (`src/session_core.py`). A tela nunca roda script. Arquivo `.sh` antigo aparece como problema e não
+  (`redemoinho_cli/features/backlog/runner.py`). A tela nunca roda script. Arquivo `.sh` antigo aparece como problema e não
   é executado. Campo desconhecido ou erro de formato recusa o arquivo inteiro e diz onde está o erro.
 - Antes de mandar a pessoa abrir a tela, a sessão valida: `redemoinho backlog --check <arquivo>`.
 - Exemplo completo em `session.example.json` (ao lado do `HARNESS.md`).

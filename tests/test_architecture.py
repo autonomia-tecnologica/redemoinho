@@ -84,13 +84,15 @@ IGNORED_PARTS = {
     "build",
     "dist",
     "node_modules",
-    "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/model3d/viewer/vendor)
+    "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/desktop/redemoinho-cli/3d/viewer/vendor)
     "instance",
-    "backlog",  # sessões da IA para a pessoa (gitignorada, 0700, criada sob demanda; docs/architecture.md)
     "media",
     "games",
     "extras",
 }
+# Ignorada só na raiz: sessões da IA para a pessoa (gitignorada, 0700, criada sob demanda;
+# docs/architecture.md). Mais fundo, `backlog/` é código (`features/backlog/`).
+ROOT_IGNORED_PARTS = {"backlog"}
 
 # Freio de tamanho: limite por arquivo-fonte, acima disso quebra em módulo.
 SIZE_LIMIT = 600
@@ -99,7 +101,6 @@ SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 # Teto congelado dos arquivos que já passavam do limite antes do freio.
 # Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
 SIZE_EXCEPTIONS = {
-    "tools/desktop/redemoinho-cli/src/installer.py": 1598,
     "tests/tools/desktop/redemoinho-cli/test_installer.py": 1154,
     "apps/brand-generator/desktop/make_icon_theme.py": 696,
     "tools/desktop/redemoinho-cli/deploy/desktop/render.py": 770,
@@ -217,7 +218,7 @@ def source_files(base: Path) -> list[Path]:
         if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:
             continue
         relative = path.relative_to(base)
-        if any(part in IGNORED_PARTS for part in relative.parts):
+        if any(part in IGNORED_PARTS for part in relative.parts) or relative.parts[0] in ROOT_IGNORED_PARTS:
             continue
         files.append(path)
     return files

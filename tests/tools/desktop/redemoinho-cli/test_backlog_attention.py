@@ -13,12 +13,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session_fixtures import write_spec  # noqa: E402
 from test_spaces import Checkout  # noqa: E402
-import backlog_tui  # noqa: E402
-import backlog_view as view  # noqa: E402
-import session as sessions  # noqa: E402
-import session_tui  # noqa: E402
-import spaces  # noqa: E402
-from i18n import t  # noqa: E402
+from redemoinho_cli.features.backlog.tui import app as backlog_tui  # noqa: E402
+from redemoinho_cli.features.backlog import view  # noqa: E402
+from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
+from redemoinho_cli.features.backlog.tui import screens as session_tui  # noqa: E402
+from redemoinho_cli.features.backlog import spaces  # noqa: E402
+from redemoinho_cli.base.i18n import t  # noqa: E402
 
 FINISHED = {"schema": 2, "title": "Feita", "session": "feita-1", "summary": "Tudo certo.",
             "decisions": [], "tasks": []}

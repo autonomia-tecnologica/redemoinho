@@ -23,7 +23,7 @@ vivo: vivem na edição.
 ## O que já está instalado
 
 - Coleção OBS `redemoinho teach`, perfil `redemoinho teach`, 1080p60 (pedimos 60 fps à placa de captura; o que ela entregar em 1080p vale, e o OBS repete quadros se vier menos).
-- `Ctrl+1..5` globais pelo Sway, sem precisar focar o OBS.
+- `Ctrl+1..6` globais pelo Sway, sem precisar focar o OBS.
 - Lousa em `http://127.0.0.1` local, aberta em kiosk na tela de trabalho.
 - OBS na tela de resultado, em fullscreen, mostrando o programa.
 - OBS WebSocket local em `127.0.0.1:4455`; a senha fica no config do OBS.
@@ -53,7 +53,7 @@ O PDF é A4, sans serif, até 2 páginas.
 
 A saída usa as cores e o banner da CLI `redemoinho` (`th_ui.py` importa `redemoinho_cli.base.colors`
 e `app.banner`; não há paleta copiada). Sem a CLI por perto, ou com `NO_COLOR`, em pipe ou sem UTF-8,
-tudo sai em texto puro. Em pipe, `status`, `scene` e `record` imprimem JSON e `lessons` imprime
+tudo sai em texto puro. Em pipe, `status`, `scene` e `record` imprimem JSON e `list` imprime
 `pasta<TAB>título`, para scripts e para o autocomplete. O banner aparece só na ajuda (`redemoinho teach`, `--help`, `-h`), como no `redemoinho`.
 Os textos vivem em `i18n/pt-BR.json`.
 
@@ -79,7 +79,7 @@ ffmpeg -i "arquivo.mp4" -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean
 ## Criar uma lesson
 
 ```sh
-redemoinho teach lesson new "Introdução"
+redemoinho teach new "Introdução"
 redemoinho teach start Introdução
 ```
 
@@ -93,13 +93,12 @@ introducao` acrescenta o `script.md` depois; o guia de estudo pode vir depois do
 ## Começar
 
 ```sh
-redemoinho teach start              # a última lesson aberta (ou a mais recente, na primeira vez)
 redemoinho teach start Aleatoriedade   # ou uma lesson pelo título ou pela pasta
 ```
 
-`redemoinho teach lessons` lista as lessons existentes (pasta e título). Em zsh, bash e fish,
-`redemoinho teach start <Tab>` completa com elas: o manifesto declara `"complete": {"start": "lessons"}`
-e o completion da CLI (`redemoinho completion install`) roda o `lessons` em pipe; a extensão não tem
+`redemoinho teach list` lista as lessons existentes (pasta e título). Em zsh, bash e fish,
+`redemoinho teach start <Tab>` completa com elas: o manifesto declara `"complete": {"start": "list"}`
+e o completion da CLI (`redemoinho completion install`) roda o `list` em pipe; a extensão não tem
 completion própria.
 
 O `start` mostra a lesson e a pasta onde as gravações vão cair. A lesson vem das pastas de
@@ -123,7 +122,17 @@ Se preferir, abra pelo menu do desktop: **Teach Helper**.
 | `Ctrl+2` | desenho, com a câmera média no canto inferior direito |
 | `Ctrl+3` | motor de mídias: slides, sem câmera; abre no último slide usado |
 | `Ctrl+4` | vinheta, sozinha, com o morse; ao fim volta sozinha para a câmera |
-| `Ctrl+5` | pausa escura |
+| `Ctrl+5` | desktop: a tela inteira do monitor da lousa, sem câmera |
+| `Ctrl+6` | pausa escura |
+
+## Desktop
+
+`Ctrl+5` grava o desktop: a captura de tela em quadro cheio, sem câmera, sem tinta e sem *color key*,
+com a mesma transição de curtain das outras cenas. O monitor gravado é sempre o da lousa (DP-2): o
+OBS o recebe do portal (`output_name` em `~/.config/xdg-desktop-portal-wlr/config`). Como a lousa fica
+em tela cheia nele, ao entrar ela vai para o workspace `teach-board` e aparece o que estiver no
+workspace visível do DP-2; abra ali o que for mostrar. Qualquer outra cena (menos a pausa, que não
+mexe nas janelas) traz a lousa de volta. O ponteiro do mouse não aparece na gravação.
 
 ## Motor de mídias
 

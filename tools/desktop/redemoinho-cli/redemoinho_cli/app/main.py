@@ -86,7 +86,7 @@ def extension_help_text(
     theme: Theme | None = None,
     notes: tuple[str, ...] = (),
 ) -> str:
-    """Help of an extension command, from its manifest; the extension draws nothing of its own."""
+    """Help of a command, from its manifest; an extension draws nothing of its own."""
     paint = theme.paint if theme else (lambda _style, text: text)
     width = max((len(sub) for sub in subcommands), default=0)
     lines = [
@@ -103,14 +103,70 @@ def extension_help_text(
     return "\n".join(lines)
 
 
-def show_extension_help(name: str, catalog) -> None:
+def subcommand_help_text(
+    name: str,
+    subcommand: str,
+    description: str,
+    arguments: dict[str, str],
+    theme: Theme | None = None,
+) -> str:
+    """Help of one subcommand (or of a command without subcommands), from the manifest `args`."""
+    paint = theme.paint if theme else (lambda _style, text: text)
+    command = " ".join(part for part in (PROGRAM, name, subcommand) if part)
+    positional = [arg for arg in arguments if not arg.startswith("-")]
+    usage = " ".join(positional + (["[opções]"] if len(positional) < len(arguments) else []))
+    lines = [
+        f"{paint('brand', command)}: {description}",
+        "",
+        paint("heading", "Uso:"),
+        f"  {paint('command', command)} {usage}".rstrip(),
+    ]
+    if arguments:
+        width = max(len(arg) for arg in arguments)
+        lines.extend(["", paint("heading", "Argumentos:")])
+        lines.extend(f"  {paint('command', arg.ljust(width))}  {text}" for arg, text in arguments.items())
+    return "\n".join(lines)
+
+
+def help_request(command, rest: list[str]) -> str | None:
+    """What the CLI draws for these arguments: "" (the command), a subcommand, or None (run it).
+
+    An extension without `own_help` gets its help drawn whenever it declares subcommands or `args`.
+    A core command opts in with `notes` or `args`, and only for the exact `[sub] --help` form, so
+    a literal "--help" meant for the command (`vm type`) still reaches it.
+    """
+    subs = command.subcommands
+    flags = ("--help", "-h")
+    if command.extension is None:
+        if rest in (["--help"], ["-h"]) and (command.notes or command.args):
+            return ""
+        if len(rest) == 2 and rest[1] in flags and rest[0] in command.args:
+            return rest[0]
+        return None
+    if command.spec.own_help or not (subs or command.args):
+        return None
+    if subs and rest in ([], ["--help"], ["-h"]):
+        return ""
+    options = rest[: rest.index("--")] if "--" in rest else rest
+    if not any(flag in options for flag in flags):
+        return None
+    if not subs:
+        return ""
+    return rest[0] if rest[0] in subs else None
+
+
+def show_command_help(name: str, subcommand: str, catalog) -> None:
     from redemoinho_cli.app import banner  # lazy: a piped help never loads it
 
-    spec = catalog.commands[name].spec
+    command = catalog.commands[name]
     if banner.show_in_help(sys.stdout, version()):
         print()
     theme = Theme(sys.stdout)
-    print(extension_help_text(name, spec.description, spec.subcommands, theme, spec.notes))
+    if subcommand or not command.subcommands:
+        description = command.subcommands[subcommand] if subcommand else command.description
+        print(subcommand_help_text(name, subcommand, description, command.args.get(subcommand, {}), theme))
+    else:
+        print(extension_help_text(name, command.description, command.subcommands, theme, command.notes))
 
 
 def unknown(token: str, commands: dict[str, dict], invalid: bool = False) -> int:
@@ -218,13 +274,8 @@ def main(argv: list[str] | None = None) -> int:
         return unknown(token, commands, invalid=True)
     if token not in catalog.commands:
         return unknown(token, commands)
-    command = catalog.commands[token]
-    if (
-        command.extension is not None
-        and command.spec is not None
-        and command.spec.subcommands
-        and args[1:] in ([], ["--help"], ["-h"])
-    ):
-        show_extension_help(token, catalog)  # same banner and look as `redemoinho --help`
+    subcommand = help_request(catalog.commands[token], args[1:])
+    if subcommand is not None:
+        show_command_help(token, subcommand, catalog)  # same banner and look as `redemoinho --help`
         return 0
     return run_command(token, args[1:], catalog)
