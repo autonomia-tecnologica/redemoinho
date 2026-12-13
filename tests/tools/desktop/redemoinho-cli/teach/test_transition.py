@@ -452,7 +452,10 @@ def test_desktop_layout_turns_camera_and_ink_off():
     obs.set_item_enabled = lambda scene, name, enabled: calls.__setitem__(name, enabled)
     obs.request = mock.Mock(return_value={"baseWidth": 1920, "baseHeight": 1080})
     obs.set_camera_layout("desktop")
-    assert calls == {"Ink": False, "Câmera": False}
+    assert calls == {"Ink": False, "Câmera": False, "Desktop (ponteiro)": True}
+    calls.clear()
+    obs.set_camera_layout("off")
+    assert calls["Desktop (ponteiro)"] is False
 
 
 # ---- OBS collection layout ---------------------------------------------
@@ -469,14 +472,16 @@ def test_collection_layout():
     c = load_collection()
     by_name = {s["name"]: s for s in c["sources"]}
     pipewire = [s for s in c["sources"] if s["id"] == "pipewire-screen-capture-source"]
-    assert len(pipewire) == 1 and pipewire[0]["name"] == "Tela (DP-2)"
+    assert {s["name"]: s["settings"]["ShowCursor"] for s in pipewire} == {
+        "Tela (DP-2)": False, "Desktop (ponteiro)": True}
     assert c["current_program_scene"] == "Program"
     names = {n for n, s in by_name.items() if s["id"] == "scene"}
     assert names == {"Program", "Câmera", "Ink"}
     uuid_name = {s["uuid"]: s["name"] for s in c["sources"]}
     layers = [uuid_name[i["source_uuid"]] for i in by_name["Program"]["settings"]["items"]]
-    assert layers == ["Tela (DP-2)", "Câmera", "Ink", "Curtain"]
-    assert all(i["visible"] for i in by_name["Program"]["settings"]["items"])
+    assert layers == ["Tela (DP-2)", "Câmera", "Ink", "Desktop (ponteiro)", "Curtain"]
+    hidden = [uuid_name[i["source_uuid"]] for i in by_name["Program"]["settings"]["items"] if not i["visible"]]
+    assert hidden == ["Desktop (ponteiro)"]  # only Ctrl+5 turns it on
     assert [f["id"] for f in by_name["Ink"]["filters"]] == ["color_key_filter_v2"]
     assert by_name["Ink"]["filters"][0]["settings"]["key_color"] == 4278190080
     ink_items = [uuid_name[i["source_uuid"]] for i in by_name["Ink"]["settings"]["items"]]
