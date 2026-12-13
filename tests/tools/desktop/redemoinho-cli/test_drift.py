@@ -15,9 +15,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
-import i18n  # noqa: E402  (path set above)
-DRIFT = ROOT / "src" / "drift.py"
+sys.path.insert(0, str(ROOT))
+from redemoinho_cli.base import i18n  # noqa: E402  (path set above)
 REDEMOINHO = ROOT / "redemoinho"
 POLICY = "versao: 1\nitens: []\n"
 
@@ -61,7 +60,7 @@ class DriftTest(unittest.TestCase):
         return env
 
     def run_doctor(self, *args, **overrides):
-        return subprocess.run([sys.executable, str(DRIFT), *args], env=self.env(**overrides),
+        return subprocess.run([sys.executable, str(REDEMOINHO), "doctor", *args], env=self.env(**overrides),
                               capture_output=True, text=True, check=False, timeout=30)
 
     # 1 ---------------------------------------------------------------------------------------
@@ -142,7 +141,7 @@ class DriftTest(unittest.TestCase):
     def test_install_dir_override_at_the_clone_resolves_the_harness_outside_app(self):
         """AT_WS_INSTALL_DIR=.../app (install.sh's clone) must not send drift into .../app/harness."""
         layout = self.home / ".local" / "share" / "ai-workspace"
-        probe = ("import sys; sys.path.insert(0, sys.argv[1]); import drift; "
+        probe = ("import sys; sys.path.insert(0, sys.argv[1]); from redemoinho_cli.core.harness import drift; "
                  "print(drift.harness_dir())")
         for override, expected in ((layout / "app", layout / "harness"),
                                    (layout, layout / "harness")):
@@ -150,7 +149,7 @@ class DriftTest(unittest.TestCase):
                    if key not in ("AT_HARNESS_DIR", "WS_DIR", "WS_STATE", "AT_WS_CONFIG",
                                   "AT_WS_INSTALL_DIR")}
             env.update(HOME=str(self.home), AT_WS_INSTALL_DIR=str(override), NO_COLOR="1")
-            result = subprocess.run([sys.executable, "-c", probe, str(ROOT / "src")],
+            result = subprocess.run([sys.executable, "-c", probe, str(ROOT)],
                                     capture_output=True, text=True, env=env, cwd=str(self.root))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(Path(result.stdout.strip()), expected, override)

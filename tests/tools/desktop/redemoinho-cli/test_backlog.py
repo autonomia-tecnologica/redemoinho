@@ -1,4 +1,4 @@
-"""Tests for src/backlog.py.
+"""Tests for redemoinho_cli/features/backlog/items.py.
 
 Every BACKLOG.md is synthetic and written to a temporary directory; no real backlog is read.
 """
@@ -8,10 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli" / "src"
-sys.path.insert(0, str(SRC))
+CLI = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
+sys.path.insert(0, str(CLI))
 
-import backlog  # noqa: E402
+from redemoinho_cli.features.backlog import items as backlog  # noqa: E402
 
 
 class BacklogTest(unittest.TestCase):

@@ -1,4 +1,4 @@
-"""`installer.overlay_harness` installs only the policy and removes the retired harness text.
+"""`policy_files.overlay_harness` installs only the policy and removes the retired harness text.
 
 Every test runs under a temporary HOME and a temporary state dir, so nothing touches the installed
 copy, the real state or the network.
@@ -12,9 +12,9 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
 
-import installer  # noqa: E402
+from redemoinho_cli.features.harness import policy as policy_files  # noqa: E402
 
 
 def tree(folder):
@@ -57,7 +57,7 @@ class OverlayHarnessTests(unittest.TestCase):
         return json.loads((self.state / "harness-overlay.json").read_text(encoding="utf-8"))["files"]
 
     def overlay(self):
-        return installer.overlay_harness(self.source, self.target)
+        return policy_files.overlay_harness(self.source, self.target)
 
     def test_record_lists_only_the_policy(self):
         self.overlay()
@@ -116,7 +116,7 @@ class OverlayHarnessTests(unittest.TestCase):
         self.overlay()
         before = tree(self.target)
         with self.assertRaises(OSError):
-            installer.overlay_harness(self.source.parent / "inexistente", self.target)
+            policy_files.overlay_harness(self.source.parent / "inexistente", self.target)
         self.assertEqual(tree(self.target), before)
 
 

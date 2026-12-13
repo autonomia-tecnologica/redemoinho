@@ -261,8 +261,8 @@ A árvore da CLI segue o comando que a pessoa roda:
   pasta do dono; na extensão, o mesmo manifesto declara os vários nomes (`vars/`).
 - `list`, `help` e `version` são meta do dispatcher e não contam como subcomando.
 - `redemoinho_cli/` guarda o dispatcher, com `base/` (stdlib, caminhos, nomes e i18n), `app/`
-  (allowlist, builtins e `main.py`) e `ext/` (API, manifesto, loader e `FakeContext`). O que ainda
-  está em `src/` é dívida de migração; a pasta homônima é o destino.
+  (allowlist, builtins, completion e `main.py`) e `ext/` (API, manifesto, loader e `FakeContext`).
+  `core/`, `ui/` e `features/` guardam o código dos comandos internos; a pasta homônima é o destino.
 
 O freio é `tests/tools/desktop/redemoinho-cli/test_architecture.py::CommandFolderTest`: ele lê o
 `commands.json` e exige a pasta de cada comando, ignorando só os meta.
@@ -275,7 +275,7 @@ O freio é `tests/tools/desktop/redemoinho-cli/test_architecture.py::CommandFold
 | campo | obrigatório | regra |
 |---|---|---|
 | `description` | sim | texto mostrado em `list`, na ajuda e no completion |
-| `builtin` | não | `true` para comando interno (código de `src/`, sem `path`) |
+| `builtin` | não | `true` para comando interno (código de `redemoinho_cli/`, sem `path`) |
 | `subcommands` | não | mapa nome para descrição dos subcomandos, usado pelo completion |
 | `folder` | não | pasta homônima do dono quando o comando é sinônimo |
 | `path` | sim, se não for `builtin` | caminho relativo à raiz do repo; arquivo existente e executável |
@@ -363,9 +363,9 @@ continuar declarada como dívida.
 
 | pasta pendente | motivo |
 |---|---|
-| `backlog/` | tela, store e sessões ainda em `src/backlog*.py` |
+| `backlog/` | o código está em `redemoinho_cli/features/backlog/`; falta a pasta homônima |
 | `claude-statusline/` | script ainda em `apps/brand-generator/desktop/claude-statusline.py` |
-| `completion/` | comando ainda em `src/completion.py` |
+| `completion/` | o código está em `redemoinho_cli/app/completion.py`; falta a pasta homônima |
 | `decisions/` | o código está em `redemoinho_cli/features/decisions/`; falta a pasta homônima |
 | `doctor/` | o código está em `redemoinho_cli/features/doctor/` e `core/harness/drift.py`; falta a pasta homônima |
 | `harness/` | o código está em `redemoinho_cli/features/harness/`; falta a pasta homônima |

@@ -139,7 +139,7 @@ def _checkout_root():
 
 
 def workspace_root():
-    """The workspace's own code: `WS_DIR` when exported, else the parent of `src/` (the clone)."""
+    """The workspace's own code: `WS_DIR` when exported, else this checkout (the CLI folder)."""
     value = os.environ.get("WS_DIR")
     if isinstance(value, str) and value.strip():
         try:

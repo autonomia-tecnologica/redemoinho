@@ -7,11 +7,11 @@ JSONL; this test does not read Markdown as a rule source.
 """
 import ast
 import sys
+import tempfile
 import unittest
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-SRC = ROOT / "src"
 
 
 def _module_level_nodes(tree):
@@ -158,75 +158,36 @@ class PackageLayerTest(unittest.TestCase):
                 bad[relative] = found
         self.assertEqual(bad, {}, "package import against target-architecture.md: " + repr(bad))
 
-# Fatia 1: the foundation modules live in redemoinho_cli/base/; each old src/<name>.py is only an
-# alias, the same module object, so `import paths` and `patch.object(paths, ...)` keep working.
-MOVED_TO_BASE = ("paths", "yaml_min", "i18n", "colors")
-ALIAS_LINE = "sys.modules[__name__] = _module"
+# The `src/` folder of module aliases is gone; the code lives only in the package and in extensions.
+def src_files(root):
+    """Files under `root`/src; bytecode left behind by an older checkout does not count."""
+    folder = root / "src"
+    if folder.is_file() or folder.is_symlink():
+        return [folder]
+    return sorted(path for path in folder.rglob("*")
+                  if (path.is_file() or path.is_symlink()) and "__pycache__" not in path.parts)
 
 
-# Fatias 3 e 6: the backlog and the session Fila live in redemoinho_cli/features/backlog/, the
-# decisions in redemoinho_cli/features/decisions/, the shared
-# screen standard in redemoinho_cli/ui/. Each old src/<name>.py is only an alias.
-MOVED_OUT = {
-    "backlog": "features.backlog.items",
-    "backlog_cmd": "features.backlog.command",
-    "backlog_store": "features.backlog.store",
-    "backlog_tui": "features.backlog.tui.app",
-    "backlog_view": "features.backlog.view",
-    "spaces": "features.backlog.spaces",
-    "session": "features.backlog.model",
-    "session_core": "features.backlog.runner",
-    "session_queue": "features.backlog.queue",
-    "session_relations": "features.backlog.relations",
-    "session_spec": "features.backlog.spec",
-    "session_state": "features.backlog.state",
-    "session_tui": "features.backlog.tui.screens",
-    "session_tui_text": "features.backlog.tui.text",
-    "session_wait": "features.backlog.wait",
-    "tui_common": "ui.screen",
-    "ai_env": "core.ai_env.rules",
-    "ai_env_render": "core.ai_env.render",
-    "ai_env_cmd": "features.harness.ai_env_command",
-    "config_cmd": "features.harness.update",
-    "links": "features.harness.links",
-    "decisions": "features.decisions.records",
-    "decisions_cmd": "features.decisions.command",
-    "decisions_edit": "features.decisions.edit",
-    "decisions_import": "features.decisions.importer",
-    "decisions_layers": "features.decisions.layers",
-    "decisions_rows": "features.decisions.tui.rows",
-    "decisions_seal": "features.decisions.seal",
-    "decisions_tui": "features.decisions.tui.app",
-    "decisions_validate": "features.decisions.validate",
-    "decisions_view": "features.decisions.view",
-}
+class NoSrcFolderTest(unittest.TestCase):
+    def test_src_does_not_exist(self):
+        self.assertEqual(src_files(ROOT), [], "src/ must not come back: move the code into redemoinho_cli/")
+
+    def test_a_returning_src_is_reproved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "__pycache__").mkdir(parents=True)
+            (root / "src" / "__pycache__" / "lib.pyc").write_bytes(b"")
+            self.assertEqual(src_files(root), [])
+            (root / "src" / "lib.py").write_text("", encoding="utf-8")
+            self.assertEqual(src_files(root), [root / "src" / "lib.py"])
+
+
 # The only modules of the package allowed to import Textual or Rich when they load.
 SCREEN_MODULES = frozenset({"features/backlog/tui/app.py", "features/backlog/tui/screens.py",
                             "features/decisions/tui/app.py", "features/decisions/tui/rows.py"})
 
 
-class FeatureAliasTest(unittest.TestCase):
-    def test_src_file_is_only_an_alias(self):
-        for name, target in MOVED_OUT.items():
-            text = (SRC / f"{name}.py").read_text(encoding="utf-8")
-            parent, leaf = f"{PACKAGE_NAME}.{target}".rsplit(".", 1)
-            self.assertIn(f"from {parent} import {leaf} as _module", text, name)
-            self.assertIn(ALIAS_LINE, text, name)
-            self.assertLess(len(text.splitlines()), 15, f"src/{name}.py grew beyond an alias")
-
-    def test_alias_is_the_same_object(self):
-        import importlib
-        import importlib.util
-        sys.path.insert(0, str(SRC))
-        try:
-            for name, target in MOVED_OUT.items():
-                if (name.endswith("_tui") or name == "decisions_rows") and importlib.util.find_spec("textual") is None:
-                    continue
-                alias = importlib.import_module(name)
-                self.assertIs(alias, importlib.import_module(f"{PACKAGE_NAME}.{target}"), name)
-        finally:
-            sys.path.remove(str(SRC))
-
+class ScreenImportTest(unittest.TestCase):
     def test_only_screen_modules_import_textual_at_load(self):
         bad = [path.relative_to(PACKAGE).as_posix() for path in sorted(PACKAGE.rglob("*.py"))
                if path.relative_to(PACKAGE).as_posix() not in SCREEN_MODULES
@@ -235,32 +196,8 @@ class FeatureAliasTest(unittest.TestCase):
         self.assertEqual(bad, [], "Textual loads only when a screen opens")
 
 
-class BaseAliasTest(unittest.TestCase):
-    def test_moved_modules_exist_in_base(self):
-        for name in MOVED_TO_BASE:
-            self.assertTrue((PACKAGE / "base" / f"{name}.py").is_file(), name)
-
-    def test_src_file_is_only_an_alias(self):
-        for name in MOVED_TO_BASE:
-            text = (SRC / f"{name}.py").read_text(encoding="utf-8")
-            self.assertIn(ALIAS_LINE, text, f"src/{name}.py must be an alias of redemoinho_cli.base")
-            self.assertLess(len(text.splitlines()), 15, f"src/{name}.py grew beyond an alias")
-
-    def test_alias_is_the_same_object(self):
-        import importlib
-        import sys
-        sys.path.insert(0, str(SRC))
-        try:
-            for name in MOVED_TO_BASE:
-                alias = importlib.import_module(name)
-                real = importlib.import_module(f"{PACKAGE_NAME}.base.{name}")
-                self.assertIs(alias, real, name)
-        finally:
-            sys.path.remove(str(SRC))
-
-
 # `app/allowlist.py` import at module level only the stdlib and `redemoinho_cli.base`; the entry script
-# imports only the dispatcher. `src/cli.py` is the same module object as `redemoinho_cli/app/builtins.py`.
+# imports only the dispatcher.
 
 APP = PACKAGE / "app"
 DISPATCHER_FILES = (APP / "main.py", APP / "allowlist.py")
@@ -342,53 +279,6 @@ class LazyBuiltinTest(unittest.TestCase):
                                 check=False, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip().splitlines()[-1], "builtins-loaded: False")
-
-
-# Fatia 4: config and agents live in redemoinho_cli/core/. `config_merge` and `agents` are whole-module
-# aliases; `lib` was split, so it forwards each name to the module that owns it.
-CORE_ALIASES = {"config_merge": "core.config.merge", "agents": "core.agents",
-                "agents.base": "core.agents.base", "agents.claude": "core.agents.claude"}
-
-
-class CoreAliasTest(unittest.TestCase):
-    def setUp(self):
-        sys.path.insert(0, str(SRC))
-        self.addCleanup(sys.path.remove, str(SRC))
-
-    def test_alias_is_the_same_object(self):
-        import importlib
-        for old, new in CORE_ALIASES.items():
-            self.assertIs(importlib.import_module(old),
-                          importlib.import_module(f"{PACKAGE_NAME}.{new}"), old)
-
-    def test_patching_lib_reaches_the_owner_and_is_undone(self):
-        import importlib
-        from unittest import mock
-        lib = importlib.import_module("lib")
-        store = importlib.import_module(f"{PACKAGE_NAME}.core.config.store")
-        original = store.manage_enabled
-        with mock.patch.object(lib, "manage_enabled", return_value="patched"):
-            self.assertEqual(store.manage_enabled(), "patched")
-        self.assertIs(store.manage_enabled, original)
-        self.assertIs(lib.manage_enabled, original)
-        self.assertNotIn("manage_enabled", vars(lib))
-
-
-class AppAliasTest(unittest.TestCase):
-    def test_src_cli_is_only_an_alias_of_builtins(self):
-        text = (SRC / "cli.py").read_text(encoding="utf-8")
-        self.assertIn(ALIAS_LINE, text, "src/cli.py must be an alias of redemoinho_cli.app.builtins")
-        self.assertLess(len(text.splitlines()), 15, "src/cli.py grew beyond an alias")
-
-    def test_src_cli_is_the_same_object(self):
-        import importlib
-        sys.path.insert(0, str(SRC))
-        try:
-            alias = importlib.import_module("cli")
-            real = importlib.import_module(f"{PACKAGE_NAME}.app.builtins")
-            self.assertIs(alias, real)
-        finally:
-            sys.path.remove(str(SRC))
 
 
 if __name__ == "__main__":

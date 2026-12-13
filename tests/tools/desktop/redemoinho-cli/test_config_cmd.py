@@ -13,16 +13,14 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-SRC = ROOT / "src"
-CONFIG_CMD = SRC / "config_cmd.py"
-DRIFT = SRC / "drift.py"
+REDEMOINHO = ROOT / "redemoinho"
 EXAMPLE = ROOT / "config" / "config.example.yaml"
-sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(ROOT))
 
-import config_cmd  # noqa: E402
-import installer  # noqa: E402
-import yaml_min  # noqa: E402
-from i18n import t  # noqa: E402
+from redemoinho_cli.features.harness import update as config_cmd  # noqa: E402
+from redemoinho_cli.features.harness import policy as policy_files  # noqa: E402
+from redemoinho_cli.base import yaml_min  # noqa: E402
+from redemoinho_cli.base.i18n import t  # noqa: E402
 
 EXAMPLE_TEXT = EXAMPLE.read_text(encoding="utf-8")
 MISSING_KEY = "ask_gate: warn"
@@ -103,7 +101,7 @@ class ProfileStepTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
-    """The launcher's path: `python3 src/config_cmd.py ...` under a temporary HOME."""
+    """The launcher's path: `redemoinho harness config|update` under a temporary HOME."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -126,11 +124,11 @@ class CliTests(unittest.TestCase):
         self._tmp.cleanup()
 
     def run_cli(self, *args):
-        return subprocess.run([sys.executable, str(CONFIG_CMD), *args], env=self.env,
+        return subprocess.run([sys.executable, str(REDEMOINHO), "harness", *(args or ("config",))], env=self.env,
                               capture_output=True, text=True, timeout=120)
 
     def run_doctor(self):
-        return subprocess.run([sys.executable, str(DRIFT)], env=self.env, capture_output=True, text=True,
+        return subprocess.run([sys.executable, str(REDEMOINHO), "doctor"], env=self.env, capture_output=True, text=True,
                               timeout=120)
 
     def test_show_prints_the_path_and_the_effective_text(self):
@@ -202,7 +200,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.config.read_text(encoding="utf-8"), without_it)
 
     def test_policy_drift_is_shown_and_fixed_by_update(self):
-        installer.copy_harness(self.source, self.harness)
+        policy_files.copy_harness(self.source, self.harness)
         self.assertEqual(self.run_doctor().returncode, 0)
         policy = self.harness / "enforced.yaml"
         os.chmod(policy, 0o644)
@@ -224,13 +222,13 @@ class CliTests(unittest.TestCase):
             self.assertTrue((security / name).is_file(), f"missing security file: {name}")
 
     def test_identical_security_files_are_reported_in_day(self):
-        installer.copy_harness(self.source, self.harness)
+        policy_files.copy_harness(self.source, self.harness)
         shown = self.run_cli("update", "--dry-run")
         self.assertIn(t("config.security.none"), shown.stdout)
         self.assertNotIn(t("config.security.drift", name="paths.py"), shown.stdout)
 
     def test_security_file_drift_is_shown_and_fixed_by_apply(self):
-        installer.copy_harness(self.source, self.harness)
+        policy_files.copy_harness(self.source, self.harness)
         security = self.harness.parent / "security"
         paths_copy = security / "paths.py"
         paths_copy.write_text("# editado na mao\n", encoding="utf-8")

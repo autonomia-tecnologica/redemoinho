@@ -12,9 +12,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 REPO = ROOT.parent.parent.parent
-sys.path.insert(0, str(ROOT / "src"))
-import session as sessions  # noqa: E402
-import session_core as core  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
+from redemoinho_cli.features.backlog import runner as core  # noqa: E402
 
 DEMO = {
     "schema": 2, "title": "Demo", "session": "demo-1", "summary": "Resumo curto.",
@@ -92,9 +92,9 @@ class GatedFixture(SessionFixture):
 def session_app(colors=None):
     """The `redemoinho backlog` app over the temporary `backlog/` (the only space in the test). It starts on the
     core's menu, as an explicit `--repo` does: the first level would hide a core with nothing to look at."""
-    import backlog_tui
-    import session_tui
-    import spaces
+    from redemoinho_cli.features.backlog.tui import app as backlog_tui
+    from redemoinho_cli.features.backlog.tui import screens as session_tui
+    from redemoinho_cli.features.backlog import spaces
     found = spaces.discover()
     colors = session_tui.brand_palette() if colors is None else colors
     return backlog_tui.BacklogApp(found, colors=colors,

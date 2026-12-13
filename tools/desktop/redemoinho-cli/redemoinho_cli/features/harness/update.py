@@ -316,7 +316,8 @@ def _hooks_step(apply):
 
 def _completion_step(apply):
     """The completion shim each shell reads; it is small and its content comes from this checkout."""
-    import completion   # src/ module: imported here so the package does not need src/ to load
+    # Local import: features/ does not import app/ at load; the generator needs the whole catalog.
+    from redemoinho_cli.app import completion
     print(t("config.section.completion"))
     drifted = []
     for path, content in completion.shim_files().items():

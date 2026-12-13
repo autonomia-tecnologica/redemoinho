@@ -46,7 +46,7 @@ def security_dir():
 
 
 def _security_module(path=None):
-    """Load security/gate.py without importing from src/ (the file is installed on its own)."""
+    """Load security/gate.py without importing the CLI package (the file is installed on its own)."""
     script = Path(path) if path is not None else GATE_PY
     spec = importlib.util.spec_from_file_location("ws_gate_render", script)
     if spec is None or spec.loader is None:

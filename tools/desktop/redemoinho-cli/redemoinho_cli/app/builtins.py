@@ -9,26 +9,21 @@ import subprocess
 import sys
 from pathlib import Path
 
+from redemoinho_cli.app import completion
 from redemoinho_cli.base.i18n import t
 from redemoinho_cli.features.backlog import command as backlog_cmd
 from redemoinho_cli.features.decisions import command as decisions_cmd
 from redemoinho_cli.features.doctor import command as doctor
+from redemoinho_cli.features.emulation import command as emulation
 from redemoinho_cli.features.harness import ai_env_command, assistant, links
 from redemoinho_cli.features.harness import hooks as claude_hooks
 from redemoinho_cli.features.harness import update as harness_update
+from redemoinho_cli.features.pii_scan import command as pii_scan
+from redemoinho_cli.features.secrets import command as secrets
+from redemoinho_cli.features.waydroid import command as waydroid
+from redemoinho_cli.features.web_helper import command as web_helper
 
 ROOT = Path(__file__).resolve().parents[2]    # tools/desktop/redemoinho-cli
-SRC = ROOT / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
-
-import completion       # noqa: E402
-import emulation_cmd    # noqa: E402
-import pii_scan_cmd     # noqa: E402
-import secrets_cmd      # noqa: E402
-import waydroid_cmd     # noqa: E402
-import web_helper_cmd   # noqa: E402
-
 PROGRAM = "redemoinho"
 STATUSLINE_SCRIPT = Path("apps", "brand-generator", "desktop", "claude-statusline.py")
 
@@ -115,13 +110,13 @@ COMMANDS = {
     "doctor": doctor.main,
     "backlog": backlog_cmd.main,
     "decisions": decisions_cmd.main,
-    "emulation": emulation_cmd.main,
+    "emulation": emulation.main,
     "claude-statusline": statusline_command,
     "completion": completion.main,
-    "web-helper": web_helper_cmd.main,
-    "waydroid-helper": waydroid_cmd.main,
-    "pii-scan": pii_scan_cmd.main,
-    "secrets": secrets_cmd.main,
+    "web-helper": web_helper.main,
+    "waydroid-helper": waydroid.main,
+    "pii-scan": pii_scan.main,
+    "secrets": secrets.main,
 }
 
 

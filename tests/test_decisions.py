@@ -1,6 +1,6 @@
 """Guard the canonical JSONL decision records and their documented contract.
 
-The validator is now a module of the `redemoinho` CLI package (`src/decisions_validate.py`); the
+The validator is now a module of the `redemoinho` CLI package (`features/decisions/validate.py`); the
 same module backs `redemoinho decisions check|summary|report|open|topic`. The tests here read the
 module directly for the shape checks and run the command line once to prove the dispatch.
 """
@@ -16,17 +16,18 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "docs" / "decisions" / "data"
-CLI = ROOT / "tools" / "desktop" / "redemoinho-cli" / "redemoinho"
-SRC = ROOT / "tools" / "desktop" / "redemoinho-cli" / "src"
-VALIDATOR = SRC / "decisions_validate.py"
-IMPORTER = SRC / "decisions_import.py"
+CLI_DIR = ROOT / "tools" / "desktop" / "redemoinho-cli"
+CLI = CLI_DIR / "redemoinho"
+PACKAGE = CLI_DIR / "redemoinho_cli" / "features" / "decisions"
+VALIDATOR = PACKAGE / "validate.py"
+IMPORTER = PACKAGE / "importer.py"
 # The active state is split in these domains; docs/decisions/readme.md says what belongs to each.
 DOMAINS = {"constitution.jsonl", "security.jsonl", "architecture.jsonl", "harness.jsonl",
            "layers.jsonl", "brand.jsonl"}
 
-sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(CLI_DIR))
 
-import decisions_validate  # noqa: E402
+from redemoinho_cli.features.decisions import validate as decisions_validate  # noqa: E402
 
 ROW = {
     "topic": "um-assunto", "scope": "arch", "kind": "rule", "status": "decided",
@@ -169,8 +170,8 @@ class DecisionRecords(unittest.TestCase):
         self.assertTrue((ROOT / "docs" / "decisions" / "readme.md").is_file())
 
     def test_validator_and_importer_live_inside_the_cli_package(self):
-        self.assertTrue(VALIDATOR.is_file(), "src/decisions_validate.py is missing")
-        self.assertTrue(IMPORTER.is_file(), "src/decisions_import.py is missing")
+        self.assertTrue(VALIDATOR.is_file(), "features/decisions/validate.py is missing")
+        self.assertTrue(IMPORTER.is_file(), "features/decisions/importer.py is missing")
         self.assertFalse((ROOT / "tools" / "decisions").exists(),
                          "the standalone validator folder should be gone")
 

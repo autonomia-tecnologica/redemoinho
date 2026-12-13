@@ -13,14 +13,14 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
 
-import decisions as core  # noqa: E402
-import decisions_cmd  # noqa: E402
-import decisions_edit as edit  # noqa: E402
-import decisions_layers as layers  # noqa: E402
-import decisions_view as view  # noqa: E402
-from i18n import t  # noqa: E402
+from redemoinho_cli.features.decisions import records as core  # noqa: E402
+from redemoinho_cli.features.decisions import command as decisions_cmd  # noqa: E402
+from redemoinho_cli.features.decisions import edit  # noqa: E402
+from redemoinho_cli.features.decisions import layers  # noqa: E402
+from redemoinho_cli.features.decisions import view  # noqa: E402
+from redemoinho_cli.base.i18n import t  # noqa: E402
 
 try:
     import textual  # noqa: F401
@@ -266,7 +266,7 @@ class CommandTest(StateFixture):
 
 class ScreenTest(StateFixture):
     def app(self, filter_name="pending"):
-        import decisions_tui
+        from redemoinho_cli.features.decisions.tui import app as decisions_tui
         return decisions_tui.DecisionsApp(data_dir=self.data, reviews_path=self.reviews,
                                           filter_name=filter_name, start_layer=LAW)
 

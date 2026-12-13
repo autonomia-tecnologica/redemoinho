@@ -64,7 +64,7 @@
   "cli.backlog.issue.cross": "item {id}: dependência de outra categoria ({deps})",
   "cli.backlog.issue.missing_category": "item {id}: sem categoria (use Segurança, HARNESS.md ou Arquitetura)",
   "cli.backlog.issue.missing_description": "item {id}: sem descrição (use - Descrição: uma linha)",
-  "installer.usage": "uso: installer.py [--text] [--remove]\n  (sem argumentos) assistente em tela cheia quando o terminal permite, senão passo a passo; --text força o passo a passo; --remove desfaz o que o install.sh fez.",
+  "installer.usage": "uso: redemoinho harness install [--text] [--remove]\n  (sem argumentos) assistente em tela cheia quando o terminal permite, senão passo a passo; --text força o passo a passo; --remove desfaz o que o install.sh fez.",
   "installer.title": "redemoinho · instalador",
   "installer.install.intro": "Este assistente vai:\n  • criar o comando `redemoinho` em {bin}\n  • instalar o autocomplete de zsh/bash\n  • perguntar se o redemoinho gerencia as opções do agente, quais provedores incluir e qual é o perfil padrão\n  • semear/atualizar a config com os perfis marcados\n  • copiar o harness inicial para {harness}\nEle faz backup de tudo o que tocar; `remove.sh` desfaz depois.",
   "installer.install.confirm": "Continuar?",

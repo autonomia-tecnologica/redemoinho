@@ -27,7 +27,6 @@ tools/desktop/redemoinho-cli/
                doctor/, backlog/, statusline/
     ext/       api, manifest, loader, testing
     app/       allowlist, registry, builtins, help, completion, main
-  src/         # só aliases durante a migração; some na última fatia
   tests/
 ```
 

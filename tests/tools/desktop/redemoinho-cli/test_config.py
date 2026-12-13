@@ -12,9 +12,10 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src"))
 
-import lib  # noqa: E402
-import yaml_min  # noqa: E402
-from i18n import _STRINGS  # noqa: E402
+from redemoinho_cli.core.config import legacy as migration  # noqa: E402
+from redemoinho_cli.core.config import store  # noqa: E402
+from redemoinho_cli.base import yaml_min  # noqa: E402
+from redemoinho_cli.base.i18n import _STRINGS  # noqa: E402
 
 EXAMPLE = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli" / "config" / "config.example.yaml"
 
@@ -105,7 +106,7 @@ class ConfigTestCase(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.addCleanup(self._tmp.cleanup)
-        lib.CONFIG_ERROR = None
+        store.CONFIG_ERROR = None
 
     def write(self, name, text):
         path = self.dir / name
@@ -122,15 +123,15 @@ class ConfigTestCase(unittest.TestCase):
 class YamlConfigTest(ConfigTestCase):
     def test_bad_yaml_gives_empty_config_and_marks_the_error(self):
         path = self.write("config.yaml", "profiles:\n  claude: claude\n\tbroken: 1\n")
-        self.assertEqual(lib.read_config(), {})
-        self.assertEqual(lib.CONFIG_ERROR, (str(path), 3))
+        self.assertEqual(store.read_config(), {})
+        self.assertEqual(store.CONFIG_ERROR, (str(path), 3))
 
     def test_manage_and_harness_managed_defaults(self):
-        self.assertTrue(lib.manage_enabled())
-        self.assertTrue(lib.harness_managed())
+        self.assertTrue(store.manage_enabled())
+        self.assertTrue(store.harness_managed())
         self.write("config.yaml", "manage: false\nharness_managed: false\n")
-        self.assertFalse(lib.manage_enabled())
-        self.assertFalse(lib.harness_managed())
+        self.assertFalse(store.manage_enabled())
+        self.assertFalse(store.harness_managed())
 
 
 class LegacyAndMigrationTest(ConfigTestCase):
@@ -145,31 +146,31 @@ class LegacyAndMigrationTest(ConfigTestCase):
 
     def test_reads_old_settings_json_while_yaml_does_not_exist(self):
         self.write_legacy(self.LEGACY)
-        self.assertEqual(lib.read_config(), self.LEGACY)
-        self.assertTrue(lib.needs_migration())
+        self.assertEqual(store.read_config(), self.LEGACY)
+        self.assertTrue(migration.needs_migration())
 
     def test_migration_writes_yaml_and_never_touches_the_json(self):
         legacy = self.write_legacy(self.LEGACY)
         before = self.sha(legacy)
-        destination = lib.migrate_config()
+        destination = migration.migrate_config()
         self.assertEqual(destination, self.dir / "config.yaml")
         self.assertEqual(self.sha(legacy), before)                 # settings.json unchanged
         self.assertTrue(legacy.exists())                           # and not deleted
         self.assertEqual(yaml_min.loads(destination.read_text(encoding="utf-8")), self.LEGACY)
-        self.assertEqual(lib.read_config(), self.LEGACY)            # YAML now wins
-        self.assertFalse(lib.needs_migration())
+        self.assertEqual(store.read_config(), self.LEGACY)            # YAML now wins
+        self.assertFalse(migration.needs_migration())
 
     def test_migration_refuses_to_overwrite_an_existing_yaml(self):
         self.write_legacy(self.LEGACY)
         self.write("config.yaml", "manage: false\n")
-        self.assertFalse(lib.needs_migration())
+        self.assertFalse(migration.needs_migration())
         with self.assertRaises(FileExistsError):
-            lib.migrate_config()
+            migration.migrate_config()
 
     def test_json_path_given_explicitly_is_read_as_json(self):
         with mock.patch.dict(os.environ, {"AT_WS_CONFIG": str(self.dir / "settings.json")}):
             (self.dir / "settings.json").write_text(json.dumps(self.LEGACY), encoding="utf-8")
-            self.assertEqual(lib.read_config(), self.LEGACY)
+            self.assertEqual(store.read_config(), self.LEGACY)
 
     def test_default_paths_under_home(self):
         with mock.patch.dict(os.environ, {}, clear=False):
@@ -178,11 +179,11 @@ class LegacyAndMigrationTest(ConfigTestCase):
                 folder = self.dir / ".config" / "ai-workspace"
                 folder.mkdir(parents=True)
                 (folder / "settings.json").write_text(json.dumps(self.LEGACY), encoding="utf-8")
-                self.assertEqual(lib.config_path(), folder / "config.yaml")
-                self.assertEqual(lib.legacy_path(), folder / "settings.json")
-                self.assertEqual(lib.read_config(), self.LEGACY)
-                self.assertTrue(lib.needs_migration())
-                self.assertEqual(lib.migrate_config(), folder / "config.yaml")
+                self.assertEqual(store.config_path(), folder / "config.yaml")
+                self.assertEqual(store.legacy_path(), folder / "settings.json")
+                self.assertEqual(store.read_config(), self.LEGACY)
+                self.assertTrue(migration.needs_migration())
+                self.assertEqual(migration.migrate_config(), folder / "config.yaml")
 
 
 class StringsTest(unittest.TestCase):

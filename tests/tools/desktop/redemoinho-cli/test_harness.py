@@ -553,9 +553,9 @@ class HarnessRulesTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        sys.path.insert(0, str(ROOT / "src"))
+        sys.path.insert(0, str(ROOT))
         try:
-            import decisions
+            from redemoinho_cli.features.decisions import records as decisions
         finally:
             sys.path.pop(0)
         cls.text = decisions.render_harness(decisions.load_decisions(), max_bytes=10 ** 9)

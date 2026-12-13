@@ -4,7 +4,7 @@ The gate reads the harness text (HARNESS.md and enforced.yaml) but is not the ha
 lives in `harness/` and this mechanism lives in `security/`. This module holds the closed constants,
 the minimal YAML reader, the harness path resolution, the per-session read markers and the small
 path/list helpers that the hook, the security gate, the dispatch gate, the ask gate and the renderer
-share. Stdlib only, and no import from src/ besides the optional `yaml_min.py` helper.
+share. Stdlib only, and no import from the CLI package besides the optional `yaml_min.py` helper.
 """
 import json
 import os
@@ -36,12 +36,12 @@ HOOK_SCRIPT = '"$HOME/.local/share/ai-workspace/security/gate.py"'
 
 
 # --- minimal YAML reader (stdlib only) ---------------------------------------------------------
-# Shared with the CLI: src/yaml_min.py. Installed, it sits next to this file; in the checkout it
-# lives in ../src. Neither imports anything from the rest of src/.
+# Shared with the CLI: redemoinho_cli/base/yaml_min.py. Installed, it sits next to this file; in the
+# checkout it is loaded from that folder. It imports nothing from the rest of the package.
 
 def _load_yaml_min():
     here = Path(__file__).resolve().parent
-    for folder in (here, here.parent / "src"):
+    for folder in (here, here.parent / "redemoinho_cli" / "base"):
         if (folder / "yaml_min.py").is_file():
             if str(folder) not in sys.path:
                 sys.path.insert(0, str(folder))

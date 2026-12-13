@@ -1,4 +1,4 @@
-"""Spaces (src/spaces.py), the command line (src/backlog_cmd.py) and the session discard.
+"""Spaces (redemoinho_cli/features/backlog/spaces.py), the command line (redemoinho_cli/features/backlog/command.py) and the session discard.
 
 A temporary checkout stands in for the real one: its `backlog/`, its `instance/repos/` with fake own
 repos, and a third-party folder that must never be read.
@@ -14,12 +14,12 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session_fixtures import DEMO, write_spec  # noqa: E402
-import backlog_cmd  # noqa: E402
-import backlog_view as view  # noqa: E402
-import session as sessions  # noqa: E402
-import session_core as core  # noqa: E402
-import session_wait  # noqa: E402
-import spaces  # noqa: E402
+from redemoinho_cli.features.backlog import command as backlog_cmd  # noqa: E402
+from redemoinho_cli.features.backlog import view  # noqa: E402
+from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
+from redemoinho_cli.features.backlog import runner as core  # noqa: E402
+from redemoinho_cli.features.backlog import wait as session_wait  # noqa: E402
+from redemoinho_cli.features.backlog import spaces  # noqa: E402
 
 
 class Checkout(unittest.TestCase):
@@ -184,7 +184,7 @@ class DiscardTest(WithSession):
 class ScreenTest(WithSession):
     def test_the_same_keys_move_between_tabs_on_every_screen(self):
         import asyncio
-        import backlog_tui
+        from redemoinho_cli.features.backlog.tui import app as backlog_tui
         from textual.widgets import TabbedContent
         app = backlog_tui.BacklogApp(spaces.discover(), colors={})
 
@@ -222,7 +222,7 @@ class ScreenTest(WithSession):
 
     def test_spaces_then_space_then_task_and_discard_from_the_menu(self):
         import asyncio
-        import backlog_tui
+        from redemoinho_cli.features.backlog.tui import app as backlog_tui
         app = backlog_tui.BacklogApp(spaces.discover(), colors={})
 
         async def drive():

@@ -6,9 +6,9 @@ import copy
 import unittest
 
 from session_fixtures import DEMO, SessionFixture, write_spec, session_app, open_session  # noqa: E402
-import session as sessions  # noqa: E402
-import session_relations as rel  # noqa: E402
-import session_tui_text as text  # noqa: E402
+from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
+from redemoinho_cli.features.backlog import relations as rel  # noqa: E402
+from redemoinho_cli.features.backlog.tui import text  # noqa: E402
 
 ALTERNATE = {
     "decisions": [
@@ -131,7 +131,7 @@ class SessionTextTest(unittest.TestCase):
 
 class SessionScreenTest(SessionFixture):
     def make_app(self, entries=None):
-        import session_tui
+        from redemoinho_cli.features.backlog.tui import screens as session_tui
         entries = sessions.discover(self.dir) if entries is None else entries
         return session_app()
 

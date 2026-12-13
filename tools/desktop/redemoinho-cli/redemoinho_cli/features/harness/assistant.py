@@ -201,7 +201,8 @@ class Assistant:
 
     def install_completion(self):
         """The shim each shell reads; the command tree stays in `commands.json`, never copied here."""
-        import completion   # src/ module: imported here so the package does not need src/ to load
+        # Local import: features/ does not import app/ at load; the generator needs the whole catalog.
+        from redemoinho_cli.app import completion
         self.ui.section(t("installer.completion.title"))
         files = completion.shim_files(common.HOME)
         for path in files:
