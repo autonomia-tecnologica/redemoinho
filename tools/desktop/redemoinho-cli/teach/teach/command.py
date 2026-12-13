@@ -247,6 +247,28 @@ def check_layout(cfg: dict, problems: list[str], t) -> str | None:
     return None
 
 
+def check_camera(cfg: dict, problems: list[str], t) -> None:
+    """The device can exist and still not deliver frames (HDMI off, USB stall). OBS knows."""
+    from teach import layout
+    from teach.obs_client import Obs, ObsError, port_open
+
+    obs_cfg = cfg["obs"]
+    if not port_open(obs_cfg["host"], int(obs_cfg["port"])):
+        return
+    try:
+        obs = Obs(obs_cfg)
+    except ObsError:
+        return
+    try:
+        active = obs.source_active(layout.CAMERA_SOURCE)
+    except ObsError:
+        active = None
+    finally:
+        obs.close()
+    if active is False:
+        problems.append(t("doctor.camera_stalled", source=layout.CAMERA_SOURCE))
+
+
 def cmd_doctor(ctx, _args: argparse.Namespace) -> int:
     t = ctx.t
     cfg = config.load()
@@ -287,6 +309,7 @@ def cmd_doctor(ctx, _args: argparse.Namespace) -> int:
     layout_note = check_layout(cfg, problems, t)
     if layout_note:
         warnings.append(layout_note)
+    check_camera(cfg, problems, t)
 
     ctx.out.heading(t("doctor.title"))
     for item in problems:

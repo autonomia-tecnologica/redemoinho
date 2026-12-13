@@ -10,6 +10,7 @@ from pathlib import Path
 
 from teach import config
 from teach import lesson
+from teach.log import log as _log
 from teach.obs_client import ObsError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "teach-helper/0.1"
 
     def log_message(self, fmt: str, *args) -> None:
-        print(f"[teach-helper] {fmt % args}", flush=True)
+        _log(fmt % args)
 
     def _send(self, code: int, body: bytes, ctype: str = "application/json") -> None:
         self.send_response(code)
@@ -31,7 +32,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # the board or the curtain aborted the long poll
 
     def _json(self, code: int, data: dict) -> None:
         self._send(code, json.dumps(data, ensure_ascii=False).encode("utf-8"))
@@ -55,6 +59,8 @@ class Handler(BaseHTTPRequestHandler):
             self._file(BOARD / "board.css")
         elif path == "/board.js":
             self._file(BOARD / "board.js")
+        elif path == "/queue.js":
+            self._file(BOARD / "queue.js")
         elif path in {"/draw.js", "/curtain.js", "/curtain-core.js"}:
             self._file(BOARD / path.lstrip("/"))
         elif path in {"/curtain.css"}:
