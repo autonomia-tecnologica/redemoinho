@@ -89,7 +89,8 @@ de fundo nem muleta para prender atenção.
 - **Interlúdio não existe ao vivo.** Ele vive na edição; o `lesson.json` guarda só os títulos
   (`interludes`). Só a vinheta leva a marca (logo e morse).
 - Teclas: `Ctrl+1` câmera cheia, `Ctrl+2` desenho com a câmera média no canto, `Ctrl+3` motor de
-  mídias (slides à mão, sem câmera), `Ctrl+4` vinheta (sozinha, volta para a câmera), `Ctrl+5` pausa.
+  mídias (slides à mão, sem câmera), `Ctrl+4` vinheta (sozinha, volta para a câmera), `Ctrl+5` desktop (tela
+  inteira, sem câmera), `Ctrl+6` pausa.
   Não existe cena OBS de vinheta: ela é o conteúdo da curtain web (ver `script/transitions.md`).
 - Costas da carta: logo oficial do Autonomia (`assets/at-logo-on-*.png`, `at-symbol-on-*.png`), com
   simetria de 180° (logo de cima e de baixo, símbolos das pontas, tudo o mesmo desenho girado).

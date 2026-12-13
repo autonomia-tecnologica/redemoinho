@@ -365,7 +365,7 @@ continuar declarada como dívida.
 | `decisions/` | revisão, validação e importação ainda em `src/decisions*.py` |
 | `deploy/` | casca do Ansible ainda em `src/deploy_cmd.py` e `src/deploy_vars.py` |
 | `doctor/` | conferência de drift ainda em `src/drift.py` |
-| `harness/` | instalador ainda em `src/installer.py`; a config já está dividida em `src/config_cmd.py` (etapas) e `src/config_merge.py` (merge do texto) |
+| `harness/` | instalador ainda em `src/installer.py`; as etapas da config estão em `src/config_cmd.py` e o merge do texto em `redemoinho_cli/core/config/merge.py` |
 | `hooks/` | registro de hooks ainda em `src/installer.py` |
 | `install/` | link da CLI ainda em `src/links.py` |
 | `theme/` | gerador do tema ainda em `src/theme_cmd.py` |

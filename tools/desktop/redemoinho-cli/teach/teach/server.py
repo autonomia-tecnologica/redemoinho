@@ -18,6 +18,7 @@ from teach import install
 from teach import layout as obs_layout
 from teach import media as media_pool
 from teach.director import Director
+from teach.notifications import Notifications
 from teach.web import Handler
 from teach.obs_client import Obs, ObsError, port_open, wait_port
 
@@ -50,8 +51,9 @@ class Shared:
         self.obs_proc: subprocess.Popen | None = None
         self.obs_owned = False
         self.board_proc: subprocess.Popen | None = None
-        self.dunst_was_paused: bool | None = None
+        self.notifications = Notifications()
         self.started = False
+        self.board_hidden = False  # the board is away from its monitor (desktop, Ctrl+5)
         self.lesson = ""  # slug of the lesson being recorded
         self.port = 0
         self.media_index = 0
@@ -86,7 +88,8 @@ class Shared:
             print("[teach-helper] OBS was not on the Program scene; put it back", flush=True)
 
     def set_camera(self, layout: str) -> None:
-        """Only the "Câmera" item is ever changed (full, corner or off); the "Lousa" is never hidden."""
+        """Only the camera and ink layers change (full, corner, off or desktop); the "Lousa", which is
+        the screen capture, is never hidden."""
         self.ensure_obs().set_camera_layout(layout)
 
     # ---- vignette (Ctrl+4) -------------------------------------------
@@ -329,8 +332,24 @@ class Shared:
 
     def focus_board(self) -> None:
         title = self.cfg["board"]["title"]
+        if self.board_hidden:
+            # back to its monitor before `focus`, which would otherwise switch to BOARD_AWAY
+            work = self.cfg["window"]["work_output"]
+            self.sway(f'[title="{title}"] move container to output {work}')
+            self.board_hidden = False
         self.sway(f'[title="{title}"] fullscreen enable')
         self.sway(f'[title="{title}"] focus')
+
+    BOARD_AWAY = "teach-board"  # workspace nobody looks at, where the board waits during the desktop
+
+    def show_desktop(self) -> None:
+        """Desktop (Ctrl+5): the capture is the board's monitor, so the kiosk board has to leave it.
+        What is then on that monitor's visible workspace is what gets recorded."""
+        title = self.cfg["board"]["title"]
+        self.sway(f'[title="{title}"] fullscreen disable')
+        self.sway(f'[title="{title}"] move container to workspace {self.BOARD_AWAY}')
+        self.sway(f'focus output {self.cfg["window"]["work_output"]}')
+        self.board_hidden = True
 
     STUDY_TITLE = "guia de estudo"  # the title ends with this (see script.render_study_html)
 
@@ -421,7 +440,7 @@ class Shared:
                 self.apply_record_dir()
                 return self.state()
             config.ensure_dirs(self.cfg)
-            self.mute_notifications()
+            self.notifications.mute()
             self.ensure_obs(configure=True)
             try:
                 self.obs.scene(obs_layout.PROGRAM)
@@ -443,41 +462,10 @@ class Shared:
             self.transition += 1
             self.version += 1
             self.director.reset("camera")
+            self.board_hidden = False  # place_windows just put it on its monitor
             self.director.start()
             self.started = True
             return self.state()
-
-    # ---- notifications -----------------------------------------------
-
-    def _dunstctl(self, *args: str) -> str | None:
-        binary = shutil.which("dunstctl")
-        if not binary:
-            return None
-        try:
-            done = subprocess.run(
-                [binary, *args], capture_output=True, text=True, timeout=3, check=False
-            )
-        except (OSError, subprocess.SubprocessError):
-            return None
-        return done.stdout.strip() if done.returncode == 0 else None
-
-    def mute_notifications(self) -> None:
-        """Pause dunst while the session runs: its overlay would be recorded by the OBS
-        screen capture. Remember the previous state so stop restores it, never forces it."""
-        if self.dunst_was_paused is not None:
-            return
-        state = self._dunstctl("is-paused")
-        if state is None:
-            return
-        self.dunst_was_paused = state == "true"
-        self._dunstctl("set-paused", "true")
-
-    def restore_notifications(self) -> None:
-        if self.dunst_was_paused is None:
-            return
-        if not self.dunst_was_paused:
-            self._dunstctl("set-paused", "false")
-        self.dunst_was_paused = None
 
     def stop_runtime(self) -> None:
         with self.lock:
@@ -497,18 +485,18 @@ class Shared:
                 except subprocess.TimeoutExpired:
                     self.obs_proc.kill()
                 self.obs_proc = None
-            self.restore_notifications()
+            self.notifications.restore()
             self.started = False
 
     def switch_scene(self, number: str) -> dict:
         """A key only sets the target; the director does the rest under the curtain.
 
         1 camera full, 2 drawing with the camera in the corner, 3 media engine (no camera),
-        4 vignette (alone, then back to the camera), 5 pause.
+        4 vignette (alone, then back to the camera), 5 desktop, 6 pause.
         """
         key = str(number)
         if key not in self.cfg["scenes"]:
-            raise ValueError(f"cena inválida: {number}; use 1..5")
+            raise ValueError(f"cena inválida: {number}; use 1..6")
         if key == "4":
             return self.show_vignette()
         if key == "3":
@@ -522,7 +510,7 @@ class Shared:
             else:
                 self.director.request("draw")
             return self.state()
-        self.director.request({"1": "camera", "2": "draw", "5": "pause"}[key])
+        self.director.request({"1": "camera", "2": "draw", "5": "desktop", "6": "pause"}[key])
         return self.state()
 
     def _record_folder(self) -> Path:

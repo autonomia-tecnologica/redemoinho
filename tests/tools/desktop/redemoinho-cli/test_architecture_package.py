@@ -164,6 +164,60 @@ MOVED_TO_BASE = ("paths", "yaml_min", "i18n", "colors")
 ALIAS_LINE = "sys.modules[__name__] = _module"
 
 
+# Fatias 3 e 6: the backlog and the session Fila live in redemoinho_cli/features/backlog/, the shared
+# screen standard in redemoinho_cli/ui/. Each old src/<name>.py is only an alias.
+MOVED_OUT = {
+    "backlog": "features.backlog.items",
+    "backlog_cmd": "features.backlog.command",
+    "backlog_store": "features.backlog.store",
+    "backlog_tui": "features.backlog.tui.app",
+    "backlog_view": "features.backlog.view",
+    "spaces": "features.backlog.spaces",
+    "session": "features.backlog.model",
+    "session_core": "features.backlog.runner",
+    "session_queue": "features.backlog.queue",
+    "session_relations": "features.backlog.relations",
+    "session_spec": "features.backlog.spec",
+    "session_state": "features.backlog.state",
+    "session_tui": "features.backlog.tui.screens",
+    "session_tui_text": "features.backlog.tui.text",
+    "session_wait": "features.backlog.wait",
+    "tui_common": "ui.screen",
+}
+# The only modules of the package allowed to import Textual or Rich when they load.
+SCREEN_MODULES = frozenset({"features/backlog/tui/app.py", "features/backlog/tui/screens.py"})
+
+
+class FeatureAliasTest(unittest.TestCase):
+    def test_src_file_is_only_an_alias(self):
+        for name, target in MOVED_OUT.items():
+            text = (SRC / f"{name}.py").read_text(encoding="utf-8")
+            parent, leaf = f"{PACKAGE_NAME}.{target}".rsplit(".", 1)
+            self.assertIn(f"from {parent} import {leaf} as _module", text, name)
+            self.assertIn(ALIAS_LINE, text, name)
+            self.assertLess(len(text.splitlines()), 15, f"src/{name}.py grew beyond an alias")
+
+    def test_alias_is_the_same_object(self):
+        import importlib
+        import importlib.util
+        sys.path.insert(0, str(SRC))
+        try:
+            for name, target in MOVED_OUT.items():
+                if name.endswith("_tui") and importlib.util.find_spec("textual") is None:
+                    continue
+                alias = importlib.import_module(name)
+                self.assertIs(alias, importlib.import_module(f"{PACKAGE_NAME}.{target}"), name)
+        finally:
+            sys.path.remove(str(SRC))
+
+    def test_only_screen_modules_import_textual_at_load(self):
+        bad = [path.relative_to(PACKAGE).as_posix() for path in sorted(PACKAGE.rglob("*.py"))
+               if path.relative_to(PACKAGE).as_posix() not in SCREEN_MODULES
+               and {name.split(".")[0] for name in eager_imports(path.read_text(encoding="utf-8"))}
+               & {"textual", "rich"}]
+        self.assertEqual(bad, [], "Textual loads only when a screen opens")
+
+
 class BaseAliasTest(unittest.TestCase):
     def test_moved_modules_exist_in_base(self):
         for name in MOVED_TO_BASE:
@@ -271,6 +325,36 @@ class LazyBuiltinTest(unittest.TestCase):
                                 check=False, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.strip().splitlines()[-1], "builtins-loaded: False")
+
+
+# Fatia 4: config and agents live in redemoinho_cli/core/. `config_merge` and `agents` are whole-module
+# aliases; `lib` was split, so it forwards each name to the module that owns it.
+CORE_ALIASES = {"config_merge": "core.config.merge", "agents": "core.agents",
+                "agents.base": "core.agents.base", "agents.claude": "core.agents.claude"}
+
+
+class CoreAliasTest(unittest.TestCase):
+    def setUp(self):
+        sys.path.insert(0, str(SRC))
+        self.addCleanup(sys.path.remove, str(SRC))
+
+    def test_alias_is_the_same_object(self):
+        import importlib
+        for old, new in CORE_ALIASES.items():
+            self.assertIs(importlib.import_module(old),
+                          importlib.import_module(f"{PACKAGE_NAME}.{new}"), old)
+
+    def test_patching_lib_reaches_the_owner_and_is_undone(self):
+        import importlib
+        from unittest import mock
+        lib = importlib.import_module("lib")
+        store = importlib.import_module(f"{PACKAGE_NAME}.core.config.store")
+        original = store.manage_enabled
+        with mock.patch.object(lib, "manage_enabled", return_value="patched"):
+            self.assertEqual(store.manage_enabled(), "patched")
+        self.assertIs(store.manage_enabled, original)
+        self.assertIs(lib.manage_enabled, original)
+        self.assertNotIn("manage_enabled", vars(lib))
 
 
 class AppAliasTest(unittest.TestCase):

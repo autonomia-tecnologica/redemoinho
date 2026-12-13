@@ -23,7 +23,7 @@ vivo: vivem na edição.
 ## O que já está instalado
 
 - Coleção OBS `redemoinho teach`, perfil `redemoinho teach`, 1080p60 (pedimos 60 fps à placa de captura; o que ela entregar em 1080p vale, e o OBS repete quadros se vier menos).
-- `Ctrl+1..5` globais pelo Sway, sem precisar focar o OBS.
+- `Ctrl+1..6` globais pelo Sway, sem precisar focar o OBS.
 - Lousa em `http://127.0.0.1` local, aberta em kiosk na tela de trabalho.
 - OBS na tela de resultado, em fullscreen, mostrando o programa.
 - OBS WebSocket local em `127.0.0.1:4455`; a senha fica no config do OBS.
@@ -123,7 +123,17 @@ Se preferir, abra pelo menu do desktop: **Teach Helper**.
 | `Ctrl+2` | desenho, com a câmera média no canto inferior direito |
 | `Ctrl+3` | motor de mídias: slides, sem câmera; abre no último slide usado |
 | `Ctrl+4` | vinheta, sozinha, com o morse; ao fim volta sozinha para a câmera |
-| `Ctrl+5` | pausa escura |
+| `Ctrl+5` | desktop: a tela inteira do monitor da lousa, sem câmera |
+| `Ctrl+6` | pausa escura |
+
+## Desktop
+
+`Ctrl+5` grava o desktop: a captura de tela em quadro cheio, sem câmera, sem tinta e sem *color key*,
+com a mesma transição de curtain das outras cenas. O monitor gravado é sempre o da lousa (DP-2): o
+OBS o recebe do portal (`output_name` em `~/.config/xdg-desktop-portal-wlr/config`). Como a lousa fica
+em tela cheia nele, ao entrar ela vai para o workspace `teach-board` e aparece o que estiver no
+workspace visível do DP-2; abra ali o que for mostrar. Qualquer outra cena (menos a pausa, que não
+mexe nas janelas) traz a lousa de volta. O ponteiro do mouse não aparece na gravação.
 
 ## Motor de mídias
 

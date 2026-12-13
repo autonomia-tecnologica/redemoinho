@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 TESTS = Path(__file__).resolve().parent
 REPO = ROOT.parent.parent.parent
-PYTHON_DIRS = ("src", "security", "demo")
+PYTHON_DIRS = ("src", "redemoinho_cli", "security", "demo")
 
 # Portuguese content words that must not appear as an identifier segment. Ambiguous English words
 # that happen to exist in Portuguese too (data, item, total, base, config, ...) are deliberately

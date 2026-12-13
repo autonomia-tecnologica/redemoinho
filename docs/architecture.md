@@ -305,7 +305,7 @@ Cada ficha de pasta repete só os arquivos do próprio domínio.
   é seção nem ordem.
 - O parser do `tools/desktop/redemoinho-cli` lê o JSONL; a sessão não escreve direto.
 - O backlog só é escrito por `redemoinho backlog add|set|take|release|done` (dono:
-  `tools/desktop/redemoinho-cli/src/backlog_store.py`): trava, relê, id pelo código, reserva por sessão.
+  `tools/desktop/redemoinho-cli/redemoinho_cli/features/backlog/store.py`): trava, relê, id pelo código, reserva por sessão.
 
 ## Dívidas conhecidas
 
