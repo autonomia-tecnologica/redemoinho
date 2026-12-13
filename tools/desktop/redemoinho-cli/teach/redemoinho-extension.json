@@ -28,7 +28,7 @@
       },
       "args": {
         "start": {
-          "[aula]": "aula a abrir, pelo título ou pela pasta (padrão: a última aberta)"
+          "<aula>": "aula a abrir, pelo título ou pela pasta (obrigatória)"
         },
         "stop": {},
         "status": {},
@@ -51,7 +51,7 @@
           "--study": "imprime ou abre o guia de estudo (study.md)"
         },
         "polish": {
-          "[aula]": "aula (padrão: a última)",
+          "<aula>": "aula, pelo título ou pela pasta (obrigatória)",
           "--take <nome>": "gravação (parte do nome ou caminho; padrão: a maior da pasta)",
           "--start <segundos>": "começa neste segundo da gravação",
           "--preview": "vídeo pequeno e rápido, com o áudio na qualidade final",
@@ -60,7 +60,7 @@
           "--no-vignette": "não coloca a vinheta de abertura"
         },
         "subtitles": {
-          "[aula]": "aula (padrão: a última); usa o render mais recente",
+          "<aula>": "aula (obrigatória, menos com --check); usa o render mais recente",
           "--video <arquivo>": "vídeo para transcrever (padrão: o último `editado` da aula)",
           "--out <arquivo>": "SRT de saída (padrão: na pasta da aula, como <aula>.pt-BR.srt)",
           "--check <srt>": "confere um SRT existente e sai",

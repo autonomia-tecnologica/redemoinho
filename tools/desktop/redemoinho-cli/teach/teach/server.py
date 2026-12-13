@@ -514,7 +514,7 @@ class Shared:
         return self.state()
 
     def _record_folder(self) -> Path:
-        folder = config.record_dir(self.lesson or config.resolve_lesson(None, self.cfg), self.cfg)
+        folder = config.record_dir(config.resolve_lesson(self.lesson, self.cfg), self.cfg)
         folder.mkdir(parents=True, exist_ok=True)
         return folder
 

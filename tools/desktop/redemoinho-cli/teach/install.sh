@@ -110,18 +110,8 @@ EOF
   fi
 fi
 
-# Desktop entry (the `redemoinho` launcher and its completion belong to the CLI, not to this script).
-mkdir -p "$HOME/.local/share/applications"
-cat > "$HOME/.local/share/applications/teach-helper.desktop" <<EOF
-[Desktop Entry]
-Type=Application
-Name=Teach Helper
-Comment=Aula ao vivo: câmera, desenho e pool de mídia
-Exec=redemoinho teach start
-Terminal=false
-Categories=AudioVideo;Video;
-Icon=video-display
-EOF
+# Sem lançador no menu: o `start` exige a aula. O lançador antigo sai.
+rm -f "$HOME/.local/share/applications/teach-helper.desktop"
 
 mkdir -p "$HOME/Videos/teach-helper/pool" "$HOME/.cache/teach-helper"
 chmod +x "$ROOT/make_assets.py" "$ROOT/obs/make_scenes.py"

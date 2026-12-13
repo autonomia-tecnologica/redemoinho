@@ -93,7 +93,6 @@ introducao` acrescenta o `script.md` depois; o guia de estudo pode vir depois do
 ## Começar
 
 ```sh
-redemoinho teach start              # a última lesson aberta (ou a mais recente, na primeira vez)
 redemoinho teach start Aleatoriedade   # ou uma lesson pelo título ou pela pasta
 ```
 

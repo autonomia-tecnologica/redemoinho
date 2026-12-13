@@ -347,11 +347,11 @@ def render_name(suffix: str, ext: str, now: datetime | None = None) -> str:
 
 def cmd_polish(ctx, args: argparse.Namespace) -> int:
     """Edits a recording: opening vignette, stabilization, short pauses, loud voice (post/polish.py)."""
-    slug = args.lesson or (config.LESSON_FILE.read_text(encoding="utf-8").strip() if config.LESSON_FILE.exists() else "")
+    slug = config.resolve_lesson(args.lesson)
     folder = config.record_dir(slug)
     takes = sorted((p for p in folder.glob("*.mp4") if not p.stem.endswith((" editado", " preview"))),
                    key=lambda p: p.stat().st_mtime)
-    if not slug or not takes:
+    if not takes:
         ctx.out.error(ctx.t("polish.no_takes", folder=folder))
         return 1
     if args.take and Path(args.take).is_file():
@@ -386,7 +386,7 @@ def cmd_subtitles(ctx, args: argparse.Namespace) -> int:
     if args.check:
         return subprocess.run([sys.executable, "-I", module, "check", args.check],
                               check=False).returncode
-    slug = config.resolve_lesson(args.lesson) if args.lesson else config.resolve_lesson(None)
+    slug = config.resolve_lesson(args.lesson)
     if args.video:
         video = Path(args.video)
     else:
