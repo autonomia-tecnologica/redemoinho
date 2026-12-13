@@ -184,7 +184,7 @@ def test_lessons_listing_puts_the_last_opened_first(scripts, capsys):
     from teach import command as cli
 
     config.set_active_lesson("randomness")
-    cli.cmd_lessons(None, None)
+    cli.cmd_list(None, None)
     lines = capsys.readouterr().out.splitlines()
     assert lines[0].split("\t")[0] == "randomness"
     assert {line.split("\t")[0] for line in lines} == {"outra", "randomness"}
@@ -207,7 +207,7 @@ def test_extension_manifest_is_valid_for_the_redemoinho_cli():
     manifest, _ = _cli_package()
     spec = manifest.load(ROOT).commands["teach"]
     assert spec.entry == "teach.command:main"
-    assert spec.complete == {"start": "lessons"}
+    assert spec.complete == {"start": "list"}
     from teach import command as cli
 
     # the manifest (help and completion) and the parser declare the same subcommands

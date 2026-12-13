@@ -146,13 +146,13 @@ class CompletionTest(unittest.TestCase):
                         self.assertIn(sub, result.stdout)
 
     def test_dynamic_candidates_come_from_the_declared_subcommand_in_every_shell(self):
-        """`teach start <Tab>` runs `redemoinho teach lessons`; teach ships no shell code."""
-        self.assertEqual(self.commands["teach"]["complete"], {"start": "lessons"})
+        """`teach start <Tab>` runs `redemoinho teach list`; teach ships no shell code."""
+        self.assertEqual(self.commands["teach"]["complete"], {"start": "list"})
         for shell in completion.SHELLS:
             with self.subTest(shell=shell):
                 result = self.run_completion(shell)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn("redemoinho teach lessons 2>/dev/null", result.stdout)
+                self.assertIn("redemoinho teach list 2>/dev/null", result.stdout)
 
     def test_shims_watch_the_extension_manifests(self):
         for path, content in completion.shim_files().items():

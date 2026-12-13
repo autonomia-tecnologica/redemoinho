@@ -305,7 +305,7 @@ def cmd_install(ctx, _args: argparse.Namespace) -> int:
     return subprocess.run([str(script)], check=False).returncode
 
 
-def cmd_lessons(ctx, _args: argparse.Namespace) -> int:
+def cmd_list(ctx, _args: argparse.Namespace) -> int:
     """Lists the lessons, the last one opened first. Piped it is `folder TAB title`, for completion."""
     try:
         last = config.LESSON_FILE.read_text(encoding="utf-8").strip()
@@ -328,7 +328,7 @@ def cmd_lessons(ctx, _args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_lesson(ctx, args: argparse.Namespace) -> int:
+def cmd_new(ctx, args: argparse.Namespace) -> int:
     from teach import script as script_doc
 
     return script_doc.cmd_lesson_new(ctx, args)
@@ -439,15 +439,14 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("name")
     p.set_defaults(func=cmd_media)
 
-    p = sub.add_parser("lessons")
-    p.set_defaults(func=cmd_lessons)
+    p = sub.add_parser("list")
+    p.set_defaults(func=cmd_list)
 
-    p = sub.add_parser("lesson")
-    p.add_argument("action", choices=["new"])
+    p = sub.add_parser("new")
     p.add_argument("title")
     p.add_argument("--slug")
     p.add_argument("-d", "--description")
-    p.set_defaults(func=cmd_lesson)
+    p.set_defaults(func=cmd_new)
 
     p = sub.add_parser("script")
     p.set_defaults(func=cmd_script)

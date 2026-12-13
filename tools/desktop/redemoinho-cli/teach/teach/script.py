@@ -423,7 +423,7 @@ def _print_pdf(path: Path, study: bool = False) -> int:
 
 
 def create_lesson(title: str, description: str = "", slug: str = "") -> tuple[Path, Path]:
-    """`lesson new`: a folder with a lesson.json (name and description) and nothing else.
+    """`teach new`: a folder with a lesson.json (name and description) and nothing else.
     The roteiro and the study guide are added later, only if the video needs them."""
     title = title.strip()
     if not title:
