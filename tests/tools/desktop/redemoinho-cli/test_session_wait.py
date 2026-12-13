@@ -1,4 +1,4 @@
-"""`redemoinho backlog --wait` (src/session_wait.py): one line and one exit code per first event.
+"""`redemoinho backlog --wait` (redemoinho_cli/features/backlog/wait.py): one line and one exit code per first event.
 
 The clock and the sleep are injected: a fake sleep writes the log, the answers or the file, so each
 scenario is a fixed sequence and nothing waits for real seconds. Files live in the temporary `backlog/`.
@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session_fixtures import SessionFixture, write_spec  # noqa: E402
-import session_wait  # noqa: E402
+from redemoinho_cli.features.backlog import wait as session_wait  # noqa: E402
 
 ONE_TASK = {
     "schema": 2, "title": "Espera", "session": "demo-1",

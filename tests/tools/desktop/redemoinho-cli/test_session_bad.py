@@ -16,11 +16,11 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session_fixtures import SessionFixture, open_session, sessions, session_app, core, write_spec  # noqa: E402
-import backlog_cmd  # noqa: E402
-import session_queue as queue  # noqa: E402
-import session_state as ps  # noqa: E402
-import session_tui_text as text  # noqa: E402
-import session_wait  # noqa: E402
+from redemoinho_cli.features.backlog import command as backlog_cmd  # noqa: E402
+from redemoinho_cli.features.backlog import queue  # noqa: E402
+from redemoinho_cli.features.backlog import state as ps  # noqa: E402
+from redemoinho_cli.features.backlog.tui import text  # noqa: E402
+from redemoinho_cli.features.backlog import wait as session_wait  # noqa: E402
 
 BEZEL = {
     "schema": 2, "title": "Beszel", "session": "beszel-1", "summary": "Conferir o hub.",
@@ -212,7 +212,7 @@ class BadTuiTextTest(SessionFixture):
 
 class BadOptionLabelTest(SessionFixture):
     def test_the_bad_option_is_red_and_marked_in_the_decide_screen(self):
-        import session_tui
+        from redemoinho_cli.features.backlog.tui import screens as session_tui
         write_spec(self.dir / "sessao-beszel-1.json", BEZEL)
         state = sessions.read_state(self.dir / "sessao-beszel-1.json").state
         screen = session_tui.DecideScreen(state["decisions"][0], session_tui.Styles({"bad": "red", "text": "white"}),

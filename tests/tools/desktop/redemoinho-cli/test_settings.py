@@ -1,7 +1,7 @@
 """Tests for the workspace-generated settings: the gate base (hooks + deny) merged with each
 profile's own settings, the `--settings` launch flag, and the refusal to write a literal access key.
 
-Each test runs `src/lib.py` or the adapters in a child process with temporary HOME, WS_STATE,
+Each test runs `app/settings_script.py` or the adapters in a child process with temporary HOME, WS_STATE,
 AT_WS_CONFIG and AT_HARNESS_DIR, so the real config, cache and installed harness are never read or
 written. The committed security/settings.json is the explicit fallback until item 33 installs the
 harness."""
@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import launch_support  # noqa: E402
-LIB = ROOT / "src" / "lib.py"
+SETTINGS_SCRIPT = "redemoinho_cli.app.settings_script"
 
 FAKE_KEY = "sk-" + "fake-" + "0" * 30      # assembled at runtime: no key-like literal in the repo
 
@@ -31,12 +31,6 @@ itens:
     tipo: deny
     alvo: Bash
     padrao: "doas *"
-
-  - id: F07
-    regra: "Read the harness before writing"
-    texto: rules/agents.md
-    tipo: lembrete
-    alvo: "Write|Edit|NotebookEdit"
 """
 
 
@@ -64,7 +58,7 @@ class SettingsTest(unittest.TestCase):
         return env
 
     def run_lib(self, *args, harness=None, security=None):
-        return subprocess.run([sys.executable, str(LIB), *args],
+        return subprocess.run([sys.executable, "-m", SETTINGS_SCRIPT, *args], cwd=str(ROOT),
                               env=self.env(harness, security), capture_output=True, text=True,
                               check=False)
 
@@ -100,7 +94,7 @@ class SettingsTest(unittest.TestCase):
             "model": "deepseek-flash",
             "apiKeyHelper": "pass show deepseek/api-key",
             "permissions": {"defaultMode": "bypassPermissions", "deny": ["Bash(rm -rf:*)"]},
-            "hooks": {"SessionStart": []},          # a profile cannot replace the forced hooks
+            "hooks": {"PreToolUse": []},           # a profile cannot replace the forced hooks
         })
         proc = self.ensure("deepseek")
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -117,8 +111,8 @@ class SettingsTest(unittest.TestCase):
         # missing path (a non-zero hook would block every prompt)
         self.assertEqual(settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"],
                          f'"${{WS_PYTHON:-python3}}" "{ROOT / "security" / "gate.py"}"')
-        self.assertIn("SessionStart", settings["hooks"])
-        self.assertTrue(settings["hooks"]["SessionStart"])
+        self.assertIn("PreToolUse", settings["hooks"])
+        self.assertTrue(settings["hooks"]["PreToolUse"])
 
     def test_generated_settings_has_no_literal_key_and_is_private(self):
         self.mapping_profile({

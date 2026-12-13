@@ -19,9 +19,6 @@ HARNESS = ROOT / "security" / "gate.py"
 REPO_SETTINGS = ROOT / "security" / "settings.json"
 PRODUCTION_COMMAND = '"${WS_PYTHON:-python3}" "$HOME/.local/share/ai-workspace/security/gate.py"'
 
-CLAUDE_MD = "# Harness entry\n\nRead the rules before working.\n"
-AGENTS_MD = "# Agents\n\nOne slice at a time.\n"
-
 HARNESS_POLICY = """\
 versao: 1
 itens:
@@ -41,21 +38,13 @@ itens:
       - "**/.env"
       - "**/*.pem"
 
-  - id: F07
-    regra: "Read the harness before writing"
-    texto: rules/agents.md
-    tipo: lembrete
-    alvo: "Write|Edit|NotebookEdit"
-    failure: "open"
-
   - id: F15
     regra: "Dispatch a subagent only for a refined and reserved backlog item"
-    texto: HARNESS.md
     tipo: hook
     alvo: "Task|Agent"
     falha: "fechar"
 """
-HARNESS_POLICY_NO_F07 = """\
+HARNESS_POLICY_WITHOUT_DISPATCH = """\
 versao: 1
 itens:
   - id: F03
@@ -73,11 +62,6 @@ itens:
     alvo: Bash
     padrao: "doas *"
 
-  - id: F07
-    regra: "Read the harness before writing"
-    texto: rules/agents.md
-    tipo: lembrete
-    alvo: "Write|Edit|NotebookEdit"
 """
 
 
@@ -115,9 +99,6 @@ class HarnessTest(unittest.TestCase):
         # one without a backlog/backlog.jsonl, so it must pass.
         (self.root / ".git").mkdir()
         (self.repo / ".git").mkdir()
-        (self.harness / "CLAUDE.md").write_text(CLAUDE_MD, encoding="utf-8")
-        (self.harness / "regras" / "agents.md").write_text(AGENTS_MD, encoding="utf-8")
-        (self.harness / "regras" / "conversation.md").write_text("# Conversation\n", encoding="utf-8")
         self.write_harness(HARNESS_POLICY)
 
     def write_harness(self, text):
@@ -162,7 +143,7 @@ class HarnessTest(unittest.TestCase):
         return payload
 
     def backlog_item(self, item_id=7, status="ready", session="sess-a"):
-        fields = {"Descrição": "uma tarefa", "Categoria": "HARNESS.md", "Tipo": "feature",
+        fields = {"Descrição": "uma tarefa", "Categoria": "Harness", "Tipo": "feature",
                   "Pilar": "harness", "Prioridade": "P0", "Status": status}
         if session:
             fields["Sessão"] = session
@@ -187,71 +168,6 @@ class HarnessTest(unittest.TestCase):
         return (output or {}).get("hookSpecificOutput", {})
 
     # 1 ---------------------------------------------------------------------------------------
-    def test_session_start_injects_installed_harness_texts(self):
-        _, output = self.hook_output(self.session_start())
-        specific = output["hookSpecificOutput"]
-        self.assertEqual(specific["hookEventName"], "SessionStart")
-        context = specific["additionalContext"]
-        self.assertIn("Harness entry", context)
-        self.assertIn("Read the rules before working.", context)
-        self.assertIn("One slice at a time.", context)
-        self.assertIn("## CLAUDE.md", context)
-        self.assertIn("## regras/agents.md", context)
-
-    def test_session_start_prefers_harness_md(self):
-        (self.harness / "HARNESS.md").write_text("# HARNESS.md\n\nSingle file rule.\n",
-                                                 encoding="utf-8")
-        _, output = self.hook_output(self.session_start())
-        context = output["hookSpecificOutput"]["additionalContext"]
-        self.assertIn("## HARNESS.md", context)
-        self.assertIn("Single file rule.", context)
-        self.assertNotIn("## CLAUDE.md", context)
-        self.assertNotIn("## rules/agents.md", context)
-
-    # 2 ---------------------------------------------------------------------------------------
-    def test_user_prompt_submit_injects_reminder_from_f07(self):
-        _, output = self.hook_output(self.prompt())
-        specific = output["hookSpecificOutput"]
-        self.assertEqual(specific["hookEventName"], "UserPromptSubmit")
-        context = specific["additionalContext"]
-        self.assertIn("Read the harness before writing", context)
-        self.assertIn("rules/agents.md", context)
-        self.assertIn("not read", context)
-
-    def test_user_prompt_submit_reports_read_session(self):
-        self.run_hook(self.read(self.harness / "CLAUDE.md"))
-        _, output = self.hook_output(self.prompt())
-        self.assertIn("read in this session", output["hookSpecificOutput"]["additionalContext"])
-
-    # 3 ---------------------------------------------------------------------------------------
-    def test_write_is_denied_before_reading_the_harness(self):
-        for tool in ("Write", "Edit", "NotebookEdit"):
-            with self.subTest(tool=tool):
-                specific = self.decision(self.write(tool=tool))
-                self.assertEqual(specific.get("permissionDecision"), "deny")
-                self.assertIn("Read", specific.get("permissionDecisionReason", ""))
-
-    # 4 ---------------------------------------------------------------------------------------
-    def test_reading_a_harness_file_unlocks_the_next_write(self):
-        proc, _ = self.hook_output(self.read(self.harness / "regras" / "agents.md"))
-        self.assertEqual(proc.stdout.strip(), "")
-        proc, output = self.hook_output(self.write())
-        self.assertEqual(proc.stdout.strip(), "")
-        self.assertIsNone(output)
-
-    # 5 ---------------------------------------------------------------------------------------
-    def test_reading_outside_the_harness_does_not_mark(self):
-        target = self.outside / "note.md"
-        target.write_text("not the harness\n", encoding="utf-8")
-        self.run_hook(self.read(target))
-        specific = self.decision(self.write())
-        self.assertEqual(specific.get("permissionDecision"), "deny")
-
-    def test_subagent_is_exempt_from_the_gate(self):
-        specific = self.decision(self.write(agent_id="agent-1"))
-        self.assertEqual(specific, {})
-
-    # 5a: dispatch gate (F15) --------------------------------------------------------------------
     def test_dispatch_without_an_item_is_denied(self):
         self.write_backlog(self.backlog_item())
         specific = self.decision(self.task("Implemente a tarefa."))
@@ -306,7 +222,7 @@ class HarnessTest(unittest.TestCase):
 
     def test_removing_f15_disables_the_dispatch_gate(self):
         self.write_backlog(self.backlog_item())
-        self.write_harness(HARNESS_POLICY_NO_F07)
+        self.write_harness(HARNESS_POLICY_WITHOUT_DISPATCH)
         self.assertEqual(self.decision(self.task("Implemente.")), {})
 
     def test_dispatch_gate_fails_closed_on_unreadable_rules(self):
@@ -317,50 +233,6 @@ class HarnessTest(unittest.TestCase):
         self.assertIn("falha fechada", specific.get("permissionDecisionReason", ""))
 
     # 5b --------------------------------------------------------------------------------------
-    def test_harness_md_path_is_in_reminder_and_denial(self):
-        entry = self.harness / "HARNESS.md"
-        entry.write_text("# HARNESS.md\n\nSingle file rule.\n", encoding="utf-8")
-        _, output = self.hook_output(self.prompt())
-        self.assertIn(str(entry), output["hookSpecificOutput"]["additionalContext"])
-        specific = self.decision(self.write())
-        self.assertEqual(specific.get("permissionDecision"), "deny")
-        self.assertIn(str(entry), specific.get("permissionDecisionReason", ""))
-
-    def test_reading_harness_md_unlocks_the_write(self):
-        entry = self.harness / "HARNESS.md"
-        entry.write_text("# HARNESS.md\n\nSingle file rule.\n", encoding="utf-8")
-        self.run_hook(self.read(entry))
-        self.assertEqual(self.decision(self.write()), {})
-
-    def test_missing_harness_md_does_not_block_writes(self):
-        (self.harness / "CLAUDE.md").unlink()
-        missing = self.harness / "HARNESS.md"
-        self.assertEqual(self.decision(self.write()), {})
-        self.assertEqual(self.decision(self.write(tool="Edit")), {})
-        self.assertEqual(self.decision(self.write(tool="NotebookEdit")), {})
-        _, output = self.hook_output(self.prompt())
-        context = output["hookSpecificOutput"]["additionalContext"]
-        self.assertIn(f"does not exist at {missing}", context)
-        self.assertIn("redemoinho harness update", context)
-        self.assertNotIn("blocked until", context)
-
-    def test_legacy_claude_md_is_still_the_entry(self):
-        _, output = self.hook_output(self.prompt())
-        self.assertIn(str(self.harness / "CLAUDE.md"), output["hookSpecificOutput"]["additionalContext"])
-        specific = self.decision(self.write())
-        self.assertEqual(specific.get("permissionDecision"), "deny")
-        self.assertIn(str(self.harness / "CLAUDE.md"), specific.get("permissionDecisionReason", ""))
-
-    # 6 ---------------------------------------------------------------------------------------
-    def test_removing_f07_in_yaml_disables_the_gate_and_reminder(self):
-        self.write_harness(HARNESS_POLICY_NO_F07)
-        proc, output = self.hook_output(self.prompt())
-        self.assertEqual(proc.stdout.strip(), "")
-        self.assertIsNone(output)
-        proc, output = self.hook_output(self.write())
-        self.assertEqual(proc.stdout.strip(), "")
-        self.assertIsNone(output)
-
     def test_changing_f03_in_yaml_changes_the_rendered_deny(self):
         self.write_harness(HARNESS_POLICY_OTHER_RULE)
         target = self.root / "settings.json"
@@ -489,14 +361,11 @@ class HarnessTest(unittest.TestCase):
         settings = json.loads(target.read_text(encoding="utf-8"))
 
         hooks = settings["hooks"]
-        self.assertEqual(set(hooks), {"SessionStart", "UserPromptSubmit", "PostToolUse", "PreToolUse"})
-        for event in ("SessionStart", "UserPromptSubmit"):
-            self.assertEqual(hooks[event][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
-        self.assertEqual(hooks["PostToolUse"][0]["matcher"], "Read")
+        self.assertEqual(set(hooks), {"PreToolUse"})
         self.assertEqual(hooks["PreToolUse"][0]["matcher"],
-                         "Write|Edit|NotebookEdit|Read|Glob|Grep|Bash|Task|Agent")
-        self.assertEqual(hooks["PostToolUse"][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
+                         "Read|Glob|Grep|Bash|Write|Edit|NotebookEdit|Task|Agent")
         self.assertEqual(hooks["PreToolUse"][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
+        self.assertEqual(hooks["PreToolUse"][1]["matcher"], "AskUserQuestion")
 
         deny = settings["permissions"]["deny"]
         for entry in ("Bash(sudo:*)", "Edit(./**/.env)", "Edit(./**/*.pem)"):
@@ -536,26 +405,24 @@ class YamlSubsetTest(unittest.TestCase):
             sys.path.pop(0)
         document = gate.yaml_loads(textwrap.dedent(HARNESS_POLICY))
         self.assertEqual(document["versao"], 1)
-        self.assertEqual([item["id"] for item in document["itens"]], ["F03", "F05", "F07", "F15"])
+        self.assertEqual([item["id"] for item in document["itens"]], ["F03", "F05", "F15"])
         self.assertEqual(document["itens"][1]["padrao"], ["**/.env", "**/*.pem"])
-        self.assertEqual(document["itens"][2]["alvo"], "Write|Edit|NotebookEdit")
+        self.assertEqual(document["itens"][2]["alvo"], "Task|Agent")
 
 
 class HarnessRulesTest(unittest.TestCase):
     """The written harness must state the new default: the AI writes code and tests together.
 
-    HARNESS.md is not versioned: it is generated from the canonical JSONL state
-    (`decisions.harness_digest`, see installer.py). The test renders that text from the module, in
-    memory, instead of reading a tracked file or the harness installed on the machine. The budget is
-    lifted only here so the full decision text is visible: the installed digest shortens each line
-    to fit.
+    The canonical state is the JSONL; the test renders the rule index from the module, in memory,
+    instead of reading a file installed on the machine. The budget is lifted only here so the full
+    decision text is visible.
     """
 
     @classmethod
     def setUpClass(cls):
-        sys.path.insert(0, str(ROOT / "src"))
+        sys.path.insert(0, str(ROOT))
         try:
-            import decisions
+            from redemoinho_cli.features.decisions import records as decisions
         finally:
             sys.path.pop(0)
         cls.text = decisions.render_harness(decisions.load_decisions(), max_bytes=10 ** 9)

@@ -94,7 +94,7 @@ def _by_title(name: str, available: list[str], cfg: dict | None) -> str | None:
 
 
 def lesson_titles(cfg: dict | None = None) -> list[tuple[str, str]]:
-    """(folder, title) of each lesson, newest first; used by `redemoinho teach lessons` and completion."""
+    """(folder, title) of each lesson, newest first; used by `redemoinho teach list` and completion."""
     base = scripts_dir(cfg)
     rows = []
     for slug in lessons(cfg):
@@ -107,30 +107,22 @@ def lesson_titles(cfg: dict | None = None) -> list[tuple[str, str]]:
 
 
 def resolve_lesson(name: str | None = None, cfg: dict | None = None) -> str:
-    """The lesson to work on: `name` if given (it must exist), else the last one started
-    (if it still exists), else the newest one."""
+    """The lesson named by folder or title. It is never guessed: without a name, or with an unknown
+    one, it fails with the list, so nothing is recorded or edited in the wrong lesson."""
     available = lessons(cfg)
     if name:
         if name not in available:
             name = _by_title(name, available, cfg) or name
-        if name not in available:
-            have = ", ".join(available) or "nenhuma"
-            raise ValueError(f"lesson `{name}` não existe em scripts/; existem: {have}")
-        return name
-    if not name:
-        try:
-            last = LESSON_FILE.read_text(encoding="utf-8").strip()
-        except OSError:
-            last = ""
-        if last in available:
-            return last
-    if not available:
-        raise ValueError("nenhuma lesson em scripts/; crie uma com `redemoinho teach lesson new <nome>`")
-    return available[0]
+        if name in available:
+            return name
+    have = ", ".join(available) or "nenhuma; crie uma com `redemoinho teach new <título>`"
+    if name:
+        raise ValueError(f"a aula `{name}` não existe em scripts/; existem: {have}")
+    raise ValueError(f"diga qual é a aula; existem: {have}")
 
 
 def set_active_lesson(name: str | None) -> None:
-    """Remember the chosen lesson (None forgets it: the newest lesson is used again)."""
+    """Remember the chosen lesson (the board shows it; None forgets it)."""
     if name is None:
         LESSON_FILE.unlink(missing_ok=True)
         return

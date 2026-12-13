@@ -1,4 +1,4 @@
-"""Tests for the step-by-step installer (`redemoinho harness install|remove`, `src/installer.py`).
+"""Tests for the step-by-step installer (`redemoinho harness install|remove`, `redemoinho_cli/features/harness/`).
 
 Every test uses a temporary HOME, a temporary state dir and a fake harness source, drives the
 assistant with simulated stdin and never touches the real config or the real installed harness.
@@ -20,10 +20,12 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
-import i18n  # noqa: E402  (path set above)
-import installer  # noqa: E402
-import yaml_min  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from redemoinho_cli.base import i18n  # noqa: E402  (path set above)
+from redemoinho_cli.features.harness import dependencies as deps  # noqa: E402
+from redemoinho_cli.features.harness import hooks  # noqa: E402
+from redemoinho_cli.base import yaml_min  # noqa: E402
+from redemoinho_cli.core.config import settings  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import launch_support  # noqa: E402
 
@@ -31,7 +33,8 @@ BASH = shutil.which("bash") or "/bin/bash"
 REDEMOINHO = ROOT / "redemoinho"
 INSTALL = [sys.executable, str(REDEMOINHO), "harness", "install"]
 REMOVE = [sys.executable, str(REDEMOINHO), "harness", "remove"]
-INSTALLER = ROOT / "src" / "installer.py"
+INSTALLER = (str(ROOT / "redemoinho"), "harness", "install")
+SETTINGS_SCRIPT = "redemoinho_cli.app.settings_script"
 
 
 def snapshot(root):
@@ -68,12 +71,8 @@ class InstallerTest(unittest.TestCase):
         self.home.mkdir()
         self.state.mkdir()
         self.bin.mkdir()
-        (self.source / "rules").mkdir(parents=True)
-        (self.source / "HARNESS.md").write_text("# HARNESS\n\nRead the rules.\n", encoding="utf-8")
-        (self.source / "CLAUDE.md").write_text("# Harness\n\nRead the rules.\n", encoding="utf-8")
+        self.source.mkdir()
         (self.source / "enforced.yaml").write_text("versao: 1\nitens: []\n", encoding="utf-8")
-        (self.source / "ORIGEM.md").write_text("origin\n", encoding="utf-8")
-        (self.source / "rules" / "agents.md").write_text("# Agents\n", encoding="utf-8")
         # Deterministic dependency check: required tools exist even on a machine without claude.
         for name in ("tmux", "git", "claude"):
             executable(self.bin / name)
@@ -111,8 +110,8 @@ class InstallerTest(unittest.TestCase):
         return self.run_script(INSTALL, stdin, **overrides)
 
     def run_lib(self, *args, **overrides):
-        return subprocess.run([sys.executable, str(ROOT / "src" / "lib.py"), *args],
-                              env=self.env(**overrides), capture_output=True, text=True,
+        return subprocess.run([sys.executable, "-m", SETTINGS_SCRIPT, *args],
+                              env=self.env(**overrides), cwd=str(ROOT), capture_output=True, text=True,
                               check=False, timeout=60)
 
     def run_cli(self, command, name, *_extra, **overrides):
@@ -134,9 +133,6 @@ class InstallerTest(unittest.TestCase):
         harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
         for name in ("enforced.yaml", "source.json"):
             self.assertTrue((harness / name).is_file(), f"missing policy file: {name}")
-        for name in ("HARNESS.md", "CLAUDE.md", "rules/agents.md"):
-            self.assertFalse((harness / name).exists(),
-                             f"the retired harness text must not be installed: {name}")
         for name in ("harness.py", "policy.yaml", "settings.json"):
             self.assertFalse((harness / name).exists(), f"mechanism must not live in harness/: {name}")
         security = self.home / ".local" / "share" / "ai-workspace" / "security"
@@ -179,18 +175,6 @@ class InstallerTest(unittest.TestCase):
         self.assertFalse((self.state / "settings").exists())
         self.assertFalse((self.home / ".claude").exists())
 
-    # 2 ---------------------------------------------------------------------------------------
-    def test_install_migrates_the_legacy_cache_into_the_control_plane(self):
-        legacy = self.home / ".cache" / "workspace" / "tabs"
-        legacy.mkdir(parents=True)
-        (legacy / "a.json").write_text("old\n", encoding="utf-8")
-        installed = self.install(WS_STATE=None)
-        self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        state = self.home / ".config" / "ai-workspace" / "state"
-        self.assertEqual((state / "tabs" / "a.json").read_text(encoding="utf-8"), "old\n")
-        self.assertFalse((legacy / "a.json").exists())
-        self.assertTrue((self.home / ".local" / "share" / "ai-workspace" / "harness").is_dir())
-
     def test_aborts_without_confirmation(self):
         before = snapshot(self.home)
         for stdin in ("", "n\n"):
@@ -229,6 +213,29 @@ class InstallerTest(unittest.TestCase):
         removed = self.remove()
         self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
         self.assertEqual(snapshot(self.home), before)
+
+    def test_dry_run_writes_nothing_and_shows_the_changes(self):
+        before = snapshot(self.root)
+        result = self.run_script([*INSTALL, "--dry-run"], "s\n" * 20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for name in (".local/bin/redemoinho", "enforced.yaml", ".claude/settings.json"):
+            self.assertIn(name, result.stdout)
+        self.assertEqual(snapshot(self.root), before)
+        self.assertEqual(self.install().returncode, 0)
+        installed = snapshot(self.root)
+        for command in (INSTALL, REMOVE):
+            result = self.run_script([*command, "--dry-run"], "s\n" * 20)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(snapshot(self.root), installed)
+
+    def test_unknown_arguments_fail_closed(self):
+        self.assertEqual(self.install().returncode, 0)
+        before = snapshot(self.root)
+        for command in (INSTALL, REMOVE):
+            for argument in ("--dryrun", "-n", "now", "--help=x"):
+                result = self.run_script([*command, argument], "s\n" * 20)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertEqual(snapshot(self.root), before)
 
     # 5 ---------------------------------------------------------------------------------------
     def test_remove_asks_before_restoring(self):
@@ -340,7 +347,6 @@ class InstallerTest(unittest.TestCase):
                          hashlib.sha256((self.source / "enforced.yaml").read_bytes()).hexdigest())
         self.assertEqual(record["installed_sha256"],
                          hashlib.sha256((harness / "enforced.yaml").read_bytes()).hexdigest())
-        self.assertFalse((harness / "HARNESS.md").exists())
 
     # 14 --------------------------------------------------------------------------------------
     def test_install_records_the_source_commit_when_it_is_a_git_repo(self):
@@ -365,7 +371,7 @@ class InstallerTest(unittest.TestCase):
 
     # 15 --------------------------------------------------------------------------------------
     def test_every_literal_i18n_key_exists(self):
-        source = INSTALLER.read_text(encoding="utf-8")
+        source = (ROOT / "redemoinho_cli" / "features" / "harness" / "assistant.py").read_text(encoding="utf-8")
         strings = json.loads((ROOT / "i18n" / "pt-BR.json").read_text(encoding="utf-8"))
         keys = set(re.findall(
             r'(?:t|confirm|yes_no|providers|default_profile)\(\s*"(installer[^"]*)"\s*[,)]',
@@ -391,10 +397,7 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(cfg["agent"], "claude")
         harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
         self.assertTrue((harness / "enforced.yaml").is_file())
-        self.assertFalse((harness / "HARNESS.md").exists())
-        claude_md = self.home / ".claude" / "CLAUDE.md"
-        self.assertFalse(claude_md.exists(),
-                         "the retired shim is not written; there is no harness text to import")
+        self.assertFalse((self.home / ".claude" / "CLAUDE.md").exists())
         self.assertFalse((self.home / ".claude" / "settings.json").exists(),
                          "manage: false must not register hooks")
         self.assertFalse((self.state / "settings").exists(),
@@ -447,56 +450,6 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(cfg["agent"], "claude")
         self.assertEqual(set(cfg["profiles"]), {"claude"})
 
-    # 26 (item 129) ---------------------------------------------------------------------------
-    def test_existing_config_drops_opencode_profiles_and_moves_agent_to_claude(self):
-        path = self.home / ".config" / "ai-workspace" / "config.yaml"
-        path.parent.mkdir(parents=True)
-        original = {
-            "manage": True,
-            "agent": "opencode-deepseek",
-            "main": "~/Repos/main-repo",
-            "groups": {"IA": ["~/Repos/a", {"path": "~/Repos/b", "siblings": ["~/Repos/a"]}]},
-            "editor": {"code": [{"name": "nvim", "command": "nvim", "fullscreen": False}]},
-            "prompts": ["p1", "p2"],
-            "profiles": {
-                "opencode-deepseek": {"harness": "opencode", "command": "opencode",
-                                      "config": "~/legacy/opencode-deepseek.json",
-                                      "model": "deepseek/deepseek-flash"},
-                "opencode-free": {"harness": "opencode", "command": "opencode",
-                                  "config": "~/legacy/opencode-free.json"},
-                "deepseek": {
-                    "command": "claude",
-                    "settings": {
-                        "env": {"ANTHROPIC_BASE_URL": "https://api.deepseek.com/anthropic",
-                                "ANTHROPIC_MODEL": "deepseek-flash"},
-                        "apiKeyHelper": "pass show deepseek/api-key",
-                    },
-                },
-                "opencode-claude": "claude --settings ~/.claude/opencode-claude.json",
-            },
-        }
-        path.write_text(yaml_min.dumps(original), encoding="utf-8")
-        # install, cli, completion, manage (no), harness_managed (yes), provider (none), config,
-        # harness x2
-        installed = self.install("s\ns\ns\nn\ns\n\ns\ns\ns\n")
-        self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        cfg, _path = self.config()
-        self.assertEqual(set(cfg["profiles"]), {"deepseek", "opencode-claude"})
-        self.assertEqual(cfg["profiles"]["deepseek"], original["profiles"]["deepseek"])
-        self.assertEqual(cfg["profiles"]["opencode-claude"],
-                         original["profiles"]["opencode-claude"])
-        self.assertEqual(cfg["agent"], "claude",
-                         "agent moves back to Claude when it pointed to a removed profile")
-        for key in ("main", "groups", "editor", "prompts"):
-            self.assertEqual(cfg[key], original[key], f"{key} must be preserved")
-
-        # Running again is a no-op: the removed profiles stay out and the rest is untouched.
-        again = self.install("s\ns\ns\nn\ns\n\ns\ns\ns\n")
-        self.assertEqual(again.returncode, 0, again.stdout + again.stderr)
-        migrated, _path = self.config()
-        self.assertEqual(migrated["profiles"], cfg["profiles"])
-        self.assertEqual(migrated["agent"], "claude")
-
     # 30 (macOS) -------------------------------------------------------------------------------
     def test_installer_warns_about_old_python_and_repeats_it_at_the_end(self):
         fake = self.root / "old-tools-bin"
@@ -544,7 +497,8 @@ exec {shlex.quote(sys.executable)} "$@"
         executable(fake / "bash", "#!/bin/sh\n[ \"${1:-}\" = \"--version\" ] && "
                                   "{ printf 'GNU bash, version 5.2.15(1)-release\\n'; exit 0; }\n"
                                   "exit 0\n")
-        code = "import sys; sys.path.insert(0, 'src'); import installer; print(installer.BASH)"
+        code = ("import sys; sys.path.insert(0, '.'); "
+                "from redemoinho_cli.features.harness import dependencies; print(dependencies.BASH)")
         result = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT),
                                 env=self.env(PATH=str(fake)), capture_output=True, text=True,
                                 check=False, timeout=60)
@@ -555,121 +509,17 @@ exec {shlex.quote(sys.executable)} "$@"
         # --text is accepted for compatibility, and a capable TERM no longer opens a full-screen UI.
         for args in (["--text"], []):
             with self.subTest(args=args):
-                result = subprocess.run([sys.executable, str(INSTALLER), *args], input="n\n",
+                result = subprocess.run([sys.executable, *INSTALLER, *args], input="n\n",
                                         env=self.env(TERM="xterm-256color"),
                                         capture_output=True, text=True, check=False, timeout=60)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(i18n.t("installer.install.confirm"), result.stdout)
                 self.assertNotIn("\x1b[?1049h", result.stdout)
-        self.assertFalse((ROOT / "src" / "installer_tui.py").exists())
+        self.assertFalse((ROOT / "redemoinho_cli" / "features" / "harness" / "installer_tui.py").exists())
 
     def test_installer_does_not_require_a_terminal_multiplexer(self):
-        self.assertNotIn("tmux", installer.REQUIRED)
+        self.assertNotIn("tmux", deps.REQUIRED)
 
-
-class ShimMergeTest(unittest.TestCase):
-    """Unit tests of the Claude shim merge: the block is created, replaced in place, and never
-    touches the person's text outside the markers."""
-
-    IMPORT = "@~/.local/share/ai-workspace/harness/HARNESS.md"
-
-    def setUp(self):
-        import installer
-        self.installer = installer
-        self.block = installer.shim_block(self.IMPORT)
-
-    def test_empty_file_gets_only_the_block(self):
-        self.assertEqual(self.installer.merge_shim("", self.block), self.block + "\n")
-
-    def test_person_text_is_kept_and_block_appended_once(self):
-        user = "# Minhas notas\n\nUma regra minha.\n"
-        once = self.installer.merge_shim(user, self.block)
-        self.assertEqual(once, user + self.block + "\n")
-        self.assertEqual(self.installer.merge_shim(once, self.block), once)
-
-    def test_missing_final_newline_is_handled_before_appending(self):
-        once = self.installer.merge_shim("sem fim de linha", self.block)
-        self.assertEqual(once, "sem fim de linha\n" + self.block + "\n")
-
-    def test_outdated_block_is_replaced_in_place_and_surroundings_are_kept(self):
-        old = ("antes\n" + self.installer.SHIM_START + "\n@~/velho.md\n" +
-               self.installer.SHIM_END + "\ndepois\n")
-        merged = self.installer.merge_shim(old, self.block)
-        self.assertEqual(merged, "antes\n" + self.block + "\ndepois\n")
-        self.assertEqual(self.installer.merge_shim(merged, self.block), merged)
-
-    def test_block_without_trailing_newline_is_replaced_without_losing_text(self):
-        old = "a\n" + self.installer.SHIM_START + "\n@x\n" + self.installer.SHIM_END
-        self.assertEqual(self.installer.merge_shim(old, self.block), "a\n" + self.block)
-
-    def test_repeated_or_unpaired_markers_refuse_to_merge(self):
-        start, end = self.installer.SHIM_START, self.installer.SHIM_END
-        for damaged in (start + "\n@x\n", "@x\n" + end + "\n", self.block + "\n" + self.block):
-            with self.subTest(damaged=damaged), self.assertRaises(self.installer.ShimError):
-                self.installer.merge_shim(damaged, self.block)
-
-
-class ShimRefreshTest(unittest.TestCase):
-    """`reload` runs `lib.py shim-refresh`: it removes a leftover harness import block.
-
-    Runs in a throwaway HOME; the person's CLAUDE.md is never used."""
-
-    BLOCK = (">>> ai-workspace harness >>>\n"
-             "@~/.local/share/ai-workspace/harness/HARNESS.md\n"
-             "<<< ai-workspace harness <<<")
-
-    def setUp(self):
-        self._tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self._tmp.cleanup)
-        self.home = Path(self._tmp.name).resolve()
-        self.state = self.home / "state"
-        self.cfg = self.home / "config.yaml"
-        self.claude = self.home / ".claude" / "CLAUDE.md"
-
-    def refresh(self, manage):
-        self.cfg.write_text(f"manage: {'true' if manage else 'false'}\nagent: claude\n", encoding="utf-8")
-        env = {key: value for key, value in os.environ.items()
-               if key not in ("AT_WS_INSTALL_DIR", "AT_HARNESS_DIR", "AT_WS_INSTALL_STATE")}
-        env.update(HOME=str(self.home), WS_STATE=str(self.state), AT_WS_CONFIG=str(self.cfg),
-                   NO_COLOR="1")
-        return subprocess.run([sys.executable, str(ROOT / "src" / "lib.py"), "shim-refresh"],
-                              env=env, capture_output=True, text=True, check=False, timeout=60)
-
-    def test_reload_removes_the_block_and_a_second_reload_is_a_no_op(self):
-        self.claude.parent.mkdir(parents=True)
-        self.claude.write_text(self.BLOCK + "\n", encoding="utf-8")
-        self.assertEqual(self.refresh(manage=False).returncode, 0)
-        self.assertEqual(self.claude.read_text(encoding="utf-8"), "")
-        self.assertEqual(self.refresh(manage=False).returncode, 0)
-        self.assertEqual(self.claude.read_text(encoding="utf-8"), "")
-
-    def test_reload_keeps_the_persons_text_around_the_block(self):
-        self.claude.parent.mkdir(parents=True)
-        self.claude.write_text("# Minhas regras\n\n" + self.BLOCK + "\nUma regra minha.\n",
-                               encoding="utf-8")
-        self.assertEqual(self.refresh(manage=False).returncode, 0)
-        self.assertEqual(self.claude.read_text(encoding="utf-8"),
-                         "# Minhas regras\n\nUma regra minha.\n")
-        # The legacy markers are recognized too.
-        old = ">>> ai-tmux-workspace harness >>>\n@~/velho.md\n<<< ai-tmux-workspace harness <<<"
-        self.claude.write_text("antes\n" + old + "\ndepois\n", encoding="utf-8")
-        self.assertEqual(self.refresh(manage=False).returncode, 0)
-        self.assertEqual(self.claude.read_text(encoding="utf-8"), "antes\ndepois\n")
-
-    def test_reload_leaves_a_broken_block_untouched(self):
-        damaged = "minha nota\n>>> ai-tmux-workspace harness >>>\n@x\n"
-        self.claude.parent.mkdir(parents=True)
-        self.claude.write_text(damaged, encoding="utf-8")
-        result = self.refresh(manage=False)
-        self.assertEqual(result.returncode, 0, "reload never fails on the shim")
-        self.assertEqual(self.claude.read_text(encoding="utf-8"), damaged)
-
-    def test_reload_leaves_the_shim_alone_when_the_workspace_manages_the_harness(self):
-        self.assertEqual(self.refresh(manage=True).returncode, 0)
-        self.assertFalse(self.claude.exists())
-
-
-# --- Claude Code hooks cleanup (item 180) ------------------------------------------------------
 
 class ClaudeHooksCleanupTest(unittest.TestCase):
     """`install_claude_hooks` removes stale hooks/statusLine before registering the gate.
@@ -689,7 +539,7 @@ class ClaudeHooksCleanupTest(unittest.TestCase):
         self.gate_command = f'"${{WS_PYTHON:-python3}}" "{self.valid}"'
         self.gate = {"hooks": {"PreToolUse": [
             {"hooks": [{"type": "command", "command": self.gate_command}]}]}}
-        patcher = mock.patch.object(installer.lib, "security_base_settings", return_value=self.gate)
+        patcher = mock.patch.object(settings, "security_base_settings", return_value=self.gate)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -701,7 +551,7 @@ class ClaudeHooksCleanupTest(unittest.TestCase):
         return json.loads(self.settings.read_text(encoding="utf-8"))
 
     def install(self):
-        return installer.install_claude_hooks(self.settings)
+        return hooks.install_claude_hooks(self.settings)
 
     def test_hook_into_the_old_tree_is_removed(self):
         old = str(self.home / "Repos" / "ai-tmux-workspace" / "src" / "hook.py")

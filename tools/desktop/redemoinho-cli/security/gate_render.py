@@ -13,8 +13,6 @@ from pathlib import Path
 
 from gate_common import (
     ASK_TOOL,
-    DEFAULT_GATE_TOOLS,
-    GATE_ITEM_ID,
     HOOK_SCRIPT,
     READ_TOOLS,
     SECURITY_TOOLS,
@@ -23,7 +21,6 @@ from gate_common import (
     _base,
     _list,
     find_item,
-    gate_tools,
     harness_dir,
     load_rules,
 )
@@ -155,21 +152,14 @@ def hook_command():
 
 def build_settings(document):
     hook = {"type": "command", "command": hook_command()}
-    gate = find_item(document, GATE_ITEM_ID)
-    gate_tools_list = gate_tools(gate) if isinstance(gate, dict) else DEFAULT_GATE_TOOLS
     subagent = find_item(document, SUBAGENT_ITEM_ID)
     subagent_tools_list = (subagent_tools(subagent)
                            if isinstance(subagent, dict) and subagent.get("tipo") == "hook" else [])
-    # One group for the F07 reminder, the security gate and the dispatch gate: the hook filters by
-    # tool itself.
-    gate_matcher = "|".join(dict.fromkeys(list(gate_tools_list) + list(SECURITY_TOOLS)
-                                          + list(subagent_tools_list)))
+    # One PreToolUse group for the security gate and the dispatch gate: the hook filters by tool.
+    gate_matcher = "|".join(dict.fromkeys(list(SECURITY_TOOLS) + list(subagent_tools_list)))
     settings = {
         "permissions": {"deny": deny_entries(document)},
         "hooks": {
-            "SessionStart": [{"hooks": [dict(hook)]}],
-            "UserPromptSubmit": [{"hooks": [dict(hook)]}],
-            "PostToolUse": [{"matcher": "Read", "hooks": [dict(hook)]}],
             "PreToolUse": [{"matcher": gate_matcher, "hooks": [dict(hook)]},
                            {"matcher": ASK_TOOL, "hooks": [dict(hook)]}],
         },

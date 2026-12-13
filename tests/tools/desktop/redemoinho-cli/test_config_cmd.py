@@ -1,4 +1,4 @@
-"""`redemoinho harness config` and `redemoinho harness update` (src/config_cmd.py).
+"""`redemoinho harness config` and `redemoinho harness update` (redemoinho_cli/features/harness/update.py).
 
 Everything runs under a temporary HOME, AT_WS_CONFIG, WS_STATE and AT_HARNESS_DIR: nothing touches the
 real ~/.config, ~/.local/share or ~/.claude. The CLI cases run the script as the launcher does.
@@ -13,16 +13,14 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-SRC = ROOT / "src"
-CONFIG_CMD = SRC / "config_cmd.py"
-DRIFT = SRC / "drift.py"
+REDEMOINHO = ROOT / "redemoinho"
 EXAMPLE = ROOT / "config" / "config.example.yaml"
-sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(ROOT))
 
-import config_cmd  # noqa: E402
-import installer  # noqa: E402
-import yaml_min  # noqa: E402
-from i18n import t  # noqa: E402
+from redemoinho_cli.features.harness import update as config_cmd  # noqa: E402
+from redemoinho_cli.features.harness import policy as policy_files  # noqa: E402
+from redemoinho_cli.base import yaml_min  # noqa: E402
+from redemoinho_cli.base.i18n import t  # noqa: E402
 
 EXAMPLE_TEXT = EXAMPLE.read_text(encoding="utf-8")
 MISSING_KEY = "ask_gate: warn"
@@ -87,10 +85,10 @@ class ProfileStepTests(unittest.TestCase):
     def test_drifted_profile_is_regenerated_and_then_clean(self):
         expected = {"env": {"ANTHROPIC_BASE_URL": "https://example.invalid"}}
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"WS_STATE": tmp}), \
-                mock.patch.object(config_cmd.lib, "manage_enabled", return_value=True), \
-                mock.patch.object(config_cmd.lib, "profile_names", return_value=["claude"]), \
-                mock.patch.object(config_cmd.lib, "expected_profile_settings", return_value=expected):
-            path = config_cmd.lib.profile_settings_path("claude")
+                mock.patch.object(config_cmd.store, "manage_enabled", return_value=True), \
+                mock.patch.object(config_cmd.profiles, "profile_names", return_value=["claude"]), \
+                mock.patch.object(config_cmd.settings, "expected_profile_settings", return_value=expected):
+            path = config_cmd.settings.profile_settings_path("claude")
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps({"stale": True}), encoding="utf-8")
             status, pending = config_cmd._profiles_step(apply=False)
@@ -103,7 +101,7 @@ class ProfileStepTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
-    """The launcher's path: `python3 src/config_cmd.py ...` under a temporary HOME."""
+    """The launcher's path: `redemoinho harness config|update` under a temporary HOME."""
 
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
@@ -115,7 +113,6 @@ class CliTests(unittest.TestCase):
         self.harness = base / "installed-harness"
         self.source = base / "canonical" / "harness"
         self.source.mkdir(parents=True)
-        (self.source / "HARNESS.md").write_text("# Harness\n\nRegra de teste.\n", encoding="utf-8")
         (self.source / "enforced.yaml").write_text("regras: []\n", encoding="utf-8")
         self.env = dict(os.environ, HOME=str(self.home), AT_WS_CONFIG=str(self.config),
                         WS_STATE=str(base / "state-cache"), AT_HARNESS_DIR=str(self.harness),
@@ -126,11 +123,11 @@ class CliTests(unittest.TestCase):
         self._tmp.cleanup()
 
     def run_cli(self, *args):
-        return subprocess.run([sys.executable, str(CONFIG_CMD), *args], env=self.env,
+        return subprocess.run([sys.executable, str(REDEMOINHO), "harness", *(args or ("config",))], env=self.env,
                               capture_output=True, text=True, timeout=120)
 
     def run_doctor(self):
-        return subprocess.run([sys.executable, str(DRIFT)], env=self.env, capture_output=True, text=True,
+        return subprocess.run([sys.executable, str(REDEMOINHO), "doctor"], env=self.env, capture_output=True, text=True,
                               timeout=120)
 
     def test_show_prints_the_path_and_the_effective_text(self):
@@ -202,7 +199,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.config.read_text(encoding="utf-8"), without_it)
 
     def test_policy_drift_is_shown_and_fixed_by_update(self):
-        installer.copy_harness(self.source, self.harness)
+        policy_files.copy_harness(self.source, self.harness)
         self.assertEqual(self.run_doctor().returncode, 0)
         policy = self.harness / "enforced.yaml"
         os.chmod(policy, 0o644)
@@ -217,20 +214,18 @@ class CliTests(unittest.TestCase):
         doctor = self.run_doctor()
         self.assertEqual(doctor.returncode, 0, doctor.stdout + doctor.stderr)
         self.assertEqual(policy.read_bytes(), (self.source / "enforced.yaml").read_bytes())
-        self.assertFalse((self.harness / "HARNESS.md").exists(),
-                         "the harness text is retired and is never installed")
         security = self.harness.parent / "security"
         for name in ("gate.py", "settings.json", "paths.py"):
             self.assertTrue((security / name).is_file(), f"missing security file: {name}")
 
     def test_identical_security_files_are_reported_in_day(self):
-        installer.copy_harness(self.source, self.harness)
+        policy_files.copy_harness(self.source, self.harness)
         shown = self.run_cli("update", "--dry-run")
         self.assertIn(t("config.security.none"), shown.stdout)
         self.assertNotIn(t("config.security.drift", name="paths.py"), shown.stdout)
 
     def test_security_file_drift_is_shown_and_fixed_by_apply(self):
-        installer.copy_harness(self.source, self.harness)
+        policy_files.copy_harness(self.source, self.harness)
         security = self.harness.parent / "security"
         paths_copy = security / "paths.py"
         paths_copy.write_text("# editado na mao\n", encoding="utf-8")
@@ -266,25 +261,20 @@ class CliTests(unittest.TestCase):
         again = self.run_cli("update", "--dry-run")
         self.assertIn(t("config.hooks.none"), again.stdout)
 
-    def test_update_links_the_cli_and_removes_the_old_command_names(self):
+    def test_update_links_the_cli(self):
         bin_dir = self.home / ".local" / "bin"
         bin_dir.mkdir(parents=True)
-        old = ("workspace", "ai-workspace", "herdr-workspace",
-               *(f"redemoinho-{suffix}" for suffix in ("theme", "menu", "mode")))
-        for name in old:
-            (bin_dir / name).symlink_to(self.home / "gone")
-        (bin_dir / "redemoinho-claude-statusline").write_text("#!/bin/sh\n", encoding="utf-8")
         (bin_dir / "redemoinho").symlink_to(self.home / "old-checkout" / "redemoinho")
         (bin_dir / "keep").write_text("mine\n", encoding="utf-8")
 
         shown = self.run_cli("update", "--dry-run")
-        self.assertIn(t("config.bin.stale", path=str(bin_dir / "workspace")), shown.stdout)
-        self.assertTrue((bin_dir / "workspace").is_symlink(), "--dry-run must not change anything")
+        self.assertIn(t("config.bin.link", link=str(bin_dir / "redemoinho"),
+                        target=str(ROOT / "redemoinho")), shown.stdout)
+        self.assertEqual(Path(os.readlink(bin_dir / "redemoinho")),
+                         self.home / "old-checkout" / "redemoinho")
 
         applied = self.run_cli("update")
         self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
-        for name in (*old, "redemoinho-claude-statusline"):
-            self.assertFalse((bin_dir / name).is_symlink() or (bin_dir / name).exists(), name)
         self.assertEqual(Path(os.readlink(bin_dir / "redemoinho")), ROOT / "redemoinho")
         self.assertEqual((bin_dir / "keep").read_text(encoding="utf-8"), "mine\n")
 

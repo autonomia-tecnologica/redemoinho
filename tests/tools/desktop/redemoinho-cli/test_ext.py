@@ -6,11 +6,14 @@ runs in a subprocess, exactly like `redemoinho` runs it.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -215,6 +218,26 @@ class ExtensionTest(unittest.TestCase):
         self.assertEqual(result.returncode, 7, result.stderr)
         self.assertEqual(self.record.read_text(encoding="utf-8"), "a b")
 
+    def test_own_help_is_api_2_and_passes_help_to_the_command(self):
+        manifest = {
+            "schema": 1,
+            "id": "own",
+            "api": 2,
+            "commands": {
+                "own": {"description": "ajuda", "subcommands": {"a": "a"}, "own_help": True,
+                        "entry": "own_help_pkg:main"}
+            },
+        }
+        self.fixture.write_commands({}, schema=2, extensions=["ext/own"])
+        self.fixture.write_extension(
+            "ext/own", manifest, {"own_help_pkg.py": "def main(ctx, argv):\n    return 6\n"}
+        )
+        self.assertEqual(self.run_cli("own", "--help").returncode, 6)
+
+        manifest["api"] = 1
+        self.fixture.write_extension("ext/own", manifest)
+        self.assertIn("own_help", self.run_cli("list").stderr)
+
     def test_invalid_manifest_is_skipped_with_a_warning(self):
         self.fixture.write_commands({}, schema=2, extensions=["ext/old"])
         self.fixture.write_extension(
@@ -222,7 +245,7 @@ class ExtensionTest(unittest.TestCase):
             {
                 "schema": 1,
                 "id": "old",
-                "api": 2,
+                "api": 4,
                 "commands": {"old": {"description": "velho", "entry": "old:main"}},
             },
             {"old.py": "def main(ctx, argv):\n    return 0\n"},
@@ -233,7 +256,7 @@ class ExtensionTest(unittest.TestCase):
         self.assertNotIn("old", helped.stdout)
 
         listed = self.run_cli("list")
-        self.assertIn("api deve ser 1", listed.stderr)
+        self.assertIn("api deve ser um de 1, 2, 3", listed.stderr)
 
     def test_help_without_arguments_comes_from_the_manifest_with_its_notes(self):
         marker = self.fixture.root / "imported"
@@ -288,6 +311,28 @@ class ExtensionTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 2)
         self.assertIn("schema 2", result.stderr)
+
+
+class InstallStep(unittest.TestCase):
+    """`redemoinho install` is the only install: extensions declare a script, not a command."""
+
+    def test_no_extension_offers_its_own_install_command(self):
+        from redemoinho_cli.app import allowlist
+        from redemoinho_cli.ext import manifest
+
+        for folder in allowlist.load_allowlist().extensions:
+            for command in manifest.load(folder).commands.values():
+                with self.subTest(command=command.name):
+                    self.assertNotIn("install", command.subcommands)
+
+    def test_dry_run_runs_no_script(self):
+        from redemoinho_cli.app import builtins
+
+        with mock.patch.object(builtins.subprocess, "run") as run, \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(builtins.extension_installs(dry=True), 0)
+        run.assert_not_called()
+        self.assertIn("teach", out.getvalue())
 
 
 if __name__ == "__main__":

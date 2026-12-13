@@ -1,14 +1,14 @@
 # Backlog: mecânica
 
-Detalhe do que o `HARNESS.md` resume em uma linha. O formato e as decisões de rotina estão lá; aqui
-fica a mecânica que precisa de contexto.
+A regra canônica é a decisão no JSONL (`docs/decisions/data/`); aqui fica a mecânica que precisa de
+contexto.
 
 ## Formato
 
 - Título do item: `### N. Título curto` (ou `#### N.` dentro de um grupo `### P0`), em pt-BR.
 - O topo do arquivo declara `Formato: 2` e `Próximo id: N`. No formato 2, todo item leva:
   - `Descrição:` uma linha do que está pendente;
-  - `Categoria:` o freio do harness (`Segurança`, `HARNESS.md` ou `Arquitetura`);
+  - `Categoria:` o freio do harness (`Segurança`, `Harness` ou `Arquitetura`);
   - `Tipo:` `bug`, `feature`, `chore`, `arquitetura`, `segurança` ou `doc`;
   - `Pilar:` `segurança`, `arquitetura`, `harness`, `documentação` ou `nenhum`; item de pilar é `P0`
     e todo `P0` tem pilar;

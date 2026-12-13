@@ -8,10 +8,10 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
 
-import agents  # noqa: E402
-import yaml_min  # noqa: E402
+from redemoinho_cli.core import agents  # noqa: E402
+from redemoinho_cli.base import yaml_min  # noqa: E402
 
 
 class AdapterTest(unittest.TestCase):
@@ -23,7 +23,6 @@ class AdapterTest(unittest.TestCase):
         self.cfg = self.home / "config.yaml"
         self.harness = self.home / "harness"
         self.harness.mkdir()
-        (self.harness / "HARNESS.md").write_text("# harness\n", encoding="utf-8")
         env = mock.patch.dict(os.environ, {
             "HOME": str(self.home), "WS_STATE": str(self.state),
             "AT_WS_CONFIG": str(self.cfg), "AT_HARNESS_DIR": str(self.harness),

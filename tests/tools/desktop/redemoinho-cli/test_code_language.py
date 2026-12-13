@@ -2,7 +2,7 @@
 
 The CLI keeps user-facing text in i18n/ and the BACKLOG.md labels as they are, but every
 identifier (function, class, method, argument, variable, attribute, constant, exception) in
-src/, security/, demo/ and the test mirror, and the `redemoinho` dispatcher, must be English. This test
+redemoinho_cli/, security/, demo/ and the test mirror, and the `redemoinho` dispatcher, must be English. This test
 splits each identifier on `_` and camelCase and rejects a Portuguese segment.
 
 Deliberate external contracts are strings, not identifiers (enforced.yaml keys such as `tipo` and
@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 TESTS = Path(__file__).resolve().parent
 REPO = ROOT.parent.parent.parent
-PYTHON_DIRS = ("src", "security", "demo")
+PYTHON_DIRS = ("redemoinho_cli", "security", "demo")
 
 # Portuguese content words that must not appear as an identifier segment. Ambiguous English words
 # that happen to exist in Portuguese too (data, item, total, base, config, ...) are deliberately

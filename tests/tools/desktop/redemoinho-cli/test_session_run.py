@@ -22,7 +22,7 @@ from session_fixtures import (  # noqa: E402
     quiet_call,
     SessionFixture,
 )
-import backlog_cmd  # noqa: E402
+from redemoinho_cli.features.backlog import command as backlog_cmd  # noqa: E402
 
 
 class StateTest(SessionFixture):
@@ -133,7 +133,7 @@ class LabelScreenTest(SessionFixture):
         write_spec(self.path, spec)
 
     def test_list_hides_the_session_id_and_commands_show_the_label(self):
-        import session_tui
+        from redemoinho_cli.features.backlog.tui import screens as session_tui
         app = session_app()
 
         async def drive():
@@ -288,7 +288,7 @@ class PagerTest(SessionFixture):
 
 class ScreenTest(SessionFixture):
     def test_keyboard_flow(self):
-        import session_tui
+        from redemoinho_cli.features.backlog.tui import screens as session_tui
         write_spec(self.path, {"schema": 3, "title": "Demo", "session": "demo-1", "queue": [
             {"kind": "decision", "key": "scan", "question": "Scan limpo?",
              "options": ["revisei", "parar"], "recommended": "revisei", "risk": "seguranca",
@@ -360,7 +360,7 @@ class ScreenTest(SessionFixture):
         self.assertEqual(ran, [("adm", False), ("apagar", True)])
 
     def test_theme_comes_from_the_tokens(self):
-        import session_tui
+        from redemoinho_cli.features.backlog.tui import screens as session_tui
         colors = session_tui.palette()
         self.assertEqual((colors["bad"], colors["warn"], colors["ok"]), ("#d98080", "#d9b26a", "#7fbf7f"))
         theme = session_tui.brand_theme(colors)
@@ -368,8 +368,8 @@ class ScreenTest(SessionFixture):
         self.assertIsNone(session_tui.brand_theme({}))
 
     def test_backlog_and_session_screens_use_the_brand_colors(self):
-        import backlog_tui
-        import session_tui
+        from redemoinho_cli.features.backlog.tui import app as backlog_tui
+        from redemoinho_cli.features.backlog.tui import screens as session_tui
         from redemoinho_cli.base import colors as cli_colors
         app = backlog_tui.BacklogApp([])
         scheme = cli_colors.PALETTES["dark"]

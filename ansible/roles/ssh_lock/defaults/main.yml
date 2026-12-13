@@ -21,3 +21,10 @@ ssh_lock_revert_unit: infra-ssh-lock-revert
 ssh_lock_revert_secs: 120
 # Quanto esperar pela conexao nova (precisa ser menor que ssh_lock_revert_secs).
 ssh_lock_confirm_timeout: 60
+# Como o controlador prova, antes de trocar, que alcanca a 22 pelo IP da tailnet:
+# - tcp (padrao): wait_for na porta 22 do IP da tailnet, do controlador (precisa de rota de kernel
+#   para a tailnet, como o tailscaled com tun);
+# - connection: conexao NOVA pelo inventario (wait_for_connection), exigindo que ansible_host seja o
+#   IP da tailnet; para controlador sem rota de kernel (tailscaled userspace com ProxyCommand
+#   `tailscale nc`, como o redemoinho lab).
+ssh_lock_controller_probe: tcp

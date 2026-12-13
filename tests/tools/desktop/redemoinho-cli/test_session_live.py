@@ -25,7 +25,7 @@ LIVE = {
 
 DRIVER = """import sys
 sys.path.insert(0, {src!r})
-import session as sessions
+from redemoinho_cli.features.backlog import model as sessions
 sessions.BASE = sessions.Path({base!r})
 code = sessions.run_and_wait({path!r}, sys.argv[1], prompt="TECLE-ENTER")
 print("FIM code=%d" % code)
@@ -48,7 +48,7 @@ class LiveTerminalTest(SessionFixture):
         super().setUp()
         write_spec(self.path, LIVE)
         self.driver = self.dir / "driver.py"
-        self.driver.write_text(DRIVER.format(src=str(ROOT / "src"), path=str(self.path),
+        self.driver.write_text(DRIVER.format(src=str(ROOT), path=str(self.path),
                                              base=str(self.dir)),
                                encoding="utf-8")
         self.pager = self.dir / "fake-pager"

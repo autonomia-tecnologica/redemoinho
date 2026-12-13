@@ -62,7 +62,7 @@ Uma tabela com uma linha por pasta e as colunas:
 - Deixe explícito que uma pasta só usa outra quando isso está declarado.
 - Ciclo entre pastas diferentes é proibido. Ciclo dentro da mesma pasta só com import local e o
   motivo declarado.
-- `src/` não importa `tests/` nem a pasta do harness.
+- `redemoinho_cli/` não importa `tests/` nem a pasta do harness.
 
 ## Dono único por efeito
 

@@ -16,7 +16,6 @@ from gate_common import (
     ASK_MODES,
     ASK_RECOMMENDED,
     DEFAULT_CONFIG_DIR,
-    LEGACY_CONFIG_DIR,
     _emit,
     _valid_session_id,
     yaml_loads,
@@ -27,11 +26,7 @@ def config_path():
     override = os.environ.get("AT_WS_CONFIG")
     if override:
         return Path(override).expanduser()
-    default = Path.home() / DEFAULT_CONFIG_DIR / "config.yaml"
-    legacy = Path.home() / LEGACY_CONFIG_DIR / "config.yaml"
-    if not default.is_file() and legacy.is_file():
-        return legacy
-    return default
+    return Path.home() / DEFAULT_CONFIG_DIR / "config.yaml"
 
 
 def ask_gate_mode():

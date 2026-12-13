@@ -6,12 +6,13 @@ internal-command loading and the `redemoinho <name>` folder rule. Project decisi
 JSONL; this test does not read Markdown as a rule source.
 """
 import ast
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-SRC = ROOT / "src"
 
 
 def _module_level_nodes(tree):
@@ -158,38 +159,46 @@ class PackageLayerTest(unittest.TestCase):
                 bad[relative] = found
         self.assertEqual(bad, {}, "package import against target-architecture.md: " + repr(bad))
 
-# Fatia 1: the foundation modules live in redemoinho_cli/base/; each old src/<name>.py is only an
-# alias, the same module object, so `import paths` and `patch.object(paths, ...)` keep working.
-MOVED_TO_BASE = ("paths", "yaml_min", "i18n", "colors")
-ALIAS_LINE = "sys.modules[__name__] = _module"
+# The `src/` folder of module aliases is gone; the code lives only in the package and in extensions.
+def src_files(root):
+    """Files under `root`/src; bytecode left behind by an older checkout does not count."""
+    folder = root / "src"
+    if folder.is_file() or folder.is_symlink():
+        return [folder]
+    return sorted(path for path in folder.rglob("*")
+                  if (path.is_file() or path.is_symlink()) and "__pycache__" not in path.parts)
 
 
-class BaseAliasTest(unittest.TestCase):
-    def test_moved_modules_exist_in_base(self):
-        for name in MOVED_TO_BASE:
-            self.assertTrue((PACKAGE / "base" / f"{name}.py").is_file(), name)
+class NoSrcFolderTest(unittest.TestCase):
+    def test_src_does_not_exist(self):
+        self.assertEqual(src_files(ROOT), [], "src/ must not come back: move the code into redemoinho_cli/")
 
-    def test_src_file_is_only_an_alias(self):
-        for name in MOVED_TO_BASE:
-            text = (SRC / f"{name}.py").read_text(encoding="utf-8")
-            self.assertIn(ALIAS_LINE, text, f"src/{name}.py must be an alias of redemoinho_cli.base")
-            self.assertLess(len(text.splitlines()), 15, f"src/{name}.py grew beyond an alias")
+    def test_a_returning_src_is_reproved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "src" / "__pycache__").mkdir(parents=True)
+            (root / "src" / "__pycache__" / "lib.pyc").write_bytes(b"")
+            self.assertEqual(src_files(root), [])
+            (root / "src" / "lib.py").write_text("", encoding="utf-8")
+            self.assertEqual(src_files(root), [root / "src" / "lib.py"])
 
-    def test_alias_is_the_same_object(self):
-        import importlib
-        import sys
-        sys.path.insert(0, str(SRC))
-        try:
-            for name in MOVED_TO_BASE:
-                alias = importlib.import_module(name)
-                real = importlib.import_module(f"{PACKAGE_NAME}.base.{name}")
-                self.assertIs(alias, real, name)
-        finally:
-            sys.path.remove(str(SRC))
+
+# The only modules of the package allowed to import Textual or Rich when they load.
+SCREEN_MODULES = frozenset({"features/backlog/tui/app.py", "features/backlog/tui/screens.py",
+                            "features/decisions/tui/app.py", "features/decisions/tui/rows.py"})
+
+
+class ScreenImportTest(unittest.TestCase):
+    def test_only_screen_modules_import_textual_at_load(self):
+        bad = [path.relative_to(PACKAGE).as_posix() for path in sorted(PACKAGE.rglob("*.py"))
+               if path.relative_to(PACKAGE).as_posix() not in SCREEN_MODULES
+               and {name.split(".")[0] for name in eager_imports(path.read_text(encoding="utf-8"))}
+               & {"textual", "rich"}]
+        self.assertEqual(bad, [], "Textual loads only when a screen opens")
 
 
 # `app/allowlist.py` import at module level only the stdlib and `redemoinho_cli.base`; the entry script
-# imports only the dispatcher. `src/cli.py` is the same module object as `redemoinho_cli/app/builtins.py`.
+# imports only the dispatcher.
 
 APP = PACKAGE / "app"
 DISPATCHER_FILES = (APP / "main.py", APP / "allowlist.py")
@@ -273,21 +282,46 @@ class LazyBuiltinTest(unittest.TestCase):
         self.assertEqual(result.stdout.strip().splitlines()[-1], "builtins-loaded: False")
 
 
-class AppAliasTest(unittest.TestCase):
-    def test_src_cli_is_only_an_alias_of_builtins(self):
-        text = (SRC / "cli.py").read_text(encoding="utf-8")
-        self.assertIn(ALIAS_LINE, text, "src/cli.py must be an alias of redemoinho_cli.app.builtins")
-        self.assertLess(len(text.splitlines()), 15, "src/cli.py grew beyond an alias")
+# An extension folder reaches the core only through its public API (tests live outside the folder).
+EXTENSION_API = "redemoinho_cli.ext.api"
 
-    def test_src_cli_is_the_same_object(self):
-        import importlib
-        sys.path.insert(0, str(SRC))
-        try:
-            alias = importlib.import_module("cli")
-            real = importlib.import_module(f"{PACKAGE_NAME}.app.builtins")
-            self.assertIs(alias, real)
-        finally:
-            sys.path.remove(str(SRC))
+
+def extension_violations(text):
+    """Every `redemoinho_cli` import, at any depth, that is not the public extension API."""
+    bad = []
+    for node in ast.walk(ast.parse(text)):
+        if isinstance(node, ast.Import):
+            names = [alias.name for alias in node.names]
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            names = ([f"{node.module}.{alias.name}" for alias in node.names]
+                     if node.module in (PACKAGE_NAME, f"{PACKAGE_NAME}.ext") else [node.module])
+        else:
+            continue
+        bad.extend(name for name in names
+                   if name.split(".")[0] == PACKAGE_NAME
+                   and name != EXTENSION_API and not name.startswith(EXTENSION_API + "."))
+    return bad
+
+
+class ExtensionImportTest(unittest.TestCase):
+    def test_extensions_import_only_the_public_api(self):
+        repo = ROOT.parent.parent.parent
+        folders = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))["extensions"]
+        bad = {}
+        for folder in folders:
+            for path in sorted((repo / folder).rglob("*.py")):
+                found = extension_violations(path.read_text(encoding="utf-8"))
+                if found:
+                    bad[path.relative_to(repo).as_posix()] = found
+        self.assertEqual(bad, {}, "an extension imports only redemoinho_cli.ext.api: " + repr(bad))
+
+    def test_other_imports_are_reproved(self):
+        self.assertEqual(extension_violations("def f():\n    from redemoinho_cli.base import colors\n"),
+                         ["redemoinho_cli.base"])
+        self.assertEqual(extension_violations("from redemoinho_cli.ext import api, loader\n"),
+                         ["redemoinho_cli.ext.loader"])
+        self.assertEqual(extension_violations("from redemoinho_cli.ext import api\n"
+                                              "from redemoinho_cli.ext.api import Context\n"), [])
 
 
 if __name__ == "__main__":

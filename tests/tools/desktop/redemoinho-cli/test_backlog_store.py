@@ -1,4 +1,4 @@
-"""Format 2 of the backlog (JSONL records) and its only writer, src/backlog_store.py.
+"""Format 2 of the backlog (JSONL records) and its only writer, redemoinho_cli/features/backlog/store.py.
 
 Every backlog is synthetic, in a temporary checkout whose `backlog/` stands in for the real one.
 The parser still reads the old Markdown view (another repo's backlog), so the format checks exercise
@@ -12,12 +12,12 @@ import threading
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli" / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"))
 
-import backlog  # noqa: E402
-import backlog_store as store  # noqa: E402
-import session as sessions  # noqa: E402
-import spaces  # noqa: E402
+from redemoinho_cli.features.backlog import items as backlog  # noqa: E402
+from redemoinho_cli.features.backlog import store  # noqa: E402
+from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
+from redemoinho_cli.features.backlog import spaces  # noqa: E402
 
 META = {"record": "meta", "schema": 1, "next_id": 10}
 TASKS = [

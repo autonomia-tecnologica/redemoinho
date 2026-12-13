@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
-import decisions as core  # noqa: E402
-import decisions_seal as seal  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from redemoinho_cli.features.decisions import records as core  # noqa: E402
+from redemoinho_cli.features.decisions import seal  # noqa: E402
 
 
 def decision(identifier, fingerprint="abc"):

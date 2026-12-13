@@ -1,8 +1,9 @@
 # Checklist de segurança de uma fatia nova
 
 Leia antes de fechar a fatia. Cada item aponta a regra que já existe e a prova que a sustenta; o
-checklist não cria política. A regra canônica está no [`HARNESS.md`](../../../harness/harness.md), os
-bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
+checklist não cria política. A regra canônica está em
+[`docs/decisions/data/*.jsonl`](../../../decisions/data/), os bloqueios no
+[`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
 [`SECURITY.md`](../../../../SECURITY.md). O índice do freio está em [`security.md`](security.md).
 
 - [ ] **1. Segredo fora do argv, do ambiente e do chat.**
@@ -37,28 +38,20 @@ bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
   - Conferir: o teste roda sem janela, diálogo, som, notificação nem navegador visível; quando toca
     config, estado ou harness, usa `HOME`, `WS_STATE`, `AT_WS_CONFIG`, `AT_HARNESS_DIR` ou
     `AT_HARNESS_STATE` temporários.
-  - Prova: [`HARNESS.md`](../../../harness/harness.md), seção Código;
+  - Prova: [`docs/decisions/data/*.jsonl`](../../../decisions/data/);
     `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli -p 'test_architecture*.py'`; o `setUp` de
     [`tests/test_harness.py`](../../../../tests/tools/desktop/redemoinho-cli/test_harness.py) e de
     [`tests/test_settings.py`](../../../../tests/tools/desktop/redemoinho-cli/test_settings.py) aponta para um diretório temporário.
 
 - [ ] **5. Scan de segredo antes do commit.**
   - Conferir: o scan rodou no diff e não achou segredo; se achou, o relato diz onde, nunca o valor.
-  - Prova: [`HARNESS.md`](../../../harness/harness.md), seção Commits,
+  - Prova: [`docs/decisions/data/*.jsonl`](../../../decisions/data/),
     [`docs/harness/rules/commits.md`](../../../harness/rules/commits.md) e
     [`enforced.yaml`](../../../harness/enforced.yaml) F01 (`tipo: hook`; a implementação do hook ainda é
     proposta, então hoje a prova é a leitura do diff).
 
-- [ ] **6. O freio de leitura do harness é atrito, não barreira.**
-  - Conferir: a fatia não trata o gate de leitura como garantia; ele nega escrita até o harness ser
-    lido e falha aberto.
-  - Prova: [`enforced.yaml`](../../../harness/enforced.yaml) F07 (`tipo: lembrete`, `falha: abrir`) e
-    `test_write_is_denied_before_reading_the_harness` em
-    [`tests/test_harness.py`](../../../../tests/tools/desktop/redemoinho-cli/test_harness.py); limite em
-    [`SECURITY.md`](../../../../SECURITY.md), seção "Harness: forçado e recomendado".
-
-- [ ] **7. Dono único e pastas.**
-  - Conferir: a fatia não criou um segundo dono de efeito nem importou pasta não declarada; `src/` não
+- [ ] **6. Dono único e pastas.**
+  - Conferir: a fatia não criou um segundo dono de efeito nem importou pasta não declarada; `redemoinho_cli/` não
     importa `security/`, `tests/` nem `docs/harness/`.
   - Prova: `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli -p 'test_architecture*.py'`;
     [`architecture.md`](../../../architecture.md) (Pastas e Direção de dependência),
@@ -67,6 +60,6 @@ bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
 
 ## Registro
 
-Pendência de freio em código vira item de `Segurança` no backlog, como o
-[`HARNESS.md`](../../../harness/harness.md) já determina. O checklist não é um segundo freio: ele só reúne
+Pendência de freio em código vira item de `Segurança` no backlog, como as
+[`decisões`](../../../decisions/data/) já determinam. O checklist não é um segundo freio: ele só reúne
 a prova que a fatia precisa deixar.

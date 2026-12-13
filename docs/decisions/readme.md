@@ -15,8 +15,8 @@ regras para LLMs. O `topic` é a chave de conflito: decisões sobre o mesmo assu
 | `endorsements.jsonl` | o selo do idealizador: os textos que ele aprovou; informa e não decide |
 | `instance/decisions/reviews.jsonl` | a revisão do arquiteto, na instância: aprovação ou reprovação com nota |
 | `../../ARCH.md` | entrada de arquitetura e segurança; o formato dos registros está neste documento |
-| `tools/desktop/redemoinho-cli/src/decisions_validate.py` | o freio: schema, ids, pai, fonte e citação; e o relatório de leitura |
-| `tools/desktop/redemoinho-cli/src/decisions_import.py` | ferramenta de importação das extrações para `data/` |
+| `tools/desktop/redemoinho-cli/redemoinho_cli/features/decisions/validate.py` | o freio: schema, ids, pai, fonte e citação; e o relatório de leitura |
+| `tools/desktop/redemoinho-cli/redemoinho_cli/features/decisions/importer.py` | ferramenta de importação das extrações para `data/` |
 | `tests/test_decisions.py` | o teste que roda a validação no estado versionado |
 
 ## Domínios

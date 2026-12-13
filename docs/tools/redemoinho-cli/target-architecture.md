@@ -8,7 +8,6 @@ no backlog. Quando uma fatia fecha, o `docs/architecture.md` passa a descrever o
 
 ## Ideia em uma frase
 
-Um **núcleo pequeno** (harness, hooks, doctor, backlog, completion, statusline) dentro do
 pacote Python `redemoinho_cli/`, e o resto como **extensões** que moram fora do pacote
 (`tools/<assunto>/` ou `extras/<assunto>/`) e falam com o núcleo só por uma API pública e versionada.
 
@@ -24,10 +23,8 @@ tools/desktop/redemoinho-cli/
     core/      config/ (store, profiles, settings, merge, legacy), agents/
     ui/        prompt, output, palette
     features/  harness/, backlog/ (spec, journal, runner, trust, model, pager, command, tui/),
-               doctor/, backlog/, statusline/
     ext/       api, manifest, loader, testing
     app/       allowlist, registry, builtins, help, completion, main
-  src/         # só aliases durante a migração; some na última fatia
   tests/
 ```
 
@@ -48,7 +45,7 @@ tools/desktop/redemoinho-cli/
 - **Declaração:** `redemoinho-extension.json` na pasta da extensão (`schema`, `id`, `api`, `commands`
   com `entry: "modulo:funcao"`, `capabilities`). Dois tipos: `python` (padrão, mesmo processo) e `exec`
   (executável da própria árvore, como o `atchi` hoje).
-- **Descoberta:** o `commands.json` lista os caminhos (`"extensions": ["tools/model3d", ...]`), com as
+- **Descoberta:** o `commands.json` lista os caminhos (`"extensions": ["tools/desktop/redemoinho-cli/3d", ...]`), com as
   mesmas regras de hoje (relativo à raiz, nada escapa dela, sem glob e sem busca no `PATH`). Pasta
   ausente (extras não clonado) é pulada sem erro. Nome repetido, ou igual ao de um comando do núcleo,
   derruba só a extensão.
@@ -61,17 +58,17 @@ tools/desktop/redemoinho-cli/
   importam código de extensão. Python no mesmo processo não é sandbox: a confiança vem da allowlist,
   das permissões dos arquivos e dos freios.
 - **Capacidades** (`opens-browser`, `loopback-server`) só valem para extensão em allowlist (hoje só o
-  `model3d`); o pacote do núcleo não abre socket, sem exceção.
+  `3d`); o pacote do núcleo não abre socket, sem exceção.
 
 ## Núcleo × extensão
 
 | núcleo | extensão |
 |---|---|
-| install, harness, hooks, doctor, completion, backlog, claude-statusline, list, help, version | `3d` → `tools/model3d`; `theme` → `tools/theme` (roda o gerador de `brand/` como processo); `deploy` → `tools/deploy`; `vars`/`set`/`get`/`unset` → `tools/values`; `secret` (339) → `tools/desktop/redemoinho-cli/secrets`; `sync` (356) → `tools/sync`; `data`/`backup` (357) → `tools/backup`; `atchi` (tipo `exec`); mídia → `extras/media` |
+| install, harness, hooks, doctor, completion, backlog, list, help, version | `3d` → `tools/desktop/redemoinho-cli/3d`; `theme` → `tools/theme` (roda o gerador de `brand/` como processo); `deploy` → `tools/deploy`; `vars`/`set`/`get`/`unset` → `tools/values`; `secret` (339) → `tools/desktop/redemoinho-cli/secrets`; `sync` (356) → `tools/sync`; `data`/`backup` (357) → `tools/backup`; `atchi` (tipo `exec`); mídia → `extras/media` |
 
-Exemplo, `redemoinho 3d`: `tools/model3d/redemoinho-extension.json` mais `model3d/{command,server}.py`;
+Exemplo, `redemoinho 3d`: `tools/desktop/redemoinho-cli/3d/redemoinho-extension.json` mais `view3d/{command,server}.py`;
 o servidor só em `127.0.0.1` vira capacidade declarada da extensão; as chaves `view3d.*` do i18n vão
-para `tools/model3d/i18n/` e o `test_model3d.py` para `tests/tools/model3d/`.
+para `tools/desktop/redemoinho-cli/3d/i18n/` e o `test_view3d.py` para `tests/tools/desktop/redemoinho-cli/3d/`.
 
 ## Fatias (ordem e paralelismo)
 
@@ -80,8 +77,7 @@ para `tools/model3d/i18n/` e o `test_model3d.py` para `tests/tools/model3d/`.
 2. `app/`: o dispatcher fica fino e os comandos internos são importados só quando rodam.
 3. Sessões em `features/backlog/` (a fatia que libera 360 a 362).
 4. `core/`: `lib.py` e `agents/`.
-5. Harness: `installer.py` (1598 linhas) quebrado em módulos coesos (risco alto: instalação real; validar com `--dry-run`); o `config_cmd.py` já foi quebrado, com o merge do texto em `config_merge.py` e as etapas em `config_cmd.py`.
-6. Backlog, statusline e completion para features e app.
+5. Harness: instalador, atualização e comandos do ambiente de IA em `features/harness/`; regras em `core/ai_env/` e a conferência de drift em `core/harness/` (risco alto: instalação real; validar com `--dry-run`).
 7. `ext/`: API, manifesto, loader, `commands.json` schema 2 e uma extensão de fixture nos testes.
 8. Piloto: `3d`.
 9. `theme`, `deploy`, `values`, `atchi`: uma fatia por extensão.

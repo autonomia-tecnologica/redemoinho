@@ -293,7 +293,6 @@ Tema custom em `~/.claude/themes/redemoinho.json`
 (`{"name":"Redemoinho","base":"dark","overrides":{...}}`): acento `#8fd0f0`, texto `#e6f3fa`,
 apoio `#94aebf`, borda de entrada `#36566b`, ok/aviso/ruim do escuro, fundos de diff misturados
 ao fundo e as oito cores de subagente tiradas da paleta. A status line
-`apps/brand-generator/desktop/claude-statusline.py` (chamada por `redemoinho claude-statusline`)
 mostra modelo, repositório, branch e `ctx N%` em ANSI truecolor; campo ausente não quebra a
 linha. Selecione em `/theme`; o instalador não edita `~/.claude/settings.json`.
 
@@ -513,7 +512,6 @@ Nada disso está implementado ainda.
   HTML). `--check` falha se `dist/` estiver velho.
 - `apps/brand-generator/desktop/install_vlc.py`: mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
   `--dry-run`/`--check`; o `redemoinho theme` chama.
-- `apps/brand-generator/desktop/claude-statusline.py`: status line do Claude Code (modelo, repositório, branch e
   contexto) em Python stdlib e ANSI truecolor; o `redemoinho theme` instala em `~/.local/bin/`.
 - `apps/brand-generator/apps/make_icons.py`: ícones a partir de `redemoinho.svg`.
 - `apps/brand-generator/services/make_services.py`: valida a grade dos 8 ícones de serviço e gera a grade/máscaras de prévia.
@@ -571,7 +569,6 @@ wofi --style brand/dist/wofi/style.css --show drun
 
 # Claude Code: tema drop-in e status line
 cp brand/dist/claude/redemoinho.json ~/.claude/themes/
-# no Claude Code: /theme -> Redemoinho; a settings aponta statusLine.command para `redemoinho claude-statusline`
 
 # Papel de parede
 swaybg -i brand/dist/wallpapers/redemoinho-3840x2160.png

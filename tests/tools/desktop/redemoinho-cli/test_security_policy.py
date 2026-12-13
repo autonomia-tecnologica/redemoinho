@@ -19,7 +19,7 @@ REPO = ROOT.parent.parent.parent
 GATE = ROOT / "security" / "gate.py"
 HARNESS = REPO / "docs" / "harness"
 PRE_COMMIT = REPO / ".githooks" / "pre-commit"
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "security"))
 import gate  # noqa: E402
 
@@ -123,9 +123,9 @@ class AplicacaoTest(unittest.TestCase):
 
 class GlobalMergeTest(unittest.TestCase):
     def merge(self, config):
-        import installer
+        from redemoinho_cli.features.harness import hooks
         base = gate.build_settings(gate.load_rules(HARNESS))
-        installer._merge_global_policy(config, base)
+        hooks._merge_global_policy(config, base)
         return config
 
     def test_merge_is_a_union_idempotent_and_keeps_the_persons_entries(self):
@@ -141,13 +141,12 @@ class GlobalMergeTest(unittest.TestCase):
         self.assertEqual(self.merge(again), config)
 
     def test_install_claude_hooks_writes_deny_and_sandbox(self):
-        import installer
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             target = home / ".claude" / "settings.json"
             script = (
-                "import sys; sys.path.insert(0, %r); import installer, json; "
-                "print(json.dumps(installer.install_claude_hooks(%r)))" % (str(ROOT / "src"), str(target)))
+                "import sys; sys.path.insert(0, %r); import json; from redemoinho_cli.features.harness import hooks; "
+                "print(json.dumps(hooks.install_claude_hooks(%r)))" % (str(ROOT), str(target)))
             env = dict(os.environ, HOME=str(home), AT_HARNESS_DIR=str(HARNESS), WS_STATE=str(home / "s"))
             env.pop("WS_PYTHON", None)
             proc = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True)
@@ -156,7 +155,6 @@ class GlobalMergeTest(unittest.TestCase):
             self.assertIn("Read(~/.ssh/**)", written["permissions"]["deny"])
             self.assertIs(written["sandbox"]["enabled"], True)
             self.assertIn("PreToolUse", written["hooks"])
-            del installer
 
 
 class RealRulesHookTest(unittest.TestCase):

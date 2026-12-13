@@ -1,0 +1,16 @@
+{
+  "deploy.usage": "uso: {program} <host> [--check] [--tags TAGS] [--login-user USUARIO] [--no-ask-become-pass]",
+  "deploy.unknown_option": "{program}: opção desconhecida ou sem valor: {option}",
+  "deploy.unknown_host": "host desconhecido: {host} (conhecidos: {hosts})",
+  "deploy.no_playbook": "não achei {path} (o playbook é público; veja deploy.playbook e deploy.inventory na config)",
+  "deploy.no_ansible": "ansible-playbook não está no PATH: instale o ansible-core (pacote oficial do Arch; comando administrativo, é seu)",
+  "deploy.no_agent": "nenhuma chave no ssh-agent: rode `ssh-add ~/.ssh/id_ed25519` (uma vez por sessão) e repita",
+  "deploy.running": "deploy {host} ({mode})",
+  "deploy.mode_check": "check",
+  "deploy.mode_apply": "aplicando",
+  "deploy.missing_house_value": "faltam valores da casa em {path}: {keys}; preencha com `redemoinho set CHAVE valor` (nada foi aplicado)",
+  "deploy.invalid_house_value": "valor da casa inválido em {path}: {key} precisa ser {expected} (o valor não é exibido)",
+  "deploy.broken_conf": "não consegui ler {path}: confira o formato com `redemoinho vars list` (nada foi aplicado)",
+  "deploy.extra_vars_write_failed": "não consegui gravar o arquivo temporário de variáveis do Ansible (nada foi aplicado)",
+  "deploy.plan_error": "plano de deploy inválido: {message} (nada foi aplicado)"
+}

@@ -124,7 +124,7 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 |---|---|---|
 | cor e tema | `brand/tokens.json` + `apps/brand-generator/theme/make_theme.py` ([`docs/brand/brand.md`](brand/brand.md)) | muda o token; roda `redemoinho theme` |
 | ícone de marca, serviço e interface | SVG em `brand/`, validado pelos geradores de `apps/brand-generator/` ([`docs/brand/brand.md`](brand/brand.md)) | edita o SVG; roda o validador |
-| tema aplicado | `tools/desktop/redemoinho-cli/src/theme_cmd.py` ([`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md)) | `redemoinho theme` |
+| tema aplicado | `tools/desktop/redemoinho-cli/theme/` ([`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md)) | `redemoinho theme` |
 | ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
 | build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/shared/brand_icon.py` ([`docs/apps/apps.md`](apps/apps.md)) | roda na pasta do app |
 | cada chamada a serviço externo | `tools/desktop/atchi/atchi/core/jev.py` (Jev) e o doc de cada stack em `docs/services/<stack>.md` ([`docs/tools/tools.md`](tools/tools.md), [`docs/services/services.md`](services/services.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
@@ -198,7 +198,8 @@ contexto" manda ir ao máximo definido (no estilo `/goal`).
 
 `tools/desktop/redemoinho-cli` é o adaptador: toda diferença entre agentes (Claude e Codex) passa por ele, não
 por `if` espalhado. A sessão não escreve na cópia instalada do harness; entrega o comando de uma linha
-que leva o harness do repo à cópia instalada. Contrato em [`docs/tools/redemoinho-cli/redemoinho-cli.md`](tools/redemoinho-cli/redemoinho-cli.md).
+que leva a política do repo à cópia instalada. A cópia guarda só `enforced.yaml` e `source.json`; não há
+texto de harness nem `rules/`. Contrato em [`docs/tools/redemoinho-cli/redemoinho-cli.md`](tools/redemoinho-cli/redemoinho-cli.md).
 
 ## Integração externa
 
@@ -260,7 +261,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `dotfiles/env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
 | `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/desktop/redemoinho-cli/secrets/*` e `services/nas/backup` |
 | `ansible/files/<máquina>/*.yaml` | `tools/desktop/redemoinho-cli/deploy/*/render*.py` | a pessoa |
-| `instance/redemoinho.yaml` (valores pessoais que não são segredo) | `tools/desktop/redemoinho-cli` (`values_cmd.py`) | a pessoa e `redemoinho set`/`unset` |
+| `instance/redemoinho.yaml` (valores pessoais que não são segredo) | `tools/desktop/redemoinho-cli` (`redemoinho_cli/core/values.py`) | a pessoa e `redemoinho set`/`unset` |
 | `~/.config/ai-workspace/config.yaml` | `tools/desktop/redemoinho-cli` | a pessoa |
 | `~/.config/ai-workspace/state/` | `tools/desktop/redemoinho-cli` | a ferramenta |
 | backlog local (não versionado) | `tools/desktop/redemoinho-cli`, ids globais | a sessão principal |
@@ -288,7 +289,7 @@ Cada ficha de pasta repete só os arquivos do próprio domínio.
   Código e chave ficam em inglês; os IDs de papel e de equipamento (`admin`, `guest`, `desktop`,
   `mobile`, `nas`, `gateway`) são identificadores em inglês e não traduzem.
 - Chave de config e rótulo de formato ficam como string e são nomeados aqui quando fogem da regra.
-- Nome antigo só como constante `LEGACY_*`, para leitura e migração.
+- O código não guarda nome antigo nem caminho de transição: atualizar pode quebrar o uso, e não há camada de compatibilidade.
 
 ## Backlog
 
@@ -301,11 +302,11 @@ Cada ficha de pasta repete só os arquivos do próprio domínio.
   pilar e os campos do Formato 2; dentro da prioridade vale a ordem de ataque.
 - `P0` é o item que toca um dos quatro pilares (segurança, arquitetura, harness, documentação); dentro
   de `P0`, a ordem segue o pilar mais alto que o item toca.
-- `Categoria` continua sendo o freio do harness (`Segurança`, `HARNESS.md`, `Arquitetura`); não
+- `Categoria` continua sendo o freio do harness (`Segurança`, `Harness`, `Arquitetura`); não
   é seção nem ordem.
 - O parser do `tools/desktop/redemoinho-cli` lê o JSONL; a sessão não escreve direto.
 - O backlog só é escrito por `redemoinho backlog add|set|take|release|done` (dono:
-  `tools/desktop/redemoinho-cli/src/backlog_store.py`): trava, relê, id pelo código, reserva por sessão.
+  `tools/desktop/redemoinho-cli/redemoinho_cli/features/backlog/store.py`): trava, relê, id pelo código, reserva por sessão.
 
 ## Dívidas conhecidas
 

@@ -11,7 +11,7 @@ from session_fixtures import (  # noqa: E402
     sessions,
     SessionFixture,
 )
-import backlog_cmd  # noqa: E402
+from redemoinho_cli.features.backlog import command as backlog_cmd  # noqa: E402
 
 
 class TrustTest(SessionFixture):
