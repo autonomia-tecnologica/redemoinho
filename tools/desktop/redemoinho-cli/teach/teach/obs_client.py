@@ -30,7 +30,7 @@ def ws_config() -> dict:
         raise ObsError(f"config do OBS WebSocket não encontrada: {OBS_WS_CONFIG}") from exc
     if not cfg.get("server_enabled"):
         raise ObsError(
-            "OBS WebSocket está desligado. Rode `redemoinho teach install` e abra o OBS."
+            "OBS WebSocket está desligado. Rode `redemoinho install` e abra o OBS."
         )
     return cfg
 
@@ -252,7 +252,7 @@ class Obs:
             try:
                 self.set_item_enabled(scene, obs_layout.DESKTOP, layout == "desktop")
             except ObsError as exc:  # collection installed before this capture existed
-                print(f"[teach-helper] sem captura com ponteiro ({exc}); rode `redemoinho teach install`",
+                print(f"[teach-helper] sem captura com ponteiro ({exc}); rode `redemoinho install`",
                       flush=True)
         item_id = self.item_id(scene, obs_layout.CAMERA_SCENE)
         # The board is captured as a whole and the Ink layer lays everything on it that is not black

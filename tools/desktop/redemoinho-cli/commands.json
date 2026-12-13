@@ -23,7 +23,7 @@
       }
     },
     "install": {
-      "description": "Instala a CLI: aponta ~/.local/bin/redemoinho para este checkout (--dry-run só mostra)",
+      "description": "Instala a CLI (aponta ~/.local/bin/redemoinho para este checkout) e o que cada extensão precisa (--dry-run só mostra)",
       "builtin": true
     },
     "hooks": {

@@ -6,11 +6,14 @@ runs in a subprocess, exactly like `redemoinho` runs it.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 if str(HERE) not in sys.path:
@@ -308,6 +311,28 @@ class ExtensionTest(unittest.TestCase):
 
         self.assertEqual(result.returncode, 2)
         self.assertIn("schema 2", result.stderr)
+
+
+class InstallStep(unittest.TestCase):
+    """`redemoinho install` is the only install: extensions declare a script, not a command."""
+
+    def test_no_extension_offers_its_own_install_command(self):
+        from redemoinho_cli.app import allowlist
+        from redemoinho_cli.ext import manifest
+
+        for folder in allowlist.load_allowlist().extensions:
+            for command in manifest.load(folder).commands.values():
+                with self.subTest(command=command.name):
+                    self.assertNotIn("install", command.subcommands)
+
+    def test_dry_run_runs_no_script(self):
+        from redemoinho_cli.app import builtins
+
+        with mock.patch.object(builtins.subprocess, "run") as run, \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(builtins.extension_installs(dry=True), 0)
+        run.assert_not_called()
+        self.assertIn("teach", out.getvalue())
 
 
 if __name__ == "__main__":
