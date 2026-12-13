@@ -119,6 +119,8 @@ def scene(name: str, items: list[dict]) -> dict:
 def build_scenes() -> tuple[list[dict], list[dict]]:
     """Return (sources, scenes): one scene "Program" over two nested scenes."""
     screen = source(L.SCREEN, "pipewire-screen-capture-source", {"RestoreToken": "", "ShowCursor": False})
+    # the portal fixes the pointer when the capture is created, so the desktop needs its own
+    desktop = source(L.DESKTOP, "pipewire-screen-capture-source", {"RestoreToken": "", "ShowCursor": True})
     camera = source(
         L.CAMERA_SOURCE,
         "v4l2_input",
@@ -177,10 +179,11 @@ def build_scenes() -> tuple[list[dict], list[dict]]:
             item(L.SCREEN, screen["uuid"], 1),
             item(L.CAMERA_SCENE, camera_scene["uuid"], 2),
             item(L.INK_SCENE, ink_scene["uuid"], 3),
+            {**item(L.DESKTOP, desktop["uuid"], 5), "visible": False},
             item(L.CURTAIN, curtain["uuid"], 4),
         ],
     )
-    sources = [screen, camera, camera_off, curtain]
+    sources = [screen, desktop, camera, camera_off, curtain]
     scenes = [program, camera_scene, ink_scene]
     return sources, scenes
 

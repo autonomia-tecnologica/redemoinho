@@ -242,7 +242,7 @@ def check_layout(cfg: dict, problems: list[str], t) -> str | None:
             t("doctor.scene_layers", scene=layout.PROGRAM, found=names, expected=layout.PROGRAM_ITEMS)
         )
     for item in items:
-        if item["name"] != layout.CAMERA_SCENE and not item["enabled"]:
+        if item["name"] not in (layout.CAMERA_SCENE, layout.DESKTOP) and not item["enabled"]:
             problems.append(t("doctor.scene_disabled", scene=layout.PROGRAM, item=item["name"]))
     return None
 

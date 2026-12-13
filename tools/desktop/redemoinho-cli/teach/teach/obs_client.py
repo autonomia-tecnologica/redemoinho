@@ -248,6 +248,12 @@ class Obs:
         """Camera item of Program: "full" frame, "corner" (medium, lower right) or "off"; "desktop"
         is off without the ink layer."""
         width, height = obs_layout.CANVAS
+        if layout in ("off", "corner", "full", "desktop"):
+            try:
+                self.set_item_enabled(scene, obs_layout.DESKTOP, layout == "desktop")
+            except ObsError as exc:  # collection installed before this capture existed
+                print(f"[teach-helper] sem captura com ponteiro ({exc}); rode `redemoinho teach install`",
+                      flush=True)
         item_id = self.item_id(scene, obs_layout.CAMERA_SCENE)
         # The board is captured as a whole and the Ink layer lays everything on it that is not black
         # over the camera. With the camera full, the board only carries the "CÂMERA" label, so the
