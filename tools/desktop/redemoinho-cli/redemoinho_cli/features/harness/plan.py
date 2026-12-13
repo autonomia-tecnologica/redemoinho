@@ -14,7 +14,6 @@ from redemoinho_cli.features.harness import common
 from redemoinho_cli.features.harness import hooks as claude_hooks
 from redemoinho_cli.features.harness import manifest as manifests
 from redemoinho_cli.features.harness import policy as policy_files
-from redemoinho_cli.features.harness import shim as claude_shim
 
 
 def _item(ui, action, path):
@@ -35,13 +34,9 @@ def _config(ui):
     """Preview config.yaml; returns (manage, harness_managed) as the existing file has them."""
     ui.section(t("installer.config.title"))
     path = common.config_path()
-    legacy = common.legacy_config_path()
     if not path.exists() and not path.is_symlink():
-        if legacy.exists() or legacy.is_symlink():
-            ui.warn(t("installer.config.legacy", legacy=common.display(legacy), config=common.display(path)))
-        else:
-            _item(ui, "create", path)
-            ui.line(t("installer.plan.answers"))
+        _item(ui, "create", path)
+        ui.line(t("installer.plan.answers"))
         return True, True
     try:
         data = agent_config.read_config_file(path)
@@ -50,11 +45,6 @@ def _config(ui):
         return None
     _item(ui, "update", path)
     ui.line(t("installer.plan.answers"))
-    profiles = data.get("profiles")
-    removed, _agent = agent_config.migrate_legacy_profiles(dict(profiles) if isinstance(profiles, dict) else {},
-                                                           data.get("agent"))
-    if removed:
-        ui.line(t("installer.plan.profiles_removed", names=", ".join(sorted(removed))))
     return data.get("manage") is not False, data.get("harness_managed") is not False
 
 
@@ -77,14 +67,6 @@ def _policy(ui, source):
             if path.is_dir() or "__pycache__" in path.parts or path in wanted or path in generated:
                 continue
             _item(ui, "delete", path)
-
-
-def _shim(ui):
-    path = claude_shim.shim_path()
-    if path.is_file():
-        existing = path.read_text(encoding="utf-8")
-        if claude_shim.strip_shim(existing) != existing:
-            ui.line(t("installer.plan.shim", path=common.display(path)))
 
 
 def _hooks(ui):
@@ -121,9 +103,6 @@ def install(ui):
     ui.section(t("installer.plan.state"))
     for directory in (paths.config_dir(), paths.state_dir(), common.state_dir()):
         _item(ui, "keep" if directory.is_dir() else "create", directory)
-    for legacy in (paths.legacy_config_dir(), paths.legacy_install_dir(), paths.legacy_state_dir()):
-        if legacy.is_dir():
-            ui.line(t("installer.plan.migrate", path=common.display(legacy)))
 
     ui.section(t("installer.cli.title"))
     link = common.HOME / common.CLI_DIR / "redemoinho"
@@ -154,7 +133,6 @@ def install(ui):
         _policy(ui, source)
     else:
         ui.line(t("installer.harness_managed.skipped"))
-    _shim(ui)
 
     ui.section(t("installer.hooks.title"))
     if not manage:

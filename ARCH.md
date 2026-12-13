@@ -68,6 +68,9 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
   comando e diff vão para a Fila, sempre, nunca soltos no chat. O backlog é o banco de tarefas.
 - As regras são o conjunto de decisões em `redemoinho decisions`; consulte o estado completo antes
   de trabalhar.
+- O `HARNESS.md` não existe mais: o harness instalado guarda só `enforced.yaml` e `source.json`, sem
+  texto nem `rules/`, e o install/update removem a cópia antiga. O texto em `docs/harness/` é
+  histórico para pessoas, não regra de agente.
 - O controle determinístico é o `forced-harness`; texto de harness é inferência, não garantia.
 - `forced-harness` é a superfície única de conversa: TUI, ACP e ferramentas agnósticas.
 - Ele orquestra backlog, plano e tarefa, e chama Claude, Codex e OpenCode como subagentes.
@@ -93,6 +96,8 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - `make lint`, `make test` e `make check` são a validação; a CI roda a mesma sequência.
 - Decisão nova entra primeiro no JSONL; documento é atualizado depois.
 - Mudou pasta, dono ou dívida, o JSONL muda no mesmo commit.
+- O projeto é modelo de referência, não produto: não guarda código de transição suave e atualizar
+  pode quebrar o uso.
 
 ## Detalhe
 

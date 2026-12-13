@@ -16,8 +16,9 @@ the whole state validates, and this command line never edits it.
     redemoinho decisions import [--src DIR] [--dest DIR] [--only LISTA]
 
 Context: prints the state an agent reads, by domain file; it is the only way an agent reads the
-decisions (the old `digest` subcommand is gone; the installer still renders its HARNESS.md from
-`decisions.harness_digest`, in code). Every agent-facing view (context, topic, open and the summary
+decisions. The old `digest` subcommand is gone and the installer no longer renders a harness text;
+`decisions.harness_digest` remains only for inspection and tests. Every agent-facing view (context,
+topic, open and the summary
 lists) leaves out a decision whose last review is a rejection: it stays in the state, inert, until
 the person approves it again. The validator subcommands expose the package modules that used to
 be standalone scripts: the report body keeps its existing words, and every other message the person

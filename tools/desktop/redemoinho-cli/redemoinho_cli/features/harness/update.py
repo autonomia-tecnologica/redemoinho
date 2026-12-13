@@ -9,9 +9,8 @@
      kind, path and value; the identities already applied are kept in state/config-offered.json next
      to config.yaml, so a pattern the person removed does not come back.
   2. the installed harness (~/.local/share/ai-workspace/harness): drift.check() reports it and
-     policy_files.overlay_harness writes harness_source() over it: this checkout's docs/harness (rules/ included),
-     or the canonical source only when there is none. Only what the overlay installed before (state/
-     harness-overlay.json) and the source no longer has is removed; enforced.yaml, source.json and extras stay.
+     policy_files.overlay_harness replaces the managed copy with this checkout's policy
+     (`docs/harness/enforced.yaml`), or the canonical source only when there is none.
   3. the installed security/ files (gate.py and its modules, paths.py, yaml_min.py, i18n/pt-BR.json):
      byte compare with this checkout, the same files that policy_files.install_policy_files writes.
      Applying copies them again, on its own, even when the harness itself has no drift. Missing files
@@ -352,9 +351,6 @@ def show():
     print(t("config.show.path", path=str(path)))
     if path.is_file():
         print(path.read_text(encoding="utf-8").rstrip("\n"))
-    elif store.legacy_path().is_file():
-        print(t("config.show.legacy", path=str(store.legacy_path())))
-        print(store.legacy_path().read_text(encoding="utf-8").rstrip("\n"))
     else:
         print(t("config.show.missing"))
     store.read_config()

@@ -1,8 +1,9 @@
-"""`decisions.harness_digest` (redemoinho_cli/features/decisions/records.py), used by the installer, and the gone subcommand.
+"""`decisions.harness_digest` (redemoinho_cli/features/decisions/records.py) and the gone subcommand.
 
-The digest is the generated HARNESS.md: only decided harness principles, rules and constraints,
-one topic heading and one line per node with its id. Every test reads a temporary state, so the
-real `docs/decisions/data/` is only read by the budget test against the current repository.
+The digest is an in-memory rule index: only decided harness principles, rules and constraints, one
+topic heading and one line per node with its id. It is not installed. Every test reads a temporary
+state, so the real `docs/decisions/data/` is only read by the budget test against the current
+repository.
 """
 import json
 import os
@@ -102,7 +103,7 @@ class HarnessDigestTests(unittest.TestCase):
     def test_current_state_is_under_the_public_budget(self):
         text = decisions.harness_digest()
         self.assertLessEqual(len(text.encode("utf-8")), 25_000)
-        self.assertIn("# HARNESS.md", text)
+        self.assertIn("# Harness", text)
 
 
 class DigestCommandTests(unittest.TestCase):

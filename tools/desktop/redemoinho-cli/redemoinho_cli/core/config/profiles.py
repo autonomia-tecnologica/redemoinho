@@ -7,10 +7,7 @@ HARNESS_CLAUDE = "claude"
 
 
 def agent_name():
-    """Chosen agent (config.yaml "agent"); falls back to "claude" when unset or not a profile.
-
-    `agent` is a legacy key: the config example no longer carries it, but an existing config still
-    names its default profile this way."""
+    """Chosen agent (config.yaml "agent"); falls back to "claude" when unset or not a profile."""
     profiles = store.read_config().get("profiles", {})
     name = store.read_config().get("agent", "claude")
     return name if name in profiles or name == "claude" else "claude"
@@ -33,7 +30,7 @@ def profile_names():
 
 
 def _profile_value(name):
-    """Raw value of a profile in config.yaml: a command string (legacy) or a mapping."""
+    """Raw value of a profile in config.yaml: a command string or a mapping."""
     profiles = store.read_config().get("profiles", {})
     return profiles.get(name) if isinstance(profiles, dict) else None
 
@@ -70,7 +67,7 @@ def profile_command(name=None):
 def profile_settings(name=None):
     """Extra settings of a profile (the `settings` map of a mapping profile).
 
-    None means a legacy string profile: its command owns `--settings`, so the workspace does not generate
+    None means a string profile: its command owns `--settings`, so the workspace does not generate
     one. {} means a profile with no extra settings (the harness base is still generated)."""
     value = _profile_value(name or agent_name())
     if not isinstance(value, dict):

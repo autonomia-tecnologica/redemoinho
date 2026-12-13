@@ -1,4 +1,8 @@
-# HARNESS.md (histórico; o instalado é gerado do JSONL)
+# Harness (documento histórico; não é instalado)
+
+Documento histórico do texto de regras aposentado. O `HARNESS.md` não existe mais: a regra canônica é
+o JSONL em `docs/decisions/data/` e o harness instalado guarda só `enforced.yaml` e `source.json`.
+Este arquivo permanece porque registros arquivados citam suas linhas como origem.
 
 Regras operacionais para a LLM, só com tópicos: o texto é enxuto de propósito para gastar menos token
 em toda sessão. Descrição e histórico em `rules/`; bloqueios em `enforced.yaml`. Caminho em crase é relativo à pasta do harness.
@@ -186,7 +190,7 @@ Termo ou motivo: `rules/glossary.md`, quando não estiver claro.
   priorizar algo por cima, e o `Decidido` dela vence.
 - Quatro pilares, nessa ordem: segurança, arquitetura, harness, documentação. Item que toca um deles é
   `P0` e vem antes, na ordem do pilar mais alto; o resto vem depois.
-- Categorias fixas: `Segurança` (freio em código), `HARNESS.md` (regra escrita) e `Arquitetura`
+- Categorias fixas: `Segurança` (freio em código), `Harness` (regra escrita) e `Arquitetura`
   (camadas, dono único, eventos, UI, ciclo de vida e dívida de desenho; freio em `tests/test_architecture.py`).
 - Status explícito do item: `ready`, `blocked` ou `done`; só `ready` despacha.
 - `blocked: decisão X` quando a decisão é grande; a sessão pergunta e, respondida, volta para `ready`.

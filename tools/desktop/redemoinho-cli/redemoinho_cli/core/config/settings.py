@@ -36,7 +36,7 @@ def settings_dir():
 
 
 def _has_settings_flag(command):
-    """True when the command already passes `--settings` (a legacy profile that owns its file)."""
+    """True when the command already passes `--settings` (a string profile that owns its file)."""
     return bool(_SETTINGS_FLAG.search(command))
 
 

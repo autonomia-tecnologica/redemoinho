@@ -21,7 +21,7 @@ class ClaudeAdapter(Adapter):
     def prepare(self, profile=None):
         """Generated settings of the profile (harness hooks, deny rules, profile settings).
 
-        "" when the profile has no generated settings: `manage: false` or a legacy command that
+        "" when the profile has no generated settings: `manage: false` or a string profile whose command
         already owns `--settings`."""
         path = settings.ensure_profile_settings(self.profile_name(profile))
         self._settings = str(path) if path else ""

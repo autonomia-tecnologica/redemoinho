@@ -31,12 +31,6 @@ itens:
     tipo: deny
     alvo: Bash
     padrao: "doas *"
-
-  - id: F07
-    regra: "Read the harness before writing"
-    texto: rules/agents.md
-    tipo: lembrete
-    alvo: "Write|Edit|NotebookEdit"
 """
 
 
@@ -100,7 +94,7 @@ class SettingsTest(unittest.TestCase):
             "model": "deepseek-flash",
             "apiKeyHelper": "pass show deepseek/api-key",
             "permissions": {"defaultMode": "bypassPermissions", "deny": ["Bash(rm -rf:*)"]},
-            "hooks": {"SessionStart": []},          # a profile cannot replace the forced hooks
+            "hooks": {"PreToolUse": []},           # a profile cannot replace the forced hooks
         })
         proc = self.ensure("deepseek")
         self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -117,8 +111,8 @@ class SettingsTest(unittest.TestCase):
         # missing path (a non-zero hook would block every prompt)
         self.assertEqual(settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"],
                          f'"${{WS_PYTHON:-python3}}" "{ROOT / "security" / "gate.py"}"')
-        self.assertIn("SessionStart", settings["hooks"])
-        self.assertTrue(settings["hooks"]["SessionStart"])
+        self.assertIn("PreToolUse", settings["hooks"])
+        self.assertTrue(settings["hooks"]["PreToolUse"])
 
     def test_generated_settings_has_no_literal_key_and_is_private(self):
         self.mapping_profile({

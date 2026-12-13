@@ -139,8 +139,8 @@ arquivo que a sessão edita.
 sessões (sessões que uma sessão de IA deixou) de cada repo próprio. Existe porque coisa importante
 se perde no texto longo da IA (`MANIFESTO.md`, item 7): pedido vai em texto aberto; decisão, comando
 e diff para avaliar chegam aqui, numa fila. A CLI é em inglês (comando e flags); a tela é interface para a pessoa e fala pt-BR, com os
-textos de `i18n/pt-BR.json`. Formato da sessão e do backlog: `docs/harness/rules/sessions.md` e
-`docs/harness/rules/backlog.md`.
+textos de `i18n/pt-BR.json`. O formato é validado por `redemoinho backlog --check`; a regra canônica
+está em `docs/decisions/data/`, e o detalhe histórico em `docs/harness/rules/`.
 
 ```text
 redemoinho backlog [--repo <nome>]           # a tela (sem terminal, o mesmo que --plain)

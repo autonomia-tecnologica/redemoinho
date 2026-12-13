@@ -1,4 +1,4 @@
-"""Parser for the backlog JSONL records (docs/harness/rules/backlog.md): pure, it never writes.
+"""Parser for the backlog JSONL records (decisions in docs/decisions/data/): pure, it never writes.
 
 Format 1 is the old one (title, `Descrição`, `Categoria`, the optional fields). Format 2 is declared by a
 `Formato: 2` line at the top and makes `Tipo` and `Pilar` mandatory too, with the tracker fields
@@ -16,14 +16,14 @@ AREA = re.compile(r"^###\s+(\S.*?)\s*$")
 # "a validar" is legacy: backlogs written before the section was dropped still carry it. Its items are
 # closed (not listed, their ids count as done), so the panel never shows them and no backlog turns "sem formato".
 SECTIONS = {"refinadas": "ready", "a refinar": "refine", "a validar": "validate"}
-# Escala do harness (docs/harness/rules/backlog.md): P0 blocks the current goal or is a safety/data risk,
+# Escala do backlog (decisões em docs/decisions/data/): P0 blocks the current goal or is a safety/data risk,
 # P1 is the plan's next step, P2 is improvement/debt without blocking, P3 is an idea/someday.
 PRIORITIES = ("P0", "P1", "P2", "P3")
 DEFAULT_PRIORITY = "P2"
-# Campo `Status` do harness (docs/harness/rules/backlog.md): `ready`, `blocked: <motivo>` ou `done`.
+# Campo `Status` do backlog (decisões em docs/decisions/data/): `ready`, `blocked: <motivo>` ou `done`.
 # Quando presente e válido, vence a seção; ausente ou inválido, vale a seção (ver `status_raw`).
 HARNESS_STATUS = ("ready", "blocked", "done")
-# Tracker fields of format 2 (docs/harness/rules/backlog.md). Values are pt-BR labels of the file.
+# Tracker fields of format 2 (decisões em docs/decisions/data/). Values are pt-BR labels of the file.
 TYPES = ("bug", "feature", "chore", "arquitetura", "segurança", "doc")
 PILLARS = ("segurança", "arquitetura", "harness", "documentação", "nenhum")
 SIZES = ("P", "M", "G")

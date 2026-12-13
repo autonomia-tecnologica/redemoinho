@@ -11,16 +11,10 @@ HOME = Path(os.environ.get("HOME") or Path.home())
 SOURCE_FILE = "source.json"
 
 
-# The old manual harness text stays in the source tree only because canonical records cite it;
-# the installer never copies it: HARNESS.md is generated from the JSONL state.
-HISTORICAL_HARNESS = "harness.md"
-
-
 CLI_DIR = Path(".local", "bin")
 
 
-# Only Claude Code is a supported provider. `migrate_legacy_profiles` removes profiles of the
-# retired OpenCode harness from an existing config; ACP will be the next agent surface.
+# Only Claude Code is a supported provider; ACP will be the next agent surface.
 PROVIDERS = ("claude",)
 
 
@@ -44,10 +38,6 @@ class ManifestError(Exception):
 
 def config_path():
     return paths.config_path()
-
-
-def legacy_config_path():
-    return paths.legacy_config_path()
 
 
 def state_dir():

@@ -174,7 +174,7 @@ Apagar a `~/.claude` e recomeçar é um teste de idempotência do harness. O que
 |---|---|
 | hooks do gate, `permissions.deny` e `sandbox` no `settings.json` | `redemoinho harness update` (passo "Hooks do Claude Code": `redemoinho hooks install`); cria o arquivo se faltar, junta com o que existe e guarda `settings.json.bak-workspace` |
 | harness instalado, `security/`, settings por perfil e o link `~/.local/bin/redemoinho` | `redemoinho harness update` (fora da `~/.claude`) |
-| `CLAUDE.md` global (aponta para o `HARNESS.md`) e os hooks `block-godot-window.py` e `godot-capture-sandbox.sh` | kit público: `home/.claude/`, ligado por `bin/link-configs.sh` |
+| `CLAUDE.md` global (aponta para o `AGENTS.md`) e os hooks `block-godot-window.py` e `godot-capture-sandbox.sh` | kit público: `home/.claude/`, ligado por `bin/link-configs.sh` |
 | seleção do tema (`theme`) | kit público: alvo `claude-theme` do `env/manifest.yaml`, via `bin/apply-env.py` |
 | arquivo do tema `~/.claude/themes/redemoinho.json` | `redemoinho theme` (gera `brand/dist/` e copia); o update não o cria |
 | preferências, plugins habilitados, marketplaces extras, atribuição de commit e `autoMode` | alvo `claude-settings-prefs` de `dotfiles/env/manifest.yaml` |
