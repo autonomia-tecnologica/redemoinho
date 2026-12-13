@@ -452,7 +452,8 @@ class Shared:
                 self.obs.set_camera_layout("full")
                 self.obs.set_record_dir(str(self._record_folder()))
                 # applied live, so an already installed collection gets them without a reinstall
-                self.obs.set_input_settings(obs_layout.SCREEN, {"ShowCursor": False})
+                self.obs.set_input_settings(obs_layout.SCREEN,
+                                            {"ShowCursor": obs_layout.POINTER[obs_layout.SCREEN]})
                 self.obs.set_input_volume(obs_layout.MIC_SOURCE, obs_layout.MIC_VOLUME)
             except ObsError as exc:
                 print(f"[teach-helper] program scene in OBS: {exc}", flush=True)
