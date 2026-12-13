@@ -387,17 +387,14 @@ class TmuxOwnerTest(unittest.TestCase):
 # do not exist yet are frozen here with a reason; this allowlist only shrinks.
 COMMAND_META = frozenset({"list", "help", "version"})
 COMMAND_FOLDER_DEBT = {
-    "atchi": "external extension still declares tools/desktop/atchi as its path",
     "backlog": "screen, store and sessions still live in src/backlog*.py",
     "claude-statusline": "script still lives in apps/brand-generator/desktop/claude-statusline.py",
     "completion": "command still lives in src/completion.py",
-    "decisions": "review, validation and import still live in src/decisions*.py",
-    "doctor": "drift check still lives in src/drift.py",
-    "harness": "installer still lives in src/installer.py; the config steps still live in src/config_cmd.py",
-    "hooks": "hook registration still lives in src/installer.py",
-    "install": "link installer still lives in src/links.py",
-    "theme": "theme generator still lives in src/theme_cmd.py",
-    "vars": "values owner and its synonyms still live in src/values_cmd.py",
+    "decisions": "lives in redemoinho_cli/features/decisions/; no homonymous folder yet",
+    "doctor": "lives in redemoinho_cli/features/doctor/; no homonymous folder yet",
+    "harness": "lives in redemoinho_cli/features/harness/; no homonymous folder yet",
+    "hooks": "hook registration lives in redemoinho_cli/features/harness/hooks.py; no homonymous folder yet",
+    "install": "link installer lives in redemoinho_cli/features/harness/links.py; no homonymous folder yet",
 }
 
 
@@ -446,9 +443,10 @@ class CommandFolderTest(unittest.TestCase):
         self.assertEqual(empty, [], "debt folder without a reason: " + repr(empty))
 
     def test_synonyms_declare_the_owner_folder(self):
-        for name in ("set", "get", "unset"):
+        manifest = json.loads((ROOT / "vars" / "redemoinho-extension.json").read_text(encoding="utf-8"))
+        for name in ("vars", "set", "get", "unset"):
             with self.subTest(command=name):
-                self.assertEqual(self.commands[name].get("folder"), "vars")
+                self.assertIn(name, manifest["commands"])
 
     def test_group_one_commands_already_have_their_folder(self):
         for name in ("vm", "emulation"):

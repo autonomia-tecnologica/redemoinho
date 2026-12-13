@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "theme",
+  "api": 2,
+  "commands": {
+    "theme": {
+      "description": "Gera e adota o tema Redemoinho no desktop",
+      "entry": "redemoinho_theme.command:main"
+    }
+  }
+}

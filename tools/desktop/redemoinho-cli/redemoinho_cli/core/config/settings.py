@@ -8,6 +8,8 @@ from pathlib import Path
 
 from redemoinho_cli.base import paths
 from redemoinho_cli.base.i18n import t
+from redemoinho_cli.core.ai_env import render as ai_env_render
+from redemoinho_cli.core.ai_env import rules as ai_env
 from redemoinho_cli.core.config import profiles, store
 
 BASE = Path(__file__).resolve().parents[3]   # CLI root
@@ -84,8 +86,6 @@ def security_base_settings():
     policy is worse than none."""
     settings = _gate_base_settings()
     try:
-        import ai_env
-        import ai_env_render
         rules = ai_env.effective_rules(ai_env.repo_root(), "claude")
         ai_env_render.merge_fragment(settings, ai_env_render.claude_fragment(rules))
     except ai_env.EnvError as error:

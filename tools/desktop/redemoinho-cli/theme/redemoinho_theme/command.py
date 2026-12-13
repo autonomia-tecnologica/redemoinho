@@ -6,6 +6,9 @@ VLC and KDE fragments and reloads Sway, Waybar and Dunst. Firefox is opt-in (`--
 installs a `user.js` with the native theme and wallpaper preferences. The Claude Code theme is a
 drop-in file; `settings.json` stays with the person.
 
+Extension of the CLI: it imports only `redemoinho_cli.ext.api`, and the brand generator runs as a
+process.
+
 Environment: REDEMOINHO_ROOT (default: the checkout this CLI runs from).
 """
 import configparser
@@ -18,10 +21,9 @@ import sys
 import time
 from pathlib import Path
 
-from i18n import t
+from redemoinho_cli.ext import api
 
 PROGRAM = "redemoinho theme"
-CLI_ROOT = Path(__file__).resolve().parent.parent
 
 
 def home():
@@ -32,12 +34,9 @@ def xdg_config():
     return Path(os.environ.get("XDG_CONFIG_HOME") or home() / ".config")
 
 
-def default_root():
-    return Path(os.environ.get("REDEMOINHO_ROOT") or CLI_ROOT.parent.parent.parent)
-
-
 class Theme:
-    def __init__(self, root, dry_run=False, reload=True, firefox=False):
+    def __init__(self, ctx, root, dry_run=False, reload=True, firefox=False):
+        self.ctx = ctx
         self.root = Path(root)
         self.brand = self.root / "brand"
         self.code = self.root / "apps" / "brand-generator"
@@ -48,10 +47,10 @@ class Theme:
 
     # --- helpers ----------------------------------------------------------------------------
     def say(self, key, **kw):
-        print(t(key, **kw))
+        self.ctx.out.say(self.ctx.t(key, **kw))
 
     def warn(self, key, **kw):
-        print(t(key, **kw), file=sys.stderr)
+        self.ctx.out.err(self.ctx.t(key, **kw))
 
     def run(self, *argv):
         if self.dry_run:
@@ -248,9 +247,8 @@ class Theme:
 
     def apply(self):
         if not (self.code / "theme" / "make_theme.py").is_file():
-            print(t("theme.error", program=PROGRAM,
-                    error=t("theme.no_make_theme", path=str(self.code / "theme" / "make_theme.py"))),
-                  file=sys.stderr)
+            self.warn("theme.error", program=PROGRAM, error=self.ctx.t(
+                "theme.no_make_theme", path=str(self.code / "theme" / "make_theme.py")))
             return 1
         self.generate()
         self.adopt()
@@ -261,12 +259,11 @@ class Theme:
         return 0
 
 
-def main(argv=None):
-    argv = list(sys.argv[1:] if argv is None else argv)
+def main(ctx, argv):
     options = {"dry_run": False, "reload": True, "firefox": False}
     for arg in argv:
         if arg in ("-h", "--help"):
-            print(t("theme.help", program=PROGRAM))
+            ctx.out.say(ctx.t("theme.help", program=PROGRAM))
             return 0
         if arg == "--dry-run":
             options["dry_run"] = True
@@ -275,15 +272,11 @@ def main(argv=None):
         elif arg == "--firefox":
             options["firefox"] = True
         else:
-            print(t("theme.error", program=PROGRAM, error=t("theme.unknown_option", option=arg)),
-                  file=sys.stderr)
+            ctx.out.err(ctx.t("theme.error", program=PROGRAM,
+                              error=ctx.t("theme.unknown_option", option=arg)))
             return 2
     try:
-        return Theme(default_root(), **options).apply()
+        return Theme(ctx, api.checkout_root(), **options).apply()
     except subprocess.CalledProcessError as error:
-        print(t("theme.error", program=PROGRAM, error=str(error)), file=sys.stderr)
+        ctx.out.err(ctx.t("theme.error", program=PROGRAM, error=str(error)))
         return 1
-
-
-if __name__ == "__main__":
-    sys.exit(main())

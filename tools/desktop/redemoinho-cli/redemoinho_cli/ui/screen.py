@@ -1,6 +1,6 @@
 """The one TUI standard of the CLI: brand colors, styles, list refill, tab navigation and CSS.
 
-`tui/app.py` (with the session screens of `tui/screens.py`) and `decisions_tui.py` draw with
+`tui/app.py` (with the session screens of `tui/screens.py`) and `features/decisions/tui/app.py` draw with
 this module and `brand_palette`, so every screen has the same look, the same keys and the same
 color rule. Textual (and Rich, which comes with it) is optional: this module imports it only inside
 functions, and `TAB_BINDINGS` is built on first access.

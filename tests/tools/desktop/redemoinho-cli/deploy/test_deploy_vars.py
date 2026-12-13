@@ -1,14 +1,13 @@
-"""The conf -> Ansible extra-vars mapping (`src/deploy_vars.py`), without Ansible or the network."""
+"""The conf -> Ansible extra-vars mapping (`deploy/redemoinho_deploy/house_vars.py`), without Ansible or the network."""
 import json
 import sys
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-SRC = ROOT / "src"
-sys.path.insert(0, str(SRC))
+ROOT = Path(__file__).resolve().parents[5] / "tools" / "desktop" / "redemoinho-cli"
+sys.path[:0] = [str(ROOT), str(ROOT / "deploy")]
 
-import deploy_vars  # noqa: E402
+from redemoinho_deploy import house_vars as deploy_vars  # noqa: E402
 
 VALUES = {
     "DOMAIN": "example.test",

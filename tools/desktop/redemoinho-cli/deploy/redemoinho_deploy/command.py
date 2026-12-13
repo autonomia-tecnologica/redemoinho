@@ -26,22 +26,19 @@ Config (`~/.config/ai-workspace/config.yaml`), all optional:
           ssh: true                              # false = local connection, no SSH agent needed
           # With `dir`, `inventory` is relative to <root>/<dir>/ansible (the legacy host layout).
 
+Extension of the CLI: it imports only `redemoinho_cli.ext.api`.
+
 Environment: REDEMOINHO_ROOT (default: the checkout this CLI runs from).
 """
 import os
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
-import deploy_plan
-import deploy_vars
-import lib
-import values_cmd
-from i18n import t
+from redemoinho_cli.ext import api
+from redemoinho_deploy import house_vars, plan
 
 PROGRAM = "redemoinho deploy"
-CLI_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ROOT = "instance"
 # The hosts the CLI knows (docs/architecture.md: nas, vps, desktop). `dir` and the rest can be overridden in config.
 DEFAULT_HOSTS = {
@@ -59,14 +56,9 @@ DEFAULT_HOSTS = {
 SSH_ARGS = "-o ControlMaster=auto -o ControlPersist=10m"
 
 
-def checkout_root():
-    return Path(os.environ.get("REDEMOINHO_ROOT") or CLI_ROOT.parent.parent.parent)
-
-
 def settings():
     """Hosts and root, defaults overridden by the `deploy:` section of the config."""
-    section = lib.read_config().get("deploy")
-    section = section if isinstance(section, dict) else {}
+    section = api.config_section("deploy")
     root = section.get("root") if isinstance(section.get("root"), str) else DEFAULT_ROOT
     hosts = {name: dict(spec) for name, spec in DEFAULT_HOSTS.items()}
     custom = section.get("hosts")
@@ -86,22 +78,22 @@ def settings():
     return root, hosts
 
 
-def say(key, **kw):
-    print(t(key, **kw))
+def say(ctx, key, **kw):
+    ctx.out.say(ctx.t(key, **kw))
 
 
-def warn(key, **kw):
-    print(t(key, **kw), file=sys.stderr)
+def warn(ctx, key, **kw):
+    ctx.out.err(ctx.t(key, **kw))
 
 
-def parse(argv):
+def parse(ctx, argv):
     """(host, check, tags, login_user, ask_become) or an int exit code (0 for help, 2 for a usage error)."""
     host, check, tags, login_user, ask_become = None, False, None, None, True
     args = list(argv)
     while args:
         arg = args.pop(0)
         if arg in ("-h", "--help"):
-            say("deploy.help", program=PROGRAM)
+            say(ctx, "deploy.help", program=PROGRAM)
             return 0
         if arg == "--check":
             check = True
@@ -111,27 +103,27 @@ def parse(argv):
             ask_become = False
         elif arg == "--tags":
             if not args:
-                warn("deploy.unknown_option", option=arg, program=PROGRAM)
+                warn(ctx, "deploy.unknown_option", option=arg, program=PROGRAM)
                 return 2
             tags = args.pop(0)
         elif arg == "--login-user":
             if not args:
-                warn("deploy.unknown_option", option=arg, program=PROGRAM)
+                warn(ctx, "deploy.unknown_option", option=arg, program=PROGRAM)
                 return 2
             login_user = args.pop(0)
             if not login_user:
-                warn("deploy.unknown_option", option=arg, program=PROGRAM)
+                warn(ctx, "deploy.unknown_option", option=arg, program=PROGRAM)
                 return 2
         elif arg.startswith("-"):
-            warn("deploy.unknown_option", option=arg, program=PROGRAM)
+            warn(ctx, "deploy.unknown_option", option=arg, program=PROGRAM)
             return 2
         elif host is None:
             host = arg
         else:
-            warn("deploy.usage", program=PROGRAM)
+            warn(ctx, "deploy.usage", program=PROGRAM)
             return 2
     if host is None:
-        warn("deploy.usage", program=PROGRAM)
+        warn(ctx, "deploy.usage", program=PROGRAM)
         return 2
     return host, check, tags, login_user, ask_become
 
@@ -144,40 +136,40 @@ def agent_ready():
         return False
 
 
-def house_extra_vars():
+def house_extra_vars(ctx):
     """(extra-vars dict, error code): the VPS values rendered from `instance/redemoinho.yaml`.
 
     The instance root follows `redemoinho vars` (REDEMOINHO_ROOT + `deploy.root`), so the conf
     is the same file the CLI writes. A missing key stops before the playbook and names only the key.
     """
-    instance = values_cmd.instance_root()
-    conf = instance / values_cmd.FILE_NAME
+    instance = api.house_values.instance_root()
+    conf = instance / api.house_values.FILE_NAME
     try:
-        _, values = values_cmd.load_document(instance)
-        return deploy_vars.extra_vars(values), 0
-    except deploy_vars.MissingHouseValue as error:
-        warn("deploy.missing_house_value", path=str(conf), keys=", ".join(error.keys))
-    except deploy_vars.InvalidHouseValue as error:
-        warn("deploy.invalid_house_value", path=str(conf), key=error.key, expected=error.expected)
+        _, values = api.house_values.load_document(instance)
+        return house_vars.extra_vars(values), 0
+    except house_vars.MissingHouseValue as error:
+        warn(ctx, "deploy.missing_house_value", path=str(conf), keys=", ".join(error.keys))
+    except house_vars.InvalidHouseValue as error:
+        warn(ctx, "deploy.invalid_house_value", path=str(conf), key=error.key, expected=error.expected)
     except ValueError:
-        warn("deploy.broken_conf", path=str(conf))
+        warn(ctx, "deploy.broken_conf", path=str(conf))
     return None, 1
 
 
-def write_extra_vars(mapping):
+def write_extra_vars(ctx, mapping):
     """(path, error code): the temporary `-e @file`, or a clear failure when it cannot be written."""
     try:
-        return deploy_vars.write_extra_vars(mapping), 0
+        return house_vars.write_extra_vars(mapping), 0
     except OSError:
-        warn("deploy.extra_vars_write_failed")
+        warn(ctx, "deploy.extra_vars_write_failed")
         return None, 1
 
 
-def run(host, check, tags, login_user=None, ask_become=True):
-    root = checkout_root()
+def run(ctx, host, check, tags, login_user=None, ask_become=True):
+    root = api.checkout_root()
     deploy_root, hosts = settings()
     if host not in hosts:
-        warn("deploy.unknown_host", host=host, hosts=", ".join(sorted(hosts)))
+        warn(ctx, "deploy.unknown_host", host=host, hosts=", ".join(sorted(hosts)))
         return 2
     spec = hosts[host]
     ansible_dir = (
@@ -196,48 +188,48 @@ def run(host, check, tags, login_user=None, ask_become=True):
     workdir = root / spec["workdir"] if spec.get("workdir") else ansible_dir
     for needed in (playbook, inventory):
         if not needed.exists():
-            warn("deploy.no_playbook", path=str(needed))
+            warn(ctx, "deploy.no_playbook", path=str(needed))
             return 1
     if shutil.which("ansible-playbook") is None:
-        warn("deploy.no_ansible")
+        warn(ctx, "deploy.no_ansible")
         return 1
     if spec.get("ssh", True) and not agent_ready():
-        warn("deploy.no_agent")
+        warn(ctx, "deploy.no_agent")
         return 1
     # The VPS values live only in the conf; render them before touching the host.
     extra = None
     plan_file = None
     if host == "vps":
-        extra, code = house_extra_vars()
+        extra, code = house_extra_vars(ctx)
         if code:
             return code
     # The instance may declare extensions. The catalogs feed the render; the NAS manifest is
     # merged in memory and passed as a temporary file, so the extension fragment is never copied
     # into the instance.
-    instance = values_cmd.instance_root()
+    instance = api.house_values.instance_root()
     try:
-        catalog_paths = deploy_plan.catalogs(root, instance)
+        catalog_paths = plan.catalogs(root, instance)
         if host == "vps" and catalog_paths:
             extra = extra or {}
             extra["stacks_render_args"] = [
                 arg for path in catalog_paths for arg in ("--extra-catalog", str(path))
             ]
-        icon_paths = deploy_plan.icon_dirs(root, instance)
+        icon_paths = plan.icon_dirs(root, instance)
         if host == "vps" and icon_paths:
             extra = extra or {}
             extra["vps_extra_icons"] = [str(path) for path in icon_paths]
         if host == "nas":
             manifest_path = instance / "hosts" / host / "deploy.yaml"
-            merged, _ = deploy_plan.merge_host(root, instance, host, manifest_path)
+            merged, _ = plan.merge_host(root, instance, host, manifest_path)
             if merged is not None:
-                plan_file = deploy_plan.write_manifest(merged)
+                plan_file = plan.write_manifest(merged)
                 extra = extra or {}
                 extra["nas_manifest_file"] = str(plan_file)
-    except deploy_plan.PlanError as error:
-        warn("deploy.plan_error", message=str(error))
+    except plan.PlanError as error:
+        warn(ctx, "deploy.plan_error", message=str(error))
         return 1
     except OSError:
-        warn("deploy.extra_vars_write_failed")
+        warn(ctx, "deploy.extra_vars_write_failed")
         return 1
     argv = ["ansible-playbook", "-i", str(inventory), str(playbook)]
     # A senha do become é lida do terminal pelo próprio Ansible (`--ask-become-pass`); nunca vai
@@ -262,11 +254,11 @@ def run(host, check, tags, login_user=None, ask_become=True):
         env["ANSIBLE_CONFIG"] = str(config)
     extra_file = None
     if extra is not None:
-        extra_file, code = write_extra_vars(extra)
+        extra_file, code = write_extra_vars(ctx, extra)
         if code:
             return code
         argv += ["-e", f"@{extra_file}"]
-    say("deploy.running", host=host, mode=t("deploy.mode_check" if check else "deploy.mode_apply"))
+    say(ctx, "deploy.running", host=host, mode=ctx.t("deploy.mode_check" if check else "deploy.mode_apply"))
     try:
         return subprocess.run(argv, cwd=str(workdir), env=env, check=False).returncode
     finally:
@@ -282,8 +274,8 @@ def run(host, check, tags, login_user=None, ask_become=True):
                 pass
 
 
-def main(argv=None):
-    parsed = parse(sys.argv[1:] if argv is None else argv)
+def main(ctx, argv):
+    parsed = parse(ctx, argv)
     if isinstance(parsed, int):
         return parsed
-    return run(*parsed)
+    return run(ctx, *parsed)

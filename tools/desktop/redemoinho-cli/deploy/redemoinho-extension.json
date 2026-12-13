@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "deploy",
+  "api": 2,
+  "commands": {
+    "deploy": {
+      "description": "Faz o deploy de uma máquina com o playbook Ansible do host (--check só mostra, --login-user escolhe a conta da primeira rodada; a senha de administrador é pedida no terminal)",
+      "subcommands": {
+        "nas": "NAS (empurra a instância e aplica o playbook)",
+        "vps": "VPS (VPS)",
+        "desktop": "desktop (desktop, local)"
+      },
+      "entry": "redemoinho_deploy.command:main",
+      "own_help": true
+    }
+  }
+}

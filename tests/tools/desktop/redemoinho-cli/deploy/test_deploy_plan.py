@@ -1,4 +1,4 @@
-"""`deploy_plan`: merge the host manifest with the extensions the instance declares."""
+"""`redemoinho_deploy.plan`: merge the host manifest with the extensions the instance declares."""
 import os
 import stat
 import sys
@@ -6,11 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-SRC = ROOT / "src"
-sys.path.insert(0, str(SRC))
+ROOT = Path(__file__).resolve().parents[5] / "tools" / "desktop" / "redemoinho-cli"
+sys.path[:0] = [str(ROOT), str(ROOT / "deploy")]
 
-import deploy_plan  # noqa: E402
+from redemoinho_deploy import plan as deploy_plan  # noqa: E402
 
 
 CONF = """\

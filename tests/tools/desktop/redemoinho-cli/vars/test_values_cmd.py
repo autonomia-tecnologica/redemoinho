@@ -1,4 +1,4 @@
-"""`redemoinho vars/set/get/unset` (src/values_cmd.py): a temporary instance, nothing outside it."""
+"""`redemoinho vars/set/get/unset` (vars/redemoinho_vars): a temporary instance, nothing outside it."""
 import os
 import subprocess
 import sys
@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
+ROOT = Path(__file__).resolve().parents[5] / "tools" / "desktop" / "redemoinho-cli"
 REDEMOINHO = ROOT / "redemoinho"
 EXPORT = "ansible/files/nas/etc/nas-dns-ll.env"
 

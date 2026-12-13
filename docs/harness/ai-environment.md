@@ -8,7 +8,7 @@ só, versionado, e a configuração de cada ferramenta é gerada dele.
 
 `docs/harness/environment.json` guarda as regras aprovadas. Cada regra tem `id`, `kind`, `pattern`,
 `category`, `owner` (a área que responde por ela, nunca o nome de uma pessoa), `reason`, `decisions` e
-`approved` (`by: person`). O esquema é validado em `src/ai_env.py` e conferido por
+`approved` (`by: person`). O esquema é validado em `redemoinho_cli/core/ai_env/rules.py` e conferido por
 `tests/tools/desktop/redemoinho-cli/test_ai_env.py`.
 
 | `kind` | vira, no Claude Code |
@@ -36,7 +36,7 @@ redemoinho harness explain "<comando>"              o que bloqueia e o que a pes
 `approve` grava a fonte, gera os trechos em `instance/harness/generated/` e oferece rodar
 `redemoinho harness update`, que aplica nas settings do Claude Code. A sessão de IA não aprova: sem
 terminal o comando recusa, e `harness approve`, `harness reject` e a edição de `environment.json`
-são negados ao agente (`BUILTIN_DENY` em `src/ai_env_render.py`).
+são negados ao agente (`BUILTIN_DENY` em `redemoinho_cli/core/ai_env/render.py`).
 
 ## Outra ferramenta (opencode)
 

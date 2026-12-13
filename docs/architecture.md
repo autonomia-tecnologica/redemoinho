@@ -124,7 +124,7 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 |---|---|---|
 | cor e tema | `brand/tokens.json` + `apps/brand-generator/theme/make_theme.py` ([`docs/brand/brand.md`](brand/brand.md)) | muda o token; roda `redemoinho theme` |
 | ícone de marca, serviço e interface | SVG em `brand/`, validado pelos geradores de `apps/brand-generator/` ([`docs/brand/brand.md`](brand/brand.md)) | edita o SVG; roda o validador |
-| tema aplicado | `tools/desktop/redemoinho-cli/src/theme_cmd.py` ([`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md)) | `redemoinho theme` |
+| tema aplicado | `tools/desktop/redemoinho-cli/theme/` ([`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md)) | `redemoinho theme` |
 | ponteiro do `$HOME`; variável e segredo | `dotfiles/bin/link-configs.sh`; `dotfiles/env/manifest.yaml` + `apply-env.py` ([`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md)) | declara em `dotfiles/home/` ou no manifesto e roda o script |
 | build de app e ícone de app | `apps/<nome>/build.py` (APK) ou o build da plataforma em `apps/<nome>/linux/`; `apps/shared/brand_icon.py` ([`docs/apps/apps.md`](apps/apps.md)) | roda na pasta do app |
 | cada chamada a serviço externo | `tools/desktop/atchi/atchi/core/jev.py` (Jev) e o doc de cada stack em `docs/services/<stack>.md` ([`docs/tools/tools.md`](tools/tools.md), [`docs/services/services.md`](services/services.md)) | o módulo/stack chama; nada de socket, servidor ou API própria fora dele |
@@ -260,7 +260,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `dotfiles/env/manifest.yaml` | `apply-env.py` | `apply-env.py` |
 | `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/desktop/redemoinho-cli/secrets/*` e `services/nas/backup` |
 | `ansible/files/<máquina>/*.yaml` | `tools/desktop/redemoinho-cli/deploy/*/render*.py` | a pessoa |
-| `instance/redemoinho.yaml` (valores pessoais que não são segredo) | `tools/desktop/redemoinho-cli` (`values_cmd.py`) | a pessoa e `redemoinho set`/`unset` |
+| `instance/redemoinho.yaml` (valores pessoais que não são segredo) | `tools/desktop/redemoinho-cli` (`redemoinho_cli/core/values.py`) | a pessoa e `redemoinho set`/`unset` |
 | `~/.config/ai-workspace/config.yaml` | `tools/desktop/redemoinho-cli` | a pessoa |
 | `~/.config/ai-workspace/state/` | `tools/desktop/redemoinho-cli` | a ferramenta |
 | backlog local (não versionado) | `tools/desktop/redemoinho-cli`, ids globais | a sessão principal |

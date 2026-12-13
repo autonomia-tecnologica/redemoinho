@@ -4,7 +4,8 @@ The manifest is data, never code: the dispatcher, `--help` and completion read i
 anything from the extension. `complete` maps a subcommand to the subcommand that lists the
 candidates of its argument (`{"start": "lessons"}`): the shell runs that one with stdout piped and
 reads `value<TAB>description` lines, so the extension ships no completion code. `notes` are
-extra lines the CLI prints at the end of the command help. `entry` is `modulo:funcao` (the module
+extra lines the CLI prints at the end of the command help. `own_help` (api 2) passes the help
+arguments to the command. `entry` is `modulo:funcao` (the module
 is importable from the extension root); an `exec` extension declares a relative `path` instead.
 Unknown keys and unknown capabilities fail closed so a typo does not silently weaken the contract.
 """
@@ -17,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from redemoinho_cli.base.names import NAME_RE, RESERVED
-from redemoinho_cli.ext.api import API_VERSION, CAPABILITIES
+from redemoinho_cli.ext.api import CAPABILITIES, SUPPORTED_API
 
 MANIFEST_NAME = "redemoinho-extension.json"
 MANIFEST_SCHEMA = 1
@@ -25,7 +26,7 @@ TYPES = ("python", "exec")
 _IDENTIFIER = re.compile(r"^[A-Za-z_]\w*$")
 _MODULE = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$")
 _TOP_KEYS = {"schema", "id", "api", "type", "capabilities", "commands"}
-_COMMAND_KEYS = {"description", "subcommands", "complete", "notes", "entry", "path", "cwd"}
+_COMMAND_KEYS = {"description", "subcommands", "complete", "notes", "own_help", "entry", "path", "cwd"}
 
 
 class ManifestError(Exception):
@@ -44,6 +45,7 @@ class CommandSpec:
     cwd: Path | None = None
     complete: dict[str, str] = field(default_factory=dict)
     notes: tuple[str, ...] = ()
+    own_help: bool = False
 
 
 @dataclass(frozen=True)
@@ -108,6 +110,15 @@ def _notes(raw: object, name: str) -> tuple[str, ...]:
     return tuple(raw)
 
 
+def _own_help(raw: object, name: str, api: int) -> bool:
+    """API 2: the command prints its own help instead of the one drawn from the manifest."""
+    if raw is None:
+        return False
+    if api < 2 or not isinstance(raw, bool):
+        raise ManifestError(f"{name}: 'own_help' é um booleano da api 2")
+    return raw
+
+
 def _python_command(name: str, raw: dict) -> CommandSpec:
     if "path" in raw or "cwd" in raw:
         raise ManifestError(f"{name}: tipo python não aceita 'path' nem 'cwd'")
@@ -151,7 +162,7 @@ def _exec_command(root: Path, name: str, raw: dict) -> CommandSpec:
     )
 
 
-def _commands(root: Path, raw: object, kind: str) -> dict[str, CommandSpec]:
+def _commands(root: Path, raw: object, kind: str, api: int) -> dict[str, CommandSpec]:
     if not isinstance(raw, dict) or not raw:
         raise ManifestError("'commands' deve ser um objeto com ao menos um comando")
     commands: dict[str, CommandSpec] = {}
@@ -172,6 +183,7 @@ def _commands(root: Path, raw: object, kind: str) -> dict[str, CommandSpec]:
             spec,
             complete=_complete(item.get("complete"), name, spec.subcommands),
             notes=_notes(item.get("notes"), name),
+            own_help=_own_help(item.get("own_help"), name, api),
         )
     return commands
 
@@ -195,8 +207,8 @@ def load(root: Path) -> Manifest:
     if not isinstance(extension_id, str) or not NAME_RE.match(extension_id):
         raise ManifestError(f"{MANIFEST_NAME}: 'id' inválido")
     api = data.get("api")
-    if isinstance(api, bool) or not isinstance(api, int) or api != API_VERSION:
-        raise ManifestError(f"{MANIFEST_NAME}: api deve ser {API_VERSION}")
+    if isinstance(api, bool) or not isinstance(api, int) or api not in SUPPORTED_API:
+        raise ManifestError(f"{MANIFEST_NAME}: api deve ser um de {', '.join(map(str, SUPPORTED_API))}")
     kind = data.get("type", "python")
     if kind not in TYPES:
         raise ManifestError(f"{MANIFEST_NAME}: 'type' deve ser um de {', '.join(TYPES)}")
@@ -213,5 +225,5 @@ def load(root: Path) -> Manifest:
         api=api,
         type=kind,
         capabilities=tuple(capabilities),
-        commands=_commands(root, data.get("commands"), kind),
+        commands=_commands(root, data.get("commands"), kind, api),
     )

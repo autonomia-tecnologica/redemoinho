@@ -164,7 +164,8 @@ MOVED_TO_BASE = ("paths", "yaml_min", "i18n", "colors")
 ALIAS_LINE = "sys.modules[__name__] = _module"
 
 
-# Fatias 3 e 6: the backlog and the session Fila live in redemoinho_cli/features/backlog/, the shared
+# Fatias 3 e 6: the backlog and the session Fila live in redemoinho_cli/features/backlog/, the
+# decisions in redemoinho_cli/features/decisions/, the shared
 # screen standard in redemoinho_cli/ui/. Each old src/<name>.py is only an alias.
 MOVED_OUT = {
     "backlog": "features.backlog.items",
@@ -183,9 +184,25 @@ MOVED_OUT = {
     "session_tui_text": "features.backlog.tui.text",
     "session_wait": "features.backlog.wait",
     "tui_common": "ui.screen",
+    "ai_env": "core.ai_env.rules",
+    "ai_env_render": "core.ai_env.render",
+    "ai_env_cmd": "features.harness.ai_env_command",
+    "config_cmd": "features.harness.update",
+    "links": "features.harness.links",
+    "decisions": "features.decisions.records",
+    "decisions_cmd": "features.decisions.command",
+    "decisions_edit": "features.decisions.edit",
+    "decisions_import": "features.decisions.importer",
+    "decisions_layers": "features.decisions.layers",
+    "decisions_rows": "features.decisions.tui.rows",
+    "decisions_seal": "features.decisions.seal",
+    "decisions_tui": "features.decisions.tui.app",
+    "decisions_validate": "features.decisions.validate",
+    "decisions_view": "features.decisions.view",
 }
 # The only modules of the package allowed to import Textual or Rich when they load.
-SCREEN_MODULES = frozenset({"features/backlog/tui/app.py", "features/backlog/tui/screens.py"})
+SCREEN_MODULES = frozenset({"features/backlog/tui/app.py", "features/backlog/tui/screens.py",
+                            "features/decisions/tui/app.py", "features/decisions/tui/rows.py"})
 
 
 class FeatureAliasTest(unittest.TestCase):
@@ -203,7 +220,7 @@ class FeatureAliasTest(unittest.TestCase):
         sys.path.insert(0, str(SRC))
         try:
             for name, target in MOVED_OUT.items():
-                if name.endswith("_tui") and importlib.util.find_spec("textual") is None:
+                if (name.endswith("_tui") or name == "decisions_rows") and importlib.util.find_spec("textual") is None:
                     continue
                 alias = importlib.import_module(name)
                 self.assertIs(alias, importlib.import_module(f"{PACKAGE_NAME}.{target}"), name)
