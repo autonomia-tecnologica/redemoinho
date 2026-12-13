@@ -1,4 +1,4 @@
-"""`redemoinho deploy` (src/deploy_cmd.py): ansible-playbook, ssh-add e git falsos; nada de rede.
+"""`redemoinho deploy` (deploy/redemoinho_deploy): ansible-playbook, ssh-add e git falsos; nada de rede.
 
 Cada binário falso anexa uma linha a `calls`, então o teste prova o que vai em argv e no ambiente. O
 Ansible real nunca roda aqui, e o deploy não chama git: o servidor recebe artefato, nunca clone.
@@ -11,9 +11,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
+ROOT = Path(__file__).resolve().parents[5] / "tools" / "desktop" / "redemoinho-cli"
 REDEMOINHO = ROOT / "redemoinho"
-SRC = ROOT / "src"
+EXTENSION = ROOT / "deploy"
 
 # Fake house values: the VPS extra-vars are rendered from this conf, never from host_vars.
 HOUSE_CONF = """\
@@ -451,15 +451,15 @@ class DeployCommandTest(unittest.TestCase):
 
 
 class DeployRegistryTest(unittest.TestCase):
-    def test_commands_json_lists_the_hosts_the_code_knows(self):
-        sys.path.insert(0, str(SRC))
+    def test_manifest_lists_the_hosts_the_code_knows(self):
+        sys.path[:0] = [str(ROOT), str(EXTENSION)]
         try:
-            import deploy_cmd
+            from redemoinho_deploy import command
         finally:
-            sys.path.remove(str(SRC))
-        entry = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))["commands"]["deploy"]
-        self.assertTrue(entry["builtin"])
-        self.assertEqual(sorted(entry["subcommands"]), sorted(deploy_cmd.DEFAULT_HOSTS))
+            del sys.path[:2]
+        manifest = json.loads((EXTENSION / "redemoinho-extension.json").read_text(encoding="utf-8"))
+        entry = manifest["commands"]["deploy"]
+        self.assertEqual(sorted(entry["subcommands"]), sorted(command.DEFAULT_HOSTS))
 
     def test_completion_offers_the_hosts(self):
         result = subprocess.run([sys.executable, str(REDEMOINHO), "completion", "bash"],

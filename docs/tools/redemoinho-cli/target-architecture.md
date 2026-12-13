@@ -80,7 +80,7 @@ para `tools/model3d/i18n/` e o `test_model3d.py` para `tests/tools/model3d/`.
 2. `app/`: o dispatcher fica fino e os comandos internos são importados só quando rodam.
 3. Sessões em `features/backlog/` (a fatia que libera 360 a 362).
 4. `core/`: `lib.py` e `agents/`.
-5. Harness: `installer.py` (1598 linhas) quebrado em módulos coesos (risco alto: instalação real; validar com `--dry-run`); o `config_cmd.py` já foi quebrado, com o merge do texto em `config_merge.py` e as etapas em `config_cmd.py`.
+5. Harness: instalador, atualização e comandos do ambiente de IA em `features/harness/`; regras em `core/ai_env/` e a conferência de drift em `core/harness/` (risco alto: instalação real; validar com `--dry-run`).
 6. Backlog, statusline e completion para features e app.
 7. `ext/`: API, manifesto, loader, `commands.json` schema 2 e uma extensão de fixture nos testes.
 8. Piloto: `3d`.

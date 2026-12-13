@@ -1,7 +1,7 @@
 """Comandos internos da `redemoinho`: a tabela de roteamento e o que cada um chama.
 
 O dispatcher (`app/main.py`) importa este módulo só quando um comando interno roda. Config,
-instalador, drift, backlog, tema, completion e statusline continuam donos dos seus efeitos; nada
+instalador, drift, backlog, completion e statusline continuam donos dos seus efeitos; nada
 aqui abre janela nem inicia agente.
 """
 import runpy
@@ -11,25 +11,21 @@ from pathlib import Path
 
 from redemoinho_cli.base.i18n import t
 from redemoinho_cli.features.backlog import command as backlog_cmd
+from redemoinho_cli.features.decisions import command as decisions_cmd
+from redemoinho_cli.features.doctor import command as doctor
+from redemoinho_cli.features.harness import ai_env_command, assistant, links
+from redemoinho_cli.features.harness import hooks as claude_hooks
+from redemoinho_cli.features.harness import update as harness_update
 
 ROOT = Path(__file__).resolve().parents[2]    # tools/desktop/redemoinho-cli
 SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-import ai_env_cmd       # noqa: E402
 import completion       # noqa: E402
-import config_cmd       # noqa: E402
-import decisions_cmd    # noqa: E402
-import deploy_cmd       # noqa: E402
-import drift            # noqa: E402
 import emulation_cmd    # noqa: E402
-import installer        # noqa: E402
-import links            # noqa: E402
 import pii_scan_cmd     # noqa: E402
 import secrets_cmd      # noqa: E402
-import theme_cmd        # noqa: E402
-import values_cmd       # noqa: E402
 import waydroid_cmd     # noqa: E402
 import web_helper_cmd   # noqa: E402
 
@@ -59,11 +55,11 @@ def backlog_path(root=None):
 
 def install_hooks_command(rest):
     try:
-        result = installer.install_claude_hooks()
+        result = claude_hooks.install_claude_hooks()
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         return 1
-    print(installer.hooks_summary_text(result))
+    print(claude_hooks.hooks_summary_text(result))
     return 0
 
 
@@ -77,15 +73,15 @@ def hooks_command(rest):
 def harness_command(rest):
     sub, args = (rest[0], rest[1:]) if rest else ("", [])
     if sub == "install":
-        return installer.main(args)
+        return assistant.main(args)
     if sub == "remove":
-        return installer.main(["--remove", *args])
+        return assistant.main(["--remove", *args])
     if sub == "update":
-        return config_cmd.main(["update", *args])
+        return harness_update.main(["update", *args])
     if sub == "config" and not args:
-        return config_cmd.main([])
-    if sub in ai_env_cmd.SUBCOMMANDS:
-        return ai_env_cmd.main(sub, args, repo_root(), apply=lambda: config_cmd.update(True))
+        return harness_update.main([])
+    if sub in ai_env_command.SUBCOMMANDS:
+        return ai_env_command.main(sub, args, repo_root(), apply=lambda: harness_update.update(True))
     print(t("cli.harness.usage", program=PROGRAM), file=sys.stderr)
     return 2
 
@@ -116,16 +112,10 @@ COMMANDS = {
     "install": install_command,
     "harness": harness_command,
     "hooks": hooks_command,
-    "doctor": drift.main,
+    "doctor": doctor.main,
     "backlog": backlog_cmd.main,
     "decisions": decisions_cmd.main,
-    "deploy": deploy_cmd.main,
     "emulation": emulation_cmd.main,
-    "vars": values_cmd.main,
-    "set": lambda rest: values_cmd.main(["set", *rest]),
-    "get": lambda rest: values_cmd.main(["get", *rest]),
-    "unset": lambda rest: values_cmd.main(["unset", *rest]),
-    "theme": theme_cmd.main,
     "claude-statusline": statusline_command,
     "completion": completion.main,
     "web-helper": web_helper_cmd.main,

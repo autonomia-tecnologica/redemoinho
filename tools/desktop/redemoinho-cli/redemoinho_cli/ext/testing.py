@@ -27,6 +27,9 @@ class FakeOut:
     def error(self, message: str) -> None:
         self.errors.append(message)
 
+    def err(self, message: str = "") -> None:
+        self.errors.append(message)
+
     def confirm(self, question: str) -> bool:
         self.questions.append(question)
         return self.answer

@@ -223,6 +223,7 @@ def main(argv: list[str] | None = None) -> int:
         command.extension is not None
         and command.spec is not None
         and command.spec.subcommands
+        and not command.spec.own_help
         and args[1:] in ([], ["--help"], ["-h"])
     ):
         show_extension_help(token, catalog)  # same banner and look as `redemoinho --help`

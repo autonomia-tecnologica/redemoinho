@@ -1,4 +1,4 @@
-"""`redemoinho harness config` and `redemoinho harness update` (src/config_cmd.py).
+"""`redemoinho harness config` and `redemoinho harness update` (redemoinho_cli/features/harness/update.py).
 
 Everything runs under a temporary HOME, AT_WS_CONFIG, WS_STATE and AT_HARNESS_DIR: nothing touches the
 real ~/.config, ~/.local/share or ~/.claude. The CLI cases run the script as the launcher does.
@@ -87,10 +87,10 @@ class ProfileStepTests(unittest.TestCase):
     def test_drifted_profile_is_regenerated_and_then_clean(self):
         expected = {"env": {"ANTHROPIC_BASE_URL": "https://example.invalid"}}
         with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {"WS_STATE": tmp}), \
-                mock.patch.object(config_cmd.lib, "manage_enabled", return_value=True), \
-                mock.patch.object(config_cmd.lib, "profile_names", return_value=["claude"]), \
-                mock.patch.object(config_cmd.lib, "expected_profile_settings", return_value=expected):
-            path = config_cmd.lib.profile_settings_path("claude")
+                mock.patch.object(config_cmd.store, "manage_enabled", return_value=True), \
+                mock.patch.object(config_cmd.profiles, "profile_names", return_value=["claude"]), \
+                mock.patch.object(config_cmd.settings, "expected_profile_settings", return_value=expected):
+            path = config_cmd.settings.profile_settings_path("claude")
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps({"stale": True}), encoding="utf-8")
             status, pending = config_cmd._profiles_step(apply=False)

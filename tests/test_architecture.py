@@ -101,7 +101,6 @@ SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
 # Teto congelado dos arquivos que já passavam do limite antes do freio.
 # Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
 SIZE_EXCEPTIONS = {
-    "tools/desktop/redemoinho-cli/src/installer.py": 1598,
     "tests/tools/desktop/redemoinho-cli/test_installer.py": 1154,
     "apps/brand-generator/desktop/make_icon_theme.py": 696,
     "tools/desktop/redemoinho-cli/deploy/desktop/render.py": 770,

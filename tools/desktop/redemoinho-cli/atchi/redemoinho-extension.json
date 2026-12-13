@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "atchi",
+  "api": 2,
+  "type": "exec",
+  "commands": {
+    "atchi": {
+      "description": "Camada de produtividade para controle de LLMs",
+      "path": "redemoinho-atchi"
+    }
+  }
+}

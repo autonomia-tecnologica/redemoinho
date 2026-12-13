@@ -16,8 +16,15 @@ from pathlib import Path
 from typing import Any, Callable, Mapping
 
 from redemoinho_cli.base import paths, yaml_min
+from redemoinho_cli.base.yaml_min import YamlError, dumps as yaml_dumps, loads as yaml_loads
+from redemoinho_cli.core import values as house_values
+from redemoinho_cli.core.config import store
+from redemoinho_cli.core.values import checkout_root
 
-API_VERSION = 1
+# 2 adds: Out.err, checkout_root, config_section, house_values, yaml_loads/yaml_dumps/YamlError and
+# the `own_help` manifest key. A version 1 manifest keeps working.
+API_VERSION = 2
+SUPPORTED_API = (1, 2)
 EXTENSION_FAILURE = 70
 PROGRAM = "redemoinho"
 CAPABILITIES = frozenset({"loopback-server", "opens-browser"})
@@ -45,6 +52,10 @@ class Out:
 
     def error(self, message: str) -> None:
         print(f"{PROGRAM}: {message}", file=sys.stderr)
+
+    def err(self, message: str = "") -> None:
+        """A line on stderr written as given, without the program prefix."""
+        print(message, file=sys.stderr)
 
     def confirm(self, question: str) -> bool:
         answer = input(f"{question} [s/N] ").strip().lower()
@@ -101,17 +112,21 @@ def extension_config(extension_id: str) -> Mapping[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def config_section(name: str) -> Mapping[str, Any]:
+    """Read-only top-level section of the CLI config (e.g. `deploy`); `{}` when absent or unreadable."""
+    value = store.read_config().get(name)
+    return value if isinstance(value, dict) else {}
+
+
 def make_context(extension_id: str, root: Path, repo: Path) -> Context:
-    """Build the context for one extension; it creates only the extension's own state folder."""
+    """Build the context for one extension. Its state folder is created by the first write (`log`),
+    so a `--dry-run` or a read-only command leaves nothing behind."""
     state = paths.state_dir() / "ext" / extension_id
-    state.mkdir(parents=True, exist_ok=True)
-    try:
-        os.chmod(state, 0o700)
-    except OSError:
-        pass
     out = Out()
 
     def log(message: str) -> None:
+        state.mkdir(parents=True, exist_ok=True)
+        os.chmod(state, 0o700)
         with (state / "extension.log").open("a", encoding="utf-8") as handle:
             handle.write(f"{message}\n")
 

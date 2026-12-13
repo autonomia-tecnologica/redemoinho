@@ -1,4 +1,4 @@
-"""Tests for `redemoinho doctor` (src/drift.py) and the source.json written by the installer.
+"""Tests for `redemoinho doctor` (redemoinho_cli/core/harness/drift.py and features/doctor) and the source.json written by the installer.
 
 Every test uses a temporary HOME, installed policy, canonical source and code root; the real
 environment ({HOME}, ~/.local/share, ~/.config) is never touched.
@@ -131,7 +131,8 @@ class DriftTest(unittest.TestCase):
 
     # 9 ---------------------------------------------------------------------------------------
     def test_every_literal_doctor_i18n_key_exists(self):
-        source = DRIFT.read_text(encoding="utf-8")
+        source = "".join((ROOT / "redemoinho_cli" / part).read_text(encoding="utf-8")
+                         for part in ("core/harness/drift.py", "features/doctor/command.py"))
         strings = json.loads((ROOT / "i18n" / "pt-BR.json").read_text(encoding="utf-8"))
         keys = set(re.findall(r't\(\s*"(doctor[^"]*)"\s*[,)]', source))
         self.assertTrue(keys)

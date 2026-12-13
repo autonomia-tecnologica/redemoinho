@@ -21,8 +21,7 @@ import os
 import tempfile
 from pathlib import Path
 
-import values_cmd
-import yaml_min
+from redemoinho_cli.ext import api
 
 SECTION_KEYS = (
     "units", "dropins", "files", "system_files", "sudoers", "symlinks", "stacks", "packages",
@@ -35,8 +34,8 @@ class PlanError(ValueError):
 
 def _load_yaml(path: Path) -> dict:
     try:
-        data = yaml_min.loads(path.read_text(encoding="utf-8")) or {}
-    except (yaml_min.YamlError, OSError, UnicodeDecodeError) as error:
+        data = api.yaml_loads(path.read_text(encoding="utf-8")) or {}
+    except (api.YamlError, OSError, UnicodeDecodeError) as error:
         raise PlanError(f"não consegui ler {path}: {error}") from error
     if not isinstance(data, dict):
         raise PlanError(f"{path}: o documento precisa ser um mapa")
@@ -45,7 +44,7 @@ def _load_yaml(path: Path) -> dict:
 
 def extensions(instance_root: Path) -> list[dict]:
     """Declared extensions: [{"path": "extras/media", "targets": ["nas"]}], in file order."""
-    path = instance_root / values_cmd.FILE_NAME
+    path = instance_root / api.house_values.FILE_NAME
     if not path.is_file():
         return []
     raw = _load_yaml(path).get("extensions", [])
@@ -178,7 +177,7 @@ def write_manifest(manifest: dict) -> Path:
     )
     try:
         with handle:
-            handle.write(yaml_min.dumps(manifest))
+            handle.write(api.yaml_dumps(manifest))
         os.chmod(handle.name, 0o600)
     except BaseException:
         try:

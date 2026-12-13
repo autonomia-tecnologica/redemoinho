@@ -1,0 +1,1 @@
+"""`redemoinho deploy` extension."""

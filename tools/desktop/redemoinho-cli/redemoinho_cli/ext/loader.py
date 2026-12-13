@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib
 import os
+import signal
 import subprocess
 import sys
 import traceback
@@ -139,12 +140,15 @@ def _exec(extension: manifest.Manifest, spec: manifest.CommandSpec, argv: list[s
         raise RuntimeError("executável não declarado")
     if not os.access(spec.path, os.X_OK):
         raise OSError(f"executável sem permissão: {spec.path}")
-    completed = subprocess.run(
-        [str(spec.path), *argv],
-        cwd=str(spec.cwd or extension.root),
-        check=False,
-    )
-    return completed.returncode
+    with subprocess.Popen([str(spec.path), *argv], cwd=str(spec.cwd or extension.root)) as child:
+        # Ctrl-C reaches the whole process group: the child decides, the dispatcher only waits.
+        # Set after the spawn so the child does not inherit an ignored SIGINT.
+        previous = signal.signal(signal.SIGINT, signal.SIG_IGN)
+        try:
+            code = child.wait()
+        finally:
+            signal.signal(signal.SIGINT, previous)
+    return code if code >= 0 else 128 - code
 
 
 def run_extension(catalog: Catalog, name: str, argv: list[str]) -> int:

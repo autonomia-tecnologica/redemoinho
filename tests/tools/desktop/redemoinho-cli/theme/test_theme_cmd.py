@@ -1,4 +1,4 @@
-"""`redemoinho theme` (src/theme_cmd.py): only --help and --dry-run, never touching the desktop."""
+"""`redemoinho theme` (theme/redemoinho_theme): only --help and --dry-run, never touching the desktop."""
 import os
 import subprocess
 import sys
@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
+ROOT = Path(__file__).resolve().parents[5] / "tools" / "desktop" / "redemoinho-cli"
 REPO = ROOT.parent.parent.parent
 REDEMOINHO = ROOT / "redemoinho"
 

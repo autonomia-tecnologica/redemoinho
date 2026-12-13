@@ -30,8 +30,8 @@ grep e vira freio em código.
 | escrita do `config.yaml` | `redemoinho_cli/core/config/store.py` | `store.write_config_text` (com backup) |
 | settings geradas | `redemoinho_cli/core/config/settings.py` + `core/agents/*` | o adaptador chama `prepare`; o núcleo grava |
 | linha do agente | `redemoinho_cli/core/agents/` | `agents.adapter_for(perfil).launch()`; imprime, não executa |
-| tema do desktop | `src/theme_cmd.py` | `redemoinho theme` |
-| manifesto e backup | `src/installer.py` | `redemoinho harness install` e `harness remove` pedem a ele |
+| tema do desktop | `theme/redemoinho_theme/` | `redemoinho theme` |
+| manifesto e backup | `redemoinho_cli/features/harness/manifest.py` | `redemoinho harness install` e `harness remove` pedem a ele |
 | parser do backlog | `src/backlog.py` | funções do módulo |
 
 ## O freio
