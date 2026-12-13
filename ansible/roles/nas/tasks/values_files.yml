@@ -56,6 +56,17 @@
   become: "{{ nas_values_become | bool }}"
   diff: false
 
+# Ponto de troca do TLS do Caddy do NAS: `dns01` (padrao, producao) nao escreve nada a
+# mais; `static` (so o redemoinho lab) vira CADDY_TLS=static, lido pelo render.py do caddy-sync.
+- name: Modo de TLS do Caddy do NAS
+  ansible.builtin.assert:
+    that:
+      - nas_caddy_tls in ['dns01', 'static']
+      # Freio: producao nunca usa `static`; so o dominio `.test` (reservado) do lab passa.
+      - nas_caddy_tls == 'dns01' or (nas_values.DOMAIN | default('') | string).endswith('.test')
+    fail_msg: "`nas_caddy_tls` precisa ser dns01 ou static; static so vale com dominio .test (lab)"
+    quiet: true
+
 - name: Valores do Caddy do NAS (caddy.env)
   when:
     - nas_values.DOMAIN is defined
@@ -69,6 +80,9 @@
       DESKTOP_TAILNET_IP={{ nas_values.TAILNET_IP_PC }}
       NAS_TAILNET_IP={{ nas_values.TAILNET_IP_NAS }}
       VPS_TAILNET_IP={{ nas_values.VPS_TAILNET_IP }}
+      {% if nas_caddy_tls != 'dns01' %}
+      CADDY_TLS={{ nas_caddy_tls }}
+      {% endif %}
     dest: "{{ nas_etc_root }}/redemoinho/caddy.env"
     owner: root
     group: root

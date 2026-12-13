@@ -40,6 +40,24 @@ class Structure(unittest.TestCase):
         text = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
         self.assertEqual(text.count("validate: visudo -cf %s"), 2)
 
+    def test_static_tls_is_refused_outside_the_test_domain(self):
+        """Freio do ponto de troca do TLS: producao (padrao dns01) nunca usa `static`."""
+        import jinja2
+
+        data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
+        self.assertEqual(data["vps_host_caddy_tls"], "dns01")
+        tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))[0]["block"]
+        guard = next(t for t in tasks if t["name"] == "Modo de TLS conhecido")
+        known, brake = guard["ansible.builtin.assert"]["that"]
+        env = jinja2.Environment()
+        self.assertFalse(env.compile_expression(known)(vps_host_caddy_tls="acme"))
+        allowed = env.compile_expression(brake)
+        self.assertTrue(allowed(vps_host_caddy_tls="static", vps_domain="lab.test"))
+        self.assertTrue(allowed(vps_host_caddy_tls="dns01", vps_domain="example.com"))
+        for domain in ("example.com", "lab.test.example.com", ""):
+            self.assertFalse(allowed(vps_host_caddy_tls="static", vps_domain=domain), domain)
+        self.assertFalse(allowed(vps_host_caddy_tls="static"))
+
     def test_every_tag_is_used(self):
         text = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
         for tag in TAGS:
