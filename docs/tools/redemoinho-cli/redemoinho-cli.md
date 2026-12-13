@@ -1,6 +1,5 @@
 # redemoinho-cli
 
-`redemoinho` é a CLI única do ambiente: harness, hooks, doctor, backlog, decisões, tema, status line do Claude e
 completion. Não existem `workspace`, `ai-workspace` nem scripts `redemoinho-*`. O despacho é uma
 allowlist: o nome do subcomando nunca vira busca no `PATH`, glob ou descoberta de arquivos, e só
 existe o que está escrito em `commands.json`. Contrato descritivo: [`architecture.md`](../../architecture.md); decisões canônicas no JSONL;
@@ -26,7 +25,6 @@ redemoinho decisions check|summary|report|open   # valida o estado JSONL e impri
 redemoinho decisions topic T       # o que está vigente sobre um assunto
 redemoinho decisions import [--src DIR] [--dest DIR] [--only LISTA]   # normaliza a extração
 redemoinho theme [--dry-run] [--no-reload] [--firefox]
-redemoinho claude-statusline       # status line do Claude Code (lê o JSON da sessão no stdin)
 redemoinho completion install      # grava o shim de zsh e bash
 redemoinho completion bash|zsh|fish
 redemoinho vm ...                  # máquinas virtuais Redemoinho
@@ -225,8 +223,9 @@ partir de `brand/redemoinho.svg`), com o lema e a revisão do checkout centraliz
 nome ao lado, para caber em tela estreita (40 colunas). Aparece apenas antes de uma ajuda (`redemoinho`,
 `--help`, `-h` e a ajuda de uma extensão, como `redemoinho teach --help`), e só quando a saída é um
 terminal com UTF-8. O único ponto que decide isso é `banner.show_in_help`; comando nenhum desenha o
-banner. A espiral vai do azul da borda ao luar do miolo, e uma faixa de luz a atravessa em menos de meio
-segundo; `REDEMOINHO_NO_ANIMATION=1` desliga. Em pipe ou arquivo a ajuda sai em texto puro.
+banner. A espiral vai do azul da borda ao luar do miolo e, na ajuda, fica parada. O `redemoinho logo`
+é a exceção: alterna 5 s da faixa de luz com um redemoinho em 3D, até `q` ou `Ctrl+C`. Em pipe ou arquivo a ajuda sai
+em texto puro.
 
 ## Completion
 
@@ -256,7 +255,7 @@ A árvore da CLI segue o comando que a pessoa roda:
   (`tools/desktop/redemoinho-cli/<nome>/` ou `extras/<assunto>/`), é declarado em `extensions` no
   `commands.json` e tem o próprio manifesto, i18n e servidor (se declarado). São extensões `teach/`,
   `deploy/`, `vars/` (com `set`, `get` e `unset`), `theme/`, `atchi/` (tipo `exec`, que roda
-  `tools/desktop/atchi`) e `3d` em `tools/model3d/`.
+  `tools/desktop/atchi`) e `3d` (`3d/`).
 - Sinônimo não ganha pasta própria: no núcleo, o campo `folder` do `commands.json` aponta para a
   pasta do dono; na extensão, o mesmo manifesto declara os vários nomes (`vars/`).
 - `list`, `help` e `version` são meta do dispatcher e não contam como subcomando.
@@ -294,13 +293,14 @@ partial match: `har` não casa `harness`.
 |---|---|
 | `schema` | 1 |
 | `id` | nome simples (o mesmo regex do comando) |
-| `api` | inteiro em `SUPPORTED_API` do núcleo (hoje 1 ou 2); quem usa o que entrou na 2 declara 2 |
+| `api` | inteiro em `SUPPORTED_API` do núcleo (hoje 1, 2 ou 3); quem usa o que entrou numa versão declara essa versão (3: `args`, `ctx.theme`, `ctx.out.ok/row/heading`) |
 | `type` | `python` (padrão, mesmo processo) ou `exec` (executável da própria pasta) |
 | `capabilities` | `loopback-server` e `opens-browser`, quando a extensão precisa delas |
 | `commands` | mapa nome → `description`, `subcommands` e `entry` (`modulo:funcao`) ou `path`/`cwd` no tipo `exec` |
 | `commands.<nome>.complete` | opcional: subcomando → subcomando que lista os candidatos do argumento (`{"start": "lessons"}`); o completion roda `redemoinho <nome> lessons` com a saída em pipe e lê uma linha `valor<TAB>descrição` por candidato |
-| `commands.<nome>.own_help` | api 2, opcional: `true` faz a extensão escrever a própria ajuda (`vars` e `deploy`) |
+| `commands.<nome>.own_help` | api 2, opcional: `true` faz a extensão escrever a própria ajuda (`vars`) |
 | `commands.<nome>.notes` | opcional: linhas que a CLI mostra no fim da ajuda do comando (atalhos, dicas) |
+| `commands.<nome>.args` | api 3, opcional: `{subcomando: {argumento: texto}}` (sem subcomandos, `{argumento: texto}`); a CLI desenha `<nome> <sub> --help`. `commands.json` aceita `complete`, `notes` e `args` para os comandos do núcleo |
 
 O loader lê só JSON: a ajuda, o `list` e o completion listam a extensão sem importar o código dela.
 A ajuda de uma extensão com subcomandos (`redemoinho <nome>`, `--help` ou `-h`) é desenhada pela CLI a
@@ -317,7 +317,7 @@ A extensão recebe `ctx` com `paths` (repo, instância e estado próprio em `$WS
 error, confirm) e `log`. O contrato é `def main(ctx, argv) -> int`. A api 2 acrescenta `out.err`,
 `api.checkout_root`, `api.config_section`, `api.house_values` (o dono de `instance/redemoinho.yaml`,
 em `redemoinho_cli/core/values.py`) e o YAML mínimo (`api.yaml_loads`, `api.yaml_dumps`). A primeira extensão é `3d` em
-`tools/model3d/`: `model3d.command:main`, com o servidor de `127.0.0.1` declarado como capacidade
+`tools/desktop/redemoinho-cli/3d/`: `view3d.command:main`, com o servidor de `127.0.0.1` declarado como capacidade
 `loopback-server`.
 
 ## Segurança
@@ -364,7 +364,6 @@ continuar declarada como dívida.
 | pasta pendente | motivo |
 |---|---|
 | `backlog/` | o código está em `redemoinho_cli/features/backlog/`; falta a pasta homônima |
-| `claude-statusline/` | script ainda em `apps/brand-generator/desktop/claude-statusline.py` |
 | `completion/` | o código está em `redemoinho_cli/app/completion.py`; falta a pasta homônima |
 | `decisions/` | o código está em `redemoinho_cli/features/decisions/`; falta a pasta homônima |
 | `doctor/` | o código está em `redemoinho_cli/features/doctor/` e `core/harness/drift.py`; falta a pasta homônima |
@@ -373,7 +372,7 @@ continuar declarada como dívida.
 | `install/` | o link está em `redemoinho_cli/features/harness/links.py`; falta a pasta homônima |
 
 `vm/`, `emulation/`, `web-helper/`, `waydroid-helper/`, `pii-scan/` e `secrets/` já saíram
-da dívida, assim como `atchi/`, `deploy/`, `theme/` e `vars/`. `3d` saiu da CLI: virou a extensão `tools/model3d/`.
+da dívida, assim como `atchi/`, `deploy/`, `theme/` e `vars/`. `3d` saiu da CLI: virou a extensão `tools/desktop/redemoinho-cli/3d/`.
 
 ## Testes
 

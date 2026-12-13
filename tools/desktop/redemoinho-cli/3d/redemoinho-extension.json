@@ -1,14 +1,19 @@
 {
   "schema": 1,
-  "id": "model3d",
-  "api": 1,
+  "id": "3d",
+  "api": 3,
   "type": "python",
   "capabilities": ["opens-browser", "loopback-server"],
   "commands": {
     "3d": {
       "description": "Abre um GLB no navegador, num visualizador local que recarrega quando o arquivo muda: liga e desliga partes, cores, aramado e corte",
       "subcommands": {},
-      "entry": "model3d.command:main"
+      "args": {
+        "<arquivo.glb>": "o arquivo .glb a mostrar",
+        "--port <porta>": "porta de escuta (padrão: qualquer porta livre)",
+        "--no-open": "não abre o navegador; só imprime o endereço"
+      },
+      "entry": "view3d.command:main"
     }
   }
 }

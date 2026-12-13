@@ -234,6 +234,29 @@ class InstallerTest(unittest.TestCase):
         self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
         self.assertEqual(snapshot(self.home), before)
 
+    def test_dry_run_writes_nothing_and_shows_the_changes(self):
+        before = snapshot(self.root)
+        result = self.run_script([*INSTALL, "--dry-run"], "s\n" * 20)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for name in (".local/bin/redemoinho", "enforced.yaml", ".claude/settings.json"):
+            self.assertIn(name, result.stdout)
+        self.assertEqual(snapshot(self.root), before)
+        self.assertEqual(self.install().returncode, 0)
+        installed = snapshot(self.root)
+        for command in (INSTALL, REMOVE):
+            result = self.run_script([*command, "--dry-run"], "s\n" * 20)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(snapshot(self.root), installed)
+
+    def test_unknown_arguments_fail_closed(self):
+        self.assertEqual(self.install().returncode, 0)
+        before = snapshot(self.root)
+        for command in (INSTALL, REMOVE):
+            for argument in ("--dryrun", "-n", "now", "--help=x"):
+                result = self.run_script([*command, argument], "s\n" * 20)
+                self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                self.assertEqual(snapshot(self.root), before)
+
     # 5 ---------------------------------------------------------------------------------------
     def test_remove_asks_before_restoring(self):
         before = snapshot(self.home)

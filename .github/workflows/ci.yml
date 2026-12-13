@@ -89,8 +89,8 @@ jobs:
             dir: tests/tools/desktop/redemoinho-cli/theme
           - name: tools/desktop/redemoinho-cli/vars
             dir: tests/tools/desktop/redemoinho-cli/vars
-          - name: tools/model3d
-            dir: tests/tools/model3d
+          - name: tools/desktop/redemoinho-cli/3d
+            dir: tests/tools/desktop/redemoinho-cli/3d
           - name: tools/desktop/redemoinho-cli/web-helper
             dir: tests/tools/desktop/redemoinho-cli/web-helper
           - name: tools/desktop/redemoinho-cli/waydroid-helper

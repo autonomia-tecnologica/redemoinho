@@ -1,6 +1,6 @@
 """Export helper for build123d scripts: the one call that writes the GLB `redemoinho 3d` shows.
 
-    from export import named, export_glb          # run the script from this folder or add it to sys.path
+    from export import named, export_glb          # add tools/desktop/redemoinho-cli/3d to sys.path
     base = named(base_shape, "Caixa (base)", (0.42, 0.45, 0.50, 0.55), material="Plástico ABS",
                  group="Caixa", description="Parte de baixo, furada para ventilar.")   # name, RGBA (0..1; alpha < 1 sees through), what it is made of
     hub = named(hub_shape, "Hub USB", (0.78, 0.79, 0.82, 1), material="Metal (alumínio)", group="Hub e fio", metal=1.0, rough=0.35)

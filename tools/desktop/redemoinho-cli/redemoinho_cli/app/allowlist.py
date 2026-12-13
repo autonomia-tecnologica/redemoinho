@@ -13,6 +13,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from redemoinho_cli.base import help_spec
 from redemoinho_cli.base.names import NAME_RE, RESERVED
 
 CLI_DIR = Path(__file__).resolve().parents[2]          # tools/desktop/redemoinho-cli
@@ -95,6 +96,13 @@ def _commands(entries: object) -> dict[str, dict]:
         ):
             raise ConfigError(f"{name}: 'subcommands' deve mapear nome para descrição")
 
+        try:
+            complete = help_spec.complete(entry.get("complete"), subcommands)
+            notes = help_spec.notes(entry.get("notes"))
+            arguments = help_spec.args(entry.get("args"), subcommands)
+        except ValueError as error:
+            raise ConfigError(f"{name}: {error}") from None
+
         folder = entry.get("folder")
         if folder is not None:
             if not isinstance(folder, str) or not NAME_RE.match(folder):
@@ -131,6 +139,9 @@ def _commands(entries: object) -> dict[str, dict]:
             "builtin": builtin,
             "subcommands": subcommands,
             "folder": folder,
+            "complete": complete,
+            "notes": notes,
+            "args": arguments,
         }
     return commands
 

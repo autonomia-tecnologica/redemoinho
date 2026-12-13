@@ -15,7 +15,7 @@ import json
 from pathlib import Path
 
 HOST = "127.0.0.1"
-ROOT = Path(__file__).resolve().parent.parent        # tools/model3d
+ROOT = Path(__file__).resolve().parent.parent        # tools/desktop/redemoinho-cli/3d
 VIEWER = ROOT / "viewer"
 SUFFIX = ".glb"
 TYPES = {

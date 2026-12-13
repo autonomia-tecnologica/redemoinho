@@ -30,7 +30,7 @@ ALLOWED = {}
 EXPECTED_ALLOWED = frozenset()
 
 # The core opens no socket, with no exception: the loopback viewer is a capability of the
-# `model3d` extension (`tools/model3d/`), which has its own suite.
+# `3d` extension (`tools/desktop/redemoinho-cli/3d/`), which has its own suite.
 SERVER_EXCEPTIONS = {}
 
 # Escape literals as they appear in the source text (`\\x1b` is the two characters backslash-x1b).
@@ -263,13 +263,13 @@ class TmuxOwnerTest(unittest.TestCase):
 COMMAND_META = frozenset({"list", "help", "version"})
 COMMAND_FOLDER_DEBT = {
     "backlog": "lives in redemoinho_cli/features/backlog/; no homonymous folder yet",
-    "claude-statusline": "script still lives in apps/brand-generator/desktop/claude-statusline.py",
     "completion": "lives in redemoinho_cli/app/completion.py; no homonymous folder yet",
     "decisions": "lives in redemoinho_cli/features/decisions/; no homonymous folder yet",
     "doctor": "lives in redemoinho_cli/features/doctor/; no homonymous folder yet",
     "harness": "lives in redemoinho_cli/features/harness/; no homonymous folder yet",
     "hooks": "hook registration lives in redemoinho_cli/features/harness/hooks.py; no homonymous folder yet",
     "install": "link installer lives in redemoinho_cli/features/harness/links.py; no homonymous folder yet",
+    "logo": "lives in redemoinho_cli/features/logo/ and app/banner.py; no homonymous folder yet",
 }
 
 

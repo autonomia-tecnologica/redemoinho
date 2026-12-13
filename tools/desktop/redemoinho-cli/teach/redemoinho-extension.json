@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "teach",
-  "api": 1,
+  "api": 3,
   "type": "python",
   "capabilities": [
     "loopback-server",
@@ -25,6 +25,57 @@
         "media": "escolhe uma mídia do pool",
         "doctor": "confere OBS, câmera, atalhos e assets",
         "install": "instala coleção, perfil, atalhos e o launcher"
+      },
+      "args": {
+        "start": {
+          "[aula]": "aula a abrir, pelo título ou pela pasta (padrão: a última aberta)"
+        },
+        "stop": {},
+        "status": {},
+        "scene": {
+          "<n>": "1 câmera · 2 desenho · 3 mídias · 4 vinheta · 5 desktop · 6 pausa"
+        },
+        "record": {
+          "<ação>": "start, stop, toggle, pause, resume, toggle_pause ou status"
+        },
+        "lessons": {},
+        "lesson": {
+          "new": "cria a aula",
+          "<título>": "título da aula, como \"Introdução\" (a pasta é derivada dele)",
+          "--slug <nome>": "nome da pasta, se não quiser o derivado do título",
+          "-d, --description <frase>": "uma frase sobre o vídeo (opcional)"
+        },
+        "script": {
+          "[ação]": "harness (padrão), new, check, print ou open",
+          "[caminho]": "aula ou arquivo do roteiro",
+          "--study": "imprime ou abre o guia de estudo (study.md)"
+        },
+        "polish": {
+          "[aula]": "aula (padrão: a última)",
+          "--take <nome>": "gravação (parte do nome ou caminho; padrão: a maior da pasta)",
+          "--start <segundos>": "começa neste segundo da gravação",
+          "--preview": "vídeo pequeno e rápido, com o áudio na qualidade final",
+          "--project": "só o projeto do Kdenlive (.kdenlive), com os cortes e a vinheta, sem renderizar",
+          "--no-stabilize": "não estabiliza",
+          "--no-vignette": "não coloca a vinheta de abertura"
+        },
+        "subtitles": {
+          "[aula]": "aula (padrão: a última); usa o render mais recente",
+          "--video <arquivo>": "vídeo para transcrever (padrão: o último `editado` da aula)",
+          "--out <arquivo>": "SRT de saída (padrão: na pasta da aula, como <aula>.pt-BR.srt)",
+          "--check <srt>": "confere um SRT existente e sai",
+          "--refresh": "transcreve de novo, mesmo com o sidecar de palavras",
+          "--python <caminho>": "intérprete com faster-whisper (padrão: o do config)",
+          "--model <caminho>": "modelo do faster-whisper (padrão: models/faster-whisper-medium)"
+        },
+        "pool": {
+          "[ação]": "list ou open (padrão: open)"
+        },
+        "media": {
+          "<nome>": "mídia do pool a mostrar"
+        },
+        "doctor": {},
+        "install": {}
       },
       "complete": {
         "start": "lessons"

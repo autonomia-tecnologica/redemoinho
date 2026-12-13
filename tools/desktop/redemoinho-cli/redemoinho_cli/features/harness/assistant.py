@@ -1,6 +1,7 @@
 """Plain-text installer of the harness and hooks, and its killswitch.
 
 `redemoinho harness install` runs this assistant; `redemoinho harness remove` runs it with `--remove`.
+With `--dry-run` neither asks nor writes anything (`plan.py`). Unknown arguments stop it.
 The assistant is a step-by-step text mode: every step asks for explicit confirmation before
 anything is written. Every path it touches is recorded in a manifest with a backup, and system
 commands are only shown: the installer never runs an administrative command or installs packages.
@@ -26,6 +27,7 @@ from redemoinho_cli.features.harness import common
 from redemoinho_cli.features.harness import dependencies as deps
 from redemoinho_cli.features.harness import hooks as claude_hooks
 from redemoinho_cli.features.harness import manifest as manifests
+from redemoinho_cli.features.harness import plan
 from redemoinho_cli.features.harness import policy as policy_files
 from redemoinho_cli.features.harness import prompt
 from redemoinho_cli.features.harness import shim as claude_shim
@@ -440,17 +442,27 @@ class Assistant:
         return 0
 
 
+# `--text` is accepted and does nothing: the step-by-step text mode is the only one.
+ARGUMENTS = ("--remove", "--dry-run", "--text", "-h", "--help")
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     ui = prompt.UI()
-    if argv and argv[0] in ("-h", "--help"):
-        ui.line(t("installer.usage"))
-        return 0
-    assistant = Assistant(ui)
-    if "--remove" in argv:
-        return assistant.remove()
-    unknown = [argument for argument in argv if not argument.startswith("-")]
+    # Closed list: anything else stops here, before any step can ask or write.
+    unknown = [argument for argument in argv if argument not in ARGUMENTS]
     if unknown:
         ui.error(t("installer.error", error=t("installer.unknown_arg", arg=unknown[0])))
+        ui.line(t("installer.usage"))
         return 2
-    return assistant.install()
+    if "-h" in argv or "--help" in argv:
+        ui.line(t("installer.usage"))
+        return 0
+    removing = "--remove" in argv
+    if "--dry-run" in argv:
+        if common.is_root():
+            ui.error(t("installer.root.refused"))
+            return 1
+        return plan.remove(ui) if removing else plan.install(ui)
+    assistant = Assistant(ui)
+    return assistant.remove() if removing else assistant.install()

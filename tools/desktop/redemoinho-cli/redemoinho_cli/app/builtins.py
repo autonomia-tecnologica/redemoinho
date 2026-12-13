@@ -1,15 +1,15 @@
 """Comandos internos da `redemoinho`: a tabela de roteamento e o que cada um chama.
 
 O dispatcher (`app/main.py`) importa este módulo só quando um comando interno roda. Config,
-instalador, drift, backlog, completion e statusline continuam donos dos seus efeitos; nada
+instalador, drift, backlog, completion continuam donos dos seus efeitos; nada
 aqui abre janela nem inicia agente.
 """
-import runpy
 import subprocess
 import sys
 from pathlib import Path
 
 from redemoinho_cli.app import completion
+from redemoinho_cli.base.colors import Theme
 from redemoinho_cli.base.i18n import t
 from redemoinho_cli.features.backlog import command as backlog_cmd
 from redemoinho_cli.features.decisions import command as decisions_cmd
@@ -18,6 +18,7 @@ from redemoinho_cli.features.emulation import command as emulation
 from redemoinho_cli.features.harness import ai_env_command, assistant, links
 from redemoinho_cli.features.harness import hooks as claude_hooks
 from redemoinho_cli.features.harness import update as harness_update
+from redemoinho_cli.features.logo import command as logo
 from redemoinho_cli.features.pii_scan import command as pii_scan
 from redemoinho_cli.features.secrets import command as secrets
 from redemoinho_cli.features.waydroid import command as waydroid
@@ -25,7 +26,6 @@ from redemoinho_cli.features.web_helper import command as web_helper
 
 ROOT = Path(__file__).resolve().parents[2]    # tools/desktop/redemoinho-cli
 PROGRAM = "redemoinho"
-STATUSLINE_SCRIPT = Path("apps", "brand-generator", "desktop", "claude-statusline.py")
 
 
 def version():
@@ -92,26 +92,30 @@ def install_command(rest):
     return code
 
 
-def statusline_command(rest):
-    """Run the Claude Code status line from the checkout's brand layer; stdin and stdout pass through."""
-    script = repo_root() / STATUSLINE_SCRIPT
-    if not script.is_file():
-        print(t("cli.statusline.missing", path=str(script)), file=sys.stderr)
-        return 1
-    sys.argv = [str(script), *rest]
-    runpy.run_path(str(script), run_name="__main__")
+def logo_command(rest):
+    """`redemoinho logo`: the animated swirl until `q` or Ctrl+C."""
+    if rest:
+        print(t("cli.logo.usage", program=PROGRAM), file=sys.stderr)
+        return 2
+    from redemoinho_cli.app import banner  # lazy, as in the help
+    theme, revision = Theme(sys.stdout), version()
+    if not (sys.stdin.isatty() and banner.utf8(sys.stdout) and banner.can_animate(sys.stdout, theme)):
+        banner.show(sys.stdout, revision)
+        return 0
+    logo.run(sys.stdout, sys.stdin, banner.sweep(theme, revision), banner.render(theme, revision),
+             banner.FRAME_DELAY)
     return 0
 
 
 COMMANDS = {
     "install": install_command,
+    "logo": logo_command,
     "harness": harness_command,
     "hooks": hooks_command,
     "doctor": doctor.main,
     "backlog": backlog_cmd.main,
     "decisions": decisions_cmd.main,
     "emulation": emulation.main,
-    "claude-statusline": statusline_command,
     "completion": completion.main,
     "web-helper": web_helper.main,
     "waydroid-helper": waydroid.main,

@@ -110,11 +110,6 @@ class CliTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("arch-001", result.stdout)
 
-    def test_claude_statusline_reads_stdin_and_prints_one_line(self):
-        result = self.run_cli("claude-statusline", stdin="{}")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(len(result.stdout.strip().splitlines()), 1)
-
     def test_theme_dry_run_writes_nothing_under_home(self):
         result = self.run_cli("theme", "--dry-run")
         self.assertEqual(result.returncode, 0, result.stderr)

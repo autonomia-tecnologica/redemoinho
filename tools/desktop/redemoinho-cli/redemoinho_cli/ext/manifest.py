@@ -4,7 +4,8 @@ The manifest is data, never code: the dispatcher, `--help` and completion read i
 anything from the extension. `complete` maps a subcommand to the subcommand that lists the
 candidates of its argument (`{"start": "lessons"}`): the shell runs that one with stdout piped and
 reads `value<TAB>description` lines, so the extension ships no completion code. `notes` are
-extra lines the CLI prints at the end of the command help. `own_help` (api 2) passes the help
+extra lines the CLI prints at the end of the command help. `args` (api 3) describes the arguments of
+each subcommand (or of the command, when it has none) for `--help`. `own_help` (api 2) passes the help
 arguments to the command. `entry` is `modulo:funcao` (the module
 is importable from the extension root); an `exec` extension declares a relative `path` instead.
 Unknown keys and unknown capabilities fail closed so a typo does not silently weaken the contract.
@@ -17,6 +18,7 @@ import re
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from redemoinho_cli.base import help_spec
 from redemoinho_cli.base.names import NAME_RE, RESERVED
 from redemoinho_cli.ext.api import CAPABILITIES, SUPPORTED_API
 
@@ -26,7 +28,7 @@ TYPES = ("python", "exec")
 _IDENTIFIER = re.compile(r"^[A-Za-z_]\w*$")
 _MODULE = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$")
 _TOP_KEYS = {"schema", "id", "api", "type", "capabilities", "commands"}
-_COMMAND_KEYS = {"description", "subcommands", "complete", "notes", "own_help", "entry", "path", "cwd"}
+_COMMAND_KEYS = {"description", "subcommands", "complete", "notes", "args", "own_help", "entry", "path", "cwd"}
 
 
 class ManifestError(Exception):
@@ -46,6 +48,7 @@ class CommandSpec:
     complete: dict[str, str] = field(default_factory=dict)
     notes: tuple[str, ...] = ()
     own_help: bool = False
+    args: dict[str, dict[str, str]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -88,26 +91,18 @@ def _subcommands(raw: object, name: str) -> dict[str, str]:
     return dict(raw)
 
 
-def _complete(raw: object, name: str, subcommands: dict[str, str]) -> dict[str, str]:
-    """Subcommand -> the subcommand that lists its candidates; both must be declared."""
-    if raw is None:
-        return {}
-    if not isinstance(raw, dict) or not all(
-        key in subcommands and isinstance(value, str) and value in subcommands
-        for key, value in raw.items()
-    ):
-        raise ManifestError(
-            f"{name}: 'complete' deve mapear subcomando para o subcomando que lista os candidatos"
-        )
-    return dict(raw)
-
-
-def _notes(raw: object, name: str) -> tuple[str, ...]:
-    if raw is None:
-        return ()
-    if not isinstance(raw, list) or not all(isinstance(line, str) for line in raw):
-        raise ManifestError(f"{name}: 'notes' deve ser uma lista de textos")
-    return tuple(raw)
+def _help_data(item: dict, name: str, subcommands: dict[str, str], api: int) -> dict:
+    """`complete`, `notes` and `args`, validated by their one owner (`base/help_spec.py`)."""
+    if "args" in item and api < 3:
+        raise ManifestError(f"{name}: 'args' é da api 3")
+    try:
+        return {
+            "complete": help_spec.complete(item.get("complete"), subcommands),
+            "notes": help_spec.notes(item.get("notes")),
+            "args": help_spec.args(item.get("args"), subcommands),
+        }
+    except ValueError as error:
+        raise ManifestError(f"{name}: {error}") from None
 
 
 def _own_help(raw: object, name: str, api: int) -> bool:
@@ -181,8 +176,7 @@ def _commands(root: Path, raw: object, kind: str, api: int) -> dict[str, Command
         spec = _python_command(name, item) if kind == "python" else _exec_command(root, name, item)
         commands[name] = replace(
             spec,
-            complete=_complete(item.get("complete"), name, spec.subcommands),
-            notes=_notes(item.get("notes"), name),
+            **_help_data(item, name, spec.subcommands, api),
             own_help=_own_help(item.get("own_help"), name, api),
         )
     return commands

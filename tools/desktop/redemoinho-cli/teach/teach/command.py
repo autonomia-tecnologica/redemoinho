@@ -28,8 +28,6 @@ from datetime import datetime
 from pathlib import Path
 
 from teach import config
-from teach import ui
-from teach.ui import t
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -76,6 +74,10 @@ def api(path: str, payload: dict | None = None) -> dict:
     return http_json(f"http://127.0.0.1:{state['port']}{path}", payload)
 
 
+def interactive() -> bool:
+    return sys.stdout.isatty()
+
+
 def show(result: dict) -> None:
     """Machine output (JSON) when piped, so scripts keep working; nothing else is printed here."""
     print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -88,18 +90,18 @@ def _lesson_arg(args: argparse.Namespace) -> str | None:
     return name
 
 
-def _start_summary(result: dict) -> None:
+def _start_summary(ctx, result: dict) -> None:
     lesson = result.get("lesson") or ""
-    say = ui.say
-    say(ui.ok(f"{ui.paint('brand', 'redemoinho teach')} {t('start.ready')}"))
-    say(ui.row(t("start.lesson"), lesson, style="brand"))
-    say(ui.row(t("start.folder"), str(config.record_dir(lesson)), style="link"))
-    say()
-    say(ui.muted(f"  {t('start.keys')}"))
-    say(ui.muted(f"  {t('start.record')}"))
+    out, theme, t = ctx.out, ctx.theme, ctx.t
+    out.ok(f"{theme.paint('brand', 'redemoinho teach')} {t('start.ready')}")
+    out.row(t("start.lesson"), lesson, style="brand")
+    out.row(t("start.folder"), str(config.record_dir(lesson)), style="link")
+    out.say()
+    out.say(theme.paint("muted", f"  {t('start.keys')}"))
+    out.say(theme.paint("muted", f"  {t('start.record')}"))
 
 
-def cmd_start(args: argparse.Namespace) -> int:
+def cmd_start(ctx, args: argparse.Namespace) -> int:
     lesson = _lesson_arg(args)
     state = server_state()
     if not state:
@@ -120,22 +122,22 @@ def cmd_start(args: argparse.Namespace) -> int:
         if not server_state():
             raise RuntimeError(f"servidor não subiu; veja {config.SERVER_LOG}")
     result = api("/api/start", {"lesson": lesson})
-    if ui.interactive():
-        _start_summary(result)
+    if interactive():
+        _start_summary(ctx, result)
     else:
         show(result)
     return 0
 
 
-def cmd_stop(_args: argparse.Namespace) -> int:
+def cmd_stop(ctx, _args: argparse.Namespace) -> int:
     state = server_state()
     if not state:
-        ui.say(ui.muted(t("stop.not_running")))
+        ctx.out.say(ctx.theme.paint("muted", ctx.t("stop.not_running")))
         return 0
     try:
         api("/api/stop", {})
     except RuntimeError as exc:
-        ui.say_warn(str(exc))
+        ctx.out.warn(str(exc))
     pid = int(state.get("pid", 0))
     if pid > 0:
         try:
@@ -147,21 +149,22 @@ def cmd_stop(_args: argparse.Namespace) -> int:
             break
         time.sleep(0.1)
     config.clear_state()
-    ui.say(ui.ok(t("stop.done")))
+    ctx.out.ok(ctx.t("stop.done"))
     return 0
 
 
-def cmd_status(_args: argparse.Namespace) -> int:
+def cmd_status(ctx, _args: argparse.Namespace) -> int:
+    out, theme, t = ctx.out, ctx.theme, ctx.t
     state = server_state()
     if not state:
-        if ui.interactive():
-            ui.say(ui.muted(t("status.stopped")))
+        if interactive():
+            out.say(theme.paint("muted", t("status.stopped")))
         else:
-            print("parado")
+            print(t("status.stopped"))
         return 0
     data = api("/api/state")
     record = api("/api/record", {"action": "status"})
-    if not ui.interactive():
+    if not interactive():
         show({"state": data, "record": record})
         return 0
     lesson = data.get("lesson") or ""
@@ -171,37 +174,36 @@ def cmd_status(_args: argparse.Namespace) -> int:
         else t("status.rec_off")
     )
     style = "warn" if record.get("paused") else "error" if record.get("active") else "muted"
-    say = ui.say
-    say(ui.ok(f"{ui.paint('brand', 'redemoinho teach')} {t('status.running')}"))
-    say(ui.row(t("status.lesson"), lesson, style="brand"))
-    say(ui.row(t("status.mode"), str(data.get("mode", ""))))
+    out.ok(f"{theme.paint('brand', 'redemoinho teach')} {t('status.running')}")
+    out.row(t("status.lesson"), lesson, style="brand")
+    out.row(t("status.mode"), str(data.get("mode", "")))
     if data.get("media"):
-        say(ui.row(t("status.media"), str(data["media"])))
-    say(ui.row(t("status.recording"), recording, style=style))
+        out.row(t("status.media"), str(data["media"]))
+    out.row(t("status.recording"), recording, style=style)
     if lesson:
-        say(ui.row(t("status.folder"), str(config.record_dir(lesson)), style="link"))
+        out.row(t("status.folder"), str(config.record_dir(lesson)), style="link")
     return 0
 
 
-def cmd_scene(args: argparse.Namespace) -> int:
+def cmd_scene(ctx, args: argparse.Namespace) -> int:
     result = api("/api/scene", {"n": str(args.number)})
-    if ui.interactive():
-        ui.say(f"{ui.paint('command', str(args.number))}  {t('key.' + str(args.number))}")
+    if interactive():
+        ctx.out.say(f"{ctx.theme.paint('command', str(args.number))}  {ctx.t('key.' + str(args.number))}")
     else:
         show(result)
     return 0
 
 
-def cmd_record(args: argparse.Namespace) -> int:
+def cmd_record(ctx, args: argparse.Namespace) -> int:
     result = api("/api/record", {"action": args.action})
-    if ui.interactive():
-        ui.say(ui.ok(f"{t('status.recording')}: {args.action}"))
+    if interactive():
+        ctx.out.ok(f"{ctx.t('status.recording')}: {args.action}")
     else:
         show(result)
     return 0
 
 
-def cmd_pool(args: argparse.Namespace) -> int:
+def cmd_pool(ctx, args: argparse.Namespace) -> int:
     if args.action == "list":
         data = api("/api/pool")
         for item in data.get("items", []):
@@ -213,99 +215,97 @@ def cmd_pool(args: argparse.Namespace) -> int:
     raise RuntimeError("ação inválida; use list ou open")
 
 
-def cmd_media(args: argparse.Namespace) -> int:
+def cmd_media(ctx, args: argparse.Namespace) -> int:
     print(json.dumps(api("/api/select", {"name": args.name}), ensure_ascii=False, indent=2))
     return 0
 
 
-def check_layout(cfg: dict, problems: list[str]) -> str | None:
+def check_layout(cfg: dict, problems: list[str], t) -> str | None:
     """Compare the running OBS scene "Program" with the expected layers (GetSceneItemList)."""
     from teach import layout
     from teach.obs_client import Obs, ObsError, port_open
 
     obs_cfg = cfg["obs"]
     if not port_open(obs_cfg["host"], int(obs_cfg["port"])):
-        return "OBS fechado; layout of scene Program not checked"
+        return t("doctor.obs_closed", scene=layout.PROGRAM)
     obs = Obs(obs_cfg)
     try:
         items = obs.scene_items(layout.PROGRAM)
     except ObsError as exc:
-        problems.append(f"cena {layout.PROGRAM} não lida no OBS: {exc}")
+        problems.append(t("doctor.scene_unread", scene=layout.PROGRAM, reason=str(exc)))
         return None
     finally:
         obs.close()
     names = [item["name"] for item in items]
     if names != layout.PROGRAM_ITEMS:
         problems.append(
-            f"cena {layout.PROGRAM}: camadas {names}, esperado {layout.PROGRAM_ITEMS}; "
-            "feche o OBS e rode `redemoinho teach install`"
+            t("doctor.scene_layers", scene=layout.PROGRAM, found=names, expected=layout.PROGRAM_ITEMS)
         )
     for item in items:
         if item["name"] != layout.CAMERA_SCENE and not item["enabled"]:
-            problems.append(f"cena {layout.PROGRAM}: {item['name']} está desabilitado")
+            problems.append(t("doctor.scene_disabled", scene=layout.PROGRAM, item=item["name"]))
     return None
 
 
-def cmd_doctor(_args: argparse.Namespace) -> int:
+def cmd_doctor(ctx, _args: argparse.Namespace) -> int:
+    t = ctx.t
     cfg = config.load()
     problems = []
     warnings = []
 
     for binary in ("obs", "chromium", "swaymsg"):
         if not shutil.which(binary):
-            problems.append(f"{binary} não encontrado no PATH")
+            problems.append(t("doctor.no_binary", binary=binary))
 
     ws_config = Path.home() / ".config" / "obs-studio" / "plugin_config" / "obs-websocket" / "config.json"
     if not ws_config.exists():
-        problems.append("config do OBS WebSocket não existe; rode `redemoinho teach install`")
+        problems.append(t("doctor.ws_missing"))
     else:
         try:
             ws = json.loads(ws_config.read_text(encoding="utf-8"))
             if not ws.get("server_enabled"):
-                problems.append("OBS WebSocket está desligado; rode `redemoinho teach install`")
+                problems.append(t("doctor.ws_disabled"))
         except Exception as exc:
-            problems.append(f"config do OBS WebSocket inválido: {exc}")
+            problems.append(t("doctor.ws_invalid", reason=str(exc)))
 
     obs_config = Path.home() / ".config" / "obs-studio"
     if not (obs_config / "basic" / "scenes" / "teach-helper.json").exists():
-        problems.append("coleção teach-helper não instalada")
+        problems.append(t("doctor.no_collection"))
     if not (obs_config / "basic" / "profiles" / "teach-helper" / "basic.ini").exists():
-        problems.append("perfil teach-helper não instalado")
+        problems.append(t("doctor.no_profile"))
 
-    for name in ("camera-off.png", "pause.png", "at-logo-dark.png"):
+    for name in ("camera-off.png", "pause.png", "at-logo-dark.png", "fonts/Quicksand.ttf"):
         if not (ROOT / "assets" / name).exists():
-            problems.append(f"asset ausente: {name}")
-    if not (ROOT / "assets" / "fonts" / "Quicksand.ttf").exists():
-        problems.append("asset ausente: fonts/Quicksand.ttf")
+            problems.append(t("doctor.no_asset", name=name))
 
     if not list(Path("/dev").glob("video*")):
-        warnings.append("nenhuma câmera/captura em /dev/video*; Ctrl+1 mostra o aviso")
+        warnings.append(t("doctor.no_camera"))
     if not (Path.home() / ".config" / "sway" / "config.d" / "teach-helper.conf").exists():
-        warnings.append("atalhos do Sway ainda não instalados; rode `redemoinho teach install`")
+        warnings.append(t("doctor.no_shortcuts"))
     if not config.pool_dir(cfg).exists():
-        warnings.append(f"pool de mídia não existe: {config.pool_dir(cfg)}")
-    layout_note = check_layout(cfg, problems)
+        warnings.append(t("doctor.no_pool", path=config.pool_dir(cfg)))
+    layout_note = check_layout(cfg, problems, t)
     if layout_note:
         warnings.append(layout_note)
 
-    ui.say(ui.heading(t("doctor.title")))
+    ctx.out.heading(t("doctor.title"))
     for item in problems:
-        ui.say(ui.fail(item))
+        ctx.out.error(item)
     for item in warnings:
-        ui.say(ui.warn(item))
+        ctx.out.warn(item)
     if not problems:
-        ui.say(ui.ok(t("doctor.ok")))
+        ctx.out.ok(t("doctor.ok"))
     return 1 if problems else 0
 
 
-def cmd_install(_args: argparse.Namespace) -> int:
+def cmd_install(ctx, _args: argparse.Namespace) -> int:
     script = ROOT / "install.sh"
     if not script.exists():
         raise RuntimeError(f"install.sh não encontrado: {script}")
     return subprocess.run([str(script)], check=False).returncode
 
 
-def cmd_lessons(_args: argparse.Namespace) -> int:
+def cmd_lessons(ctx, _args: argparse.Namespace) -> int:
     """Lists the lessons, the last one opened first. Piped it is `folder TAB title`, for completion."""
     try:
         last = config.LESSON_FILE.read_text(encoding="utf-8").strip()
@@ -313,28 +313,28 @@ def cmd_lessons(_args: argparse.Namespace) -> int:
         last = ""
     rows = config.lesson_titles()
     rows.sort(key=lambda row: row[0] != last)
-    if not ui.interactive():
+    if not interactive():
         for slug, title in rows:
             print(f"{slug}\t{title}")
         return 0
     if not rows:
-        ui.say(ui.muted(t("lessons.empty")))
+        ctx.out.say(ctx.theme.paint("muted", ctx.t("lessons.empty")))
         return 0
     width = max(len(slug) for slug, _ in rows)
-    ui.say(ui.heading(f"  {t('lessons.head_folder').ljust(width)}  {t('lessons.head_title')}"))
+    ctx.out.heading(f"  {ctx.t('lessons.head_folder').ljust(width)}  {ctx.t('lessons.head_title')}")
     for slug, title in rows:
-        mark = f"  {ui.muted('← ' + t('lessons.last'))}" if slug == last else ""
-        ui.say(f"  {ui.command(slug.ljust(width))}  {title}{mark}")
+        mark = f"  {ctx.theme.paint('muted', '← ' + ctx.t('lessons.last'))}" if slug == last else ""
+        ctx.out.say(f"  {ctx.theme.paint('command', slug.ljust(width))}  {title}{mark}")
     return 0
 
 
-def cmd_lesson(args: argparse.Namespace) -> int:
+def cmd_lesson(ctx, args: argparse.Namespace) -> int:
     from teach import script as script_doc
 
-    return script_doc.cmd_lesson_new(args)
+    return script_doc.cmd_lesson_new(ctx, args)
 
 
-def cmd_script(args: argparse.Namespace) -> int:
+def cmd_script(ctx, args: argparse.Namespace) -> int:
     from teach import script as script_doc
 
     return script_doc.main(args)
@@ -345,21 +345,21 @@ def render_name(suffix: str, ext: str, now: datetime | None = None) -> str:
     return f"{(now or datetime.now()).strftime('%Y-%m-%d %H-%M-%S')} {suffix}.{ext}"
 
 
-def cmd_polish(args: argparse.Namespace) -> int:
+def cmd_polish(ctx, args: argparse.Namespace) -> int:
     """Edits a recording: opening vignette, stabilization, short pauses, loud voice (post/polish.py)."""
     slug = args.lesson or (config.LESSON_FILE.read_text(encoding="utf-8").strip() if config.LESSON_FILE.exists() else "")
     folder = config.record_dir(slug)
     takes = sorted((p for p in folder.glob("*.mp4") if not p.stem.endswith((" editado", " preview"))),
                    key=lambda p: p.stat().st_mtime)
     if not slug or not takes:
-        ui.say_error(t("polish.no_takes", folder=folder))
+        ctx.out.error(ctx.t("polish.no_takes", folder=folder))
         return 1
     if args.take and Path(args.take).is_file():
         take = Path(args.take)
     elif args.take:
         by_name = [p for p in takes if args.take in p.name]
         if not by_name:
-            ui.say_error(t("polish.no_take", take=args.take))
+            ctx.out.error(ctx.t("polish.no_take", take=args.take))
             return 1
         take = by_name[-1]
     else:
@@ -373,14 +373,14 @@ def cmd_polish(args: argparse.Namespace) -> int:
     for flag in ("preview", "project", "no_stabilize", "no_vignette"):
         if getattr(args, flag):
             cmd.append("--" + flag.replace("_", "-"))
-    ui.say(t("polish.running", take=take.name, out=out.name))
+    ctx.out.say(ctx.t("polish.running", take=take.name, out=out.name))
     code = subprocess.run(cmd, check=False).returncode
     if code == 0:
-        ui.say(t("polish.done", out=out))
+        ctx.out.say(ctx.t("polish.done", out=out))
     return code
 
 
-def cmd_subtitles(args: argparse.Namespace) -> int:
+def cmd_subtitles(ctx, args: argparse.Namespace) -> int:
     """Transcribes the latest render into a pt-BR SRT (faster-whisper) and checks it."""
     module = str(ROOT / "post" / "subtitles.py")
     if args.check:
@@ -393,7 +393,7 @@ def cmd_subtitles(args: argparse.Namespace) -> int:
         renders = sorted(config.render_dir(slug).glob("* editado.mp4"),
                          key=lambda path: path.stat().st_mtime)
         if not renders:
-            ui.say_error(t("subtitles.no_video", folder=config.render_dir(slug)))
+            ctx.out.error(ctx.t("subtitles.no_video", folder=config.render_dir(slug)))
             return 1
         video = renders[-1]
     out = Path(args.out) if args.out else config.scripts_dir() / slug / f"{slug}.pt-BR.srt"
@@ -404,55 +404,52 @@ def cmd_subtitles(args: argparse.Namespace) -> int:
            "--model", args.model or str(config.whisper_model())]
     if args.refresh:
         cmd.append("--refresh")
-    ui.say(t("subtitles.running", video=video.name, out=out.name))
+    ctx.out.say(ctx.t("subtitles.running", video=video.name, out=out.name))
     return subprocess.run(cmd, check=False).returncode
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="redemoinho teach",
-        description="Gravação de aula ao vivo com OBS, câmera, desenho e pool de mídia.",
-    )
+    parser = argparse.ArgumentParser(prog="redemoinho teach")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p = sub.add_parser("start", help=t("cmd.start"))
-    p.add_argument("lesson", nargs="?", metavar="aula", help=t("arg.lesson"))
+    p = sub.add_parser("start")
+    p.add_argument("lesson", nargs="?", metavar="aula")
     p.set_defaults(func=cmd_start)
-    p = sub.add_parser("stop", help=t("cmd.stop"))
+    p = sub.add_parser("stop")
     p.set_defaults(func=cmd_stop)
-    p = sub.add_parser("status", help=t("cmd.status"))
+    p = sub.add_parser("status")
     p.set_defaults(func=cmd_status)
 
-    p = sub.add_parser("scene", help=t("cmd.scene"))
+    p = sub.add_parser("scene")
     p.add_argument("number", type=int, choices=range(1, 7))
     p.set_defaults(func=cmd_scene)
 
-    p = sub.add_parser("record", help=t("cmd.record"))
+    p = sub.add_parser("record")
     p.add_argument(
         "action",
         choices=["start", "stop", "toggle", "pause", "resume", "toggle_pause", "status"],
     )
     p.set_defaults(func=cmd_record)
 
-    p = sub.add_parser("pool", help=t("cmd.pool"))
+    p = sub.add_parser("pool")
     p.add_argument("action", nargs="?", default="open", choices=["list", "open"])
     p.set_defaults(func=cmd_pool)
 
-    p = sub.add_parser("media", help=t("cmd.media"))
+    p = sub.add_parser("media")
     p.add_argument("name")
     p.set_defaults(func=cmd_media)
 
-    p = sub.add_parser("lessons", help=t("cmd.lessons"))
+    p = sub.add_parser("lessons")
     p.set_defaults(func=cmd_lessons)
 
-    p = sub.add_parser("lesson", help=t("cmd.lesson"))
+    p = sub.add_parser("lesson")
     p.add_argument("action", choices=["new"])
-    p.add_argument("title", help=t("arg.title"))
-    p.add_argument("--slug", help=t("arg.slug"))
-    p.add_argument("-d", "--description", help=t("arg.description"))
+    p.add_argument("title")
+    p.add_argument("--slug")
+    p.add_argument("-d", "--description")
     p.set_defaults(func=cmd_lesson)
 
-    p = sub.add_parser("script", help=t("cmd.script"))
+    p = sub.add_parser("script")
     p.set_defaults(func=cmd_script)
     p.add_argument(
         "action",
@@ -461,35 +458,34 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["harness", "new", "check", "print", "open"],
     )
     p.add_argument("path", nargs="?")
-    p.add_argument("--study", action="store_true", help="print/open do guia de estudo (study.md)")
+    p.add_argument("--study", action="store_true")
 
-    p = sub.add_parser("polish", help=t("cmd.polish"))
-    p.add_argument("lesson", nargs="?", metavar="aula", help=t("arg.polish_lesson"))
-    p.add_argument("--take", help=t("arg.take"))
-    p.add_argument("--start", type=float, default=0.0, help=t("arg.start"))
-    p.add_argument("--preview", action="store_true", help=t("arg.preview"))
-    p.add_argument("--project", action="store_true", help=t("arg.project"))
-    p.add_argument("--no-stabilize", action="store_true", help=t("arg.no_stabilize"))
-    p.add_argument("--no-vignette", action="store_true", help=t("arg.no_vignette"))
+    p = sub.add_parser("polish")
+    p.add_argument("lesson", nargs="?", metavar="aula")
+    p.add_argument("--take")
+    p.add_argument("--start", type=float, default=0.0)
+    p.add_argument("--preview", action="store_true")
+    p.add_argument("--project", action="store_true")
+    p.add_argument("--no-stabilize", action="store_true")
+    p.add_argument("--no-vignette", action="store_true")
     p.set_defaults(func=cmd_polish)
 
-    p = sub.add_parser("subtitles", help=t("cmd.subtitles"))
-    p.add_argument("lesson", nargs="?", metavar="aula", help=t("arg.subtitle_lesson"))
-    p.add_argument("--video", help=t("arg.subtitle_video"))
-    p.add_argument("--out", help=t("arg.subtitle_out"))
-    p.add_argument("--check", help=t("arg.subtitle_check"))
-    p.add_argument("--refresh", action="store_true", help=t("arg.subtitle_refresh"))
-    p.add_argument("--python", help=t("arg.subtitle_python"))
-    p.add_argument("--model", help=t("arg.subtitle_model"))
+    p = sub.add_parser("subtitles")
+    p.add_argument("lesson", nargs="?", metavar="aula")
+    p.add_argument("--video")
+    p.add_argument("--out")
+    p.add_argument("--check")
+    p.add_argument("--refresh", action="store_true")
+    p.add_argument("--python")
+    p.add_argument("--model")
     p.set_defaults(func=cmd_subtitles)
 
-    p = sub.add_parser("doctor", help=t("cmd.doctor"))
+    p = sub.add_parser("doctor")
     p.set_defaults(func=cmd_doctor)
-    p = sub.add_parser("install", help=t("cmd.install"))
+    p = sub.add_parser("install")
     p.set_defaults(func=cmd_install)
 
-    p = sub.add_parser("serve", help=argparse.SUPPRESS)
-    p.set_defaults(func=lambda _args: _serve())
+    sub.add_parser("serve")
 
     return parser
 
@@ -502,20 +498,25 @@ def _serve() -> int:
 
 
 def main(ctx=None, argv: list[str] | None = None) -> int:
-    """`redemoinho teach ...` (the CLI passes `ctx` and the arguments) or `python -m teach ...`.
+    """`redemoinho teach ...` (the CLI passes `ctx` and the arguments).
 
-    The banner and the help of `redemoinho teach` (with or without `--help`) are drawn by the CLI
-    from `redemoinho-extension.json`; this module keeps no help text of its own."""
+    `python -m teach serve`, how the background server starts, is the only standalone use. The
+    banner and every help text are drawn by the CLI from `redemoinho-extension.json`."""
     argv = sys.argv[1:] if argv is None else list(argv)
     parser = build_parser()
     if not argv:
         parser.print_help()
         return 0
     args = parser.parse_args(argv)
+    if args.cmd == "serve":
+        return _serve()
+    if ctx is None:
+        print("use `redemoinho teach`; `python -m teach` só sobe o servidor (serve)", file=sys.stderr)
+        return 2
     try:
-        return args.func(args)
+        return args.func(ctx, args)
     except (RuntimeError, ValueError) as exc:
-        ui.say_error(f"{t('error.prefix')}: {exc}")
+        ctx.out.error(f"{ctx.t('error.prefix')}: {exc}")
         return 1
 
 

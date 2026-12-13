@@ -242,7 +242,7 @@ class ExtensionTest(unittest.TestCase):
             {
                 "schema": 1,
                 "id": "old",
-                "api": 3,
+                "api": 4,
                 "commands": {"old": {"description": "velho", "entry": "old:main"}},
             },
             {"old.py": "def main(ctx, argv):\n    return 0\n"},
@@ -253,7 +253,7 @@ class ExtensionTest(unittest.TestCase):
         self.assertNotIn("old", helped.stdout)
 
         listed = self.run_cli("list")
-        self.assertIn("api deve ser um de 1, 2", listed.stderr)
+        self.assertIn("api deve ser um de 1, 2, 3", listed.stderr)
 
     def test_help_without_arguments_comes_from_the_manifest_with_its_notes(self):
         marker = self.fixture.root / "imported"

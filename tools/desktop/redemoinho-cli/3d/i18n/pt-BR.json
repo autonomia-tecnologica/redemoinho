@@ -1,0 +1,8 @@
+{
+  "view3d.not_glb": "Não é um arquivo .glb: {file}. Exporte o modelo como GLB (tools/desktop/redemoinho-cli/3d/export.py).",
+  "view3d.missing": "Arquivo não encontrado: {file}",
+  "view3d.no_viewer": "Arquivos do visualizador não encontrados em {path}.",
+  "view3d.port": "Não foi possível subir o servidor: {reason}",
+  "view3d.serving": "Mostrando {file} em {url} (Ctrl+C para)",
+  "view3d.stopped": "Parado."
+}

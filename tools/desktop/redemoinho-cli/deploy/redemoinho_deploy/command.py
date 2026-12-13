@@ -93,7 +93,7 @@ def parse(ctx, argv):
     while args:
         arg = args.pop(0)
         if arg in ("-h", "--help"):
-            say(ctx, "deploy.help", program=PROGRAM)
+            say(ctx, "deploy.usage", program=PROGRAM)
             return 0
         if arg == "--check":
             check = True
