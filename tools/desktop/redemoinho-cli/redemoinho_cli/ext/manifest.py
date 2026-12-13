@@ -3,7 +3,8 @@
 The manifest is data, never code: the dispatcher, `--help` and completion read it without importing
 anything from the extension. `complete` maps a subcommand to the subcommand that lists the
 candidates of its argument (`{"start": "lessons"}`): the shell runs that one with stdout piped and
-reads `value<TAB>description` lines, so the extension ships no completion code. `notes` are
+reads `value<TAB>description` lines, so the extension ships no completion code. `install` (api 3) is
+a script that `redemoinho install` runs: an extension has no install command of its own. `notes` are
 extra lines the CLI prints at the end of the command help. `args` (api 3) describes the arguments of
 each subcommand (or of the command, when it has none) for `--help`. `own_help` (api 2) passes the help
 arguments to the command. `entry` is `modulo:funcao` (the module
@@ -27,7 +28,7 @@ MANIFEST_SCHEMA = 1
 TYPES = ("python", "exec")
 _IDENTIFIER = re.compile(r"^[A-Za-z_]\w*$")
 _MODULE = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$")
-_TOP_KEYS = {"schema", "id", "api", "type", "capabilities", "commands"}
+_TOP_KEYS = {"schema", "id", "api", "type", "capabilities", "commands", "install"}
 _COMMAND_KEYS = {"description", "subcommands", "complete", "notes", "args", "own_help", "entry", "path", "cwd"}
 
 
@@ -61,6 +62,7 @@ class Manifest:
     type: str
     capabilities: tuple[str, ...]
     commands: dict[str, CommandSpec]
+    install: Path | None = None  # run by `redemoinho install` (api 3)
 
 
 def _relative(root: Path, raw: str, kind: str) -> Path:
@@ -182,6 +184,18 @@ def _commands(root: Path, raw: object, kind: str, api: int) -> dict[str, Command
     return commands
 
 
+def _install_step(root: Path, raw: object, api: int) -> Path | None:
+    """API 3: the script `redemoinho install` runs for this extension."""
+    if raw is None:
+        return None
+    if api < 3 or not isinstance(raw, str):
+        raise ManifestError(f"{MANIFEST_NAME}: 'install' é o caminho de um script, na api 3")
+    path = _relative(root, raw, "install")
+    if not path.is_file():
+        raise ManifestError(f"{MANIFEST_NAME}: script de instalação não existe: {raw}")
+    return path
+
+
 def load(root: Path) -> Manifest:
     """Read and validate `<root>/redemoinho-extension.json`; raise `ManifestError` on anything else."""
     path = root / MANIFEST_NAME
@@ -220,4 +234,5 @@ def load(root: Path) -> Manifest:
         type=kind,
         capabilities=tuple(capabilities),
         commands=_commands(root, data.get("commands"), kind, api),
+        install=_install_step(root, data.get("install"), api),
     )

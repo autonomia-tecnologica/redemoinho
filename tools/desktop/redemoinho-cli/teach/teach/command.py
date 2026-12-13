@@ -298,13 +298,6 @@ def cmd_doctor(ctx, _args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
-def cmd_install(ctx, _args: argparse.Namespace) -> int:
-    script = ROOT / "install.sh"
-    if not script.exists():
-        raise RuntimeError(f"install.sh não encontrado: {script}")
-    return subprocess.run([str(script)], check=False).returncode
-
-
 def cmd_list(ctx, _args: argparse.Namespace) -> int:
     """Lists the lessons, the last one opened first. Piped it is `folder TAB title`, for completion."""
     try:
@@ -481,8 +474,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("doctor")
     p.set_defaults(func=cmd_doctor)
-    p = sub.add_parser("install")
-    p.set_defaults(func=cmd_install)
 
     sub.add_parser("serve")
 

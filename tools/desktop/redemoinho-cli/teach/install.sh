@@ -10,7 +10,7 @@ SWAY_TARGET="$(readlink -f "$SWAY_CONFIG" 2>/dev/null || true)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
 if pgrep -x obs >/dev/null 2>&1; then
-  echo "OBS is running. Close it before installing teach-helper." >&2
+  echo "teach: o OBS está aberto; feche e rode redemoinho install de novo" >&2
   exit 1
 fi
 

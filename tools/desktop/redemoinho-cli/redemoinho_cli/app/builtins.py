@@ -8,9 +8,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from redemoinho_cli.app import completion
+from redemoinho_cli.app import allowlist, completion
 from redemoinho_cli.base.colors import Theme
 from redemoinho_cli.base.i18n import t
+from redemoinho_cli.ext import manifest
 from redemoinho_cli.features.backlog import command as backlog_cmd
 from redemoinho_cli.features.decisions import command as decisions_cmd
 from redemoinho_cli.features.doctor import command as doctor
@@ -86,10 +87,34 @@ def install_command(rest):
     if rest not in ([], ["--dry-run"]):
         print(t("cli.install.usage", program=PROGRAM), file=sys.stderr)
         return 2
-    code, remaining = links.step(apply="--dry-run" not in rest)
-    if remaining and rest:
+    dry = "--dry-run" in rest
+    code, remaining = links.step(apply=not dry)
+    failed = extension_installs(dry)
+    if remaining and dry:
         print(t("cli.install.dry_run", program=PROGRAM))
-    return code
+    return code or failed
+
+
+def extension_installs(dry: bool) -> int:
+    """Run the `install` script of each extension that declares one; one failure does not stop the rest."""
+    folders = allowlist.load_allowlist().extensions
+    failed = 0
+    for folder in folders:
+        try:
+            extension = manifest.load(folder)
+        except manifest.ManifestError as error:
+            print(t("cli.install.broken", name=folder.name, reason=str(error)), file=sys.stderr)
+            failed = 1
+            continue
+        if extension.install is None:
+            continue
+        print(t("cli.install.step", name=extension.id), flush=True)
+        if dry:
+            continue
+        if subprocess.run([str(extension.install)], check=False).returncode != 0:
+            print(t("cli.install.failed", name=extension.id), file=sys.stderr)
+            failed = 1
+    return failed
 
 
 def logo_command(rest):

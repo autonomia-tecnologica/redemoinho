@@ -7,6 +7,7 @@
     "loopback-server",
     "opens-browser"
   ],
+  "install": "install.sh",
   "commands": {
     "teach": {
       "description": "Grava aula ao vivo no OBS: câmera, desenho e mídias; uma pasta de gravações por aula",
@@ -23,8 +24,7 @@
     "subtitles": "transcreve a gravação em pt-BR e monta o SRT, com conferência determinística",
         "pool": "lista ou abre o pool de mídia",
         "media": "escolhe uma mídia do pool",
-        "doctor": "confere OBS, câmera, atalhos e assets",
-        "install": "instala coleção, perfil, atalhos e o launcher"
+        "doctor": "confere OBS, câmera, atalhos e assets"
       },
       "args": {
         "start": {
@@ -73,14 +73,13 @@
         "media": {
           "<nome>": "mídia do pool a mostrar"
         },
-        "doctor": {},
-        "install": {}
+        "doctor": {}
       },
       "complete": {
         "start": "list"
       },
       "notes": [
-        "Atalhos do Sway (instalados por `redemoinho teach install`):",
+        "Atalhos do Sway (instalados por `redemoinho install`):",
         "  Ctrl+1 câmera · Ctrl+2 desenho · Ctrl+3 mídias · Ctrl+4 vinheta · Ctrl+5 desktop · Ctrl+6 pausa",
         "  Ctrl+Enter grava · Ctrl+Shift+Enter pausa e retoma",
         "`redemoinho teach list` lista as aulas; `redemoinho teach start <aula>` grava."
