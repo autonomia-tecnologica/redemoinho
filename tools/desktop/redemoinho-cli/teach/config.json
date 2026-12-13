@@ -36,7 +36,8 @@
     "2": "Desenho",
     "3": "Mídias",
     "4": "Vinheta",
-    "5": "Pausa"
+    "5": "Desktop",
+    "6": "Pausa"
   },
   "vignette": {
     "seconds": 4

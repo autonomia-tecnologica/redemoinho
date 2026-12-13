@@ -7,6 +7,8 @@ environment it needs, and which harness files must exist before the launch (`pre
 There is no permission policy, no session id and no stream reader here; the session tool owns tabs,
 resume and mode.
 """
+from redemoinho_cli.core.config import profiles
+
 PROTOCOL = "harness/1"
 HARNESS_CLAUDE = "claude"
 METHODS = ("prepare", "launch")
@@ -27,13 +29,11 @@ class Adapter:
         if name:
             return name
         try:
-            import lib
-
-            configured = lib.agent_name()
-            if lib.profile_harness(configured) == self.harness:
+            configured = profiles.agent_name()
+            if profiles.profile_harness(configured) == self.harness:
                 return configured
-            for candidate in lib.profile_names():
-                if lib.profile_harness(candidate) == self.harness:
+            for candidate in profiles.profile_names():
+                if profiles.profile_harness(candidate) == self.harness:
                     return candidate
         except Exception:
             pass
@@ -43,10 +43,8 @@ class Adapter:
         """Profile command, or the bare harness binary when the profile belongs to the other side."""
         name = self.profile_name(profile)
         try:
-            import lib
-
-            if lib.profile_harness(name) == self.harness:
-                return lib.profile_command(name)
+            if profiles.profile_harness(name) == self.harness:
+                return profiles.profile_command(name)
         except Exception:
             pass
         return self.harness

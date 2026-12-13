@@ -27,6 +27,7 @@ from layer_shape import (  # noqa: F401  (reexporta o freio de estrutura)
 )
 from test_architecture import (
     IGNORED_PARTS,
+    ROOT_IGNORED_PARTS,
     section_body,
 )
 
@@ -100,7 +101,8 @@ MARKDOWN_LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)>\s]+)>?(?:\s+\"[^\"]*\")?\s
 
 
 def is_ignored(relative: str) -> bool:
-    return any(part in IGNORED_PARTS for part in Path(relative).parts)
+    parts = Path(relative).parts
+    return any(part in IGNORED_PARTS for part in parts) or parts[0] in ROOT_IGNORED_PARTS
 
 
 def tracked_paths(base: Path) -> list[str]:

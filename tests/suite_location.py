@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from test_architecture import IGNORED_PARTS
+from test_architecture import IGNORED_PARTS, ROOT_IGNORED_PARTS
 
 # Suíte que ainda não migrou para `tests/` na raiz, com o motivo declarado.
 TESTS_ALLOWLIST: dict[str, str] = {}
@@ -28,7 +28,7 @@ def misplaced_tests_dirs(base: Path) -> set[str]:
     for current, dirs, _files in os.walk(base):
         keep: list[str] = []
         for name in sorted(dirs):
-            if name in IGNORED_PARTS:
+            if name in IGNORED_PARTS or (name in ROOT_IGNORED_PARTS and Path(current) == base):
                 continue
             if name == "tests":
                 found.add((Path(current) / name).relative_to(base).as_posix())

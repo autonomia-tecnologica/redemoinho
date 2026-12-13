@@ -160,6 +160,11 @@
     const stroke = draw.active;
     if (!stroke || event.pointerId !== draw.activePointer) return;
     event.preventDefault();
+    // Caneta no ar ou botão solto: o pointerup se perdeu, e o traço não pode continuar.
+    if ((event.buttons & 1) === 0) {
+      finishStroke();
+      return;
+    }
     const coalesced =
       typeof event.getCoalescedEvents === "function" ? event.getCoalescedEvents() : [];
     const events = coalesced.length ? coalesced : [event];

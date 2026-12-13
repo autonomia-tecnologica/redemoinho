@@ -16,6 +16,7 @@ from pathlib import Path, PurePosixPath
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 REPO = ROOT.parent.parent.parent
 SRC = ROOT / "src"
+PACKAGE = ROOT / "redemoinho_cli"
 # The headless target has no old surface: these words may only appear as LEGACY_* constants or in a
 # declared debt line. The architecture document and the short headless docs must stay clean.
 LEGACY_SURFACE = ("viewer", "tmux", "painel", "statusbar", "ai-tmux-workspace",
@@ -104,7 +105,7 @@ def effects(text):
 def offenders():
     """module name -> effects it emits, for every module outside the allowlist."""
     found = {}
-    for path in sorted(SRC.glob("*.py")):
+    for path in [*sorted(SRC.glob("*.py")), *sorted(PACKAGE.rglob("*.py"))]:
         if path.name in ALLOWED:
             continue
         emitted = effects(path.read_text(encoding="utf-8"))
@@ -159,7 +160,7 @@ class ArchitectureTest(unittest.TestCase):
         )
 
     def test_core_package_opens_no_socket(self):
-        package = ROOT / "redemoinho_cli"
+        package = PACKAGE
         bad = {}
         for path in sorted(package.rglob("*.py")):
             if SOCKET_SERVER.search(path.read_text(encoding="utf-8")):
@@ -351,10 +352,12 @@ class TmuxOwnerTest(unittest.TestCase):
 
     def test_no_module_runs_the_tmux_command(self):
         bad = {}
-        for module in sorted(self.known):
+        paths = {module: SRC / module for module in self.known}
+        paths.update({path.relative_to(ROOT).as_posix(): path for path in PACKAGE.rglob("*.py")})
+        for module, path in sorted(paths.items()):
             if module in TMUX_ALLOWED:
                 continue
-            lines = tmux_calls((SRC / module).read_text(encoding="utf-8"))
+            lines = tmux_calls(path.read_text(encoding="utf-8"))
             if lines:
                 bad[module] = lines
         self.assertEqual(
@@ -390,7 +393,7 @@ COMMAND_FOLDER_DEBT = {
     "completion": "command still lives in src/completion.py",
     "decisions": "review, validation and import still live in src/decisions*.py",
     "doctor": "drift check still lives in src/drift.py",
-    "harness": "installer still lives in src/installer.py; config is split across src/config_cmd.py and src/config_merge.py",
+    "harness": "installer still lives in src/installer.py; the config steps still live in src/config_cmd.py",
     "hooks": "hook registration still lives in src/installer.py",
     "install": "link installer still lives in src/links.py",
     "theme": "theme generator still lives in src/theme_cmd.py",

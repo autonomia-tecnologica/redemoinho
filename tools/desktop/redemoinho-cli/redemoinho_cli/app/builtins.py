@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 from redemoinho_cli.base.i18n import t
+from redemoinho_cli.features.backlog import command as backlog_cmd
 
 ROOT = Path(__file__).resolve().parents[2]    # tools/desktop/redemoinho-cli
 SRC = ROOT / "src"
@@ -17,7 +18,6 @@ if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
 import ai_env_cmd       # noqa: E402
-import backlog_cmd      # noqa: E402
 import completion       # noqa: E402
 import config_cmd       # noqa: E402
 import decisions_cmd    # noqa: E402

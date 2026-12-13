@@ -6,7 +6,8 @@ Modes (global Sway shortcuts, installed by install.sh):
   Ctrl+2  desenho, com a câmera média no canto inferior direito
   Ctrl+3  motor de mídias (slides à mão, sem câmera)
   Ctrl+4  vinheta, sozinha; depois volta para a câmera
-  Ctrl+5  pausa
+  Ctrl+5  desktop (a tela inteira do monitor da lousa)
+  Ctrl+6  pausa
   Ctrl+Enter        inicia/para gravação
   Ctrl+Shift+Enter  pausa/retoma gravação
 """
@@ -423,7 +424,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("scene", help=t("cmd.scene"))
-    p.add_argument("number", type=int, choices=range(1, 6))
+    p.add_argument("number", type=int, choices=range(1, 7))
     p.set_defaults(func=cmd_scene)
 
     p = sub.add_parser("record", help=t("cmd.record"))

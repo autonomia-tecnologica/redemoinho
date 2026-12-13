@@ -133,6 +133,6 @@ fi
 echo "ok: coleção teach-helper"
 echo "ok: perfil teach-helper (1080p60, ~/Videos/Autonomia Tecnológica)"
 echo "ok: OBS WebSocket ligado em 127.0.0.1:4455 (senha no config do OBS)"
-echo "ok: atalhos Ctrl+1..5, Ctrl+Enter e Ctrl+Shift+Enter"
+echo "ok: atalhos Ctrl+1..6, Ctrl+Enter e Ctrl+Shift+Enter"
 echo "pool: ~/Videos/teach-helper/pool"
 echo "agora: redemoinho teach start"

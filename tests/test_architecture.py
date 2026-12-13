@@ -86,11 +86,13 @@ IGNORED_PARTS = {
     "node_modules",
     "vendor",  # código de terceiros copiado sem alteração e com versão fixa (tools/model3d/viewer/vendor)
     "instance",
-    "backlog",  # sessões da IA para a pessoa (gitignorada, 0700, criada sob demanda; docs/architecture.md)
     "media",
     "games",
     "extras",
 }
+# Ignorada só na raiz: sessões da IA para a pessoa (gitignorada, 0700, criada sob demanda;
+# docs/architecture.md). Mais fundo, `backlog/` é código (`features/backlog/`).
+ROOT_IGNORED_PARTS = {"backlog"}
 
 # Freio de tamanho: limite por arquivo-fonte, acima disso quebra em módulo.
 SIZE_LIMIT = 600
@@ -217,7 +219,7 @@ def source_files(base: Path) -> list[Path]:
         if not path.is_file() or path.suffix not in SOURCE_SUFFIXES:
             continue
         relative = path.relative_to(base)
-        if any(part in IGNORED_PARTS for part in relative.parts):
+        if any(part in IGNORED_PARTS for part in relative.parts) or relative.parts[0] in ROOT_IGNORED_PARTS:
             continue
         files.append(path)
     return files

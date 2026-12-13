@@ -4,6 +4,8 @@
 and the caller receives the same `prepare`/`launch` surface. An adapter only prints a command; the
 external session tool runs it.
 """
+from redemoinho_cli.core.config import profiles
+
 from .base import HARNESS_CLAUDE, METHODS, PROTOCOL, Adapter
 from .claude import ClaudeAdapter
 
@@ -21,10 +23,8 @@ def adapter(harness, profile=None):
 
 
 def adapter_for(profile=None):
-    """Adapter of a profile, resolved by `lib.profile_harness` (the profile decides)."""
-    import lib
-
-    return adapter(lib.profile_harness(profile), profile)
+    """Adapter of a profile, resolved by `profiles.profile_harness` (the profile decides)."""
+    return adapter(profiles.profile_harness(profile), profile)
 
 
 __all__ = [
