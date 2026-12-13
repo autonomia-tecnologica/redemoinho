@@ -1,4 +1,5 @@
-"""`src/lib.py <command>`: settings and profiles only; the launch line belongs to the adapters."""
+"""`python3 -m redemoinho_cli.app.settings_script <command>`: settings and profiles only; the launch line
+belongs to the adapters."""
 import sys
 
 from redemoinho_cli.core.config import profiles, settings, store
@@ -18,7 +19,7 @@ def shim_refresh():
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv:
-        print("usage: lib.py profile-list|profile-names|default-profile|agent-harness|"
+        print("usage: settings_script profile-list|profile-names|default-profile|agent-harness|"
               "ensure-settings|shim-refresh [profile]", file=sys.stderr)
         return 2
     command = argv[0]
@@ -47,5 +48,9 @@ def main(argv=None):
     if command == "shim-refresh":
         shim_refresh()
         return 0
-    print(f"lib.py: unknown command: {command}", file=sys.stderr)
+    print(f"settings_script: unknown command: {command}", file=sys.stderr)
     return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

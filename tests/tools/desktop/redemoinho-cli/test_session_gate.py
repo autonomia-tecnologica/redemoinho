@@ -45,7 +45,7 @@ class GateTest(GatedFixture):
 @unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/arch/core.txt)")
 class GatedScreenTest(GatedFixture):
     def test_locked_decision_does_not_open_for_answer(self):
-        import session_tui
+        from redemoinho_cli.features.backlog.tui import screens as session_tui
         app = session_app()
 
         async def drive():
@@ -84,7 +84,7 @@ class FollowTest(GatedFixture):
 class FollowScreenTest(GatedFixture):
     def setUp(self):
         super().setUp()
-        import session_tui
+        from redemoinho_cli.features.backlog.tui import screens as session_tui
         self.tui = session_tui
         self.addCleanup(setattr, session_tui, "POLL_SECONDS", session_tui.POLL_SECONDS)
         session_tui.POLL_SECONDS = 0.1
@@ -182,7 +182,7 @@ class DiscardedTest(SessionFixture):
 
     @unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/arch/core.txt)")
     def test_screen_lists_only_the_picked_alternative(self):
-        import session_tui
+        from redemoinho_cli.features.backlog.tui import screens as session_tui
         self.assertTrue(sessions.record_answer(self.path, "destino", "nas"))
         app = session_app()
 

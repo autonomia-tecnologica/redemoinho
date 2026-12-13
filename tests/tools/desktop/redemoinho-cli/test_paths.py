@@ -1,4 +1,4 @@
-"""Tests for the single owner of the workspace paths (`src/paths.py`).
+"""Tests for the single owner of the workspace paths (`redemoinho_cli/base/paths.py`).
 
 Every test points HOME, WS_STATE, WS_CONFERENCE, AT_WS_CONFIG and the install overrides at a
 temporary folder, so the real ~/.config, ~/.cache and ~/.local/share are never read or written.
@@ -14,9 +14,9 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
 
-import paths  # noqa: E402
+from redemoinho_cli.base import paths  # noqa: E402
 
 ENV_KEYS = (
     "HOME", "WS_STATE", "WS_CONFERENCE", "AT_WS_CONFIG", "AT_HARNESS_DIR", "AT_SECURITY_DIR",
@@ -182,7 +182,7 @@ class PathsTest(unittest.TestCase):
 
     def test_migrate_reports_an_oserror(self):
         self.create_legacy(**{"tabs/a.json": "x"})
-        with self.env(), mock.patch("paths.shutil.move", side_effect=OSError("disk full")):
+        with self.env(), mock.patch("redemoinho_cli.base.paths.shutil.move", side_effect=OSError("disk full")):
             with self.assertRaises(OSError) as raised:
                 paths.migrate_state()
         self.assertIn("disk full", str(raised.exception))
@@ -279,7 +279,7 @@ class PathsTest(unittest.TestCase):
 
     def test_layout_migration_copies_on_cross_device_and_keeps_the_legacy(self):
         legacy_config, _legacy_install = self.create_legacy_layout()
-        with self.env(), mock.patch("paths.os.rename",
+        with self.env(), mock.patch("redemoinho_cli.base.paths.os.rename",
                                     side_effect=OSError(errno.EXDEV, "cross-device")):
             moved = paths.migrate_layout()
         self.assertIn("config.yaml", moved)
@@ -399,7 +399,7 @@ class PathsTest(unittest.TestCase):
         self.assertTrue((self.home / ".config" / "ai-workspace" / "config.yaml").is_file())
 
         self.create_legacy(**{"tabs/b.json": "y"})
-        with self.env(), mock.patch("paths.ensure_layout", side_effect=OSError("boom")), \
+        with self.env(), mock.patch("redemoinho_cli.base.paths.ensure_layout", side_effect=OSError("boom")), \
                 mock.patch("sys.stderr") as stderr:
             self.assertEqual(paths.main(["migrate"]), 1)
             self.assertIn("boom", "".join(str(call) for call in stderr.write.call_args_list))

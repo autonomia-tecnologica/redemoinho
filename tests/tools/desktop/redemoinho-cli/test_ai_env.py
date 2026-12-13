@@ -1,4 +1,4 @@
-"""AI environment rules (src/ai_env*.py): the single source, its schema, proposals and the renderers."""
+"""AI environment rules (redemoinho_cli/core/ai_env/): the single source, its schema, proposals and the renderers."""
 import io
 import sys
 import tempfile
@@ -6,13 +6,12 @@ import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
-SRC = REPO / "tools" / "desktop" / "redemoinho-cli" / "src"
-sys.path.insert(0, str(SRC))
-sys.path.insert(0, str(SRC.parent))
+CLI = REPO / "tools" / "desktop" / "redemoinho-cli"
+sys.path.insert(0, str(CLI))
 
-import ai_env  # noqa: E402
-import ai_env_cmd  # noqa: E402
-import ai_env_render  # noqa: E402
+from redemoinho_cli.core.ai_env import rules as ai_env  # noqa: E402
+from redemoinho_cli.features.harness import ai_env_command as ai_env_cmd  # noqa: E402
+from redemoinho_cli.core.ai_env import render as ai_env_render  # noqa: E402
 
 APPROVED = {"by": "person", "at": "2026-12-11", "via": "approve"}
 CREDENTIAL_PATH = "~/.config/" + "ghcred"

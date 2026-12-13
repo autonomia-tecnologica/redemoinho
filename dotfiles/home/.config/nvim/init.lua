@@ -140,3 +140,24 @@ for _, k in ipairs({ "j", "k", "<Down>", "<Up>" }) do
 end
 vim.keymap.set("i", "<Down>", "<C-o>gj")
 vim.keymap.set("i", "<Up>", "<C-o>gk")
+
+-- Colors come from the terminal's 16 ANSI colors, so nvim follows the Ghostty theme
+-- (redemoinho). The default colorscheme leaves Python keywords uncolored.
+vim.o.termguicolors = false
+vim.cmd.colorscheme("vim")
+
+-- Python completion and diagnostics: pyright (pacman), native LSP API, no plugins.
+-- The menu opens by itself after a "."; <C-x><C-o> asks for it, <C-y> accepts.
+if vim.fn.executable("pyright-langserver") == 1 then
+  vim.lsp.config("pyright", {
+    cmd = { "pyright-langserver", "--stdio" },
+    filetypes = { "python" },
+    root_markers = { "pyproject.toml", "setup.py", "requirements.txt", ".git" },
+    settings = { python = {} },
+    on_attach = function(client, bufnr)
+      vim.bo[bufnr].completeopt = "menuone,noselect,popup"
+      vim.lsp.completion.enable(true, client.id, bufnr, { autotrigger = true })
+    end,
+  })
+  vim.lsp.enable("pyright")
+end

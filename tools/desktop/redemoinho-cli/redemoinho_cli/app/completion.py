@@ -15,14 +15,12 @@ run `redemoinho <command> lessons` (stdout piped) for the argument of `start` an
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+from redemoinho_cli.app import allowlist
+from redemoinho_cli.base.i18n import t
+from redemoinho_cli.ext import loader
+from redemoinho_cli.ext.manifest import MANIFEST_NAME
 
-from i18n import t  # noqa: E402
-from redemoinho_cli.app import allowlist  # noqa: E402
-from redemoinho_cli.ext import loader  # noqa: E402
-from redemoinho_cli.ext.manifest import MANIFEST_NAME  # noqa: E402
+ROOT = allowlist.CLI_DIR
 
 COMMANDS_FILE = ROOT / "commands.json"
 GENERATOR_FILE = Path(__file__).resolve()
@@ -278,6 +276,3 @@ def main(argv=None):
     sys.stdout.write(renderer(commands))
     return 0
 
-
-if __name__ == "__main__":
-    sys.exit(main())

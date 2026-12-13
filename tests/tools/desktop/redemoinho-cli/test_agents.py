@@ -8,10 +8,10 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
 
-import agents  # noqa: E402
-import yaml_min  # noqa: E402
+from redemoinho_cli.core import agents  # noqa: E402
+from redemoinho_cli.base import yaml_min  # noqa: E402
 
 
 class AdapterTest(unittest.TestCase):

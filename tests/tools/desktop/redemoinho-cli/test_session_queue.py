@@ -16,14 +16,14 @@ from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import session as sessions  # noqa: E402
-import session_core as core  # noqa: E402
-import session_queue as queue  # noqa: E402
-import session_tui_text as text  # noqa: E402
+from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
+from redemoinho_cli.features.backlog import runner as core  # noqa: E402
+from redemoinho_cli.features.backlog import queue  # noqa: E402
+from redemoinho_cli.features.backlog.tui import text  # noqa: E402
 from session_fixtures import REPO, SessionFixture, write_spec, session_app, open_session  # noqa: E402
-from session_state import ready_to_close, session_event  # noqa: E402
+from redemoinho_cli.features.backlog.state import ready_to_close, session_event  # noqa: E402
 
 
 def cmd(name, **extra):
@@ -266,7 +266,7 @@ class ExampleTest(unittest.TestCase):
 @unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/arch/core.txt)")
 class ReviewScreenTest(QueueFixture):
     def test_d_shows_the_diff_and_enter_approves(self):
-        import session_tui
+        from redemoinho_cli.features.backlog.tui import screens as session_tui
         app = session_app()
         shown = []
         app.show_diff = lambda path, key: shown.append(key)

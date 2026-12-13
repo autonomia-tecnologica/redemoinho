@@ -8,9 +8,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from i18n import t
+from redemoinho_cli.base.i18n import t
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[3]   # CLI root
 SCRIPTS = {
     "build": ROOT / "emulation" / "build.sh",
     "run": ROOT / "emulation" / "run.sh",

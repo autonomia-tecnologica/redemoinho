@@ -1,10 +1,10 @@
-"""Pure state rules (src/session_state.py): what `--wait` reports for a state dict, no file and no clock."""
+"""Pure state rules (redemoinho_cli/features/backlog/state.py): what `--wait` reports for a state dict, no file and no clock."""
 import sys
 import unittest
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli" / "src"))
-import session_state as ps  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"))
+from redemoinho_cli.features.backlog import state as ps  # noqa: E402
 
 
 def task(name, result=None, needs=None, danger=False, tolerate=False):

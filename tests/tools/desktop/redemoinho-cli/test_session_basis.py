@@ -1,4 +1,4 @@
-"""The `basis` of a recommendation (src/session_spec.py, session.py, session_tui_text.py).
+"""The `basis` of a recommendation (redemoinho_cli/features/backlog/spec.py, model.py, tui/text.py).
 
 A decision or review that recommends an option should say which founding document supports it and
 which excerpt: `basis`. The field is optional, so session files written before it stay valid; `--check`
@@ -11,11 +11,11 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli" / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import session as sessions  # noqa: E402
-import session_core as core  # noqa: E402
-import session_tui_text as text  # noqa: E402
+from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
+from redemoinho_cli.features.backlog import runner as core  # noqa: E402
+from redemoinho_cli.features.backlog.tui import text  # noqa: E402
 from session_fixtures import SessionFixture, write_spec  # noqa: E402
 
 

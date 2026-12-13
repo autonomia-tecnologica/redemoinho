@@ -1,7 +1,7 @@
 """Tests for the workspace-generated settings: the gate base (hooks + deny) merged with each
 profile's own settings, the `--settings` launch flag, and the refusal to write a literal access key.
 
-Each test runs `src/lib.py` or the adapters in a child process with temporary HOME, WS_STATE,
+Each test runs `app/settings_script.py` or the adapters in a child process with temporary HOME, WS_STATE,
 AT_WS_CONFIG and AT_HARNESS_DIR, so the real config, cache and installed harness are never read or
 written. The committed security/settings.json is the explicit fallback until item 33 installs the
 harness."""
@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import launch_support  # noqa: E402
-LIB = ROOT / "src" / "lib.py"
+SETTINGS_SCRIPT = "redemoinho_cli.app.settings_script"
 
 FAKE_KEY = "sk-" + "fake-" + "0" * 30      # assembled at runtime: no key-like literal in the repo
 
@@ -64,7 +64,7 @@ class SettingsTest(unittest.TestCase):
         return env
 
     def run_lib(self, *args, harness=None, security=None):
-        return subprocess.run([sys.executable, str(LIB), *args],
+        return subprocess.run([sys.executable, "-m", SETTINGS_SCRIPT, *args], cwd=str(ROOT),
                               env=self.env(harness, security), capture_output=True, text=True,
                               check=False)
 

@@ -58,7 +58,7 @@ bloqueios no [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
     [`SECURITY.md`](../../../../SECURITY.md), seção "Harness: forçado e recomendado".
 
 - [ ] **7. Dono único e pastas.**
-  - Conferir: a fatia não criou um segundo dono de efeito nem importou pasta não declarada; `src/` não
+  - Conferir: a fatia não criou um segundo dono de efeito nem importou pasta não declarada; `redemoinho_cli/` não
     importa `security/`, `tests/` nem `docs/harness/`.
   - Prova: `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli -p 'test_architecture*.py'`;
     [`architecture.md`](../../../architecture.md) (Pastas e Direção de dependência),

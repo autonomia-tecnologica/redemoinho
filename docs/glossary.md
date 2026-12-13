@@ -167,7 +167,7 @@ Aprofundar: [`harness/rules/backlog.md`](harness/rules/backlog.md).
 Regra de organização: cada efeito (escrever um arquivo, formatar um caminho, mostrar um texto ao
 usuário, chamar um serviço externo) tem um único trecho de código que o produz, e o resto pede a ele.
 Assim uma mudança fica num lugar só e não se espalha. Na CLI `redemoinho`, por exemplo, o texto ao
-usuário sai só de `tools/desktop/redemoinho-cli/src/i18n.py`.
+usuário sai só de `tools/desktop/redemoinho-cli/redemoinho_cli/base/i18n.py`.
 
 Aprofundar: [`harness/choke-point.md`](harness/choke-point.md).
 

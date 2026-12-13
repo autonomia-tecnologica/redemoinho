@@ -1,4 +1,4 @@
-"""Tests for the step-by-step installer (`redemoinho harness install|remove`, `src/installer.py`).
+"""Tests for the step-by-step installer (`redemoinho harness install|remove`, `redemoinho_cli/features/harness/`).
 
 Every test uses a temporary HOME, a temporary state dir and a fake harness source, drives the
 assistant with simulated stdin and never touches the real config or the real installed harness.
@@ -20,10 +20,13 @@ from pathlib import Path
 from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-sys.path.insert(0, str(ROOT / "src"))
-import i18n  # noqa: E402  (path set above)
-import installer  # noqa: E402
-import yaml_min  # noqa: E402
+sys.path.insert(0, str(ROOT))
+from redemoinho_cli.base import i18n  # noqa: E402  (path set above)
+from redemoinho_cli.features.harness import dependencies as deps  # noqa: E402
+from redemoinho_cli.features.harness import hooks  # noqa: E402
+from redemoinho_cli.features.harness import shim  # noqa: E402
+from redemoinho_cli.base import yaml_min  # noqa: E402
+from redemoinho_cli.core.config import settings  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import launch_support  # noqa: E402
 
@@ -31,7 +34,8 @@ BASH = shutil.which("bash") or "/bin/bash"
 REDEMOINHO = ROOT / "redemoinho"
 INSTALL = [sys.executable, str(REDEMOINHO), "harness", "install"]
 REMOVE = [sys.executable, str(REDEMOINHO), "harness", "remove"]
-INSTALLER = ROOT / "src" / "installer.py"
+INSTALLER = (str(ROOT / "redemoinho"), "harness", "install")
+SETTINGS_SCRIPT = "redemoinho_cli.app.settings_script"
 
 
 def snapshot(root):
@@ -111,8 +115,8 @@ class InstallerTest(unittest.TestCase):
         return self.run_script(INSTALL, stdin, **overrides)
 
     def run_lib(self, *args, **overrides):
-        return subprocess.run([sys.executable, str(ROOT / "src" / "lib.py"), *args],
-                              env=self.env(**overrides), capture_output=True, text=True,
+        return subprocess.run([sys.executable, "-m", SETTINGS_SCRIPT, *args],
+                              env=self.env(**overrides), cwd=str(ROOT), capture_output=True, text=True,
                               check=False, timeout=60)
 
     def run_cli(self, command, name, *_extra, **overrides):
@@ -365,7 +369,7 @@ class InstallerTest(unittest.TestCase):
 
     # 15 --------------------------------------------------------------------------------------
     def test_every_literal_i18n_key_exists(self):
-        source = INSTALLER.read_text(encoding="utf-8")
+        source = (ROOT / "redemoinho_cli" / "features" / "harness" / "assistant.py").read_text(encoding="utf-8")
         strings = json.loads((ROOT / "i18n" / "pt-BR.json").read_text(encoding="utf-8"))
         keys = set(re.findall(
             r'(?:t|confirm|yes_no|providers|default_profile)\(\s*"(installer[^"]*)"\s*[,)]',
@@ -544,7 +548,8 @@ exec {shlex.quote(sys.executable)} "$@"
         executable(fake / "bash", "#!/bin/sh\n[ \"${1:-}\" = \"--version\" ] && "
                                   "{ printf 'GNU bash, version 5.2.15(1)-release\\n'; exit 0; }\n"
                                   "exit 0\n")
-        code = "import sys; sys.path.insert(0, 'src'); import installer; print(installer.BASH)"
+        code = ("import sys; sys.path.insert(0, '.'); "
+                "from redemoinho_cli.features.harness import dependencies; print(dependencies.BASH)")
         result = subprocess.run([sys.executable, "-c", code], cwd=str(ROOT),
                                 env=self.env(PATH=str(fake)), capture_output=True, text=True,
                                 check=False, timeout=60)
@@ -555,16 +560,16 @@ exec {shlex.quote(sys.executable)} "$@"
         # --text is accepted for compatibility, and a capable TERM no longer opens a full-screen UI.
         for args in (["--text"], []):
             with self.subTest(args=args):
-                result = subprocess.run([sys.executable, str(INSTALLER), *args], input="n\n",
+                result = subprocess.run([sys.executable, *INSTALLER, *args], input="n\n",
                                         env=self.env(TERM="xterm-256color"),
                                         capture_output=True, text=True, check=False, timeout=60)
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(i18n.t("installer.install.confirm"), result.stdout)
                 self.assertNotIn("\x1b[?1049h", result.stdout)
-        self.assertFalse((ROOT / "src" / "installer_tui.py").exists())
+        self.assertFalse((ROOT / "redemoinho_cli" / "features" / "harness" / "installer_tui.py").exists())
 
     def test_installer_does_not_require_a_terminal_multiplexer(self):
-        self.assertNotIn("tmux", installer.REQUIRED)
+        self.assertNotIn("tmux", deps.REQUIRED)
 
 
 class ShimMergeTest(unittest.TestCase):
@@ -574,43 +579,41 @@ class ShimMergeTest(unittest.TestCase):
     IMPORT = "@~/.local/share/ai-workspace/harness/HARNESS.md"
 
     def setUp(self):
-        import installer
-        self.installer = installer
-        self.block = installer.shim_block(self.IMPORT)
+        self.block = shim.shim_block(self.IMPORT)
 
     def test_empty_file_gets_only_the_block(self):
-        self.assertEqual(self.installer.merge_shim("", self.block), self.block + "\n")
+        self.assertEqual(shim.merge_shim("", self.block), self.block + "\n")
 
     def test_person_text_is_kept_and_block_appended_once(self):
         user = "# Minhas notas\n\nUma regra minha.\n"
-        once = self.installer.merge_shim(user, self.block)
+        once = shim.merge_shim(user, self.block)
         self.assertEqual(once, user + self.block + "\n")
-        self.assertEqual(self.installer.merge_shim(once, self.block), once)
+        self.assertEqual(shim.merge_shim(once, self.block), once)
 
     def test_missing_final_newline_is_handled_before_appending(self):
-        once = self.installer.merge_shim("sem fim de linha", self.block)
+        once = shim.merge_shim("sem fim de linha", self.block)
         self.assertEqual(once, "sem fim de linha\n" + self.block + "\n")
 
     def test_outdated_block_is_replaced_in_place_and_surroundings_are_kept(self):
-        old = ("antes\n" + self.installer.SHIM_START + "\n@~/velho.md\n" +
-               self.installer.SHIM_END + "\ndepois\n")
-        merged = self.installer.merge_shim(old, self.block)
+        old = ("antes\n" + shim.SHIM_START + "\n@~/velho.md\n" +
+               shim.SHIM_END + "\ndepois\n")
+        merged = shim.merge_shim(old, self.block)
         self.assertEqual(merged, "antes\n" + self.block + "\ndepois\n")
-        self.assertEqual(self.installer.merge_shim(merged, self.block), merged)
+        self.assertEqual(shim.merge_shim(merged, self.block), merged)
 
     def test_block_without_trailing_newline_is_replaced_without_losing_text(self):
-        old = "a\n" + self.installer.SHIM_START + "\n@x\n" + self.installer.SHIM_END
-        self.assertEqual(self.installer.merge_shim(old, self.block), "a\n" + self.block)
+        old = "a\n" + shim.SHIM_START + "\n@x\n" + shim.SHIM_END
+        self.assertEqual(shim.merge_shim(old, self.block), "a\n" + self.block)
 
     def test_repeated_or_unpaired_markers_refuse_to_merge(self):
-        start, end = self.installer.SHIM_START, self.installer.SHIM_END
+        start, end = shim.SHIM_START, shim.SHIM_END
         for damaged in (start + "\n@x\n", "@x\n" + end + "\n", self.block + "\n" + self.block):
-            with self.subTest(damaged=damaged), self.assertRaises(self.installer.ShimError):
-                self.installer.merge_shim(damaged, self.block)
+            with self.subTest(damaged=damaged), self.assertRaises(shim.ShimError):
+                shim.merge_shim(damaged, self.block)
 
 
 class ShimRefreshTest(unittest.TestCase):
-    """`reload` runs `lib.py shim-refresh`: it removes a leftover harness import block.
+    """`reload` runs `settings_script shim-refresh`: it removes a leftover harness import block.
 
     Runs in a throwaway HOME; the person's CLAUDE.md is never used."""
 
@@ -632,8 +635,8 @@ class ShimRefreshTest(unittest.TestCase):
                if key not in ("AT_WS_INSTALL_DIR", "AT_HARNESS_DIR", "AT_WS_INSTALL_STATE")}
         env.update(HOME=str(self.home), WS_STATE=str(self.state), AT_WS_CONFIG=str(self.cfg),
                    NO_COLOR="1")
-        return subprocess.run([sys.executable, str(ROOT / "src" / "lib.py"), "shim-refresh"],
-                              env=env, capture_output=True, text=True, check=False, timeout=60)
+        return subprocess.run([sys.executable, "-m", SETTINGS_SCRIPT, "shim-refresh"],
+                              env=env, cwd=str(ROOT), capture_output=True, text=True, check=False, timeout=60)
 
     def test_reload_removes_the_block_and_a_second_reload_is_a_no_op(self):
         self.claude.parent.mkdir(parents=True)
@@ -689,7 +692,7 @@ class ClaudeHooksCleanupTest(unittest.TestCase):
         self.gate_command = f'"${{WS_PYTHON:-python3}}" "{self.valid}"'
         self.gate = {"hooks": {"PreToolUse": [
             {"hooks": [{"type": "command", "command": self.gate_command}]}]}}
-        patcher = mock.patch.object(installer.lib, "security_base_settings", return_value=self.gate)
+        patcher = mock.patch.object(settings, "security_base_settings", return_value=self.gate)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -701,7 +704,7 @@ class ClaudeHooksCleanupTest(unittest.TestCase):
         return json.loads(self.settings.read_text(encoding="utf-8"))
 
     def install(self):
-        return installer.install_claude_hooks(self.settings)
+        return hooks.install_claude_hooks(self.settings)
 
     def test_hook_into_the_old_tree_is_removed(self):
         old = str(self.home / "Repos" / "ai-tmux-workspace" / "src" / "hook.py")

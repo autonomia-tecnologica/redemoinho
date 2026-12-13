@@ -9,11 +9,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-SRC = ROOT / "src"
-sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(ROOT))
 
-import cli  # noqa: E402
-import completion  # noqa: E402
+from redemoinho_cli.app import builtins as cli  # noqa: E402
+from redemoinho_cli.app import completion  # noqa: E402
 
 REDEMOINHO = ROOT / "redemoinho"
 COMMANDS = json.loads((ROOT / "commands.json").read_text(encoding="utf-8"))["commands"]

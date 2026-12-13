@@ -20,6 +20,7 @@ libnotify
 librsvg
 lm_sensors
 mesa
+neovim
 networkmanager
 noto-fonts
 noto-fonts-cjk
@@ -30,6 +31,7 @@ perl
 pipewire
 pipewire-pulse
 polkit-gnome
+pyright
 python
 python-gobject
 qt6ct

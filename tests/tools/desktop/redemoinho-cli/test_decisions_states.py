@@ -12,11 +12,11 @@ import unittest
 
 from test_decisions_review import HAVE_TEXTUAL, StateFixture, record
 
-import decisions as core
-import decisions_cmd
-import decisions_view as view
-import tui_common
-from i18n import t
+from redemoinho_cli.features.decisions import records as core
+from redemoinho_cli.features.decisions import command as decisions_cmd
+from redemoinho_cli.features.decisions import view
+from redemoinho_cli.ui import screen as tui_common
+from redemoinho_cli.base.i18n import t
 from redemoinho_cli.base import colors as cli_colors
 
 
@@ -164,7 +164,7 @@ class PlaceIsNotMeaningTest(StateFixture):
 @unittest.skipUnless(HAVE_TEXTUAL, "python-textual is optional")
 class StateScreenTest(StateFixture):
     def app(self, filter_name="pending"):
-        import decisions_tui
+        from redemoinho_cli.features.decisions.tui import app as decisions_tui
         return decisions_tui.DecisionsApp(data_dir=self.data, reviews_path=self.reviews,
                                           filter_name=filter_name,
                                           start_layer=("project", "law"))

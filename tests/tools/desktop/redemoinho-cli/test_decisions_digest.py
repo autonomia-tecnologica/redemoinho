@@ -1,4 +1,4 @@
-"""`decisions.harness_digest` (src/decisions.py), used by the installer, and the gone subcommand.
+"""`decisions.harness_digest` (redemoinho_cli/features/decisions/records.py), used by the installer, and the gone subcommand.
 
 The digest is the generated HARNESS.md: only decided harness principles, rules and constraints,
 one topic heading and one line per node with its id. Every test reads a temporary state, so the
@@ -13,11 +13,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
-SRC = ROOT / "src"
-sys.path.insert(0, str(SRC))
+sys.path.insert(0, str(ROOT))
 
-import decisions  # noqa: E402
-from i18n import t  # noqa: E402
+from redemoinho_cli.features.decisions import records as decisions  # noqa: E402
+from redemoinho_cli.base.i18n import t  # noqa: E402
 
 REDEMOINHO = ROOT / "redemoinho"
 

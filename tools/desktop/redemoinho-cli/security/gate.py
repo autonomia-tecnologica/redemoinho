@@ -39,7 +39,7 @@ from Path.home(). The session state comes from AT_HARNESS_STATE, defaulting unde
 ~/.config/ai-workspace/state, the same owner as the workspace state). The old layout
 is still read when it is the only one present; nothing is written there. The installed mechanism
 directory (`security/`) is resolved by the workspace when it builds the hook command, not here.
-Stdlib only, and no import from src/: this file is installed on its own with its `gate_*` modules.
+Stdlib only, and no import from the CLI package: this file is installed on its own with its `gate_*` modules.
 """
 import importlib.util
 import json
@@ -59,7 +59,7 @@ _HERE = Path(__file__).resolve().parent
 def _load(name):
     """Load a `gate_*.py` sibling by path, registered under its plain name for the other modules.
 
-    The file is installed on its own, without `src/` on the path: the sibling modules are resolved
+    The file is installed on its own, without the CLI on the path: the sibling modules are resolved
     next to this script, never from the working directory."""
     path = _HERE / f"{name}.py"
     spec = importlib.util.spec_from_file_location(name, path)

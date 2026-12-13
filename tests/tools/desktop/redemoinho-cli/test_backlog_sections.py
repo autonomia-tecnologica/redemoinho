@@ -8,7 +8,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import backlog_view as view  # noqa: E402
+from redemoinho_cli.features.backlog import view  # noqa: E402
 
 
 class SplitTasksTest(unittest.TestCase):
