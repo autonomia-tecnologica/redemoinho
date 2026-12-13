@@ -776,6 +776,7 @@
   "publish.checks.pending": "  esperando  {name}",
   "publish.checks.pass": "  passou     {name}",
   "publish.checks.fail": "  FALHOU     {name}",
+  "publish.checks.confirming": "todos terminaram; confirmando em {seconds}s que não surge check novo.",
   "publish.checks.passed": "todos os checks passaram.",
   "publish.checks.failed": "pelo menos um check falhou.",
   "publish.checks.none": "nenhum check apareceu neste commit; não dá para concluir.",

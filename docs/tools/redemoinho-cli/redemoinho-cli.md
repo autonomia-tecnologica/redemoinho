@@ -118,13 +118,22 @@ personal_credential_owners:   # donos no GitHub para os quais, sem token no cofr
   - owner-name
 ```
 
-### O que o código não garante
+### Binário instalado
 
-O comando e `instance/publish.yaml` são arquivos deste checkout. Uma sessão que escreve no checkout pode
-alterar os dois. Dentro do sandbox o `publish` não funciona (o log não é gravável e o cofre não abre); uma
-exceção `redemoinho publish *` o faz rodar fora, e então o código alterado pela sessão rodaria com a
-credencial da pessoa. A lista só é da pessoa quando um freio do sistema (`listas.freios` em
-`docs/harness/enforced.yaml`) impede a escrita no código executado e na lista.
+Fora do sandbox, o que roda não pode ser arquivo que a sessão edita (sec-201). A sessão usa
+`/usr/local/bin/redemoinho-publish`, com as mesmas opções de `redemoinho publish`, que segue valendo para a
+pessoa direto do checkout.
+
+- **Release:** a pessoa cria a tag `publish-vN` num commit da `main`;
+  `.github/workflows/publish-release.yml` monta o binário (PyInstaller fixado por hash), atesta a origem e
+  publica com o SHA256. Tag fora da `main` falha.
+- **Instalação:** o [`README.md`](../../../README.md) traz o comando. A lista de repos é a cópia `root` em
+  `/usr/local/lib/redemoinho/publish/instance/publish.yaml`; o cofre continua no checkout, cifrado, por atalho.
+- **Extração:** o binário se extrai em `/var/lib/redemoinho/run` a cada execução, nunca em `/tmp`.
+- **Atualização:** nada se atualiza sozinho. Mudou o código, crie outra tag; mudou a lista, instale de novo.
+
+A garantia vale enquanto só a pessoa fizer merge na `main` e nenhuma outra exceção de sandbox rodar
+arquivo que a sessão edita.
 
 ## Backlog e sessões
 
