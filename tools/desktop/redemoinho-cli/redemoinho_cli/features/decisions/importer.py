@@ -4,7 +4,7 @@ The extraction is created in the session's private backlog area. This module
 reads `.jsonl` files, normalizes `source.file` to a repository-relative path,
 converts a single source line (`22`) to a range (`22-22`), and drops nodes whose
 source is not tracked by git. The result is versioned under
-`docs/decisions/data/`.
+`decisions/data/`.
 
 The caller passes the source folder, the destination folder and the repository
 root, so this module holds no script paths of its own.
@@ -16,21 +16,19 @@ import json
 import subprocess
 from pathlib import Path
 
-# Extraction prefix -> active domain file. The active state has six domains (constitution,
-# security, architecture, harness, layers and brand); the importer never writes the constitution,
-# which holds only principles the person promoted by hand.
+# Extraction prefix -> active domain file. The active state has four domains (architecture,
+# security, harness and brand). Folder and service rules live in code, tests and the folder docs,
+# so their old extraction prefixes are not imported.
 OUTPUT_NAMES = {
     "arq": "architecture",
-    "cam": "layers",
-    "cam3": "layers",
     "dec": "architecture",
     "doc": "architecture",
     "har": "harness",
     "raiz": "architecture",
     "reg": "harness",
     "sec": "security",
-    "svc": "layers",
 }
+ACTIVE_DOMAINS = {"architecture", "brand", "harness", "security"}
 
 
 def tracked(files: set[str], root) -> set[str]:
@@ -85,6 +83,8 @@ def import_decisions(src, dest, root, only=None):
     bodies: dict[str, list[str]] = {}
     for path in sorted(src.glob("*.jsonl")):
         output_name = OUTPUT_NAMES.get(path.stem, path.stem)
+        if output_name not in ACTIVE_DOMAINS:
+            continue
         if wanted is not None and path.stem not in wanted and output_name not in wanted:
             continue
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]

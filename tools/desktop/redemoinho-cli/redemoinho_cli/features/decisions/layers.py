@@ -1,14 +1,13 @@
-"""The review order "as a legislator": layer by layer, from the constitution down to the laws.
+"""The review order "as a legislator": layer by layer, from the root principles down to the laws.
 
 A layer is a part (the project, or the AI part kept apart in `harness.jsonl`) and a level
-(constitution, general rule or law). The review screen and `--plain` walk the project first, the
-constitution whole, then its general rules, then its laws; the AI part comes after, marked as
+(root principle, general rule or law). The review screen and `--plain` walk the project first, the
+root principles whole, then its general rules, then its laws; the AI part comes after, marked as
 separate. Inside a layer the order is the parent tree, so siblings stay together, and the depth is
 counted only among ancestors in the same layer. Pure data: nothing here reads a file or draws.
 """
 from redemoinho_cli.features.decisions import records as core
 
-CONSTITUTION_FILE = "constitution.jsonl"
 AI_FILE = "harness.jsonl"
 PROJECT, AI = "project", "ai"
 TOP, GENERAL, LAW = "top", "general", "law"
@@ -20,12 +19,10 @@ def part(decision):
 
 
 def level(decision):
-    """Constitution (or the AI part's own root principle), general rule, or law."""
+    """Root principle, general rule, or law."""
     if decision.kind != "principle":
         return LAW
-    if decision.file == CONSTITUTION_FILE:
-        return TOP
-    if decision.file == AI_FILE and decision.parent is None:
+    if decision.parent is None:
         return TOP
     return GENERAL
 

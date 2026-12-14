@@ -11,7 +11,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DECISIONS = "docs/decisions/data"
+DECISIONS = "decisions/data"
 
 
 class AgentEntrypoint(unittest.TestCase):

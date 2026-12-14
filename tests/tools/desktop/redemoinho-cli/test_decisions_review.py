@@ -1,6 +1,6 @@
 """The review of the canonical decisions: the ledger, the stale rule, the plain text and the screen.
 
-Every decision is synthetic and lives in a temporary `docs/decisions/`; the real data and the real
+Every decision is synthetic and lives in a temporary `decisions/`; the real data and the real
 ledger are never read or written. The screen is headless (Textual pilot).
 """
 import asyncio
@@ -46,16 +46,16 @@ class StateFixture(unittest.TestCase):
         self._tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self._tmp.cleanup)
         self.root = Path(self._tmp.name).resolve()
-        self.data = self.root / "docs" / "decisions" / "data"
+        self.data = self.root / "decisions" / "data"
         self.data.mkdir(parents=True)
         self.file = self.data / "test.jsonl"
-        self.reviews = self.root / "docs" / "decisions" / "reviews.jsonl"
+        self.reviews = self.root / "decisions" / "reviews.jsonl"
 
     def write(self, records):
         rows = []
         for number, item in enumerate(records, 1):
             item = dict(item)
-            item.setdefault("source", {"file": "docs/decisions/data/test.jsonl",
+            item.setdefault("source", {"file": "decisions/data/test.jsonl",
                                        "lines": f"{number}-{number}"})
             rows.append(json.dumps(item, ensure_ascii=False))
         self.file.write_text("\n".join(rows) + "\n", encoding="utf-8")

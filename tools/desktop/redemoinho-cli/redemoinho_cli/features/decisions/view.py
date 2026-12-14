@@ -95,7 +95,7 @@ def document_line(decisions):
 
 
 def level_word(decision):
-    """The level of one line: constitution (or AI principle), general rule or law."""
+    """The level of one line: root principle (or AI root principle), general rule or law."""
     part, level = layers.layer(decision)
     return t(f"decisions.level.{level}.{part}")
 
@@ -128,7 +128,7 @@ def context_line(node):
 
 
 def chain_line(node, current=False):
-    """One step of the chain from the constitution to a decision, with its whole text."""
+    """One step of the chain from the root principle to a decision, with its whole text."""
     mark = "▶ " if current else ("└ " if node.parent else "")
     return (f"{mark}{level_word(node)} [{state_word(node)}]: "
             + " ".join(node.text.split()))
@@ -214,7 +214,7 @@ def _paint(theme, style, text):
 
 
 def plain(decisions, filter_name="pending", theme=None):
-    """The review as text, in the screen's order: layer by layer, from the constitution down.
+    """The review as text, in the screen's order: layer by layer, from the root principles down.
 
     Each line shows its text, level and state; above a line, as context, the lines it comes from
     (only when they change from the previous line). `theme` is the CLI `Theme`; it paints the review

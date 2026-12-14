@@ -56,7 +56,7 @@ fonte revisada em `tokens.json`, `redemoinho.svg` e no manifesto.
 
 ## Invariantes
 
-**S1: Segurança ganha.** Nenhuma mudança entra se enfraquecer uma invariante deste arquivo. A exceção é risco aceito, e só o dono aceita: o risco é sempre apresentado a ele (o que muda, a chance e a volta) e a aceitação é registrada em `docs/decisions/data/*.jsonl`. Ninguém é obrigado a nada, mas risco não aceito não entra.
+**S1: Segurança ganha.** Nenhuma mudança entra se enfraquecer uma invariante deste arquivo. A exceção é risco aceito, e só o dono aceita: o risco é sempre apresentado a ele (o que muda, a chance e a volta) e a aceitação é registrada em `decisions/data/*.jsonl`. Ninguém é obrigado a nada, mas risco não aceito não entra.
 
 **S2: Userland, sem escalada.** Identidade e desktop instalam e rodam em `$HOME`. Nada de
 `sudo`, `pkexec`, `doas`, unit de sistema, escrita em `/etc` ou `/usr`. Root é assunto da infra,
