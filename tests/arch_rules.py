@@ -91,8 +91,8 @@ META_CLASSES = {"BrakeSelfTests", "ContractMap", "MapSelfTests"}
 HOME_USER = re.compile(r"(?<![\w./$-])/home/([a-z_][\w.-]*)")
 SRV_PATH = re.compile(r"(?<![\w./$-])/srv/")
 EXACT_PATH = re.compile(r"^(?:~/\S*|/home/[a-z_][\w.-]*(?:/\S*)?|/srv/\S*)$")
-SECRET_NAME = re.compile(r"(?:^|/)(?:\.env(?:\..+)?|id_rsa|id_ed25519|secrets\.enc\.ya?ml)$")
-SECRET_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".keystore", ".jks"}
+SECRET_NAME = re.compile(r"(?:^|/)(?:\.env(?:\..+)?|id_(?:rsa|ed25519|ecdsa|dsa)|secrets\.enc\.ya?ml)$")
+SECRET_SUFFIXES = {".pem", ".key", ".p12", ".pfx", ".keystore", ".jks", ".age", ".agekey", ".luks"}
 EXACT_TAG = re.compile(r"^v?\d+\.\d+(?:\.\d+)*(?:[-.][A-Za-z0-9][\w.-]*)?$")
 
 FENCED_CODE = re.compile(r"```.*?```", re.S)

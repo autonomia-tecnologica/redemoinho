@@ -1,5 +1,8 @@
 # Arquitetura
 
+> Descreve o código de hoje. A direção (módulo separado, aplicativo, web e voz) está em
+> [atchi.md](atchi.md) e ainda não foi implementada.
+
 Atchi é um assistente de linha de comando: uma frase vira uma proposta, a
 proposta é conferida e o motor determinístico executa. A CLI é a única
 superfície; o Jev é o único serviço externo, e é opcional. O produto não tem

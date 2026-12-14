@@ -10,13 +10,12 @@ Quando a pessoa disser **“quero usar a teach-helper”** e passar definições
 animação, vídeo ou foto, é esta ferramenta. As mídias entram no pool
 (`~/Videos/teach-helper/pool/`), a lesson aponta os assets e stages, e a
 seleção é o motor de mídias (veja abaixo): `Ctrl+3` abre no último slide, as
-setas trocam. As animações embutidas `anim:hand` e `anim:table` são páginas web,
-não arquivos de vídeo.
+setas trocam. As animações são páginas web, não arquivos de vídeo; cada lesson declara as suas na
+própria pasta.
 
 A estética é uma só: dark mode com os tons do Autonomia, cor chapada, luz
 chapada e mais contraste. A caneta começa roxa. As animações usam a logo e as
-cores da marca sempre que couber; a carta tem a logo normal em cima e de
-cabeça para baixo embaixo. Vinheta e animação são HTML/canvas servidos pelo próprio
+cores da marca sempre que couber. Vinheta e animação são HTML/canvas servidos pelo próprio
 teach-helper; nada é renderizado em vídeo. Capas e interlúdios não existem ao
 vivo: vivem na edição.
 
@@ -142,7 +141,7 @@ mexe nas janelas) traz a lousa de volta. O ponteiro do mouse não aparece na gra
 |---|---|
 | `image` | arquivo do pool: png, jpg, webp, gif, svg |
 | `video` | arquivo do pool: mp4, webm, mov, m4v |
-| `anim` | animação web embutida (palco 3D): `anim:hand`, `anim:table` |
+| `anim` | animação web (palco 3D) declarada na lesson (`anim:<id>`) |
 
 A ordem é fixa: animações primeiro, depois o pool em ordem alfabética. Quem dirige
 é você, à mão: `→`/`↓` avança, `←`/`↑` volta. Não há transição automática entre
@@ -152,6 +151,11 @@ slides. A caneta funciona por cima de qualquer slide. `Ctrl+3` de novo volta ao
 A vinheta não é um slide: vive na curtain e tem tecla própria (`Ctrl+4`). Ela
 vai direto para a câmera sozinha, com o morse (`assets/morse.m4a`), e só ela. Se
 a vinheta ficar na edição em vez de ao vivo, é só não usar o `Ctrl+4`.
+
+Toda animação pertence à lesson e mora na instância; o repositório tem só o motor do palco 3D.
+O `lesson.json` declara o stage (`id`, `preset` e `label`) e lista `anim:<id>` em `assets`, e o
+arquivo do preset fica em `anim/presets/<preset>.js` dentro da pasta da lesson. O servidor serve
+esses arquivos sob `/anim/` a partir da lesson ativa.
 
 O palco 3D é dirigível. Com a animação na tela:
 
@@ -204,7 +208,7 @@ com a data e a hora no nome (`AAAA-MM-DD HH-MM-SS.mp4`), um por gravação.
 `Ctrl+Shift+Enter` pausa a gravação, não a aula; use quando precisar resolver
 algo sem gravar.
 
-Para fechar a lousa e o OBS que a ferramenta abriu:
+Para fechar a lousa, o guia de estudo e o OBS que a ferramenta abriu:
 
 ```sh
 redemoinho teach stop
@@ -224,7 +228,7 @@ nomes de tópico, sem numeração casada.
 ## 1.1. Tópico
 - Frase técnica curta (Bayer e Diaconis, 1992).
   ELI5: A mesma ideia para uma criança.
-> Mídias: anim:hand (embaralhar na mão)
+> Mídias: anim:exemplo (nota)
 > Lembrar: o que não coube na frase
 ```
 
@@ -317,10 +321,9 @@ decidido; o YouTube não é o arquivo.
 - `teach/ui.py`: linhas do terminal (ok, aviso, erro) com as cores da CLI.
 - `board/`: lousa (`board.js`, `draw.js` tinta, mídia e animações; nunca desenha a vinheta nem a pausa).
 - `board/curtain.html|js|css` e `curtain-core.js`: a curtain (fonte de navegador transparente que fecha, deixa trocar tudo por baixo e abre; pausa e vinheta vivem nela, com o morse). Fases em `curtain-core.js` (puro), testes em `board/test/` (`node --test board/test/*.test.js`).
-- `board/anim/`: palco 3D genérico (`stage.html`) e presets.
-- `board/anim/presets/`: `cards-hand` e `cards-table`.
-- `board/anim/shared/`: `card.glb`, `clip-test.glb` e o gerador.
+- `board/anim/`: motor do palco 3D (`stage.html`, `stage.js`, `stage3d.js`, `director.js`, `gltf.js`, `lib.js` e `engine/core/loop.js`), sem animação de lesson.
 - `board/anim/vendor/`: Three.js 0.187.0 e GLTFLoader locais, sem CDN.
+- Presets, cenas, GLBs e textos de animação moram na pasta `anim/` da lesson, em `instance/teach/lessons/<lesson>/`.
 - `obs/`: coleção e perfil do OBS.
 - `assets/`: logo, pausa, aviso de câmera e fonte.
 - `script/`: contrato do roteiro.
@@ -333,8 +336,8 @@ decidido; o YouTube não é o arquivo.
 - A captura HDMI ainda não está conectada; `Ctrl+1` mostra o aviso. A câmera
   interna da Nikon não entra no OBS sem a placa.
 - O OBS WebSocket é uma porta local; não a exponha na internet.
-- O código é a extensão `tools/desktop/redemoinho-cli/teach/`, versionada; só as lessons (conteúdo
-  da pessoa) moram na instância, em `instance/teach/lessons/`.
+- O código é a extensão `tools/desktop/redemoinho-cli/teach/`, versionada; as lessons e as animações
+  próprias delas moram na instância, em `instance/teach/lessons/<lesson>/`.
 - A coleção e o perfil do OBS, o cache (`~/.cache/teach-helper`) e o pool
   (`~/Videos/teach-helper/pool`) mantêm o nome antigo `teach-helper`: são estado já instalado e só
   mudam com plano de migração.

@@ -64,10 +64,11 @@ LAYER_DOCS = {
 # Import de módulo proibido por pasta, na direção declarada no `ARCH.md`.
 FORBIDDEN_IMPORTS = {
     "brand": {"apps", "dotfiles", "services", "tools"},
-    "apps": {"dotfiles", "tools"},
-    "dotfiles": {"apps"},
-    "services": set(),
+    "apps": {"dotfiles", "services", "tools"},
+    "dotfiles": {"apps", "services", "tools"},
+    "services": {"apps", "brand", "tools"},
     "tools": {"apps", "brand", "dotfiles", "services"},
+    "ansible": {"apps", "brand", "dotfiles", "services", "tools"},
 }
 
 # Pasta gerada, ambiente local, cache ou instância privada: não é código-fonte da pasta.
@@ -120,6 +121,10 @@ BRAND_CODE_SUFFIXES = {".py", ".sh"}
 ANSIBLE_CODE_ALLOWLIST: frozenset[str] = frozenset()
 ANSIBLE_CODE_SUFFIXES = {".py", ".sh"}
 ANSIBLE_PAYLOAD_DIRS = {"files"}
+# `ansible/files/` tem uma pasta por máquina e nada mais (layer-032).
+ANSIBLE_FILES_HOSTS = {"desktop", "nas", "vps"}
+# Cabeçalho da tabela de `## Dívidas conhecidas`: toda dívida diz motivo e direção (har-147).
+DEBT_HEADER = ("dívida", "motivo", "direção da correção")
 
 
 def section_titles(text: str) -> list[str]:
@@ -334,6 +339,35 @@ def ansible_code_problems(
     return problems
 
 
+def ansible_files_problems(base: Path) -> list[str]:
+    """Entrada de `ansible/files/` que não é pasta de máquina (desktop, nas, vps)."""
+    files = base / "ansible" / "files"
+    if not files.is_dir():
+        return []
+    return [
+        f"ansible/files/{entry.name}: só pasta de máquina ({', '.join(sorted(ANSIBLE_FILES_HOSTS))})"
+        for entry in sorted(files.iterdir())
+        if entry.name not in IGNORED_PARTS
+        and not (entry.is_dir() and entry.name in ANSIBLE_FILES_HOSTS)
+    ]
+
+
+def debt_problems(text: str) -> list[str]:
+    """Linha de `## Dívidas conhecidas` sem motivo ou sem direção da correção."""
+    rows = [
+        [cell.strip() for cell in line.strip().strip("|").split("|")]
+        for line in section_body(text, "## Dívidas conhecidas").splitlines()
+        if line.strip().startswith("|")
+    ]
+    if not rows or tuple(rows[0]) != DEBT_HEADER:
+        return [f"tabela de dívidas sem o cabeçalho {' | '.join(DEBT_HEADER)}"]
+    return [
+        f"dívida sem motivo ou direção: {' | '.join(row)}"
+        for row in rows[2:]
+        if len(row) != len(DEBT_HEADER) or not all(row)
+    ]
+
+
 class ArchitectureDocument(unittest.TestCase):
     """A projeção de arquitetura existe, tem as seções mínimas e cobre as pastas de código."""
 
@@ -353,6 +387,10 @@ class ArchitectureDocument(unittest.TestCase):
             [],
             "pasta de código fora da seção Pastas: " + ", ".join(missing),
         )
+
+    def test_every_debt_has_reason_and_direction(self):
+        problems = debt_problems(self.text)
+        self.assertEqual(problems, [], "\n".join(problems))
 
 
 class LayerDocs(unittest.TestCase):
@@ -386,6 +424,10 @@ class AnsibleIsDeclaration(unittest.TestCase):
 
     def test_no_deploy_code_under_ansible(self):
         problems = ansible_code_problems(ROOT)
+        self.assertEqual(problems, [], "\n".join(problems))
+
+    def test_files_only_per_host(self):
+        problems = ansible_files_problems(ROOT)
         self.assertEqual(problems, [], "\n".join(problems))
 
 
@@ -465,6 +507,21 @@ class BrakeSelfTests(unittest.TestCase):
             (base / "ansible" / "roles" / "panel" / "files").mkdir(parents=True)
             (base / "ansible" / "roles" / "panel" / "files" / "prepare.sh").write_text("x\n", encoding="utf-8")
             self.assertEqual(ansible_code_problems(base, frozenset()), [])
+
+    def test_non_host_folder_under_ansible_files_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            for name in ("desktop", "lib"):
+                (base / "ansible" / "files" / name).mkdir(parents=True)
+            problems = ansible_files_problems(base)
+            self.assertEqual(len(problems), 1, "\n".join(problems))
+            self.assertIn("ansible/files/lib", problems[0])
+
+    def test_debt_without_direction_fails(self):
+        table = "| dívida | motivo | direção da correção |\n|---|---|---|\n| a | b | c |\n| x | y |  |\n"
+        problems = debt_problems("## Dívidas conhecidas\n\n" + table)
+        self.assertEqual(len(problems), 1, "\n".join(problems))
+        self.assertIn("x | y", problems[0])
 
     def test_new_large_file_fails(self):
         with tempfile.TemporaryDirectory() as tmp:

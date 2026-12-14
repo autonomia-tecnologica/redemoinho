@@ -14,28 +14,16 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from teach import config
+from teach.chromium import chromium_pids, chromium_running, close_chromium
 from teach import install
 from teach import layout as obs_layout
+from teach import lesson
 from teach import media as media_pool
 from teach.director import Director
 from teach.notifications import Notifications
 from teach.web import Handler
 from teach.obs_client import Obs, ObsError, port_open, wait_port
 
-
-
-def chromium_running(profile: Path) -> bool:
-    needle = f"--user-data-dir={profile}"
-    for entry in Path("/proc").iterdir():
-        if not entry.name.isdigit():
-            continue
-        try:
-            cmd = (entry / "cmdline").read_bytes().decode("utf-8", "ignore")
-        except OSError:
-            continue
-        if "chromium" in cmd and needle in cmd:
-            return True
-    return False
 
 
 class Shared:
@@ -193,16 +181,28 @@ class Shared:
         with self.cond:
             self.cond.notify_all()
 
+    def lesson_data(self) -> dict | None:
+        if self.lesson:
+            return lesson.for_slug(self.lesson, self.cfg)
+        return lesson.latest()
+
+    def lesson_folder(self) -> Path | None:
+        if self.lesson:
+            folder = lesson.folder_for(self.lesson, self.cfg)
+            return folder if folder.is_dir() else None
+        path = lesson.lesson_path()
+        return path.parent if path else None
+
     def media_url(self, name: str) -> str:
-        return media_pool.url_for(name)
+        return media_pool.url_for(name, self.lesson_data())
 
     def pool_items(self) -> list[dict]:
         exts = {e.lower() for e in self.cfg.get("media_extensions", [])}
-        return media_pool.slides(config.pool_dir(self.cfg), exts)
+        return media_pool.slides(config.pool_dir(self.cfg), exts, self.lesson_data())
 
     def select_media(self, name: str) -> dict:
         if name.startswith("anim:"):
-            if not media_pool.is_animation(name):
+            if not media_pool.is_animation(name, self.lesson_data()):
                 raise ValueError(f"animação desconhecida: {name}")
         else:
             base = config.pool_dir(self.cfg)
@@ -293,8 +293,9 @@ class Shared:
 
     def start_board(self) -> None:
         profile = config.expand(self.cfg["board"]["user_data_dir"])
-        if chromium_running(profile):
+        if self.board_proc is not None and self.board_proc.poll() is None:
             return
+        close_chromium(profile)  # a leftover board points to an old server
         profile.mkdir(parents=True, exist_ok=True)
         log = config.CACHE / "board.log"
         log.parent.mkdir(parents=True, exist_ok=True)
@@ -437,6 +438,7 @@ class Shared:
                 config.set_active_lesson(slug)
                 self.lesson = slug
             if self.started:
+                self.start_board()  # reopens a board that was closed by hand
                 self.apply_record_dir()
                 return self.state()
             config.ensure_dirs(self.cfg)
@@ -468,9 +470,22 @@ class Shared:
             self.started = True
             return self.state()
 
+    def finish_recording(self, timeout: float = 20.0) -> None:
+        """OBS closed while recording hangs and ends up killed: stop the take and wait for it."""
+        try:
+            if not self.obs.record("status").get("outputActive"):
+                return
+            self.obs.record("stop")
+            deadline = time.monotonic() + timeout
+            while self.obs.record("status").get("outputActive") and time.monotonic() < deadline:
+                time.sleep(0.2)
+        except ObsError as exc:
+            print(f"[teach-helper] gravação ao fechar: {exc}", flush=True)
+
     def stop_runtime(self) -> None:
         with self.lock:
             if self.obs is not None:
+                self.finish_recording()
                 self.obs.close()
             if self.board_proc is not None:
                 self.board_proc.terminate()
@@ -479,10 +494,12 @@ class Shared:
                 except subprocess.TimeoutExpired:
                     self.board_proc.kill()
                 self.board_proc = None
+            close_chromium(config.expand(self.cfg["board"]["user_data_dir"]))
+            close_chromium(config.CACHE / "chromium-study")
             if self.obs_owned and self.obs_proc is not None:
                 self.obs_proc.terminate()
                 try:
-                    self.obs_proc.wait(timeout=5)
+                    self.obs_proc.wait(timeout=15)
                 except subprocess.TimeoutExpired:
                     self.obs_proc.kill()
                 self.obs_proc = None

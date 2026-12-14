@@ -1,8 +1,8 @@
 "use strict";
 
 /*
- * Shared canvas kit for the built-in animations. Dark Autonomia palette,
- * curved card shapes, deterministic randomness and a fixed-seed preview.
+ * Shared canvas kit for the animation motor: dark Autonomia palette,
+ * deterministic randomness and a fixed-seed preview.
  */
 (() => {
   const TAU = Math.PI * 2;
@@ -55,35 +55,6 @@
     ctx.lineTo(x, y + radius);
     ctx.quadraticCurveTo(x, y, x + radius, y);
     ctx.closePath();
-  }
-
-  function card(ctx, x, y, w, h, angle, tone = "lavender", alpha = 1) {
-    const theme = T();
-    const p = theme.cards[tone] || theme.cards.lavender;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle || 0);
-    ctx.globalAlpha = alpha;
-
-    ctx.shadowColor = theme.shadow;
-    ctx.shadowBlur = Math.max(6, w * 0.12);
-    ctx.shadowOffsetY = Math.max(3, h * 0.035);
-    roundRect(ctx, -w / 2, -h / 2, w, h, Math.min(w, h) * 0.14);
-    ctx.fillStyle = p.back;
-    ctx.fill();
-
-    ctx.shadowColor = "transparent";
-    const inset = w * 0.045;
-    roundRect(ctx, -w / 2 + inset, -h / 2 + inset, w - inset * 2, h - inset * 2, Math.min(w, h) * 0.1);
-    ctx.lineWidth = Math.max(1.2, w * 0.025);
-    ctx.strokeStyle = p.border;
-    ctx.globalAlpha = alpha * p.borderAlpha;
-    ctx.stroke();
-
-    ctx.globalAlpha = alpha;
-    theme.drawSymbol(ctx, 0, 0, w * 0.2, p.disc, p.ribbon);
-
-    ctx.restore();
   }
 
   function background(ctx, w, h) {
@@ -140,7 +111,6 @@
     rng,
     screen,
     roundRect,
-    card,
     background,
     label,
     freeze,

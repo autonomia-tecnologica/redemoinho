@@ -142,7 +142,7 @@ itens:
     tipo: hook
     evento: "antes da chamada de subagente"
     alvo: "Task|Agent"
-    acao: "recusar quando o prompt não cita `#N` ou `item N` de item existente com `Status: ready` e `Sessão:` desta sessão; exceção explícita: `subagent_type` Explore ou Plan, que são read-only"
+    acao: "recusar quando o prompt não cita `#N` ou `item N` de item existente com `Status: ready` e `Sessão:` desta sessão; exceção explícita: `subagent_type` Explore, Plan ou web-fetch, que são read-only"
     falha: "fechar"
     parametro: "prompt com `#N` ou `item N`; sessão em REDEMOINHO_SESSION; backlog/backlog.jsonl é o mais próximo acima do cwd"
     aplicacao: "aplicado: hook PreToolUse Task|Agent no gate.py, renderizado nas settings geradas; a pessoa confirma com `redemoinho harness update`"
