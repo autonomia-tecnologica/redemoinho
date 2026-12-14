@@ -20,7 +20,7 @@ from redemoinho_crossing import (  # noqa: E402
 
 
 def settings(edge="bottom", offset=300.0, start=300.0, end=590.0, mode="absolute", screens=None,
-             layout="us"):
+             layout="br"):
     return {"schema": 1, "target": {"width_mm": 300.0, "height_mm": 190.0, "offset_mm": offset,
                                     "screens": [] if screens is None else screens},
             "crossing": {"output": "A", "edge": edge, "from_mm": start, "to_mm": end,
@@ -158,7 +158,7 @@ class ConfigTest(unittest.TestCase):
         data = config.default(monitors)
         self.assertEqual(data["crossing"]["output"], "B")
         self.assertEqual(data["mode"], "absolute")
-        self.assertEqual(data["layout"], "us")
+        self.assertEqual(data["layout"], "br")
         self.assertEqual(data["target"]["screens"], [])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "ext" / "crossing.json"
@@ -173,6 +173,8 @@ class ConfigTest(unittest.TestCase):
                 config.validate({**settings(), **change})
         with self.assertRaises(config.ConfigError):
             config.validate(settings(start=0))
+        for layout in ("br", "us", "mac", "linux"):
+            config.validate(settings(layout=layout))
 
     def test_old_file_without_layout_loads_with_default(self):
         monitors = [monitor("A")]
@@ -181,7 +183,7 @@ class ConfigTest(unittest.TestCase):
             data = config.default(monitors)
             data.pop("layout")
             config.save(path, data)
-            self.assertEqual(config.load(path)["layout"], "us")
+            self.assertEqual(config.load(path)["layout"], "br")
 
     def test_refuses_missing_monitor_and_inner_edge(self):
         config.validate(settings(), [monitor("A")])
@@ -293,7 +295,9 @@ class TextTest(unittest.TestCase):
     def test_tables_cover_all_printable_ascii_and_newline(self):
         expected = {chr(code) for code in range(0x20, 0x7F)} | {"\n"}
         self.assertEqual(set(text.TABLES["us"]), expected)
-        self.assertEqual(set(text.TABLES["br"]), expected)
+        self.assertLessEqual(expected, set(text.TABLES["br"]))
+        self.assertIn("ç", text.TABLES["br"])
+        self.assertIn("ã", text.TABLES["br"])
 
     def test_us_reports_keys_and_shift(self):
         self.assertEqual(self.downs(text.reports("a", "us")), [(0, 0x04)])
@@ -317,11 +321,65 @@ class TextTest(unittest.TestCase):
                 self.assertEqual(self.downs(reports), [expected, (0, 0x2C)])
                 self.assertEqual(reports[1::2], [(0,) * 7, (0,) * 7])
 
-    def test_accepts_crlf_and_refuses_non_ascii(self):
+    def test_br_types_portuguese_accents_with_dead_keys(self):
+        cases = {
+            "á": [(0, 0x2F), (0, 0x04)], "Á": [(0, 0x2F), (2, 0x04)],
+            "à": [(2, 0x2F), (0, 0x04)], "À": [(2, 0x2F), (2, 0x04)],
+            "â": [(2, 0x34), (0, 0x04)], "Â": [(2, 0x34), (2, 0x04)],
+            "ã": [(0, 0x34), (0, 0x04)], "Ã": [(0, 0x34), (2, 0x04)],
+            "é": [(0, 0x2F), (0, 0x08)], "ê": [(2, 0x34), (0, 0x08)],
+            "í": [(0, 0x2F), (0, 0x0C)], "ó": [(0, 0x2F), (0, 0x12)],
+            "ô": [(2, 0x34), (0, 0x12)], "õ": [(0, 0x34), (0, 0x12)],
+            "ú": [(0, 0x2F), (0, 0x18)], "ü": [(2, 0x23), (0, 0x18)],
+            "ç": [(0, 0x33)], "Ç": [(2, 0x33)],
+            "É": [(0, 0x2F), (2, 0x08)],
+        }
+        for char, expected in cases.items():
+            with self.subTest(char=char):
+                self.assertEqual(self.downs(text.reports(char, "br")), expected)
+        text_pt = "Ação, coração, pão, você, português, saída, ônibus, ü."
+        reports = text.reports(text_pt, "br")
+        self.assertEqual(reports.count((0,) * 7), len(reports) // 2)
+
+    def test_accepts_any_utf8_text_but_refuses_control(self):
         self.assertEqual(text.normalize("a\r\nb\rc"), "a\nb\nc")
-        for bad in ("", "á", "ç", "Ação", "\t", "ok\x00", "€", None, 1):
+        for good in ("Ação çãõéêíóôúü", "中文", "😀", "Olá, 中文 😀 — fim"):
+            self.assertEqual(text.normalize(good), good)
+        for bad in ("", "\t", "ok\x00", "\x07", "\x7f", "\ud800", None, 1):
             with self.subTest(bad=bad), self.assertRaises(text.TextError):
-                text.reports(bad, "us")
+                text.normalize(bad)
+
+    def test_direct_layouts_point_to_unicode_mode_for_other_chars(self):
+        with self.assertRaises(text.TextError) as raised:
+            text.reports("ação", "us")
+        self.assertEqual(str(raised.exception), "text.needs_abnt2")
+        for layout in ("br", "us"):
+            with self.subTest(layout=layout), self.assertRaises(text.TextError) as raised:
+                text.reports("中", layout)
+            self.assertEqual(str(raised.exception), "text.use_unicode")
+
+    def test_unicode_modes_type_any_character(self):
+        mac = text.reports("中", "mac")
+        self.assertEqual(mac[0], (0x04, 0, 0, 0, 0, 0, 0))
+        self.assertEqual([report[1] for report in mac if report[1]],
+                         [0x21, 0x08, 0x1F, 0x07])
+        self.assertEqual(mac[-1], (0, 0, 0, 0, 0, 0, 0))
+        emoji = text.reports("😀", "mac")
+        usages = [report[1] for report in emoji if report[1]]
+        self.assertEqual(len(usages), 9)
+        self.assertEqual(usages.count(0x2E), 1)
+        linux = text.reports("中", "linux")
+        self.assertEqual(linux[0], (0x03, 0x18, 0, 0, 0, 0, 0))
+        self.assertEqual([report[1] for report in linux if report[1]],
+                         [0x18, 0x21, 0x08, 0x1F, 0x07, 0x28])
+
+    def test_no_text_mode_emits_start_menu_super(self):
+        samples = {"br": "Oi, ação!\n", "us": "Oi, ASCII!\n",
+                   "mac": "Oi, ação! 中文 😀\n", "linux": "Oi, ação! 中文 😀\n"}
+        for layout, sample in samples.items():
+            for report in text.reports(sample, layout):
+                with self.subTest(layout=layout, report=report):
+                    self.assertEqual(report[0] & 0x88, 0)
 
     def test_refuses_bad_layout_and_too_long_text(self):
         for bad in ("abnt2", "US", "", None, 1):
@@ -436,12 +494,12 @@ class SettingsSendTest(unittest.TestCase):
             thread.start()
             try:
                 with mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": folder}):
-                    answer = page.actions["send"]({"text": "Oi\r\n", "layout": "br"})
+                    answer = page.actions["send"]({"text": "Ação\r\n", "layout": "br"})
                     self.assertEqual(page.actions["send"]({"text": "á", "layout": "us"}),
-                                     (False, "text.non_ascii"))
+                                     (False, "text.needs_abnt2"))
                 thread.join(2)
                 self.assertEqual(answer, (True, "ok"))
-                self.assertEqual(seen, [{"text": "Oi\n", "layout": "br"}])
+                self.assertEqual(seen, [{"text": "Ação\n", "layout": "br"}])
             finally:
                 inbox.close()
         with mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": folder}):
