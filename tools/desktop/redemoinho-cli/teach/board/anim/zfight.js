@@ -3,7 +3,7 @@
  *
  * Two coplanar, overlapping faces at the same depth are the classic recipe for
  * z-fighting. The animations call these checks every frame. The flat check is
- * for cards lying on the table; the side check is for the stack seen edge-on.
+ * for flat overlapping faces; the side check is for a stack seen edge-on.
  */
 
 function rectOverlap2D(ax, az, ahw, ahd, arot, bx, bz, bhw, bhd, brot) {
@@ -33,13 +33,13 @@ function result(pairs, samples) {
   return { pairs, samples: samples.slice(0, 4) };
 }
 
-export function analyzeFlat(cards, epsilon = 0.0005) {
+export function analyzeFlat(items, epsilon = 0.0005) {
   let pairs = 0;
   const samples = [];
-  for (let i = 0; i < cards.length; i += 1) {
-    const a = cards[i];
-    for (let j = i + 1; j < cards.length; j += 1) {
-      const b = cards[j];
+  for (let i = 0; i < items.length; i += 1) {
+    const a = items[i];
+    for (let j = i + 1; j < items.length; j += 1) {
+      const b = items[j];
       if (Math.abs(a.y - b.y) >= epsilon) continue;
       if (
         rectOverlap2D(
@@ -63,13 +63,13 @@ export function analyzeFlat(cards, epsilon = 0.0005) {
   return result(pairs, samples);
 }
 
-export function analyzeSide(cards, epsilon = 0.0005) {
+export function analyzeSide(items, epsilon = 0.0005) {
   let pairs = 0;
   const samples = [];
-  for (let i = 0; i < cards.length; i += 1) {
-    const a = cards[i];
-    for (let j = i + 1; j < cards.length; j += 1) {
-      const b = cards[j];
+  for (let i = 0; i < items.length; i += 1) {
+    const a = items[i];
+    for (let j = i + 1; j < items.length; j += 1) {
+      const b = items[j];
       if (Math.abs(a.xFace - b.xFace) >= epsilon) continue;
       if (
         rectOverlap2D(

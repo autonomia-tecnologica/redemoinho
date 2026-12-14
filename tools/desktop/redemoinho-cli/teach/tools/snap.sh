@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Uso: snap.sh <stage> <t1,t2,...>   (stage: mao | mesa | mao-recipe | mesa-recipe | curtain | board)
+# Uso: snap.sh <preset> <stage> <t1,t2,...>   (ou curtain | board | probe como primeiro argumento)
 # curtain e board: abre a página, imprime os erros do console e salva o PNG (t = segundos de espera).
 # Sobe o servidor, tira um PNG por t em $TMPDIR/snap-<stage>-<t>.png e derruba o servidor,
 # tudo no mesmo comando (sandbox de rede).
 set -u
-STAGE=${1:?stage (mao|mesa)}
-TS=${2:?lista de t, ex: 0.2,0.5,0.9}
+FIRST=${1:?preset ou curtain/board/probe}
+case "$FIRST" in curtain|board|probe) PRESET="" STAGE=$FIRST TS=${2:?lista de t, ex: 0.2,0.5,0.9} ;;
+  *) PRESET=$FIRST STAGE=${2:?stage da lesson} TS=${3:?lista de t, ex: 0.2,0.5,0.9} ;;
+esac
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 OUT=${TMPDIR:-/tmp/claude-1000}   # fora do sandbox TMPDIR vem vazio; este caminho é o que a sessão enxerga
-case "$STAGE" in mao) PRESET=cards-hand ;; mesa) PRESET=cards-table ;;
-  mao-recipe) PRESET="recipe&recipe=mao" ;; mesa-recipe) PRESET="recipe&recipe=mesa" ;; curtain|board|probe) PRESET="" ;; *) echo "stage inválido" >&2; exit 2 ;; esac
 export HOME=$OUT/snap-home   # th_config usa ~/.cache; o real pode ser read-only
 mkdir -p "$HOME"
 STATE=$HOME/.cache/teach-helper/server.json

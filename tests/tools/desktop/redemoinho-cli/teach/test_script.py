@@ -10,17 +10,22 @@ sys.path.insert(0, str(ROOT))
 
 from teach import script as S  # noqa: E402
 
+LESSON = {
+    "stages": [{"id": "exemplo", "preset": "exemplo"}],
+    "assets": ["anim:exemplo"],
+}
+
 OK = """# 1. Bloco
 ## 1.1. Tópico
 - Frase técnica.
   ELI5: Frase simples.
-> Mídias: anim:hand (embaralhar)
+> Mídias: anim:exemplo (nota)
 > Lembrar: 1949
 """
 
 
-def parse(text):
-    return S.parse(text)
+def parse(text, lesson=LESSON):
+    return S.parse(text, lesson)
 
 
 def test_valid_script_parses_into_blocks_topics_and_boxes():
@@ -37,7 +42,7 @@ def test_bullet_without_eli5_is_fine():
 
 
 def test_media_box_must_come_after_the_bullets():
-    text = "# 1. B\n## 1.1. T\n> Mídias: anim:hand\n- A.\n  ELI5: B.\n"
+    text = "# 1. B\n## 1.1. T\n> Mídias: anim:exemplo\n- A.\n  ELI5: B.\n"
     _, errors, _ = parse(text)
     assert any("depois de uma caixa" in e for e in errors)
 
@@ -62,7 +67,7 @@ def test_no_nested_bullets_and_no_loose_prose():
 
 
 def test_block_level_box_goes_under_the_block_heading():
-    blocks, errors, _ = parse("# 1. B\n> Mídias: anim:table\n## 1.1. T\n- A.\n  ELI5: B.\n")
+    blocks, errors, _ = parse("# 1. B\n> Mídias: anim:exemplo\n## 1.1. T\n- A.\n  ELI5: B.\n")
     assert errors == []
     assert blocks[0]["callouts"][0]["kind"] == "media"
 

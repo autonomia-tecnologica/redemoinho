@@ -13,17 +13,22 @@ from teach.web import ANIM, Handler  # noqa: E402
 LESSON = {
     "id": "aleatoriedade",
     "stages": [
-        {"id": "hand", "preset": "cards-hand", "mode": "procedural"},
         {"id": "moeda", "label": "sorteio de moeda", "preset": "coin-flip"},
     ],
-    "assets": ["anim:hand", "anim:moeda"],
+    "assets": ["anim:moeda"],
 }
 
 
-def test_lesson_animation_is_added_after_the_builtins(tmp_path):
+def test_repository_has_no_built_in_animation():
+    assert media.animations() == []
+    assert media.animations({}) == []
+    assert not media.is_animation("anim:example")
+
+
+def test_lesson_animation_comes_from_the_lesson(tmp_path):
     items = media.slides(tmp_path, {".png"}, LESSON)
     names = [item["name"] for item in items]
-    assert names == ["anim:hand", "anim:table", "anim:moeda"]
+    assert names == ["anim:moeda"]
     custom = items[-1]
     assert custom["label"] == "sorteio de moeda"
     assert custom["url"] == "/anim/stage.html?preset=coin-flip&stage=moeda"
@@ -37,7 +42,7 @@ def test_unknown_or_malformed_lesson_animation_is_ignored():
         "assets": ["anim:x", "anim:y", "anim:missing", "anim:../x"],
     }
     names = [item["name"] for item in media.animations(bad)]
-    assert names == ["anim:hand", "anim:table"]
+    assert names == []
 
 
 def test_script_check_accepts_a_lesson_animation_only_in_that_lesson(tmp_path):

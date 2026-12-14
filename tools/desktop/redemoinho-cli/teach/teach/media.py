@@ -4,10 +4,10 @@ A slide is one thing on the board, of one kind:
 
 - `image`: a file of the pool (png, jpg, webp, gif, svg).
 - `video`: a file of the pool (mp4, webm, mov, m4v).
-- `anim`: a web animation (the generic 3D stage), named `anim:<id>`. Besides the built-in
-  `anim:hand` and `anim:table`, a lesson can declare its own stage in `lesson.json` and list
-  `anim:<stage id>` in `assets`; its preset file lives in the lesson folder under
-  `anim/presets/<preset>.js`.
+- `anim`: a web animation (the generic 3D stage), named `anim:<id>`. The lesson declares the
+  stage in `lesson.json` and lists `anim:<stage id>` in `assets`; its preset file lives in the
+  lesson folder under `anim/presets/<preset>.js`. The repository holds only the animation motor,
+  never a lesson animation.
 
 The order is fixed: animations first, then the pool in alphabetical order. The person moves
 between slides by hand; nothing advances by itself. The vignette is not a slide: it lives in the
@@ -24,27 +24,10 @@ VIDEO_EXT = {".mp4", ".webm", ".mov", ".m4v"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
 NAME_RE = re.compile(r"^[A-Za-z0-9_-]+$")
 
-ANIMATIONS = (
-    {
-        "name": "anim:hand",
-        "label": "embaralhar na mão",
-        "file": "stage.html",
-        "preset": "cards-hand",
-        "stage": "hand",
-    },
-    {
-        "name": "anim:table",
-        "label": "embaralhar na mesa",
-        "file": "stage.html",
-        "preset": "cards-table",
-        "stage": "table",
-    },
-)
-
 
 def animations(lesson: dict | None = None) -> list[dict]:
-    """Built-in animations plus the stages the active lesson declares in its own folder."""
-    items = [dict(item) for item in ANIMATIONS]
+    """Animations the active lesson declares in its own folder."""
+    items: list[dict] = []
     if not isinstance(lesson, dict):
         return items
     raw_stages = lesson.get("stages")
