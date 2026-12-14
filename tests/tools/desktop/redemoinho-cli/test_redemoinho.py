@@ -262,7 +262,8 @@ class RealCommandsTest(unittest.TestCase):
                                                  "waydroid-helper", "pii-scan", "secrets", "publish", "logo"})
         cli = "tools/desktop/redemoinho-cli/"
         self.assertEqual(data["extensions"], [*(cli + name for name in (
-            "3d", "teach", "deploy", "vars", "theme", "atchi"))])
+            "3d", "teach", "deploy", "vars", "theme", "crossing",
+            "atchi"))])
 
     def test_real_extensions_stay_inside_repo(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))

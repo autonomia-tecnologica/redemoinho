@@ -1,10 +1,17 @@
-# Mouse absoluto (X/Y em 0..32767) mais teclado.
+# The managed machine must see only a USB keyboard and mouse named "KVM Hub": no drive,
+# serial or MIDI.
 #
-# O macOS trata posicao absoluta como comando de posicao: sem aceleracao de ponteiro.
-# Descritor base validado em macOS (adafruit/circuitpython#5461) e no sample de
-# jins-tkomoda (Sonoma 14.1).
+# Absolute mouse (X/Y in 0..32767): macOS treats it as a position, without pointer
+# acceleration. Base descriptor validated on macOS (adafruit/circuitpython#5461) and in
+# the jins-tkomoda sample (Sonoma 14.1).
+#
+# To edit the files again, boot into safe mode (BOOT button right after reset).
 
+import storage
+import supervisor
+import usb_cdc
 import usb_hid
+import usb_midi
 
 ABS_MOUSE = bytes((
     0x05, 0x01,          # Usage Page (Generic Desktop)
@@ -31,7 +38,7 @@ ABS_MOUSE = bytes((
     0x26, 0xFF, 0x7F,    #     Logical Maximum (32767)
     0x75, 0x10,          #     Report Size (16)
     0x95, 0x02,          #     Report Count (2)
-    0x81, 0x02,          #     Input (Data,Var,Abs) -> absoluto
+    0x81, 0x02,          #     Input (Data,Var,Abs) -> absolute
     0x09, 0x38,          #     Usage (Wheel)
     0x15, 0x81,          #     Logical Minimum (-127)
     0x25, 0x7F,          #     Logical Maximum (127)
@@ -51,4 +58,8 @@ absolute_mouse = usb_hid.Device(
     out_report_lengths=(0,),
 )
 
+supervisor.set_usb_identification(manufacturer="Redemoinho", product="KVM Hub")
 usb_hid.enable((usb_hid.Device.KEYBOARD, absolute_mouse))
+storage.disable_usb_drive()
+usb_cdc.disable()
+usb_midi.disable()

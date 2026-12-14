@@ -369,6 +369,35 @@ precisa fechar o que segue.
   VPS e reavaliar a cada release; a migração para híbrido ML-KEM e ML-DSA fica avaliada aqui e
   aplicada quando protocolos e bibliotecas estiverem maduros, sem troca de primitiva nesta fatia.
 
+### Crossing: canal serial
+
+O `redemoinho crossing` envia mouse e teclado pela porta COM da placa, que os repassa ao alvo como
+dispositivo USB. Roda por padrão como serviço de usuário. Não há rádio, e o trecho não é cifrado.
+
+| Risco | Situação |
+|---|---|
+| Processo com acesso à porta serial (grupo `uucp`) digita e clica no alvo, o que equivale a executar comando nele | aceito no protótipo |
+| Tudo o que é digitado no alvo por aqui, senha inclusive, passa em claro pelo cabo e pelo serviço | aceito no protótipo |
+| A porta COM permite regravar o firmware e, se o console estiver nela, executar código na placa | aceito no protótipo |
+| Outro adaptador serial com o mesmo nome no `by-id` receberia o que é enviado | aberto |
+| A alimentação e o terra dos dois computadores se encontram na placa, sem isolador | aberto |
+
+Freios: a captura só existe com o ponteiro na faixa do alvo; sem a placa a faixa não é criada; a placa
+solta teclas e botões depois de 1 s de silêncio. A faixa não lê dispositivo de entrada: o compositor
+entrega eventos só enquanto o ponteiro está nela ou preso nela.
+
+A tela de `redemoinho crossing settings` é um servidor local que existe só enquanto o comando roda.
+Controles: `127.0.0.1` em porta efêmera, `Host` e `Origin` exatos, token novo a cada execução e fora
+da linha de comando do navegador, CSP sem rede externa, corpo limitado e só as ações declaradas.
+
+| Risco da tela | Situação |
+|---|---|
+| O botão grava o firmware do checkout, inclusive o que não tem commit, numa placa que digita no alvo | aceito no protótipo; a tela avisa quando há mudança sem commit |
+| Quem obtém o token da execução grava a placa e alarga o trecho de travessia | mitigado pelos controles acima |
+| Processo do mesmo usuário já acessa a serial e o arquivo de configuração | aceito; o token não protege contra ele |
+
+Próximo passo: adaptador serial só com TX, RX e GND em outros pinos, com o console fora deles.
+
 ### Manutenção do modelo
 
 - Revisar esta seção quando entrar host, serviço, stack, rota, API, grant de ACL, regra de
