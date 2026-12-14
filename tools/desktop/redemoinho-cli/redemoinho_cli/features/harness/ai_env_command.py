@@ -179,7 +179,7 @@ def cmd_explain(root, args, out):
         key = f"aienv.explain.{finding['layer']}" + (f".{finding['detail']}" if finding["layer"] == "sandbox" else "")
         print(t(key, command=finding["command"], entry=finding["detail"]), file=out)
     blocked = [f for f in result["findings"] if f["layer"] in ("permission", "sandbox")]
-    if blocked and all(f["command"].split()[:2] == ["git", "push"] for f in blocked):
+    if blocked and all(ai_env_render.is_git_push(f["command"]) for f in blocked):
         print(t("aienv.explain.publish"), file=out)
     elif blocked:
         print(t("aienv.explain.run", command=result["run"]), file=out)

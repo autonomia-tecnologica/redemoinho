@@ -30,7 +30,7 @@ redemoinho harness propose <kind> <padrão> --category C --owner O --reason T [-
 redemoinho harness approve <id>                     só a pessoa, num terminal, digitando o id
 redemoinho harness reject <id>
 redemoinho harness render [--tool T] [--print]      trecho de cada ferramenta, para conferir
-redemoinho harness explain "<comando>"              o que bloqueia e o que a pessoa roda
+redemoinho harness explain "<comando>"              o que bloqueia e o próximo passo (publish no push)
 ```
 
 `approve` grava a fonte, gera os trechos em `instance/harness/generated/` e oferece rodar
