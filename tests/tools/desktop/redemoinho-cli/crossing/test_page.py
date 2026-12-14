@@ -65,6 +65,25 @@ class PageTest(unittest.TestCase):
                               lambda key: missing.append(key) if key not in texts else key)
         self.assertEqual(missing, [])
 
+    def test_text_starts_with_a_capital_letter(self):
+        data = {
+            "schema": 1, "title": "tela de teste", "labels": {"save": "salvar"},
+            "sections": [{"id": "a", "type": "form", "title": "ponteiro", "fields": [
+                {"key": "mode", "label": "modo do ponteiro", "type": "select",
+                 "options": [{"value": "absolute", "label": "absoluto (mesmo tamanho físico)"}]},
+                {"key": "name", "label": "nome", "type": "number", "placeholder": "digite o nome"},
+            ]}],
+        }
+        shown = declaration.translate(data, lambda key: key)
+        self.assertEqual(shown["title"], "Tela de teste")
+        self.assertEqual(shown["labels"]["save"], "Salvar")
+        self.assertEqual(shown["sections"][0]["title"], "Ponteiro")
+        fields = shown["sections"][0]["fields"]
+        self.assertEqual(fields[0]["label"], "Modo do ponteiro")
+        self.assertEqual(fields[0]["options"][0]["label"], "Absoluto (mesmo tamanho físico)")
+        self.assertEqual(fields[1]["label"], "Nome")
+        self.assertEqual(fields[1]["placeholder"], "Digite o nome")
+
 
 if __name__ == "__main__":
     unittest.main()
