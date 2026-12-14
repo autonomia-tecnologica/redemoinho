@@ -93,5 +93,5 @@
   "text.started": "Texto enviado para o alvo.",
   "text.busy": "Já há um texto sendo enviado.",
   "text.on_target": "Volte o ponteiro para o host antes de enviar.",
-  "text.no_service": "O serviço do crossing não está rodando."
+  "text.no_service": "O serviço do crossing não respondeu. Se ele está ativo, reinicie o crossing.service para carregar o código novo."
 }
