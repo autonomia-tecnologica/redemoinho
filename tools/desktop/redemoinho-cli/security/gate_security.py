@@ -26,6 +26,12 @@ _MUTATING = re.compile(
     r"\bsystemctl\b|\bpython3?\b|\bperl\b|\bruby\b|\bnode\b)")
 
 
+# `git push` is already denied by permission; this only makes the denial name the approved way (har-187).
+_GIT_PUSH = re.compile(r"(?:^|&&|\|\||[;|])\s*git\s+(?:-C\s+\S+\s+)?push(?![\w-])")
+PUSH_REASON = ("git push é negado à sessão: envie a branch atual e abra o PR com `redemoinho publish` "
+               "(comando sozinho; --dry-run mostra antes). Não peça para a pessoa rodar o push (har-187)")
+
+
 def _mention(command, pattern):
     """True when a shell command text names the protected path: `~`, `$HOME`, `${HOME}` or absolute."""
     base = _base(pattern)
@@ -71,6 +77,8 @@ def security_check(data, directory):
             for pattern in brakes:
                 if _mention(command, pattern):
                     return f"escrita em {_base(pattern)} negada: é um freio do ambiente (F12); a pessoa altera fora da sessão"
+        if _GIT_PUSH.search(command):
+            return PUSH_REASON
         return None
     for raw in _target_paths(tool, tool_input):
         text = raw
