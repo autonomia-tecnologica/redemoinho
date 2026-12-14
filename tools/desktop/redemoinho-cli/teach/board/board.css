@@ -129,6 +129,13 @@ button.is-selected {
   border-color: var(--purple);
 }
 
+.stroke {
+  display: block;
+  width: 26px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
 .swatch {
   width: 28px;
   height: 28px;
