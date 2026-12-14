@@ -8,11 +8,21 @@ SECTION_KEYS = {
     "form": {"id", "type", "title", "fields"},
 }
 TOP_KEYS = {"schema", "title", "labels", "sections"}
-TEXT_KEYS = ("title", "label", "confirm")
+TEXT_KEYS = ("title", "label", "confirm", "placeholder")
 
 
 class DeclarationError(ValueError):
     pass
+
+
+def sentence(text):
+    """Starts a human text with a capital letter, preserving the rest."""
+    if not isinstance(text, str):
+        return text
+    for index, char in enumerate(text):
+        if char.isalpha():
+            return text[:index] + char.upper() + text[index + 1:]
+    return text
 
 
 def check(data):
@@ -38,11 +48,11 @@ def translate(node, text):
     result = {}
     for key, value in node.items():
         if key in TEXT_KEYS:
-            result[key] = text(value)
+            result[key] = sentence(text(value))
         elif key == "labels":
-            result[key] = {name: text(item) for name, item in value.items()}
+            result[key] = {name: sentence(text(item)) for name, item in value.items()}
         elif key == "steps":
-            result[key] = [text(item) for item in value]
+            result[key] = [sentence(text(item)) for item in value]
         else:
             result[key] = translate(value, text)
     return result
