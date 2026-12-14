@@ -342,14 +342,17 @@ class HarnessTest(unittest.TestCase):
         self.assertTrue(self.denied(payload)[0])
 
     def test_git_push_denial_names_publish(self):
-        for command in ("git push", "git push -u origin x", "git -C /r push", "cd /r && git push origin x"):
+        for command in ("git push", "git push -u origin x", "git -C /r push",
+                        "git -c user.name=x push", "git --git-dir=/r/.git push",
+                        "cd /r && git push origin x", "git fetch && git push"):
             with self.subTest(command=command):
                 payload = {"hook_event_name": "PreToolUse", "session_id": "s", "tool_name": "Bash",
                            "tool_input": {"command": command}}
                 denied, reason = self.denied(payload)[:2]
                 self.assertTrue(denied)
                 self.assertIn("redemoinho publish", reason)
-        for command in ("redemoinho publish", 'git commit -m "explica o git push"', "git stash push"):
+        for command in ("redemoinho publish", 'git commit -m "explica o git push"', "git stash push",
+                        "git -C /r stash push", "git log --grep='git push'"):
             with self.subTest(command=command):
                 payload = {"hook_event_name": "PreToolUse", "session_id": "s", "tool_name": "Bash",
                            "tool_input": {"command": command}}

@@ -27,7 +27,10 @@ _MUTATING = re.compile(
 
 
 # `git push` is already denied by permission; this only makes the denial name the approved way (har-187).
-_GIT_PUSH = re.compile(r"(?:^|&&|\|\||[;|])\s*git\s+(?:-C\s+\S+\s+)?push(?![\w-])")
+_GIT_OPTION = r"(?:-C\s+\S+|-c\s+\S+|--(?:git-dir|work-tree|namespace|config-env|super-prefix)(?:=|\s+)\S+|--?[\w-]+(?:=\S+)?)"
+_GIT_PUSH = re.compile(
+    rf"(?:^|&&|\|\||[;|\n])\s*(?:(?:env|command)\s+(?:\S+=\S+\s+)*)?(?:[^\s;&|]*/)?git"
+    rf"(?:\s+{_GIT_OPTION})*\s+push(?![\w-])")
 PUSH_REASON = ("git push é negado à sessão: envie a branch atual e abra o PR com `redemoinho publish` "
                "(comando sozinho; --dry-run mostra antes). Não peça para a pessoa rodar o push (har-187)")
 
