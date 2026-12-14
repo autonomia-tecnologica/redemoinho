@@ -6,7 +6,7 @@ Esse projeto é um resultado de contínua frustração em balancear meu conhecim
 
 De qualquer forma, o aprendizado contido eu nunca teria em qualquer outro lugar.
 
-Esse MANIFESTO é uma apresentação da visão do idealizador para pessoas. O `ARCH.md` explica o formato das decisões; as decisões canônicas ficam nos registros JSONL em `docs/decisions/data/`. O `README.md` resume o projeto e os demais arquivos em `docs/` são documentação humana.
+Esse MANIFESTO é uma apresentação da visão do idealizador para pessoas. O `ARCH.md` explica o formato das decisões; as decisões canônicas ficam nos registros JSONL em `decisions/data/`. O `README.md` resume o projeto e os demais arquivos em `docs/` são documentação humana.
 
 1) Esse projeto respeita o MANIFESTO.md do Autonomia Tecnológica.
 
