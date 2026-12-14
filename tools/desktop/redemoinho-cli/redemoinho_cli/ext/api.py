@@ -27,9 +27,10 @@ from redemoinho_cli.ui.web.server import Page
 
 # 2 adds: Out.err, checkout_root, config_section, house_values, yaml_loads/yaml_dumps/YamlError and
 # the `own_help` manifest key. 3 adds: Context.theme, Out.ok/row/heading, painted warn/error and
-# the `args` manifest key. 4 adds: Page, serve_page and settings_file. Older manifests keep working.
-API_VERSION = 4
-SUPPORTED_API = (1, 2, 3, 4)
+# the `args` manifest key. 4 adds: Page, serve_page and settings_file. 5 adds: action body and the
+# `text` page section. Older manifests keep working.
+API_VERSION = 5
+SUPPORTED_API = (1, 2, 3, 4, 5)
 EXTENSION_FAILURE = 70
 PROGRAM = "redemoinho"
 CAPABILITIES = frozenset({"loopback-server", "opens-browser"})

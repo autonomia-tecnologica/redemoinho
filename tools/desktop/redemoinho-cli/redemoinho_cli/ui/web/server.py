@@ -34,7 +34,7 @@ class Page:
     save: Callable[[Any], str | None]  # None, or the message that refuses the data
     revision: Callable[[], str]
     state: Callable[[], dict]
-    actions: dict = field(default_factory=dict)  # id -> () -> (started, message)
+    actions: dict = field(default_factory=dict)  # id -> (body) -> (started, message)
 
 
 def make_server(page, tokens, token):
@@ -124,9 +124,10 @@ def make_server(page, tokens, token):
             name = self.path.removeprefix("/api/actions/")
             if not self._allowed(True, writing=True) or name not in page.actions:
                 return self._send(403, b"forbidden")
-            if self._body() is None:
+            body = self._body()
+            if not isinstance(body, dict):
                 return self._send(422, b"invalid")
-            started, message = page.actions[name]()
+            started, message = page.actions[name](body)
             return self._json(202 if started else 409, {"message": message})
 
     server = http.server.ThreadingHTTPServer((HOST, 0), Handler)

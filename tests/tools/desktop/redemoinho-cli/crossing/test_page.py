@@ -21,7 +21,7 @@ class PageTest(unittest.TestCase):
         page = server.Page(
             declaration=CLI / "crossing/ui.json", text=lambda key: key, values=lambda: {"a": 1},
             save=lambda data: self.saved.append(data), revision=lambda: "1", state=dict,
-            actions={"flash": lambda: (self.ran.append(True) or True, "ok")})
+            actions={"flash": lambda body: (self.ran.append(body) or True, "ok")})
         self.server = server.make_server(page, Path("/nonexistent"), TOKEN)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.port = self.server.server_address[1]
@@ -43,6 +43,7 @@ class PageTest(unittest.TestCase):
     def test_serves_only_its_files(self):
         self.assertEqual(self.call("GET", "/")[0], 200)
         self.assertEqual(self.call("GET", "/static/page.js")[0], 200)
+        self.assertEqual(self.call("GET", "/static/text.js")[0], 200)
         self.assertEqual(self.call("GET", "/static/../server.py")[0], 404)
 
     def test_refuses_other_host_token_and_origin(self):
@@ -54,9 +55,10 @@ class PageTest(unittest.TestCase):
     def test_saves_and_runs_only_what_is_declared(self):
         self.assertEqual(self.call("PUT", "/api/config", {"revision": "0", "values": 1})[0], 409)
         self.assertEqual(self.call("PUT", "/api/config", {"revision": "1", "values": 2})[0], 200)
-        self.assertEqual(self.call("POST", "/api/actions/flash", {})[0], 202)
+        self.assertEqual(self.call("POST", "/api/actions/flash", {"text": "oi"})[0], 202)
         self.assertEqual(self.call("POST", "/api/actions/other", {})[0], 403)
-        self.assertEqual((self.saved, self.ran), ([2], [True]))
+        self.assertEqual(self.call("POST", "/api/actions/flash", [1])[0], 422)
+        self.assertEqual((self.saved, self.ran), ([2], [{"text": "oi"}]))
 
     def test_every_text_of_the_declaration_has_a_translation(self):
         texts = json.loads((CLI / "crossing/i18n/pt-BR.json").read_text(encoding="utf-8"))
