@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 from redemoinho_cli.features.decisions import seal
@@ -90,6 +91,8 @@ class Decision:
     review: Review | None = None
     needs_approval: bool = False
     endorsed: bool = False
+    inject: bool = True            # False: a brake in code already enforces the whole rule
+    paths: tuple[str, ...] = ()    # globs; when set, injected only if one of the touched files matches
 
     @property
     def verdict(self):
@@ -179,6 +182,7 @@ def load_decisions(data_dir=None, root=None):
             quote=node["quote"], source=node["source"], parent=node["parent"],
             enforced_by=node["enforced_by"], contradicts_hint=node["contradicts_hint"],
             file=file_name, line=int(line or 0), fingerprint=fingerprint(node),
+            inject=node.get("inject", True), paths=tuple(node.get("paths", ())),
         ))
     return out
 
@@ -300,16 +304,29 @@ def harness_digest(data_dir=None, root=None, reviews_path=None):
     return render_harness(load_reviewed(data_dir, root, reviews_path))
 
 
-def render_context(decisions, domains=None):
+def injected(decision, touched):
+    """Whether a rule in force goes into the context for these touched files."""
+    if not decision.inject:
+        return False
+    return not decision.paths or any(
+        fnmatchcase(path, pattern) for path in touched for pattern in decision.paths)
+
+
+def render_context(decisions, domains=None, touched=(), everything=False):
     """The state an agent reads: every decision in force, grouped by domain file and topic.
 
     `domains` keeps only the given files (with or without `.jsonl`). Rejected decisions never
     appear; the count of what was left out is in the heading so the omission is visible."""
     wanted = {name if name.endswith(".jsonl") else name + ".jsonl" for name in domains or ()}
     chosen = [decision for decision in decisions if not wanted or decision.file in wanted]
-    active = in_force(chosen)
+    rules = in_force(chosen)
+    active = rules if everything else [d for d in rules if injected(d, touched)]
     lines = [t("decisions.context.title"), "",
-             t("decisions.context.notice", left_out=len(chosen) - len(active)), ""]
+             t("decisions.context.notice", left_out=len(chosen) - len(rules)), ""]
+    if len(active) < len(rules):
+        lines += [t("decisions.context.filtered",
+                    enforced=sum(not d.inject for d in rules),
+                    by_path=sum(d.inject and d not in active for d in rules)), ""]
     for file_name, group in groups(active):
         lines.append(f"## {file_name}")
         for topic, rows in _digest_groups(group):

@@ -19,7 +19,7 @@ unreadable rules, an internal error or unparseable stdin deny the call. Events h
   internal error leaves the question alone.
 - PreToolUse (Task, Agent), the dispatch gate (item F15): a subagent call must cite an existing
   backlog item (`#N` or `item N`) with `Status: ready` and `Sessão:` of the session; the session is
-  `REDEMOINHO_SESSION`. Read-only search and planning (`subagent_type` Explore or Plan) are exempt.
+  `REDEMOINHO_SESSION`. Read-only search and planning (`subagent_type` Explore, Plan or web-fetch) are exempt.
   Without a `backlog/backlog.jsonl` above the working directory there is no item to require and the call passes.
   Fails closed: unreadable rules or an internal error deny the dispatch.
 

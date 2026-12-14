@@ -1,8 +1,8 @@
 """Backlog and subagent dispatch gate (item F15).
 
 A subagent call must cite an existing backlog item (`#N` or `item N`) with `Status: ready` and a
-`Sessão:` of the session that dispatches it. Read-only search and planning (`Explore`/`Plan`) are
-exempt, and without a `backlog/backlog.jsonl` above the working directory there is no item to require.
+`Sessão:` of the session that dispatches it. Read-only search and planning (`Explore`/`Plan`/`web-fetch`)
+are exempt, and without a `backlog/backlog.jsonl` above the working directory there is no item to require.
 """
 import json
 import os
@@ -98,7 +98,7 @@ def _subagent_message(text):
 
 def subagent_denial(data, directory):
     """Reason to deny a subagent dispatch, or None when it cites a ready item reserved for the
-    session, when it is explicitly read-only (Explore/Plan), or when there is no backlog above cwd."""
+    session, when it is explicitly read-only (Explore/Plan/web-fetch), or when there is no backlog above cwd."""
     item = subagent_gate(directory)
     if item is None:
         return None
@@ -118,7 +118,7 @@ def subagent_denial(data, directory):
             "o prompt não cita item do backlog. Cite `#N` ou `item N` de um item existente com "
             "`Status: ready` e reservado para esta sessão "
             "(`redemoinho backlog take N --session <sessão>`). Busca e leitura não precisam de item: "
-            "use `subagent_type` `Explore` ou `Plan` (read-only).")
+            "use `subagent_type` `Explore`, `Plan` ou `web-fetch` (read-only).")
     items = read_backlog_items(backlog)
     session = os.environ.get(SESSION_ENV, "").strip()
     problems = []

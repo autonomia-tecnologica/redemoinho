@@ -7,7 +7,7 @@ the whole state validates, and this command line never edits it.
 
     redemoinho decisions review [--plain] [--all | --pending | --approved | --rejected]
                                 [--topic TOPICO] [--file ARQUIVO]
-    redemoinho decisions context [DOMINIO ...]
+    redemoinho decisions context [DOMINIO ...] [--all] [--paths ARQUIVO ...]
     redemoinho decisions check [DIR]
     redemoinho decisions summary [DIR]
     redemoinho decisions report [DIR]
@@ -116,13 +116,19 @@ def _context(args, data_dir, reviews_path):
     except core.ReviewError as refused:
         print(t(refused.key, **refused.values), file=sys.stderr)
         return 1
+    everything = "--all" in args
+    args = [arg for arg in args if arg != "--all"]
+    touched = []
+    if "--paths" in args:
+        at = args.index("--paths")
+        args, touched = args[:at], args[at + 1:]
     known = {decision.file for decision in decisions}
     for name in args:
         if (name if name.endswith(".jsonl") else name + ".jsonl") not in known:
             print(t("decisions.context.unknown", name=name, known=", ".join(sorted(known))),
                   file=sys.stderr)
             return 2
-    print(core.render_context(decisions, args), end="")
+    print(core.render_context(decisions, args, touched, everything), end="")
     return 0
 
 
