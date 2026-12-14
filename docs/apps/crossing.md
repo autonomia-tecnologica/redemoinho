@@ -1,22 +1,42 @@
 # crossing
 
-Teclado e mouse compartilhados entre o desktop Linux e o MacBook, sem instalar nada na máquina
-gerenciada. O MacBook vê um teclado e um mouse USB comuns.
+Teclado e mouse compartilhados entre o **host** (onde eles estão ligados) e o **alvo** (a máquina
+controlada), sem instalar nada no alvo, que vê um teclado e um mouse USB comuns.
 
-## Arquitetura
+## Versão atual
 
-Dois dongles ESP32-S3, um em cada máquina.
+Mouse e teclado, com uma placa ESP32-S3 e dois cabos.
 
-| lado | função | ligação com a máquina |
-|---|---|---|
-| Linux | ponte entre o daemon e o rádio | USB CDC (serial) para o daemon em `linux/` |
-| Mac | HID absoluto | USB HID (teclado e mouse absoluto) |
+```
+mouse e teclado > host > porta COM > ESP32-S3 > porta USB (HID) > alvo
+```
 
-O link entre os dois dongles é ponto a ponto, fora da rede IP: sem porta aberta, sem Wi-Fi associado,
-sem depender do roteador nem da VPN corporativa. Foi escolhido por segurança.
+O mouse passa ao alvo pela borda de baixo do monitor da direita, num trecho da largura física da
+tela do alvo, na ponta direita. O teclado vai junto. Para voltar, suba pela borda de cima
+do alvo ou aperte Ctrl+Alt+Esc. No macOS, Super vira Command e Alt vira Option.
 
-Suposição registrada: o link é ESP-NOW com PMK e LMK (criptografia CCMP), canal fixo e peer por MAC.
-Se o transporte for outro (BLE ou cabo), muda só ele; o resto do desenho fica.
+`redemoinho crossing serve` trata o input e roda como serviço de usuário (`crossing.service`),
+iniciado pelo Sway. `redemoinho crossing settings` abre no navegador a gravação da placa e o arranjo
+das telas, com a travessia em qualquer borda externa.
+
+```sh
+redemoinho crossing settings                 # gravar a placa e arranjar as telas
+journalctl --user -u crossing.service -f     # o que o serviço está fazendo
+```
+
+A configuração fica em `~/.config/ai-workspace/ext/crossing.json`, por máquina. A base de tela mora em
+`redemoinho_cli/ui/web/`; o app declara a sua em `ui.json`. O binário do CircuitPython, declarado em
+`deps/pins/circuitpython.txt`, é gravado à mão uma vez por placa.
+
+Na placa, a porta **COM** é a serial (vai no host) e a porta **USB** é o dispositivo (vai no alvo, ou no
+host para gravar o firmware).
+
+## Evolução prevista
+
+Duas placas, com ESP-NOW cifrado entre elas, para tirar o cabo até o alvo do caminho do desktop.
+
+O host suportado é Linux com Sway. O alvo é qualquer máquina que aceite HID; o caso validado é um
+MacBook.
 
 ## Motivo do desenho
 
@@ -31,39 +51,29 @@ Se o transporte for outro (BLE ou cabo), muda só ele; o resto do desenho fica.
 
 | parte | caminho |
 |---|---|
-| firmware do dongle do Mac (HID) | `firmware/` (o gate atual roda nele sem mudança) |
-| firmware do dongle do Linux (serial e ESP-NOW) | `firmware/` (segunda variante, a criar) |
-| daemon Linux (`evdev`, borda, serial) | `linux/` (a criar) |
-| superfície: módulo da Waybar e comando do `tools/desktop/redemoinho-cli` | `linux/` (a criar) |
-
-## Fases
-
-1. **Gate (atual).** Provar que o macOS 26 aceita o descritor absoluto e posiciona 1:1. Roda no
-   dongle do Mac, sozinho, sem rádio: `boot.py` e `code.py` são CircuitPython e funcionam no ESP32-S3.
-2. **Link.** Dois dongles com ESP-NOW cifrado: o do Linux lê o serial do daemon, o do Mac emite HID.
-3. **Daemon.** `linux/` captura com `evdev`, detecta a borda e escreve os quadros no serial.
-4. **Plano B.** Se o gate falhar: mouse relativo com a aceleração desligada no Tahoe
-   (Ajustes do Sistema → Mouse → Avançado → Aceleração de Ponteiro).
+| firmware da placa (HID e leitura serial) | `tools/desktop/redemoinho-cli/crossing/firmware/` |
+| borda, teclado, serial, configuração e gravação | `tools/desktop/redemoinho-cli/crossing/redemoinho_crossing/` |
+| declaração da tela e textos | `tools/desktop/redemoinho-cli/crossing/ui.json` e `i18n/` |
 
 ## Hardware
 
-| item | observação |
-|---|---|
-| 2 ESP32-S3 | um por máquina; USB OTG nativo (DevKitC-1 N8 ou Supermini); 4 MB de flash basta |
-| hub USB-C para USB-A | obrigatório no MacBook Pro 14" (só USB-C); no M2 a conexão USB-C direta falha |
+Requisito mínimo, uma placa que tenha:
 
-## Gate
+1. USB nativo como dispositivo (OTG) com suporte a `usb_hid` no CircuitPython: é o que o alvo vê.
+2. Um canal serial até o host, a 115200: uma porta COM embutida (ponte USB-serial) ou um adaptador
+   USB-serial nos pinos TX, RX e GND.
 
-1. Gravar CircuitPython no ESP32-S3 do Mac.
-2. Copiar `firmware/boot.py` e `firmware/code.py` para a raiz do `CIRCUITPY`.
-3. Conectar ao Mac pelo hub e aprovar o acessório em Ajustes → Privacidade e Segurança → Acessórios.
-4. `hidutil list` no Mac confirma o dispositivo.
-5. O cursor deve saltar para os 9 pontos da grade, sem inércia, e clicar em cada um.
+Duas portas na placa dispensam o adaptador, e nada além disso é exigido. ESP32-S2 e S3, RP2040, RP2350
+e nRF52840 têm USB de dispositivo; ESP32 clássico e ESP32-C3 não servem. Só a ESP32-S3-DevKitC-1 foi
+testada. Em outra placa, podem mudar os pinos (`board.TX` e `board.RX` em `crossing/firmware/code.py`), a busca
+da porta COM (`link.py`, ou `--port`) e o binário do CircuitPython (`deps/pins/circuitpython.txt`).
 
-Se o cursor andar em passos pequenos ou deslizar, o descritor foi tratado como relativo: trocar a
-collection para Digitizer/Pen (`0x0D/0x02`) antes de qualquer outra mudança.
+A evolução sem fio (duas placas com ESP-NOW) exige ESP32 nas duas pontas. No MacBook Pro de 14" a
+placa é ligada por hub USB-C para USB-A.
 
 ## Segurança
+
+O risco da versão com cabo está no `SECURITY.md`. Para a versão sem fio:
 
 - ESP-NOW usa PMK (16 bytes, comum aos dois) e LMK (16 bytes, por peer), com CCMP. Sem as duas, o
   link é claro e qualquer ESP32 por perto injeta tecla.

@@ -151,6 +151,11 @@ class ArchitectureTest(unittest.TestCase):
         for path in sorted(package.rglob("*.py")):
             if SOCKET_SERVER.search(path.read_text(encoding="utf-8")):
                 bad[path.relative_to(package).as_posix()] = "socket/server"
+        # The one approved exception (layer-144): the page base listens on loopback only.
+        page_server = package / "ui/web/server.py"
+        self.assertIn('HOST = "127.0.0.1"', page_server.read_text(encoding="utf-8"))
+        self.assertIn("ThreadingHTTPServer((HOST, 0)", page_server.read_text(encoding="utf-8"))
+        bad.pop("ui/web/server.py", None)
         self.assertEqual(
             bad, {},
             "the core package opens no socket; a loopback server is a capability of the extension "

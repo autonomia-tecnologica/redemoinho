@@ -1,0 +1,14 @@
+# Mouse e teclado do host para o alvo pela placa KVM Hub. Sem a placa na porta COM, o serviço só espera:
+# a faixa na borda não é criada.
+#
+# Não habilitar: o start é do Sway (redemoinho-sway.conf), que já tem o
+# WAYLAND_DISPLAY da sessão.
+[Unit]
+Description=Mouse e teclado para o alvo (redemoinho crossing)
+
+[Service]
+Type=simple
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/.local/bin/redemoinho crossing serve
+Restart=on-failure
+RestartSec=3

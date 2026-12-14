@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "crossing",
+  "api": 4,
+  "type": "python",
+  "commands": {
+    "crossing": {
+      "description": "Leva mouse e teclado ao alvo pela borda do monitor, pela placa KVM Hub",
+      "subcommands": {
+        "serve": "trata o input (é o que o serviço roda; --port escolhe a porta serial)",
+        "settings": "abre a tela: gravar a placa e arranjar as telas"
+      },
+      "entry": "redemoinho_crossing.command:main",
+      "own_help": false
+    }
+  },
+  "capabilities": [
+    "loopback-server",
+    "opens-browser"
+  ]
+}

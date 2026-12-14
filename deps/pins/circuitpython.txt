@@ -1,0 +1,7 @@
+# Pin do CircuitPython, a base instalada na placa do `redemoinho crossing`: entrada buscada com URL e
+# sha256, não pacote do Arch. O binário não é versionado, não entra em `make deps` e nenhum comando o
+# baixa ou instala: a gravação da base na placa é manual, uma vez por placa.
+# Licença MIT, https://github.com/adafruit/circuitpython, distribuído em downloads.circuitpython.org.
+# Placa: ESP32-S3-DevKitC-1-N8R2. Alternativa sem ele: reescrever o firmware em C (ESP-IDF).
+# Formato da linha: <arquivo> <versão> <url> sha256:<hash>; atualizar os quatro juntos.
+adafruit-circuitpython-espressif_esp32s3_devkitc_1_n8r2-en_US-11.0.0.bin 11.0.0 https://downloads.circuitpython.org/bin/espressif_esp32s3_devkitc_1_n8r2/en_US/adafruit-circuitpython-espressif_esp32s3_devkitc_1_n8r2-en_US-11.0.0.bin sha256:00651e6d0b49ece9d27576e8254b309ffe336edfa0c5f85d6507eed0c34fd0f7

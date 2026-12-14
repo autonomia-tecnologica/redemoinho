@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import webbrowser
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Mapping
@@ -21,12 +22,14 @@ from redemoinho_cli.base.yaml_min import YamlError, dumps as yaml_dumps, loads a
 from redemoinho_cli.core import values as house_values
 from redemoinho_cli.core.config import store
 from redemoinho_cli.core.values import checkout_root
+from redemoinho_cli.ui.web import server as web
+from redemoinho_cli.ui.web.server import Page
 
 # 2 adds: Out.err, checkout_root, config_section, house_values, yaml_loads/yaml_dumps/YamlError and
 # the `own_help` manifest key. 3 adds: Context.theme, Out.ok/row/heading, painted warn/error and
-# the `args` manifest key. Older manifests keep working.
-API_VERSION = 3
-SUPPORTED_API = (1, 2, 3)
+# the `args` manifest key. 4 adds: Page, serve_page and settings_file. Older manifests keep working.
+API_VERSION = 4
+SUPPORTED_API = (1, 2, 3, 4)
 EXTENSION_FAILURE = 70
 PROGRAM = "redemoinho"
 CAPABILITIES = frozenset({"loopback-server", "opens-browser"})
@@ -133,6 +136,21 @@ def config_section(name: str) -> Mapping[str, Any]:
     """Read-only top-level section of the CLI config (e.g. `deploy`); `{}` when absent or unreadable."""
     value = store.read_config().get(name)
     return value if isinstance(value, dict) else {}
+
+
+def settings_file(extension_id: str) -> Path:
+    """The settings of this machine for one extension, next to the CLI config."""
+    return paths.config_dir() / "ext" / f"{extension_id}.json"
+
+
+def serve_page(ctx: Context, page: Page, opener: Callable[[str], Any] = webbrowser.open) -> None:
+    """Shows a command's page in the default browser until Ctrl+C. Loopback only."""
+
+    def announce(url: str) -> None:
+        ctx.out.ok(ctx.t("page.open", url=url))
+        ctx.out.say(ctx.t("page.stop"))
+
+    web.serve(page, ctx.paths.repo / "brand" / "dist" / "web" / "tokens.css", announce, opener)
 
 
 def make_context(extension_id: str, root: Path, repo: Path) -> Context:
