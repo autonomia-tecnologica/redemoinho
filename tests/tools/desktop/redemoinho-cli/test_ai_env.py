@@ -141,6 +141,23 @@ class ExplainTest(unittest.TestCase):
         self.assertFalse(ai_env_render.matches("gh pr create", "gh pr create --base main"))
         self.assertTrue(ai_env_render.matches("gh pr create *", "gh pr create"))
 
+    def test_git_push_with_global_options_is_still_blocked(self):
+        for command in ("git push", "git push -u origin x", "git -C /r push",
+                        "git -c user.name=x push", "cd /r && git push origin x"):
+            with self.subTest(command=command):
+                found = ai_env_render.explain(command, self.rules, self.deny)["findings"]
+                blocked = [f for f in found if f["layer"] in ("permission", "sandbox")]
+                self.assertTrue(blocked)
+                self.assertTrue(all(ai_env_render.is_git_push(f["command"]) for f in blocked))
+
+    def test_explain_names_publish_instead_of_the_person_push(self):
+        for command in ("git push origin x", "git -C /r push origin x"):
+            with self.subTest(command=command):
+                out = io.StringIO()
+                self.assertEqual(ai_env_cmd.cmd_explain(REPO, [command], out), 0)
+                self.assertIn("redemoinho publish", out.getvalue())
+                self.assertNotIn("Se for preciso", out.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()

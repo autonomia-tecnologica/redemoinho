@@ -682,6 +682,7 @@
   "aienv.explain.sandbox.compound": "SANDBOX: `{command}` tem exceção, mas ela só vale para o comando sozinho, sem `cd`, pipe, && ou ;.",
   "aienv.explain.outside": "`{command}` roda fora do sandbox (exceção aprovada); a permissão ainda pode pedir confirmação.",
   "aienv.explain.free": "`{command}` não bate com nenhuma regra de bloqueio do ambiente.",
+  "aienv.explain.publish": "A sessão envia a branch e abre o PR sozinha com `redemoinho publish` (comando sozinho). Não peça o push à pessoa.",
   "aienv.explain.run": "Se for preciso, a pessoa roda no terminal da sessão: {command}",
   "decisions.part.project": "Projeto",
   "decisions.part.ai": "Parte de IA, separada do projeto",

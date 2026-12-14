@@ -122,7 +122,37 @@ def denied_by(command, deny_entries):
     for entry, pattern in _bash_patterns(deny_entries):
         if matches(pattern, command):
             return entry
+        if _normal(pattern).strip() in ("git push", "git push *") and is_git_push(command):
+            return entry
     return None
+
+
+_GIT_VALUE_OPTIONS = frozenset({"-C", "-c", "--git-dir", "--work-tree", "--namespace",
+                                "--config-env", "--super-prefix"})
+
+
+def git_subcommand(command):
+    """Subcommand of a `git` command, skipping global options such as `-C /repo` before it."""
+    words = command.split()
+    if not words or words[0] != "git":
+        return None
+    index = 1
+    while index < len(words):
+        word = words[index]
+        if word == "--":
+            return words[index + 1] if index + 1 < len(words) else None
+        if word in _GIT_VALUE_OPTIONS:
+            index += 2
+            continue
+        if word.startswith("-"):
+            index += 1
+            continue
+        return word
+    return None
+
+
+def is_git_push(command):
+    return git_subcommand(command) == "push"
 
 
 def _needs_host_credentials(command):
@@ -131,7 +161,7 @@ def _needs_host_credentials(command):
         return False
     if words[0] in CREDENTIAL_TOOLS:
         return True
-    return words[0] == "git" and len(words) > 1 and words[1] in CREDENTIAL_GIT
+    return git_subcommand(command) in CREDENTIAL_GIT
 
 
 def explain(command, rules, deny_entries):
