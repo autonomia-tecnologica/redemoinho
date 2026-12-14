@@ -795,8 +795,9 @@ Aprofundar: [`apps/apps.md`](apps/apps.md).
 
 ### atchi
 
-Assistente de linha de comando que organiza arquivos e tabelas JSON. Ele usa o Jev como único serviço
-externo; a leitura determinística é feita pelo próprio atchi. Fica em `tools/desktop/atchi/`.
+Proposta de assistente pessoal do Redemoinho, ainda não pronta: um classificador (por padrão o Jev,
+serviço externo) escolhe entre ações pré-definidas e o código executa. Hoje é uma linha de comando
+em `tools/desktop/atchi/`.
 
 Aprofundar: [`tools/atchi/atchi.md`](tools/atchi/atchi.md).
 

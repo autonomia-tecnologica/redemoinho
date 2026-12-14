@@ -23,12 +23,12 @@
 import * as THREE from "three";
 import { createStage, loadBrand } from "./stage3d.js";
 import { createDirector } from "./director.js";
-import { loadGLTF } from "./cardasset.js";
+import { loadGLTF } from "./gltf.js";
 import { createPhaseMachine, cycleOf, settle } from "./engine/core/loop.js";
 
 const params = new URLSearchParams(window.location.search);
 const stageId = params.get("stage") || "";
-const requestedPreset = params.get("preset") || "cards-hand";
+const requestedPreset = params.get("preset") || "";
 const fade = document.getElementById("fade");
 const zfightDebug = params.has("zfight");
 let zfightOut = null;
@@ -206,7 +206,8 @@ async function runProcedural(preset, stageConfig, presetName) {
 
 async function runClip(preset, stageConfig) {
   const stage = createStage(preset.stageOptions || {});
-  const asset = stageConfig.asset || "./shared/clip-test.glb";
+  const asset = stageConfig.asset;
+  if (!asset) throw new Error("modo clip exige asset no stage");
   const duration = preset.duration || 10;
   await runStage(preset, stage, async () => {
     const gltf = await loadGLTF(asset);
@@ -230,6 +231,7 @@ async function main() {
       ? lesson.stages.find((item) => item.id === stageId)
       : null) || {};
   const presetName = stageConfig.preset || requestedPreset;
+  if (!presetName) throw new Error("preset não informado no stage nem no preset da URL");
   const preset = await import(`./presets/${presetName}.js`);
   const mode = stageConfig.mode || "procedural";
 

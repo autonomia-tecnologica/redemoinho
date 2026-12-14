@@ -144,6 +144,24 @@ class DecisionRecords(unittest.TestCase):
         for name in DOMAINS:
             self.assertIn(f"`{name}`", readme)
 
+    def test_context_leaves_out_braked_rules_and_other_folders(self):
+        def render(*args):
+            return subprocess.run([sys.executable, str(CLI), "decisions", "context", *args],
+                                  capture_output=True, text=True, timeout=120, check=True).stdout
+
+        nodes, _errors, _warnings = decisions_validate.load(DATA, ROOT)
+        braked = next(node["id"] for node in nodes if node.get("inject") is False)
+        scoped = next(node for node in nodes if node.get("paths") == ["ansible/*"])["id"]
+        core, touched, everything = render(), render("--paths", "ansible/site.yml"), render("--all")
+        for text, has_braked, has_scoped in ((core, False, False), (touched, False, True),
+                                             (everything, True, True)):
+            self.assertEqual(f"`{braked}`" in text, has_braked)
+            self.assertEqual(f"`{scoped}`" in text, has_scoped)
+        for node in nodes:
+            if node["kind"] == "principle":
+                self.assertNotIn("paths", node, node["id"])
+                self.assertIsNot(node.get("inject"), False, node["id"])
+
     def test_active_state_stays_lean(self):
         reviewed = set()
         for reviews in (ROOT / "docs" / "decisions" / "endorsements.jsonl",

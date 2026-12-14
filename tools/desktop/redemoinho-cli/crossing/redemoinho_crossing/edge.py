@@ -5,8 +5,9 @@ or locked here, and releases the lock when this process ends.
 """
 
 import os
+import time
 
-from .outputs import SHORTCUTS
+from .outputs import SHORTCUTS, VIRTUAL_POINTER
 from .wire import WaylandError, fixed, sint, string, uint
 
 
@@ -14,19 +15,38 @@ class Edge:
     """The owner is told about enter, leave, motion, button, scroll, locked and key."""
 
     def __init__(self, session):
+        self.session = session
         self.wl = session.wl
         self.globals = session.globals
         self.owner = None
         self.serial = 0
         self.entry = (0.0, 0.0)
-        self.lock = self.inhibitor = None
+        self.lock = self.inhibitor = self.virtual = None
         self.wanted = self.buffered = False
+        self.origin = (0.0, 0.0)
+        self.output_origin = (0.0, 0.0)
+        self.layout_box = (0, 0, 0, 0)
 
     def show(self, owner, output, surface):
         """Creates the strip on `output`; `surface` is (anchor, margins, width, height)."""
         anchor, margins, width, height = surface
         self.owner = owner
         wl = self.wl
+        top, right, bottom, left = margins
+        self.origin = (
+            left if anchor & 4 else output.width - width - right if anchor & 8 else 0,
+            top if anchor & 1 else output.height - height - bottom if anchor & 2 else 0,
+        )
+        self.output_origin = (output.x, output.y)
+        monitors = self.session.monitors()
+        left_edge = min(item["x"] for item in monitors)
+        top_edge = min(item["y"] for item in monitors)
+        right_edge = max(item["x"] + item["width"] for item in monitors)
+        bottom_edge = max(item["y"] + item["height"] for item in monitors)
+        self.layout_box = (left_edge, top_edge, right_edge - left_edge, bottom_edge - top_edge)
+        if VIRTUAL_POINTER in self.globals:
+            self.virtual = wl.new()
+            wl.send(self.globals[VIRTUAL_POINTER], 0, uint(self.globals["wl_seat"]), uint(self.virtual))
         self.surface = wl.new()
         wl.send(self.globals["wl_compositor"], 0, uint(self.surface))
         layer = wl.new(self._configure)
@@ -135,3 +155,18 @@ class Edge:
             self.lock = None
         self.wl.send(self.layer, 4, uint(0))
         self.wl.send(self.surface, 6)
+        self._warp(x, y)
+
+    def _warp(self, x, y):
+        """Sway ignores the cursor hint on layer surfaces, so move the pointer ourselves."""
+        if self.virtual is None:
+            return
+        left, top, width, height = self.layout_box
+        global_x = self.output_origin[0] + self.origin[0] + x
+        global_y = self.output_origin[1] + self.origin[1] + y
+        x = min(max(global_x - left, 0.0), width - 1.0)
+        y = min(max(global_y - top, 0.0), height - 1.0)
+        now = int(time.monotonic() * 1000) & 0xFFFFFFFF
+        self.wl.send(self.virtual, 1, uint(now), uint(round(x)), uint(round(y)),
+                     uint(width), uint(height))
+        self.wl.send(self.virtual, 4)
