@@ -42,6 +42,7 @@ TAXONOMY: dict[str, tuple[str, str | None]] = {
     "ansible": ("layer", "docs/ansible/ansible.md"),
     "apps": ("layer", "docs/apps/apps.md"),
     "brand": ("layer", "docs/brand/brand.md"),
+    "decisions": ("data", "decisions/readme.md"),
     "deps": ("deps", "docs/deps.md"),
     "docs": ("docs", None),
     "dotfiles": ("layer", "docs/dotfiles/dotfiles.md"),
@@ -68,6 +69,9 @@ MARKDOWN_ALLOWLIST = {
     "brand/identity/redemoinho/readme.md": "documento da marca Redemoinho ao lado do dado dela",
     "brand/identity/typography/readme.md": "documento da tipografia ao lado do dado dela",
     "services/nas/netmap/proto/readme.md": "protótipo isolado do mapa isométrico; instruções ao lado do código",
+    "decisions/readme.md": "contrato do estado de decisões ao lado dos dados que descreve",
+    "decisions/calibration.md": "critério de nível das decisões ao lado do estado que calibra",
+    "decisions/archive/readme.md": "índice do arquivo morto de decisões",
 }
 
 # Caminho fixo de usuário ou de máquina. `/srv/` é caminho da máquina e o

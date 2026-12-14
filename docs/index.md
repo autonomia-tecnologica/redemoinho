@@ -1,7 +1,7 @@
 # Documentação do Redemoinho
 
 Este índice reúne a documentação escrita para pessoas. As decisões canônicas ficam nos registros
-JSONL em `decisions/data/`; o formato e o fluxo desses registros estão em [`decisions/readme.md`](decisions/readme.md).
+JSONL em `decisions/data/`; o formato e o fluxo desses registros estão em [`decisions/readme.md`](../decisions/readme.md).
 
 Este é o índice da documentação. Tudo que descreve uma pasta, um host, um serviço ou uma ferramenta
 mora em `docs/`; o código e os artefatos continuam na pasta da pasta. A árvore abaixo é navegável

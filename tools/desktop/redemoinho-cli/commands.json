@@ -119,7 +119,7 @@
         "report": "imprime o relatório completo",
         "open": "lista as abertas prontas para decidir",
         "topic": "mostra os nós decididos de um assunto",
-        "import": "normaliza a extração para docs/decisions/data"
+        "import": "normaliza a extração para decisions/data"
       }
     },
     "emulation": {

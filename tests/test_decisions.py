@@ -15,15 +15,14 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DATA = ROOT / "docs" / "decisions" / "data"
+DATA = ROOT / "decisions" / "data"
 CLI_DIR = ROOT / "tools" / "desktop" / "redemoinho-cli"
 CLI = CLI_DIR / "redemoinho"
 PACKAGE = CLI_DIR / "redemoinho_cli" / "features" / "decisions"
 VALIDATOR = PACKAGE / "validate.py"
 IMPORTER = PACKAGE / "importer.py"
-# The active state is split in these domains; docs/decisions/readme.md says what belongs to each.
-DOMAINS = {"constitution.jsonl", "security.jsonl", "architecture.jsonl", "harness.jsonl",
-           "layers.jsonl", "brand.jsonl"}
+# The active state is split in these domains; decisions/readme.md says what belongs to each.
+DOMAINS = {"security.jsonl", "architecture.jsonl", "harness.jsonl", "brand.jsonl"}
 
 sys.path.insert(0, str(CLI_DIR))
 
@@ -52,7 +51,7 @@ class DecisionRecords(unittest.TestCase):
 
     def test_records_are_populated_jsonl(self):
         files = sorted(DATA.glob("*.jsonl"))
-        self.assertTrue(files, "docs/decisions/data/ has no JSONL files")
+        self.assertTrue(files, "decisions/data/ has no JSONL files")
         nodes = 0
         for path in files:
             lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -82,25 +81,15 @@ class DecisionRecords(unittest.TestCase):
 
     def test_parent_may_live_in_another_domain(self):
         errors = self._load({
-            "constitution.jsonl": [{**ROW, "id": "x-001", "kind": "principle"}],
-            "architecture.jsonl": [{**ROW, "id": "x-002", "text": "Outra.", "parent": "x-001"}],
+            "architecture.jsonl": [{**ROW, "id": "x-001", "kind": "principle"}],
+            "security.jsonl": [{**ROW, "id": "x-002", "text": "Outra.", "scope": "security",
+                                "parent": "x-001"}],
         })
         self.assertEqual(errors, [])
 
     def test_missing_parent_is_refused_in_the_whole_state(self):
         errors = self._load({"architecture.jsonl": [{**ROW, "id": "x-002", "parent": "x-009"}]})
         self.assertIn("não existe no estado", " ".join(errors))
-
-    def test_constitution_holds_only_principles(self):
-        errors = self._load({"constitution.jsonl": [{**ROW, "id": "x-001"}]})
-        self.assertIn("só guarda principle", " ".join(errors))
-
-    def test_constitution_principles_are_roots(self):
-        errors = self._load({"constitution.jsonl": [
-            {**ROW, "id": "x-001", "kind": "principle"},
-            {**ROW, "id": "x-002", "kind": "principle", "text": "Outra.", "parent": "x-001"},
-        ]})
-        self.assertIn("não tem pai", " ".join(errors))
 
     def test_the_project_never_hangs_from_the_ai_part(self):
         errors = self._load({
@@ -109,7 +98,7 @@ class DecisionRecords(unittest.TestCase):
         })
         self.assertIn("parte de IA", " ".join(errors))
         errors = self._load({
-            "constitution.jsonl": [{**ROW, "id": "x-001", "kind": "principle"}],
+            "architecture.jsonl": [{**ROW, "id": "x-001", "kind": "principle"}],
             "harness.jsonl": [{**ROW, "id": "x-002", "text": "Outra.", "parent": "x-001"}],
         })
         self.assertEqual(errors, [])
@@ -124,8 +113,8 @@ class DecisionRecords(unittest.TestCase):
             while top["parent"] in by_id:
                 top = by_id[top["parent"]]
             where = top["_where"].split(":")[0]
-            self.assertIn(where, ("constitution.jsonl", "harness.jsonl"),
-                          f"{node['id']} não descende da constituição nem da parte de IA")
+            self.assertIn(where, ("architecture.jsonl", "harness.jsonl"),
+                          f"{node['id']} não descende dos princípios raiz nem da parte de IA")
             self.assertEqual(top["kind"], "principle", f"{node['id']} sobe até {top['id']}")
 
     def test_merged_from_must_name_archived_ids(self):
@@ -140,7 +129,7 @@ class DecisionRecords(unittest.TestCase):
     def test_active_domains_are_the_documented_ones(self):
         names = {path.name for path in DATA.glob("*.jsonl")}
         self.assertEqual(names, DOMAINS)
-        readme = (ROOT / "docs" / "decisions" / "readme.md").read_text(encoding="utf-8")
+        readme = (ROOT / "decisions" / "readme.md").read_text(encoding="utf-8")
         for name in DOMAINS:
             self.assertIn(f"`{name}`", readme)
 
@@ -151,7 +140,7 @@ class DecisionRecords(unittest.TestCase):
 
         nodes, _errors, _warnings = decisions_validate.load(DATA, ROOT)
         braked = next(node["id"] for node in nodes if node.get("inject") is False)
-        scoped = next(node for node in nodes if node.get("paths") == ["ansible/*"])["id"]
+        scoped = next(node for node in nodes if "ansible/*" in node.get("paths", []))["id"]
         core, touched, everything = render(), render("--paths", "ansible/site.yml"), render("--all")
         for text, has_braked, has_scoped in ((core, False, False), (touched, False, True),
                                              (everything, True, True)):
@@ -185,7 +174,7 @@ class DecisionRecords(unittest.TestCase):
 
     def test_contract_is_explained_at_repository_root(self):
         self.assertTrue((ROOT / "ARCH.md").is_file())
-        self.assertTrue((ROOT / "docs" / "decisions" / "readme.md").is_file())
+        self.assertTrue((ROOT / "decisions" / "readme.md").is_file())
 
     def test_validator_and_importer_live_inside_the_cli_package(self):
         self.assertTrue(VALIDATOR.is_file(), "features/decisions/validate.py is missing")

@@ -140,7 +140,7 @@ sessões (sessões que uma sessão de IA deixou) de cada repo próprio. Existe p
 se perde no texto longo da IA (`MANIFESTO.md`, item 7): pedido vai em texto aberto; decisão, comando
 e diff para avaliar chegam aqui, numa fila. A CLI é em inglês (comando e flags); a tela é interface para a pessoa e fala pt-BR, com os
 textos de `i18n/pt-BR.json`. O formato é validado por `redemoinho backlog --check`; a regra canônica
-está em `docs/decisions/data/`, e o detalhe histórico em `docs/harness/rules/`.
+está em `decisions/data/`, e o detalhe histórico em `docs/harness/rules/`.
 
 ```text
 redemoinho backlog [--repo <nome>]           # a tela (sem terminal, o mesmo que --plain)
@@ -190,7 +190,7 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
 
 ## Revisão das decisões
 
-`redemoinho decisions review` abre a revisão das decisões canônicas de `docs/decisions/data/*.jsonl`
+`redemoinho decisions review` abre a revisão das decisões canônicas de `decisions/data/*.jsonl`
 na mesma tela e com as mesmas teclas do backlog: arquivos, decisões e o detalhe de cada decisão;
 `a` aprova, `r` reprova com nota e `f` troca o filtro (pendentes, aprovadas, reprovadas, todas).
 A revisão é uma linha em `instance/decisions/reviews.jsonl`, com `decision`, `verdict`, `note` e
