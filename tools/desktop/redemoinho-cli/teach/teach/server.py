@@ -17,6 +17,7 @@ from teach import config
 from teach.chromium import chromium_pids, chromium_running, close_chromium
 from teach import install
 from teach import layout as obs_layout
+from teach import lesson
 from teach import media as media_pool
 from teach.director import Director
 from teach.notifications import Notifications
@@ -180,16 +181,28 @@ class Shared:
         with self.cond:
             self.cond.notify_all()
 
+    def lesson_data(self) -> dict | None:
+        if self.lesson:
+            return lesson.for_slug(self.lesson, self.cfg)
+        return lesson.latest()
+
+    def lesson_folder(self) -> Path | None:
+        if self.lesson:
+            folder = lesson.folder_for(self.lesson, self.cfg)
+            return folder if folder.is_dir() else None
+        path = lesson.lesson_path()
+        return path.parent if path else None
+
     def media_url(self, name: str) -> str:
-        return media_pool.url_for(name)
+        return media_pool.url_for(name, self.lesson_data())
 
     def pool_items(self) -> list[dict]:
         exts = {e.lower() for e in self.cfg.get("media_extensions", [])}
-        return media_pool.slides(config.pool_dir(self.cfg), exts)
+        return media_pool.slides(config.pool_dir(self.cfg), exts, self.lesson_data())
 
     def select_media(self, name: str) -> dict:
         if name.startswith("anim:"):
-            if not media_pool.is_animation(name):
+            if not media_pool.is_animation(name, self.lesson_data()):
                 raise ValueError(f"animação desconhecida: {name}")
         else:
             base = config.pool_dir(self.cfg)
