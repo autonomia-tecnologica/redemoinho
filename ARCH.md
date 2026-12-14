@@ -88,6 +88,14 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - Merge, deploy e acesso remoto são da pessoa; a pedido dela, a IA envia branch e abre PR com
   `redemoinho publish`.
 
+## Atchi
+
+- Proposta de assistente pessoal: um classificador escolhe entre ações pré-definidas, e o código executa.
+- Ainda não está pronto; é resquício do antigo AT, mantido para resolver depois.
+- Jev é o classificador padrão (risco aceito: a frase sai da rede); modelo local é teste posterior.
+- Módulo separado, usado pela CLI, por aplicativo (texto e voz) e pela web; transcrição no servidor próprio.
+- Sem LLM generativa por padrão.
+
 ## Operação
 
 - Código em inglês; texto para pessoas no idioma delas, com o original em pt-BR.
