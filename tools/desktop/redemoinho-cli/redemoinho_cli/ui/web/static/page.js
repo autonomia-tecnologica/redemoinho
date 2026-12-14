@@ -1,12 +1,13 @@
 import { form } from "./form.js";
 import { steps } from "./steps.js";
 import { arrangement } from "./arrangement.js";
+import { text } from "./text.js";
 
 const hash = new URLSearchParams(location.hash.slice(1)).get("t");
 if (hash) sessionStorage.setItem("token", hash);
 history.replaceState(null, "", "/");
 const token = sessionStorage.getItem("token") || "";
-const widgets = { form, steps, arrangement };
+const widgets = { form, steps, arrangement, text };
 const $ = (id) => document.getElementById(id);
 
 export function element(tag, text, className) {
@@ -37,9 +38,10 @@ async function start() {
     get values() { return values; },
     get state() { return state; },
     changed() { refresh(); },
-    async act(id) {
-      const result = await call(`/api/actions/${id}`, "POST", {});
+    async act(id, payload = {}) {
+      const result = await call(`/api/actions/${id}`, "POST", payload);
       $("message").textContent = result.data.message || "";
+      return result;
     },
   };
 

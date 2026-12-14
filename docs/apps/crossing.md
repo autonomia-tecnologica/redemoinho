@@ -19,6 +19,13 @@ O teclado é encaminhado por posição física, como código HID, sem traduzir c
 layout escolhido no alvo precisa ser o do teclado físico; no macOS, um teclado ABNT2 usa a fonte de
 entrada **Brazilian – ABNT2**, não **Brazilian**.
 
+Em `redemoinho crossing settings` também se envia texto ASCII colado no host para o alvo: deixe o
+cursor no alvo, volte ao host, cole o texto na seção **Texto** e clique em **Enviar**. O texto aceita
+só ASCII imprimível e quebras de linha (viram Enter); Ctrl, Alt, Meta e arquivo binário não entram. O
+layout do alvo (US ou ABNT2) é escolhido ali, e o serviço digita em cadência fixa de HID, sem imitar
+digitação humana. O texto passa do settings ao serviço por socket local do usuário e não é salvo em
+disco; o serviço precisa estar rodando e o ponteiro no host para o envio começar.
+
 O modo do ponteiro é escolhido em `redemoinho crossing settings`:
 
 - **absoluto**: o movimento do ponteiro no host desloca a mesma distância física na tela do alvo,
