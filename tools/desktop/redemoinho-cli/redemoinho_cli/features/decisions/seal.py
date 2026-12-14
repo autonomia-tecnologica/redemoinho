@@ -1,7 +1,7 @@
 """The two records of approval, and the instance settings that go with them.
 
 The architect's reviews live in the instance (`instance/decisions/reviews.jsonl`): they are what
-makes a decision theirs. The idealizer's seal is public (`docs/decisions/endorsements.jsonl`): it
+makes a decision theirs. The idealizer's seal is public (`decisions/endorsements.jsonl`): it
 only tells whoever copies the project which texts the idealizer approved, and decides nothing.
 
 `config.json`, beside the ledger, has two switches, both off when absent: `idealizer` (approving
@@ -14,7 +14,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[6]
 REVIEWS = REPO_ROOT / "instance" / "decisions" / "reviews.jsonl"
-ENDORSEMENTS = REPO_ROOT / "docs" / "decisions" / "endorsements.jsonl"
+ENDORSEMENTS = REPO_ROOT / "decisions" / "endorsements.jsonl"
 
 
 def _config_path(reviews_path):

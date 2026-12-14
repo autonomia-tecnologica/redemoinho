@@ -5,7 +5,7 @@
 # (nunca altera nem remove o que você tem, e não volta com o que você já removeu).
 
 # Arquivo de decisões da pessoa (pessoal, fora de qualquer repo; não versionado). Uma linha por decisão
-# que vale além do item: ver as decisões em `docs/decisions/data/`.
+# que vale além do item: ver as decisões em `decisions/data/`.
 decisions: ~/.config/ai-workspace/decisions.md
 
 # O workspace gerencia as opções do agente (settings gerada e hooks).

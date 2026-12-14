@@ -4,7 +4,7 @@ Same standard as `redemoinho backlog`: surfaces from `brand/tokens.json` and the
 colors of the CLI scheme (`ui/screen.py: brand_palette`), keyboard only,
 `?`/footer hints, no window, and the files are read again when they change. The review runs "as
 a legislator" (`layers.py`): the first level lists the layers in order (the project's
-constitution, its general rules and its laws, then the AI part, marked as separate), each with how
+root principles, their general rules and their laws, then the AI part, marked as separate), each with how
 many lines are left. Enter opens a layer; Enter on a line opens every field, with the text of the
 lines it comes from above it, as context. `a` approves and `r` rejects with a note, one line at a
 time. Inside the detail, left and right walk the same layer, so the review runs as a list without
@@ -230,7 +230,7 @@ class DecisionScreen(Screen):
         """The previous and next lines of the same layer, in tree order.
 
         Reviewing a line never removes it from the walk, so left always returns to the line just
-        seen. It does not cross into another layer: the constitution is reviewed whole first.
+        seen. It does not cross into another layer: the root principles are reviewed whole first.
         """
         current = self._current()
         if current is None:

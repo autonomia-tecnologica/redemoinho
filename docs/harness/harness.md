@@ -1,7 +1,7 @@
 # Harness (documento histórico; não é instalado)
 
 Documento histórico do texto de regras aposentado. O `HARNESS.md` não existe mais: a regra canônica é
-o JSONL em `docs/decisions/data/` e o harness instalado guarda só `enforced.yaml` e `source.json`.
+o JSONL em `decisions/data/` e o harness instalado guarda só `enforced.yaml` e `source.json`.
 Este arquivo permanece porque registros arquivados citam suas linhas como origem.
 
 Regras operacionais para a LLM, só com tópicos: o texto é enxuto de propósito para gastar menos token
@@ -11,7 +11,7 @@ Termo ou motivo: `rules/glossary.md`, quando não estiver claro.
 ## Contexto
 
 - Contexto separado por repositório, sessão e ferramenta.
-- `docs/decisions/data/*.jsonl` é a fonte canônica de regras e decisões; este arquivo é a projeção
+- `decisions/data/*.jsonl` é a fonte canônica de regras e decisões; este arquivo é a projeção
   operacional enxuta. `CLAUDE.md` só aponta para o harness instalado.
 - A cópia instalada é somente leitura.
 
@@ -151,7 +151,7 @@ Termo ou motivo: `rules/glossary.md`, quando não estiver claro.
   sessão do ambiente, com as regras e os pontos dele. Pedido dela sobre um deles autoriza a sessão a
   trabalhar ali (ler, editar, testar, preparar); tudo que for remoto ou que só ela roda (push, deploy,
   acesso externo) vai para a fila.
-- Antes de perguntar, ler o `Decidido` do item e consultar `docs/decisions/data/*.jsonl` com `redemoinho decisions topic <assunto>`; JSONL é a fonte canônica, Markdown é documentação e não substitui decisões.
+- Antes de perguntar, ler o `Decidido` do item e consultar `decisions/data/*.jsonl` com `redemoinho decisions topic <assunto>`; JSONL é a fonte canônica, Markdown é documentação e não substitui decisões.
 - Decisão nova da pessoa que valha além do item entra no arquivo de decisões na hora.
 - Decidir pelo conjunto, não por "não foi esta sessão".
 

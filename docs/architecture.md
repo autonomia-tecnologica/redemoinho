@@ -2,7 +2,7 @@
 
 Mapa descritivo do Redemoinho para pessoas: pastas, dependências, donos de efeitos e organização do
 repositório. A entrada é o `ARCH.md` da raiz, em bullets; este mapa é o detalhe. As decisões canônicas
-ficam em `docs/decisions/data/*.jsonl`; este mapa não cria regras nem substitui os registros. Os
+ficam em `decisions/data/*.jsonl`; este mapa não cria regras nem substitui os registros. Os
 índices das pastas também ficam em `docs/`.
 
 A interação do arquiteto com a sessão acontece em `redemoinho backlog`: a IA trabalha e deixa ali uma
@@ -39,9 +39,9 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
    solta: quem roda é a pessoa. O repo existe para expor o risco, e a pessoa aceita ou recusa: toda
    ação com efeito mostra, antes de aplicar, o que muda, o risco e como voltar (`--check`, reversor,
    ficha de risco). Ninguém é obrigado a nada, mas o risco é sempre apresentado. Decisão de segurança
-   é tomada às claras e fica escrita no estado canônico em [`docs/decisions/data/*.jsonl`](decisions/readme.md): se não está escrita, não existe.
+   é tomada às claras e fica escrita no estado canônico em [`decisions/data/*.jsonl`](../decisions/readme.md): se não está escrita, não existe.
 4. **Cadeia de custódia.** `MANIFESTO.md` (do idealizador; ninguém mais edita) → estado canônico de decisões
-   (`docs/decisions/data/*.jsonl`) → este mapa, `README.md`, harness e `docs/` → código e testes.
+   (`decisions/data/*.jsonl`) → este mapa, `README.md`, harness e `docs/` → código e testes.
    O JSONL é a fonte de decisão; estes documentos são projeções e guias operacionais. Se divergirem,
    prevalece o registro e corrigem-se as projeções e a implementação.
 5. **A proteção está na chave, não no código** (princípio de Kerckhoffs, item 3 do `MANIFESTO.md`).
@@ -84,6 +84,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | Dependências | `deps/` | arquivos por ecossistema (`arch/`, `python/` e `pins/`): pacotes Arch, pacote Python e pins buscados por URL/sha256 ou git; cada pacote com a finalidade no comentário de cima, e só o que o idealizador aprovou | pacote de AUR ou de derivado; pacote sem finalidade escrita ou sem aprovação do idealizador |
 | Automação | `Makefile`, `tests/`, `.github/workflows/`, `.githooks/` | rodar as suítes, a validação de pastas e a CI headless | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); guardar segredo |
 | Oficina | `docs/workshop/` (só documentação, sem pasta de topo): [`docs/workshop/workshop.md`](workshop/workshop.md) | kit recomendado por atividade: especificação mínima, motivo e o que evitar | guardar inventário, preço pago ou dado do usuário |
+| Decisões | `decisions/`: [`decisions/readme.md`](../decisions/readme.md) | estado canônico em JSONL, revisão e arquivo morto; regra de pasta só mora no código, teste ou doc da pasta | virar documentação para pessoas, que é o papel de `docs/`; guardar o que não é decisão |
 | Documentos | `MANIFESTO.md`, `README.md`, `SECURITY.md` e `docs/architecture.md` | a visão do idealizador (o `MANIFESTO.md`, que só ele edita), resumo do projeto, segurança e arquitetura derivada | virar histórico ou diário |
 
 Cada pasta de código tem a documentação humana citada na tabela; `deps/` é um conjunto de arquivos
@@ -315,7 +316,7 @@ Cada ficha de pasta repete só os arquivos do próprio domínio.
 | `ARCH.md` derivado do código | o repo não tinha `ARCH.md`; a sessão revisou os fatos contra o código, mas as decisões de desenho ainda não passaram pelo arquiteto | aval da pessoa nas seções Pastas e Dono único; o que ela mudar vale sobre o texto atual |
 | 5 arquivos-fonte acima de 600 linhas (lista congelada em `tests/test_architecture.py`) | já passavam do limite quando o freio de tamanho nasceu; quebrar todos de uma vez seria fatia grande demais | quebrar em módulos ao tocar cada arquivo; a lista só encolhe, nunca cresce; o freio é `tests/test_architecture.py` |
 | o que cada pasta XDG da home (`~/Documents` e as demais) pode receber, e como conversa com o Redemoinho, não está decidido | a regra do `~/Documents/Biblioteca` é uma recomendação; o resto da home segue em aberto | a pessoa decide; até lá a sessão não grava nada na home |
-| os tipos de entidade da rede (desktop, servidor, roteador, modem, KVM, celular) e os nomes deles não estão decididos, e roteador, modem e KVM ainda não têm definição no repo | tipos e nomes são decisão do idealizador, em aberto na fila do [`docs/decisions/readme.md`](decisions/readme.md) (item A); até lá o role `nas` não é renomeado e nenhum nome é inventado | o idealizador decide tipos e nomes; depois, uma definição Ansible simples por tipo, só com as configurações a fazer (fixar IP, DNS do AdGuard e afins), sem tratar marca de modem ou roteador; o KVM é do idealizador |
+| os tipos de entidade da rede (desktop, servidor, roteador, modem, KVM, celular) e os nomes deles não estão decididos, e roteador, modem e KVM ainda não têm definição no repo | tipos e nomes são decisão do idealizador, em aberto na fila do [`decisions/readme.md`](../decisions/readme.md) (item A); até lá o role `nas` não é renomeado e nenhum nome é inventado | o idealizador decide tipos e nomes; depois, uma definição Ansible simples por tipo, só com as configurações a fazer (fixar IP, DNS do AdGuard e afins), sem tratar marca de modem ou roteador; o KVM é do idealizador |
 | comentários de código em pt-BR (cerca de 141 arquivos) e textos da CLI ainda fixos no código | a regra mudou para comentário em inglês e texto exibido pelo i18n; reescrever tudo de uma vez seria fatia grande demais | retrofit ao tocar cada arquivo (comentário para inglês, texto para o i18n); a linha sai quando a lista zerar |
 | lint de estilo (`ruff`, `shellcheck`, `mypy`) cobre o código novo, mas o legado ainda vive de exceção em `ruff.toml`, `.shellcheckrc` e `MYPY_TARGETS` | o repo entrou no freio com centenas de arquivos antigos; reformar tudo de uma vez seria uma fatia grande e misturaria estilo com mudança de comportamento | retrofit por arquivo ou pasta ao tocar cada um; cada exceção só encolhe, `E501` e o `mypy` entram quando o módulo for reformatado ou tipado, e a linha sai quando a lista zerar |
 
@@ -379,4 +380,4 @@ encolhe: entrada obsoleta reprova no mesmo commit.
 
 ## Fonte das decisões
 
-As decisões arquiteturais e regras do harness versionadas ficam em [`docs/decisions/data/*.jsonl`](decisions/readme.md). Esta página descreve a arquitetura e não mantém uma segunda lista de decisões.
+As decisões arquiteturais e regras do harness versionadas ficam em [`decisions/data/*.jsonl`](../decisions/readme.md). Esta página descreve a arquitetura e não mantém uma segunda lista de decisões.

@@ -1,7 +1,7 @@
 """Validate canonical JSONL decisions and generate a human-readable report.
 
 Each line is a node. `topic` is the conflict key, and `parent` links the tree
-across the whole state, so a domain rule can hang from a constitution principle.
+across the whole state, so a domain rule can hang from a root principle.
 `merged_from` (optional) lists the archived ids a node absorbed. JSONL sources point to canonical records; remaining Markdown
 sources are historical references.
 
@@ -35,10 +35,8 @@ STOPWORDS = set(
     "a o as os um uma de do da das dos e ou que se no na nos nas para por com sem como ao aos "
     "e sao ser mais menos ja nao em entre sobre cada".split())
 
-# The constitution holds only principles, and they are roots; every other domain file may hold any
-# decided kind. The AI part lives in its own domain and nothing of the project hangs from it, so the
-# project stands without it (a domain rule may still hang from a constitution principle).
-CONSTITUTION = "constitution.jsonl"
+# The AI part lives in its own domain and nothing of the project hangs from it, so the project
+# stands without it. The active domains are architecture, security, harness and brand.
 AI_DOMAIN = "harness.jsonl"
 FOLDER = re.compile(r"^folder:[a-z0-9]+(?:-[a-z0-9]+)*$")
 LINES = re.compile(r"^(\d+)-(\d+)$")
@@ -160,8 +158,6 @@ def load(data_dir, root):
                         if norm(str(row["quote"])) not in chunk:
                             warnings.append(f"{where}: citação não é trecho literal de {rel}:{lines}")
 
-            if path.name == CONSTITUTION and row["kind"] != "principle":
-                errors.append(f"{where}: {CONSTITUTION} só guarda principle, não {row['kind']}")
             if not isinstance(row.get("inject", True), bool):
                 errors.append(f"{where}: inject precisa ser true ou false")
             globs = row.get("paths", [])
@@ -174,7 +170,7 @@ def load(data_dir, root):
         by_file[path.name] = rows
         nodes.extend(rows)
 
-    # The parent tree spans the whole state: a domain rule may hang from a constitution principle.
+    # The parent tree spans the whole state: a domain rule may hang from a root principle.
     parents = {row["id"]: row["parent"] for row in nodes}
     for row in nodes:
         if row["parent"] is not None and row["parent"] not in parents:
@@ -187,8 +183,6 @@ def load(data_dir, root):
     file_of = {row["id"]: row["_where"].split(":")[0] for row in nodes}
     for row in nodes:
         name, parent = file_of[row["id"]], row["parent"]
-        if name == CONSTITUTION and parent is not None:
-            errors.append(f"{row['_where']}: princípio da constituição não tem pai ({parent})")
         if parent in file_of and file_of[parent] == AI_DOMAIN and name != AI_DOMAIN:
             errors.append(f"{row['_where']}: nó de {name} pende de {parent}, da parte de IA "
                           f"({AI_DOMAIN}); o projeto não depende dela")

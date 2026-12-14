@@ -344,7 +344,7 @@ terminar numa sessão continua na próxima a partir desta seção.
 
 | fase | item | entrega | o que o arquiteto revisa |
 |---|---|---|---|
-| 1 | 411, 412 | este desenho, esquema e validador, importador e catálogo v20.1 | o estado JSONL em `docs/decisions/data/` |
+| 1 | 411, 412 | este desenho, esquema e validador, importador e catálogo v20.1 | o estado JSONL em `decisions/data/` |
 | 2 | 413 | um arquivo por técnica-mãe com a triagem de todas as entradas (feita) | a lista das `applicable` e das `uncontrollable`, por exceção |
 | 3 | 414 | avaliador das regras e levantador (JSON, evidência por regra) | a saída de exemplo |
 | 4 | 415 | análise e regras, um lote por tática, na ordem: acesso inicial, credenciais, persistência, escalada de privilégio, depois o resto | cada lote; a regra é o que conta |
@@ -374,4 +374,4 @@ para metadado de autoria ou de quando algo foi feito, que é papel do commit.
 
 ## Registro de decisões
 
-As decisões que orientam este desenho estão no estado canônico [`docs/decisions/data/*.jsonl`](../decisions/readme.md). Este documento registra método e implementação.
+As decisões que orientam este desenho estão no estado canônico [`decisions/data/*.jsonl`](../../decisions/readme.md). Este documento registra método e implementação.

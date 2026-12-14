@@ -2,7 +2,7 @@
 
 The digest is an in-memory rule index: only decided harness principles, rules and constraints, one
 topic heading and one line per node with its id. It is not installed. Every test reads a temporary
-state, so the real `docs/decisions/data/` is only read by the budget test against the current
+state, so the real `decisions/data/` is only read by the budget test against the current
 repository.
 """
 import json
@@ -71,7 +71,7 @@ class HarnessDigestTests(unittest.TestCase):
         text = decisions.render_harness(self.decisions)
         self.assertTrue(text.startswith(t("decisions.digest.title")))
         self.assertIn(t("decisions.digest.notice"), text)
-        self.assertIn("docs/decisions/data/", text)
+        self.assertIn("decisions/data/", text)
         for topic in ("## alpha", "## beta", "## gama"):
             self.assertIn(topic, text)
         self.assertIn("- `har-901` Princípio alfa.", text)
