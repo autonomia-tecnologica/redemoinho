@@ -162,6 +162,11 @@ def load(data_dir, root):
 
             if path.name == CONSTITUTION and row["kind"] != "principle":
                 errors.append(f"{where}: {CONSTITUTION} só guarda principle, não {row['kind']}")
+            if not isinstance(row.get("inject", True), bool):
+                errors.append(f"{where}: inject precisa ser true ou false")
+            globs = row.get("paths", [])
+            if not isinstance(globs, list) or not all(isinstance(x, str) and x for x in globs):
+                errors.append(f"{where}: paths precisa ser lista de padrões")
             merged = row.get("merged_from")
             if merged is not None and (not isinstance(merged, list) or not merged
                                        or not all(isinstance(x, str) and ID.match(x) for x in merged)):

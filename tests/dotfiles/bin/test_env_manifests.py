@@ -310,6 +310,13 @@ class RealManifestsTests(unittest.TestCase):
         target = next(t for t in data["targets"] if t["name"] == "claude-theme")
         self.assertEqual(target["vars"], {"theme": "custom:redemoinho"})
 
+    def test_claude_own_memory_is_off(self):
+        import yaml
+        data = yaml.safe_load((BIN.parent / "env" / "manifest.yaml").read_text(encoding="utf-8"))
+        claude = [t.get("vars", {}) for t in data["targets"] if t.get("path") == "~/.claude/settings.json"]
+        self.assertIn(False, [v.get("autoMemoryEnabled") for v in claude])
+        self.assertNotIn(True, [v.get("autoMemoryEnabled") for v in claude])
+
     def test_prefs_target_leaves_gate_keys_alone(self):
         import yaml
         path = BIN.parent.parent / "instance" / "dotfiles" / "env" / "manifest.yaml"

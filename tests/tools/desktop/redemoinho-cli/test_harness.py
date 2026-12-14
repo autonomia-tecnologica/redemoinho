@@ -212,7 +212,7 @@ class HarnessTest(unittest.TestCase):
 
     def test_read_only_subagents_are_exempt(self):
         self.write_backlog(self.backlog_item())
-        for subagent_type in ("Explore", "Plan"):
+        for subagent_type in ("Explore", "Plan", "web-fetch"):
             with self.subTest(subagent_type=subagent_type):
                 self.assertEqual(self.decision(self.task("Busque onde fica X.",
                                                           subagent_type=subagent_type)), {})
