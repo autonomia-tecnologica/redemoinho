@@ -9,10 +9,12 @@ import os
 
 SCHEMA = 1
 EDGES = ("top", "bottom", "left", "right")
+MODES = ("absolute", "relative")
 TARGET_MM = (301.6, 188.5)  # default: a 14 inch 16:10 panel
 MIN_CROSSING_MM = 10
-KEYS = {"schema", "target", "crossing", "speed", "push_px"}
-TARGET_KEYS = {"width_mm", "height_mm", "offset_mm"}
+KEYS = {"schema", "target", "crossing", "mode", "speed", "push_px"}
+TARGET_KEYS = {"width_mm", "height_mm", "offset_mm", "screens"}
+SCREEN_KEYS = {"width_mm", "height_mm", "x_mm", "y_mm"}
 CROSSING_KEYS = {"output", "edge", "from_mm", "to_mm", "monitor_width_mm"}
 
 
@@ -59,11 +61,22 @@ def validate(data, outputs=None):
         raise ConfigError("config.shape")
     if not isinstance(crossing, dict) or set(crossing) != CROSSING_KEYS:
         raise ConfigError("config.shape")
+    if data["mode"] not in MODES:
+        raise ConfigError("config.mode")
     _number(data["speed"], 0.1, 5)
     _number(data["push_px"], 0, 500)
     width = _number(target["width_mm"], 50, 2000)
     height = _number(target["height_mm"], 50, 2000)
     offset = _number(target["offset_mm"], -5000, 20000)
+    if not isinstance(target["screens"], list):
+        raise ConfigError("config.shape")
+    for screen in target["screens"]:
+        if not isinstance(screen, dict) or set(screen) != SCREEN_KEYS:
+            raise ConfigError("config.shape")
+        _number(screen["width_mm"], 50, 2000)
+        _number(screen["height_mm"], 50, 2000)
+        _number(screen["x_mm"], -20000, 20000)
+        _number(screen["y_mm"], -20000, 20000)
     start = _number(crossing["from_mm"], 0, 20000)
     end = _number(crossing["to_mm"], 0, 20000)
     edge = crossing["edge"]
@@ -93,11 +106,11 @@ def default(outputs):
     width, height = TARGET_MM
     start = max(0.0, round(monitor_mm - width, 1))
     return {"schema": SCHEMA,
-            "target": {"width_mm": width, "height_mm": height, "offset_mm": start},
+            "target": {"width_mm": width, "height_mm": height, "offset_mm": start, "screens": []},
             "crossing": {"output": output["name"], "edge": "bottom", "from_mm": start,
                          "to_mm": round(min(monitor_mm, start + width), 1),
                          "monitor_width_mm": None if output["width_mm"] else monitor_mm},
-            "speed": 1.0, "push_px": 40}
+            "mode": "absolute", "speed": 1.0, "push_px": 40}
 
 
 def with_physical(output, crossing):

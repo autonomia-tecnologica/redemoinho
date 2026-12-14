@@ -15,6 +15,24 @@ O mouse passa ao alvo pela borda de baixo do monitor da direita, num trecho da l
 tela do alvo, na ponta direita. O teclado vai junto. Para voltar, suba pela borda de cima
 do alvo ou aperte Ctrl+Alt+Esc. No macOS, Super vira Command e Alt vira Option.
 
+O teclado é encaminhado por posição física, como código HID, sem traduzir caractere nem layout. O
+layout escolhido no alvo precisa ser o do teclado físico; no macOS, um teclado ABNT2 usa a fonte de
+entrada **Brazilian – ABNT2**, não **Brazilian**.
+
+O modo do ponteiro é escolhido em `redemoinho crossing settings`:
+
+- **absoluto**: o movimento do ponteiro no host desloca a mesma distância física na tela do alvo,
+  independente do tamanho das duas telas.
+- **relativo**: o movimento do ponteiro no host desloca a mesma porcentagem da tela física do alvo,
+  então atravessar a tela inteira exige o mesmo deslocamento relativo nos dois lados.
+
+Telas adicionais do alvo são cadastradas em `redemoinho crossing settings` com largura, altura e
+posição em milímetros relativas à tela principal, na mesma disposição organizada no alvo. A travessia
+com o host continua na tela principal.
+
+A configuração salva pela tela é aplicada pelo serviço sem reiniciar, assim que o ponteiro está no
+host.
+
 `redemoinho crossing serve` trata o input e roda como serviço de usuário (`crossing.service`),
 iniciado pelo Sway. `redemoinho crossing settings` abre no navegador a gravação da placa e o arranjo
 das telas, com a travessia em qualquer borda externa.
