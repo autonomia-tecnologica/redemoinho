@@ -1,6 +1,22 @@
 # Atchi
 
-**Assistente de linha de comando para organizar arquivos e tabelas.**
+**Proposta de assistente pessoal: um classificador escolhe a ação e o código executa.**
+
+> Ainda não está pronto. É um resquício do antigo AT, mantido aqui para resolver depois.
+
+## Para onde vai
+
+- **Só assistente pessoal.** Não orquestra agentes de IA nem monta contexto para eles.
+- **Sem LLM generativa.** O classificador (System One) escolhe entre ações pré-definidas.
+- **Jev por padrão.** A frase vai a um serviço de terceiro; testar um modelo local pequeno vem depois.
+- **Camadas.** Primeiro a categoria, depois a ação, para o envio não crescer com o número de funções.
+- **Módulo separado**, usado pela CLI `redemoinho`, por um aplicativo (texto e voz) e pela web.
+- **Servidor próprio** faz a transcrição e responde. O aplicativo exige biometria.
+- **Modo aprendizado** guarda no servidor o que foi pedido e o resultado, para análise.
+- **Primeira entrega:** criar lembrete e criar compromisso na agenda, entendendo datas.
+- **Depois:** obter arquivos, pesquisar na Wikipédia baixada e usar modelos locais.
+
+## O que existe hoje
 
 O Atchi fica entre uma pessoa e uma pasta de trabalho. Quem pede algo digita uma
 frase; o Atchi lê a frase, mostra a proposta e só age depois de confirmar. A

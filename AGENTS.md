@@ -20,7 +20,8 @@ carrega regra para agente.
   `docs/decisions/data/*.jsonl`.
 - Antes de analisar ou alterar, leia o estado vigente inteiro com `redemoinho decisions context`
   (todos os domínios de `docs/decisions/data/*.jsonl`, sem as decisões reprovadas) e rode
-  `redemoinho decisions summary`; antes de concluir, rode `redemoinho decisions check`.
+  `redemoinho decisions summary`;
+  antes de alterar um arquivo, rode `redemoinho decisions context --paths <arquivos>`; antes de concluir, rode `redemoinho decisions check`.
 - Decisão cuja última revisão em `instance/decisions/reviews.jsonl` é reprovação não é regra, mesmo
   editada depois; a nota dela é requisito para quem a reescrever.
 - Decisão nova da pessoa entra primeiro no JSONL.
