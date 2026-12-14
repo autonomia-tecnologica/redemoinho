@@ -15,6 +15,13 @@ CODE = ROOT / "apps" / "brand-generator"
 SCRIPT_SUFFIXES = (".py", ".sh")
 COMMAND = re.compile(r"(?m)^\s*(?:sudo|pkexec|doas)\b")
 PIPE = re.compile(r"(?m)\|\s*(?:sudo|pkexec|doas)\b")
+# Elevação também em argv de Python (`["sudo", ...]`), não só no começo de linha de shell.
+ARGV_ROOT = re.compile(r"""["'](?:sudo|pkexec|doas|su)["']""")
+# Fronteira com a infraestrutura (sec-039): nada de unit, porta aberta ou Caddy no gerador.
+UNIT_SUFFIXES = {".service", ".socket", ".timer", ".path", ".mount"}
+LISTEN_IMPORT = re.compile(r"(?m)^\s*(?:import|from)\s+(?:socket|socketserver|http\.server|asyncio)\b")
+CADDY = re.compile(r"(?i)\bcaddy")
+COMMENT = re.compile(r"(?m)^\s*#.*$")
 WRITE_SYSTEM = re.compile(
     r"(?m)\b(?:cp|mv|install|mkdir|rm|tee|chmod|chown)\b[^\n]*\s/(?:etc|usr)(?:/|\s|$)"
 )
@@ -76,6 +83,33 @@ class UserlandTests(unittest.TestCase):
             with self.subTest(path=path.name):
                 self.assertNotIn("systemctl --system", text)
                 self.assertNotIn("systemctl enable", text)
+
+
+class InfraBoundaryTests(unittest.TestCase):
+    """O gerador da identidade não vira infraestrutura: sem root, unit, porta nem Caddy."""
+
+    def test_no_root_in_python_argv(self):
+        for path in scripts():
+            if path.suffix != ".py":
+                continue
+            with self.subTest(path=path.name):
+                self.assertIsNone(ARGV_ROOT.search(path.read_text(encoding="utf-8")), f"{path}: argv com root")
+
+    def test_no_system_unit_file(self):
+        units = [path for path in CODE.rglob("*") if path.suffix in UNIT_SUFFIXES]
+        self.assertEqual(units, [], "unit de systemd no gerador da identidade")
+
+    def test_no_listening_socket_or_caddy(self):
+        for path in scripts():
+            code = COMMENT.sub("", path.read_text(encoding="utf-8"))
+            with self.subTest(path=path.name):
+                self.assertIsNone(LISTEN_IMPORT.search(code), f"{path}: abre porta")
+                self.assertIsNone(CADDY.search(code), f"{path}: configura o Caddy")
+
+    def test_brakes_catch_the_defect(self):
+        self.assertIsNotNone(ARGV_ROOT.search('subprocess.run(["sudo", "cp"])'))
+        self.assertIsNotNone(LISTEN_IMPORT.search("from http.server import HTTPServer\n"))
+        self.assertIsNotNone(CADDY.search(COMMENT.sub("", "write(Caddyfile)\n# caddy\n")))
 
 
 if __name__ == "__main__":

@@ -99,6 +99,17 @@ escopo; o ledger foi migrado uma vez, reescrevendo só o `fingerprint` de cada l
 do registro que a pessoa viu (`decisions.migrate_review_rows`), sem veredito novo nem perdido. Reprovar exige nota; aprovar não. A tela e o comando são
 `redemoinho decisions review`.
 
+## O que entra no contexto do agente
+
+`redemoinho decisions context` não entrega o estado inteiro. Dois campos opcionais do nó controlam
+isso, e nenhum deles muda o `fingerprint` da revisão:
+
+- `inject: false`: um freio em código já garante a regra inteira, e ela não é injetada.
+- `paths`: lista de padrões de arquivo. A regra só entra com `context --paths <arquivos>` quando um
+  dos arquivos casa com um padrão.
+
+`context --all` entrega tudo o que vale. Princípio é sempre injetado. Regra de segurança só sai do contexto com freio completo conferido, ou\nfica presa à pasta quando trata de um processo dela.
+
 ## Reprovada não é regra
 
 Decisão cuja última revisão é `rejected` continua no estado, inerte: ela não vale como regra para

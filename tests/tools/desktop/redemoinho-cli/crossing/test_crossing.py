@@ -1,7 +1,9 @@
 """Layout, serial frames and Wayland encoding, without a compositor or a board."""
 
+import os
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -10,13 +12,14 @@ CLI = ROOT / "tools/desktop/redemoinho-cli"
 sys.path[:0] = [str(CLI), str(CLI / "crossing"), str(CLI / "crossing/firmware")]
 
 import protocol  # noqa: E402
-from redemoinho_crossing import config, flash, geometry, keys, link, wire  # noqa: E402
+from redemoinho_crossing import command, config, edge, flash, geometry, keys, link, wire  # noqa: E402
 
 
-def settings(edge="bottom", offset=300.0, start=300.0, end=590.0):
-    return {"schema": 1, "target": {"width_mm": 300.0, "height_mm": 190.0, "offset_mm": offset},
+def settings(edge="bottom", offset=300.0, start=300.0, end=590.0, mode="absolute", screens=None):
+    return {"schema": 1, "target": {"width_mm": 300.0, "height_mm": 190.0, "offset_mm": offset,
+                                    "screens": [] if screens is None else screens},
             "crossing": {"output": "A", "edge": edge, "from_mm": start, "to_mm": end,
-                         "monitor_width_mm": None}, "speed": 1.0, "push_px": 40}
+                         "monitor_width_mm": None}, "mode": mode, "speed": 1.0, "push_px": 40}
 
 
 def monitor(name, x=0, y=0):
@@ -50,12 +53,106 @@ class LayoutTest(unittest.TestCase):
         pointer.move(99999, 99999)
         self.assertEqual(pointer.absolute(), (32767, 32767))
 
+    def test_absolute_mode_moves_the_same_physical_size(self):
+        host = {"name": "A", "x": 0, "y": 0, "width": 2000, "height": 1000,
+                "width_mm": 500.0, "height_mm": 250.0}
+        layout = geometry.Layout(settings(offset=0, start=0, end=190, mode="absolute"), 0.25, host)
+        pointer = geometry.Pointer(layout, 0)
+        pointer.move(40, 20, dragging=True)
+        self.assertAlmostEqual(pointer.x, 10.0)
+        self.assertAlmostEqual(pointer.y, 5.0)
+
+    def test_relative_mode_moves_the_same_screen_fraction(self):
+        host = {"name": "A", "x": 0, "y": 0, "width": 2000, "height": 1000,
+                "width_mm": 500.0, "height_mm": 250.0}
+        layout = geometry.Layout(settings(offset=0, start=0, end=190, mode="relative"), 0.25, host)
+        pointer = geometry.Pointer(layout, 0, speed=2.0)
+        pointer.move(200, 100, dragging=True)
+        self.assertAlmostEqual(pointer.x, 60.0)
+        self.assertAlmostEqual(pointer.y, 38.0)
+
+    def test_leaving_the_right_corner_returns_to_the_right_side_in_both_modes(self):
+        host = {"name": "A", "x": 0, "y": 0, "width": 2000, "height": 1000,
+                "width_mm": 500.0, "height_mm": 250.0}
+        for mode in ("absolute", "relative"):
+            with self.subTest(mode=mode):
+                layout = geometry.Layout(settings(offset=0, start=0, end=300, mode=mode), 0.25, host)
+                pointer = geometry.Pointer(layout, 0)
+                pointer.move(100000, 0, dragging=True)
+                self.assertFalse(pointer.move(0, -10))
+                self.assertEqual(layout.return_point(pointer), (1200.0, -20))
+
+    def test_additional_target_screens_extend_the_absolute_area(self):
+        host = {"name": "A", "x": 0, "y": 0, "width": 2000, "height": 1000,
+                "width_mm": 500.0, "height_mm": 250.0}
+        extra = [{"width_mm": 200.0, "height_mm": 190.0, "x_mm": 300.0, "y_mm": 0.0}]
+        layout = geometry.Layout(settings(offset=0, start=0, end=300, screens=extra), 0.25, host)
+        pointer = geometry.Pointer(layout, 0)
+        self.assertEqual(pointer.absolute(), (0, 0))
+        pointer.move(2000, 0, dragging=True)
+        self.assertAlmostEqual(pointer.x, 500.0)
+        self.assertEqual(pointer.absolute(), (32767, 0))
+        self.assertTrue(pointer.move(0, -10))
+
+    def test_additional_target_screen_on_the_left_shifts_the_absolute_origin(self):
+        host = {"name": "A", "x": 0, "y": 0, "width": 2000, "height": 1000,
+                "width_mm": 500.0, "height_mm": 250.0}
+        extra = [{"width_mm": 200.0, "height_mm": 190.0, "x_mm": -200.0, "y_mm": 0.0}]
+        layout = geometry.Layout(settings(offset=0, start=0, end=300, screens=extra), 0.25, host)
+        pointer = geometry.Pointer(layout, 0)
+        self.assertEqual(pointer.absolute()[0], round(200 / 500 * geometry.ABSOLUTE_MAX))
+        pointer.move(-2000, 0, dragging=True)
+        self.assertAlmostEqual(pointer.x, -200.0)
+        self.assertEqual(pointer.absolute()[0], 0)
+
+
+class FakeWayland:
+    def __init__(self):
+        self.next, self.sent = 10, []
+
+    def new(self, handler=None):
+        object_id = self.next
+        self.next += 1
+        return object_id
+
+    def send(self, object_id, opcode, *arguments, fd=None):
+        self.sent.append((object_id, opcode, b"".join(arguments)))
+
+
+class FakeSession:
+    def __init__(self):
+        self.wl = FakeWayland()
+        self.globals = {"wl_compositor": 2, "zwlr_layer_shell_v1": 3, "wl_seat": 4,
+                        "zwp_relative_pointer_manager_v1": 5, "zwlr_virtual_pointer_manager_v1": 6}
+
+    def monitors(self):
+        return [{"name": "A", "x": 0, "y": 0, "width": 1920, "height": 1080},
+                {"name": "B", "x": 1920, "y": 0, "width": 1920, "height": 1080}]
+
+
+class EdgeTest(unittest.TestCase):
+    def test_release_warps_the_host_pointer_to_the_surface_position(self):
+        session = FakeSession()
+        strip = edge.Edge(session)
+        output = types.SimpleNamespace(proxy=99, x=1920, y=0, width=1920, height=1080)
+        strip.show(None, output, (2 | 4, (0, 0, 0, 0), 968, 1))
+        strip.release(968, -20)
+        calls = [body for object_id, opcode, body in session.wl.sent
+                 if object_id == strip.virtual and opcode == 1]
+        self.assertEqual(len(calls), 1)
+        reader = wire.Reader(calls[0])
+        reader.uint()  # timestamp
+        self.assertEqual((reader.uint(), reader.uint(), reader.uint(), reader.uint()),
+                         (2888, 1059, 3840, 1080))
+
 
 class ConfigTest(unittest.TestCase):
     def test_default_is_valid_and_survives_the_file(self):
         monitors = [monitor("A"), monitor("B", x=2560)]
         data = config.default(monitors)
         self.assertEqual(data["crossing"]["output"], "B")
+        self.assertEqual(data["mode"], "absolute")
+        self.assertEqual(data["target"]["screens"], [])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "ext" / "crossing.json"
             config.save(path, data)
@@ -63,7 +160,7 @@ class ConfigTest(unittest.TestCase):
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
     def test_refuses_what_it_does_not_know(self):
-        for change in ({"extra": 1}, {"speed": 99}, {"speed": "1"}):
+        for change in ({"extra": 1}, {"speed": 99}, {"speed": "1"}, {"mode": "other"}):
             with self.assertRaises(config.ConfigError):
                 config.validate({**settings(), **change})
         with self.assertRaises(config.ConfigError):
@@ -74,6 +171,30 @@ class ConfigTest(unittest.TestCase):
         for monitors in ([monitor("B")], [monitor("A"), monitor("B", y=1440)]):
             with self.assertRaises(config.ConfigError):
                 config.validate(settings(), monitors)
+
+    def test_accepts_additional_target_screens_and_refuses_bad_ones(self):
+        extra = [{"width_mm": 597.0, "height_mm": 336.0, "x_mm": 300.0, "y_mm": 10.0}]
+        config.validate(settings(screens=extra))
+        for screens in ([{"width_mm": 10, "height_mm": 336.0, "x_mm": 0, "y_mm": 0}],
+                        [{"width_mm": 597.0, "height_mm": 336.0, "x_mm": 0}],
+                        {"width_mm": 597.0}):
+            with self.assertRaises(config.ConfigError):
+                config.validate(settings(screens=screens))
+
+    def test_stored_settings_are_reloaded_when_the_file_changes(self):
+        monitors = [monitor("A")]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "ext" / "crossing.json"
+            config.save(path, config.default(monitors))
+            stored = command.Stored(None, path)
+            self.assertEqual(stored.read(monitors)["mode"], "absolute")
+            self.assertFalse(stored.changed())
+            config.save(path, {**config.default(monitors), "mode": "relative"})
+            stat = path.stat()
+            os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1000))
+            self.assertTrue(stored.changed())
+            self.assertEqual(stored.read(monitors)["mode"], "relative")
+            self.assertFalse(stored.changed())
 
 
 class FlashTest(unittest.TestCase):
@@ -139,6 +260,13 @@ class KeyboardTest(unittest.TestCase):
 
     def test_every_usage_fits_the_protocol(self):
         self.assertLessEqual(max(keys.USAGES.values()), 135)
+
+    def test_abnt_keys_keep_their_physical_hid_usage(self):
+        for code, usage in ((41, 0x35), (86, 0x64), (89, 0x87), (26, 0x2F), (27, 0x30), (43, 0x31)):
+            with self.subTest(code=code):
+                keyboard = keys.Keyboard()
+                self.assertTrue(keyboard.change(code, True))
+                self.assertEqual(keyboard.report(), (0, usage, 0, 0, 0, 0, 0))
 
 
 class WireTest(unittest.TestCase):

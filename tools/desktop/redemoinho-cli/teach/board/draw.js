@@ -24,6 +24,9 @@
     ["borracha", 20],
   ];
 
+  const LINE_TOOLS = ["fino", "médio", "grosso"];
+  const DEFAULT_SIZE = Object.fromEntries(TOOLS);
+
   let opts = { canDraw: () => true, suppressToolbar: () => false };
   let canvas = null;
   let ctx = null;
@@ -268,7 +271,16 @@
       button.type = "button";
       button.className = "tool";
       button.dataset.tool = name;
-      button.textContent = name;
+      if (LINE_TOOLS.includes(name)) {
+        // the pen is shown, not named: a stroke as thick as the one it draws
+        const stroke = document.createElement("span");
+        stroke.className = "stroke";
+        stroke.style.height = `${size}px`;
+        button.appendChild(stroke);
+        button.setAttribute("aria-label", name);
+      } else {
+        button.textContent = name;
+      }
       button.title = `${name} (${size}px)`;
       button.addEventListener("click", () => setTool(name));
       toolBox.appendChild(button);
@@ -295,7 +307,12 @@
       button.classList.toggle("is-selected", button.dataset.color === draw.color);
     }
     for (const button of toolBox.querySelectorAll("button")) {
-      button.classList.toggle("is-selected", button.dataset.tool === draw.tool);
+      const name = button.dataset.tool;
+      const selected = name === draw.tool;
+      button.classList.toggle("is-selected", selected);
+      // [ and ] change the thickness of the pen in hand
+      const stroke = button.querySelector(".stroke");
+      if (stroke) stroke.style.height = `${selected ? draw.size : DEFAULT_SIZE[name]}px`;
     }
   }
 
@@ -360,11 +377,13 @@
     }
     if (event.key === "[") {
       draw.size = Math.max(1, draw.size - 1);
+      syncToolbar();
       showToolbar();
       return true;
     }
     if (event.key === "]") {
       draw.size = Math.min(48, draw.size + 1);
+      syncToolbar();
       showToolbar();
       return true;
     }

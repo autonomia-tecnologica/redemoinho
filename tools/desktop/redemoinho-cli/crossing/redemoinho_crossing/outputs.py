@@ -3,6 +3,8 @@
 from .wire import Connection, string, uint
 
 SHORTCUTS = "zwp_keyboard_shortcuts_inhibit_manager_v1"  # optional: sends Super to the target
+VIRTUAL_POINTER = "zwlr_virtual_pointer_manager_v1"  # optional: repositions the host pointer
+OPTIONAL = {SHORTCUTS: 1, VIRTUAL_POINTER: 1}
 GLOBALS = {
     "wl_compositor": 4,
     "wl_shm": 1,
@@ -77,9 +79,10 @@ class Session:
             self.wl.handlers[proxy] = output.physical
             self.outputs.append(output)
             self._bind(name, interface, min(version, 3), proxy)
-        elif (interface in GLOBALS or interface == SHORTCUTS) and interface not in self.globals:
+        elif (interface in GLOBALS or interface in OPTIONAL) and interface not in self.globals:
             proxy = self.globals[interface] = self.wl.new()
-            self._bind(name, interface, min(version, GLOBALS.get(interface, 1)), proxy)
+            self._bind(name, interface,
+                       min(version, GLOBALS.get(interface, OPTIONAL.get(interface, 1))), proxy)
 
     def _bind(self, name, interface, version, proxy):
         self.wl.send(self.registry, 0, uint(name), string(interface), uint(version), uint(proxy))
