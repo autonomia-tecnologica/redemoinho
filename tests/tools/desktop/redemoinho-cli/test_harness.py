@@ -341,6 +341,20 @@ class HarnessTest(unittest.TestCase):
                    "tool_input": {"file_path": str(link / "id_ed25519")}}
         self.assertTrue(self.denied(payload)[0])
 
+    def test_git_push_denial_names_publish(self):
+        for command in ("git push", "git push -u origin x", "git -C /r push", "cd /r && git push origin x"):
+            with self.subTest(command=command):
+                payload = {"hook_event_name": "PreToolUse", "session_id": "s", "tool_name": "Bash",
+                           "tool_input": {"command": command}}
+                denied, reason = self.denied(payload)[:2]
+                self.assertTrue(denied)
+                self.assertIn("redemoinho publish", reason)
+        for command in ("redemoinho publish", 'git commit -m "explica o git push"', "git stash push"):
+            with self.subTest(command=command):
+                payload = {"hook_event_name": "PreToolUse", "session_id": "s", "tool_name": "Bash",
+                           "tool_input": {"command": command}}
+                self.assertFalse(self.denied(payload)[0])
+
     def test_ordinary_use_is_not_denied(self):
         for payload in (
             {"tool_name": "Read", "tool_input": {"file_path": str(self.outside / "a.txt")}},

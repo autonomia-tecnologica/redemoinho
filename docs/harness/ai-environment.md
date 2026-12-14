@@ -67,8 +67,8 @@ Conferido nas páginas de sandbox, settings e permissions da documentação do C
 - O sandbox esconde `~/.config/gh`: `gh auth status` falha com "não autenticado", enquanto `gh repo view`
   (excluído) enxerga a credencial. A exclusão vale para a credencial; a causa provável do `gh pr create`
   que falhou foi o padrão sem `*`, que não casava com os argumentos (não reproduzido: abrir PR tem efeito).
-- `git push` foi negado pela **permissão** (`deny`), não pelo sandbox. `harness explain` mostra o
-  bloqueio e o comando `! ...` que a pessoa roda.
+- `git push` é negado pela **permissão** (`deny`), não pelo sandbox. O hook do gate e o
+  `harness explain` apontam o `redemoinho publish`, que a sessão roda sozinha (har-187).
 
 ## Limites
 
