@@ -3,11 +3,11 @@
 Source format (`script.md`):
 
     # 1. Bloco                         number x: a block (same title as an interlude)
-    > Mídias: anim:hand (embaralhar)    optional box, right under the block heading
+    > Mídias: anim:exemplo (nota)       optional box, right under the block heading
     ## 1.1. Tópico                     number x.x: a topic
     - Frase técnica.                   bullets are not numbered
       ELI5: A mesma ideia para uma criança.   optional, for complex subjects
-    > Mídias: anim:table                optional boxes, only AFTER the bullets of the topic
+    > Mídias: video:exemplo.mp4         optional boxes, only AFTER the bullets of the topic
     > Lembrar: 1949, von Neumann       for what is hard to memorize and does not fit the sentence
 
 Every bullet is one technical sentence; the ELI5 sentence under it is optional (complex lessons). Dates and people go inside the
@@ -88,7 +88,7 @@ def callout_kind(label: str) -> str:
     return "media" if label.lower() in ("mídias", "midias") else "remember"
 
 
-def parse(text: str) -> tuple[list[dict], list[str], list[str]]:
+def parse(text: str, lesson: dict | None = None) -> tuple[list[dict], list[str], list[str]]:
     """Returns (blocks, errors, warnings). A block is
     {num, title, callouts, sections: [{num, title, bullets: [{tech, eli5}], callouts}]}."""
     blocks: list[dict] = []
@@ -178,10 +178,12 @@ def parse(text: str) -> tuple[list[dict], list[str], list[str]]:
                 media = MEDIA_ITEM_RE.match(item)
                 if not media:
                     errors.append(
-                        f"linha {number}: mídia no formato `anim:hand (nota)`, `video:x.mp4` ou `img:x.png`."
+                        f"linha {number}: mídia no formato `anim:<id> (nota)`, `video:x.mp4` ou `img:x.png`."
                     )
                     continue
-                if media.group(1) == "anim" and not media_pool.is_animation(f"anim:{media.group(2)}"):
+                if media.group(1) == "anim" and not media_pool.is_animation(
+                    f"anim:{media.group(2)}", lesson
+                ):
                     errors.append(f"linha {number}: animação desconhecida `anim:{media.group(2)}`.")
             target["callouts"].append({"kind": kind, "text": item, "line": number})
             continue
@@ -210,8 +212,8 @@ def parse(text: str) -> tuple[list[dict], list[str], list[str]]:
 
 
 def check_text(path: Path) -> tuple[list[str], list[str], dict]:
-    blocks, errors, warnings = parse(path.read_text(encoding="utf-8"))
     lesson = load_lesson(path)
+    blocks, errors, warnings = parse(path.read_text(encoding="utf-8"), lesson)
     interludes: list[str] = []
     if lesson is None:
         warnings.append("sem lesson.json ao lado do roteiro; stages e mídias ficam sem estado.")

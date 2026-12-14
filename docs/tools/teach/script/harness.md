@@ -16,7 +16,7 @@ Estrutura (só `x` e `x.x` levam número):
 ## 1.1. Tópico
 - Frase técnica curta.
   ELI5: A mesma ideia para uma criança de cinco anos.
-> Mídias: anim:hand (nota opcional)
+> Mídias: anim:exemplo (nota opcional)
 > Lembrar: o que é difícil de decorar e não coube na frase
 ```
 
@@ -27,7 +27,7 @@ Estrutura (só `x` e `x.x` levam número):
 - **Datas e pessoas** entram **dentro da frase técnica** quando são curtas ("Bayer e Diaconis
   (1992): ..."). O que não cabe vai numa caixa `> Lembrar:` do mesmo tópico ou bloco.
 - **Mídias** nunca se misturam aos bullets. São uma caixa `> Mídias:` que diz quais slides existem
-  naquele assunto (`anim:hand`, `video:arquivo.mp4`, `img:arquivo.png`), só para lembrar. Não diz
+  naquele assunto (`anim:exemplo`, `video:arquivo.mp4`, `img:arquivo.png`), só para lembrar. Não diz
   quando mostrar; a pessoa decide na hora.
 - **Caixas ficam no fim do tópico**, depois dos bullets. A caixa de um bloco inteiro fica logo
   abaixo do `# bloco`.
@@ -80,11 +80,10 @@ de fundo nem muleta para prender atenção.
   claro que antes, sem estourar.
 - **Cor chapada e luz chapada**, com contraste. Nada de shader cartunesco, toon,
   contorno grosso, halftone ou chiado. Simples e legível.
-- Formas curvas quando houver desenho; a carta é uma carta.
+- Formas curvas quando houver desenho.
 - A caneta de desenho começa **roxa**. A pessoa troca na hora se quiser.
-- **Use a logo e as cores do Autonomia nas animações, nunca na vinheta além do logo.** A carta tem as costas
-  com a logo normal em cima e a mesma logo de cabeça para baixo embaixo, como
-  carta de baralho. Onde couber marca, use a marca.
+- **Use a logo e as cores do Autonomia nas animações, nunca na vinheta além do logo.** Onde couber
+  marca, use a marca.
 - A vinheta e as animações são **web**, não vídeo renderizado.
 - **Interlúdio não existe ao vivo.** Ele vive na edição; o `lesson.json` guarda só os títulos
   (`interludes`). Só a vinheta leva a marca (logo e morse).
@@ -92,8 +91,6 @@ de fundo nem muleta para prender atenção.
   mídias (slides à mão, sem câmera), `Ctrl+4` vinheta (sozinha, volta para a câmera), `Ctrl+5` desktop (tela
   inteira, sem câmera), `Ctrl+6` pausa.
   Não existe cena OBS de vinheta: ela é o conteúdo da curtain web (ver `script/transitions.md`).
-- Costas da carta: logo oficial do Autonomia (`assets/at-logo-on-*.png`, `at-symbol-on-*.png`), com
-  simetria de 180° (logo de cima e de baixo, símbolos das pontas, tudo o mesmo desenho girado).
 - Animação **não leva texto** por padrão: sem título, sem frase, sem legenda.
   Texto em animação só quando a pessoa pedir.
 
@@ -152,7 +149,7 @@ estado; o teach-helper é o player.
 
 - **roteiro**: a folha de memória (blocos, tópicos, bullets técnica + ELI5).
 - **stage**: o mundo 3D, a câmera e os atores.
-- **ator**: um objeto do stage (carta, baralho, mesa).
+- **ator**: um objeto do stage.
 - **asset**: imagem, vídeo, GLB, textura ou áudio.
 - **take**: uma gravação, com data e seed.
 - **interlúdio**: título entre blocos; entra na edição; vive no `lesson.json`, não no roteiro.
@@ -182,10 +179,9 @@ preset, seed, asset, paleta e câmera. O comportamento fica no player.
   "palette": "autonomia-dark",
   "interludes": ["Aleatoriedade", "Pseudoaleatoriedade"],
   "stages": [
-    { "id": "mao", "preset": "cards-hand", "mode": "procedural", "seed": 20261210 },
-    { "id": "mesa", "preset": "cards-table", "mode": "procedural", "seed": 20261211 }
+    { "id": "exemplo", "label": "exemplo", "preset": "meu-preset", "mode": "procedural", "seed": 20261210 }
   ],
-  "assets": ["anim:hand", "anim:table"]
+  "assets": ["anim:exemplo"]
 }
 ```
 
@@ -195,24 +191,20 @@ Stage tem dois modos:
 - `procedural`: motor com seed e parâmetros. Reproduzível se a seed for fixa;
   variável se a lesson pedir seed nova por take.
 
-Objeto 3D entra como GLB/glTF. A carta é um `card.glb` com material base; o
-preset clona e troca cor e textura. O código base (player, director, zfight,
-presets) mora no teach-helper. O conteúdo da lesson mora num repo de material,
-por exemplo `material-de-videos`, com `lessons/<slug>/`. Vídeo final não entra
-no git; o `takes.md` aponta para `~/Videos/Autonomia Tecnológica/<lesson>/`.
+Objeto 3D entra como GLB/glTF na pasta da lesson. O motor do palco (player, director,
+zfight, loop) mora no teach-helper. O conteúdo da lesson mora na instância, em
+`instance/teach/lessons/<slug>/`. Vídeo final não entra no git; o `takes.md` aponta
+para `~/Videos/Autonomia Tecnológica/<lesson>/`.
 
 A primeira lesson é `aleatoriedade`.
 
 ## Animações
 
-- `anim:hand`: o embaralhar de mão do jeito brasileiro (parente do overhand shuffle): tira um monte
-  de tamanho aleatório do fundo e joga em cima ou no meio, dez vezes. É um **exemplo ruim de
-  propósito**: mistura devagar e as duas cores continuam em faixas. A lógica é pura e testada em
-  `board/anim/engine/core/overhand.js`. O riffle antigo ficou em `presets/cards-riffle.js` (sem uso).
-- `anim:table`: as cartas são jogadas na mesa, a mão passa por cima e as espalha,
-  elas se misturam, e no fim são juntadas num bloco.
-- As duas são 3D, determinísticas, com `?t=` para congelar frame e z-fight
-  conferido por frame.
+Toda animação é conteúdo da lesson, nunca do repositório público. O motor do palco fica em
+`tools/desktop/redemoinho-cli/teach/board/anim/`; o preset, as cenas, os GLBs e os helpers de uma
+animação ficam em `anim/` dentro da pasta da lesson, na instância, e são servidos sob `/anim/`.
+O `lesson.json` declara o stage e lista `anim:<id>` em `assets`. Animação é determinística, usa
+seed e aceita `?t=` para congelar frame, com z-fight conferido por frame.
 
 ## Guia de estudo e roteiro
 

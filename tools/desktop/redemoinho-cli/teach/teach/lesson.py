@@ -20,12 +20,23 @@ def lesson_path() -> Path | None:
     return path if path.is_file() else None
 
 
-def latest() -> dict | None:
-    path = lesson_path()
-    if path is None:
-        return None
+def _read(path: Path) -> dict | None:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
     return data if isinstance(data, dict) else None
+
+
+def latest() -> dict | None:
+    path = lesson_path()
+    return _read(path) if path is not None else None
+
+
+def folder_for(slug: str, cfg: dict | None = None) -> Path:
+    return config.scripts_dir(cfg) / slug
+
+
+def for_slug(slug: str, cfg: dict | None = None) -> dict | None:
+    path = folder_for(slug, cfg) / "lesson.json"
+    return _read(path) if path.is_file() else None
