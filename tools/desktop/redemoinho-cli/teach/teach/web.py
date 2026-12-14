@@ -72,7 +72,7 @@ class Handler(BaseHTTPRequestHandler):
 
             self._json(200, self.shared.wait_state(number("since"), number("seq")))
         elif path.startswith("/anim/"):
-            self._static(ANIM, path[len("/anim/") :])
+            self._anim(path[len("/anim/") :])
         elif path.startswith("/assets/"):
             self._static(ASSETS, path[len("/assets/") :])
         elif path == "/api/health":
@@ -82,7 +82,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(
                 200,
                 {
-                    "lesson": lesson.latest(),
+                    "lesson": self.shared.lesson_data(),
                     "script": str(script) if script else "",
                 },
             )
@@ -132,17 +132,42 @@ class Handler(BaseHTTPRequestHandler):
         ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         self._send(200, body, ctype)
 
-    def _static(self, base: Path, relative: str) -> None:
-        target = (base / relative).resolve()
+    @staticmethod
+    def _confined(base: Path, relative: str) -> Path | None:
+        resolved = base.resolve()
+        target = (resolved / relative).resolve()
         try:
-            target.relative_to(base.resolve())
+            target.relative_to(resolved)
         except ValueError:
+            return None
+        return target
+
+    def _static(self, base: Path, relative: str) -> None:
+        target = self._confined(base, relative)
+        if target is None:
             self._json(403, {"error": "fora da pasta"})
             return
         if not target.is_file():
             self._json(404, {"error": "arquivo não encontrado"})
             return
         self._file(target)
+
+    def _anim(self, relative: str) -> None:
+        """Built-in stage files first; a missing one falls back to the active lesson's `anim/`."""
+        target = self._confined(ANIM, relative)
+        if target is None:
+            self._json(403, {"error": "fora da pasta"})
+            return
+        if target.is_file():
+            self._file(target)
+            return
+        folder = self.shared.lesson_folder()
+        if folder is not None:
+            target = self._confined(folder / "anim", relative)
+            if target is not None and target.is_file():
+                self._file(target)
+                return
+        self._json(404, {"error": "arquivo não encontrado"})
 
     def _media(self, relative: str) -> None:
         base = config.pool_dir(self.shared.cfg).resolve()
