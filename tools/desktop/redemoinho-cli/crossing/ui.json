@@ -12,9 +12,14 @@
                 "uncommitted": "ui.flash.uncommitted"}},
     {"id": "screens", "type": "arrangement", "title": "ui.screens",
      "labels": {"target": "ui.target", "width": "ui.width", "height": "ui.height", "offset": "ui.offset",
-                "from": "ui.from", "to": "ui.to", "help": "ui.help"}},
+                "from": "ui.from", "to": "ui.to", "help": "ui.help",
+                "main": "ui.screen.main", "screen": "ui.screen", "add": "ui.screen.add",
+                "remove": "ui.screen.remove", "x": "ui.screen.x", "y": "ui.screen.y"}},
     {"id": "pointer", "type": "form", "title": "ui.pointer",
      "fields": [
+       {"key": "mode", "label": "ui.mode", "type": "select",
+        "options": [{"value": "absolute", "label": "ui.mode.absolute"},
+                    {"value": "relative", "label": "ui.mode.relative"}]},
        {"key": "speed", "label": "ui.speed", "type": "number", "min": 0.1, "max": 5, "step": 0.1},
        {"key": "push_px", "label": "ui.push", "type": "number", "min": 0, "max": 500, "step": 1}]}
   ]
