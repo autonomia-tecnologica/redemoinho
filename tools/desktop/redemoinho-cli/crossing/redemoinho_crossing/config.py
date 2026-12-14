@@ -7,12 +7,14 @@ measured from the start of the host monitor.
 import json
 import os
 
+from .text import LAYOUTS
+
 SCHEMA = 1
 EDGES = ("top", "bottom", "left", "right")
 MODES = ("absolute", "relative")
 TARGET_MM = (301.6, 188.5)  # default: a 14 inch 16:10 panel
 MIN_CROSSING_MM = 10
-KEYS = {"schema", "target", "crossing", "mode", "speed", "push_px"}
+KEYS = {"schema", "target", "crossing", "mode", "speed", "push_px", "layout"}
 TARGET_KEYS = {"width_mm", "height_mm", "offset_mm", "screens"}
 SCREEN_KEYS = {"width_mm", "height_mm", "x_mm", "y_mm"}
 CROSSING_KEYS = {"output", "edge", "from_mm", "to_mm", "monitor_width_mm"}
@@ -63,6 +65,8 @@ def validate(data, outputs=None):
         raise ConfigError("config.shape")
     if data["mode"] not in MODES:
         raise ConfigError("config.mode")
+    if data["layout"] not in LAYOUTS:
+        raise ConfigError("config.layout")
     _number(data["speed"], 0.1, 5)
     _number(data["push_px"], 0, 500)
     width = _number(target["width_mm"], 50, 2000)
@@ -110,7 +114,7 @@ def default(outputs):
             "crossing": {"output": output["name"], "edge": "bottom", "from_mm": start,
                          "to_mm": round(min(monitor_mm, start + width), 1),
                          "monitor_width_mm": None if output["width_mm"] else monitor_mm},
-            "mode": "absolute", "speed": 1.0, "push_px": 40}
+            "mode": "absolute", "speed": 1.0, "push_px": 40, "layout": "us"}
 
 
 def with_physical(output, crossing):
@@ -137,9 +141,12 @@ def load(path):
     except (OSError, UnicodeDecodeError):
         raise ConfigError("config.unreadable") from None
     try:
-        return json.loads(text)
+        data = json.loads(text)
     except json.JSONDecodeError:
         raise ConfigError("config.unreadable") from None
+    if isinstance(data, dict) and "layout" not in data and set(data) == KEYS - {"layout"}:
+        data["layout"] = "us"
+    return data
 
 
 def save(path, data):
