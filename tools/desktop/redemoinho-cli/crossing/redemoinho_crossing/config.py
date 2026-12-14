@@ -114,7 +114,7 @@ def default(outputs):
             "crossing": {"output": output["name"], "edge": "bottom", "from_mm": start,
                          "to_mm": round(min(monitor_mm, start + width), 1),
                          "monitor_width_mm": None if output["width_mm"] else monitor_mm},
-            "mode": "absolute", "speed": 1.0, "push_px": 40, "layout": "us"}
+            "mode": "absolute", "speed": 1.0, "push_px": 40, "layout": "br"}
 
 
 def with_physical(output, crossing):
@@ -145,7 +145,7 @@ def load(path):
     except json.JSONDecodeError:
         raise ConfigError("config.unreadable") from None
     if isinstance(data, dict) and "layout" not in data and set(data) == KEYS - {"layout"}:
-        data["layout"] = "us"
+        data["layout"] = "br"
     return data
 
 
