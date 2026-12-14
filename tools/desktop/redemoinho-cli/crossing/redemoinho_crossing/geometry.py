@@ -10,13 +10,23 @@ RETURN_PIXELS = 20
 class Layout:
     """The stretch of the edge that leads to the target."""
 
-    def __init__(self, config, mm_per_pixel):
+    def __init__(self, config, mm_per_pixel, host=None):
         self.edge = config["crossing"]["edge"]
         self.horizontal = self.edge in ("top", "bottom")
         self.mm_per_pixel = mm_per_pixel
+        self.host = host
+        self.mode = config.get("mode", "absolute")
         self.width_mm = config["target"]["width_mm"]
         self.height_mm = config["target"]["height_mm"]
         self.offset_mm = config["target"]["offset_mm"]
+        self.screens = [(0.0, 0.0, self.width_mm, self.height_mm)]
+        for screen in config["target"].get("screens", []):
+            self.screens.append((screen["x_mm"], screen["y_mm"],
+                                 screen["width_mm"], screen["height_mm"]))
+        self.min_x = min(x for x, y, width, height in self.screens)
+        self.min_y = min(y for x, y, width, height in self.screens)
+        self.max_x = max(x + width for x, y, width, height in self.screens)
+        self.max_y = max(y + height for x, y, width, height in self.screens)
         self.from_mm = config["crossing"]["from_mm"]
         self.to_mm = config["crossing"]["to_mm"]
         self.start = round(self.from_mm / mm_per_pixel)
@@ -47,7 +57,7 @@ class Pointer:
     def __init__(self, layout, entry, speed=1.0):
         """`entry` is the pixel along the strip where it crossed."""
         self.layout = layout
-        self.scale = layout.mm_per_pixel * speed
+        self.scale_x, self.scale_y = self.scales(speed)
         along = layout.from_mm + entry * layout.mm_per_pixel - layout.offset_mm
         x = layout.width_mm if layout.edge == "left" else 0.0
         y = layout.height_mm if layout.edge == "top" else 0.0
@@ -60,17 +70,31 @@ class Pointer:
     def along_mm(self):
         return self.layout.offset_mm + (self.x if self.layout.horizontal else self.y)
 
+    def scales(self, speed):
+        """Physical millimetres on the target per host pixel, for x and y."""
+        layout = self.layout
+        if layout.host is None:
+            return layout.mm_per_pixel * speed, layout.mm_per_pixel * speed
+        width, height = layout.host["width"], layout.host["height"]
+        if layout.mode == "relative":
+            return (layout.width_mm / width * speed, layout.height_mm / height * speed)
+        return (layout.host["width_mm"] / width * speed,
+                layout.host["height_mm"] / height * speed)
+
     def move(self, dx, dy, dragging=False):
         """Applies a movement in host pixels. False means it went back to the host."""
         layout = self.layout
-        x = self.x + dx * self.scale
-        y = self.y + dy * self.scale
-        outward = {"bottom": y < 0, "top": y > layout.height_mm,
-                   "right": x < 0, "left": x > layout.width_mm}[layout.edge]
-        self.x = min(max(x, 0.0), layout.width_mm)
-        self.y = min(max(y, 0.0), layout.height_mm)
+        x = self.x + dx * self.scale_x
+        y = self.y + dy * self.scale_y
+        outward = {"bottom": y < layout.min_y, "top": y > layout.max_y,
+                   "right": x < layout.min_x, "left": x > layout.max_x}[layout.edge]
+        self.x = min(max(x, layout.min_x), layout.max_x)
+        self.y = min(max(y, layout.min_y), layout.max_y)
         return not (outward and not dragging and layout.from_mm <= self.along_mm() <= layout.to_mm)
 
     def absolute(self):
-        return (round(self.x / self.layout.width_mm * ABSOLUTE_MAX),
-                round(self.y / self.layout.height_mm * ABSOLUTE_MAX))
+        layout = self.layout
+        width = layout.max_x - layout.min_x
+        height = layout.max_y - layout.min_y
+        return (round((self.x - layout.min_x) / width * ABSOLUTE_MAX),
+                round((self.y - layout.min_y) / height * ABSOLUTE_MAX))

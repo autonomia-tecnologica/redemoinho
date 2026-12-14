@@ -181,7 +181,7 @@ def serve(ctx, port):
             continue
         monitor = config.with_physical(output.describe(), data["crossing"])
         pixels, millimetres = config.along(data["crossing"]["edge"], monitor)
-        layout = Layout(data, millimetres / pixels)
+        layout = Layout(data, millimetres / pixels, monitor)
         edge = Edge(session)
         crossing = Crossing(edge, layout, link, data["speed"], data["push_px"],
                             lambda key: ctx.out.say(ctx.t(key)))
