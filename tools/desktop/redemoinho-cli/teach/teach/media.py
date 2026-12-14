@@ -34,6 +34,13 @@ ANIMATIONS = (
         "preset": "cards-table",
         "stage": "table",
     },
+    {
+        "name": "anim:carmen",
+        "label": "semente no Carmenitas",
+        "file": "stage.html",
+        "preset": "carmen-seed",
+        "stage": "carmen",
+    },
 )
 
 

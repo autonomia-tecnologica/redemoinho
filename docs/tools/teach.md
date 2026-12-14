@@ -10,7 +10,7 @@ Quando a pessoa disser **“quero usar a teach-helper”** e passar definições
 animação, vídeo ou foto, é esta ferramenta. As mídias entram no pool
 (`~/Videos/teach-helper/pool/`), a lesson aponta os assets e stages, e a
 seleção é o motor de mídias (veja abaixo): `Ctrl+3` abre no último slide, as
-setas trocam. As animações embutidas `anim:hand` e `anim:table` são páginas web,
+setas trocam. As animações embutidas `anim:hand`, `anim:table` e `anim:carmen` são páginas web,
 não arquivos de vídeo.
 
 A estética é uma só: dark mode com os tons do Autonomia, cor chapada, luz
@@ -142,7 +142,7 @@ mexe nas janelas) traz a lousa de volta. O ponteiro do mouse não aparece na gra
 |---|---|
 | `image` | arquivo do pool: png, jpg, webp, gif, svg |
 | `video` | arquivo do pool: mp4, webm, mov, m4v |
-| `anim` | animação web embutida (palco 3D): `anim:hand`, `anim:table` |
+| `anim` | animação web embutida (palco 3D): `anim:hand`, `anim:table`, `anim:carmen` |
 
 A ordem é fixa: animações primeiro, depois o pool em ordem alfabética. Quem dirige
 é você, à mão: `→`/`↓` avança, `←`/`↑` volta. Não há transição automática entre
@@ -204,7 +204,7 @@ com a data e a hora no nome (`AAAA-MM-DD HH-MM-SS.mp4`), um por gravação.
 `Ctrl+Shift+Enter` pausa a gravação, não a aula; use quando precisar resolver
 algo sem gravar.
 
-Para fechar a lousa e o OBS que a ferramenta abriu:
+Para fechar a lousa, o guia de estudo e o OBS que a ferramenta abriu:
 
 ```sh
 redemoinho teach stop
@@ -318,7 +318,7 @@ decidido; o YouTube não é o arquivo.
 - `board/`: lousa (`board.js`, `draw.js` tinta, mídia e animações; nunca desenha a vinheta nem a pausa).
 - `board/curtain.html|js|css` e `curtain-core.js`: a curtain (fonte de navegador transparente que fecha, deixa trocar tudo por baixo e abre; pausa e vinheta vivem nela, com o morse). Fases em `curtain-core.js` (puro), testes em `board/test/` (`node --test board/test/*.test.js`).
 - `board/anim/`: palco 3D genérico (`stage.html`) e presets.
-- `board/anim/presets/`: `cards-hand` e `cards-table`.
+- `board/anim/presets/`: `cards-hand`, `cards-table` e `carmen-seed`.
 - `board/anim/shared/`: `card.glb`, `clip-test.glb` e o gerador.
 - `board/anim/vendor/`: Three.js 0.187.0 e GLTFLoader locais, sem CDN.
 - `obs/`: coleção e perfil do OBS.
