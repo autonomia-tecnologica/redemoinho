@@ -543,5 +543,35 @@ class RealManifestTests(unittest.TestCase):
                 self.assertTrue(app["upstream"].startswith("http"))
 
 
+WAYBAR = ROOT / "dotfiles" / "home" / ".config" / "waybar"
+# arch-264: na barra, os únicos atalhos de app são terminal, Firefox, e-mail e pasta.
+BAR_LAUNCHERS = {
+    "custom/terminal": "ghostty", "custom/browser": "firefox",
+    "custom/email": "thunderbird", "custom/files": "dolphin",
+}
+# Clique que não é atalho de app: menu e energia do próprio repo e ajuste de rede e áudio.
+BAR_OTHER_CLICKS = {"~/.local/bin/sway-menu", "~/.local/bin/sway-power", "ghostty -e nmtui",
+                    "pavucontrol --tab=2"}
+
+
+def waybar_config(name: str) -> dict:
+    text = (WAYBAR / name).read_text(encoding="utf-8")
+    return json.loads("\n".join(line for line in text.splitlines() if not line.lstrip().startswith("//")))
+
+
+class StatusBarLogosTests(unittest.TestCase):
+    def test_bar_launchers_are_only_the_four(self):
+        bars = [waybar_config(name) for name in ("config.jsonc", "top.jsonc")]
+        launchers = [module for bar in bars for module in bar.get("modules-center", [])]
+        self.assertEqual(sorted(launchers), sorted(BAR_LAUNCHERS))
+        for bar in bars:
+            for name, module in bar.items():
+                click = module.get("on-click") if isinstance(module, dict) else None
+                if click is None:
+                    continue
+                with self.subTest(module=name):
+                    self.assertIn(click, {BAR_LAUNCHERS.get(name)} | BAR_OTHER_CLICKS)
+
+
 if __name__ == "__main__":
     unittest.main()
