@@ -8,6 +8,7 @@ role passa a usar `community.*` sem declarar, ou quando a declaração perde a v
 from __future__ import annotations
 
 import re
+import unittest
 from pathlib import Path
 
 import yaml
@@ -32,20 +33,25 @@ def _used() -> set[str]:
     return names
 
 
-def test_every_used_collection_is_declared() -> None:
-    missing = _used() - set(_declared())
-    assert not missing, f"declare em ansible/requirements.yml: {sorted(missing)}"
+class Requirements(unittest.TestCase):
+    def test_every_used_collection_is_declared(self) -> None:
+        missing = _used() - set(_declared())
+        assert not missing, f"declare em ansible/requirements.yml: {sorted(missing)}"
 
 
-def test_declared_collection_has_an_exact_version() -> None:
-    for name, version in _declared().items():
-        assert isinstance(version, str) and version, f"{name} sem versão exata"
+    def test_declared_collection_has_an_exact_version(self) -> None:
+        for name, version in _declared().items():
+            assert isinstance(version, str) and version, f"{name} sem versão exata"
 
 
-def test_ansible_core_is_declared_for_pacman() -> None:
-    packages = [
-        line.strip()
-        for line in CORE_DEPS.read_text(encoding="utf-8").splitlines()
-        if line.strip() and not line.lstrip().startswith("#")
-    ]
-    assert "ansible-core" in packages
+    def test_ansible_core_is_declared_for_pacman(self) -> None:
+        packages = [
+            line.strip()
+            for line in CORE_DEPS.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        assert "ansible-core" in packages
+
+
+if __name__ == "__main__":
+    unittest.main()
