@@ -1,7 +1,7 @@
 # Freio determinístico
 
 `security/` é a camada de freio da CLI `redemoinho`: o motor instalado que transforma a regra declarada
-em bloqueio. É código, não texto de regra. A regra canônica é o JSONL em `docs/decisions/data/`; o
+em bloqueio. É código, não texto de regra. A regra canônica é o JSONL em `decisions/data/`; o
 texto em `docs/harness/` é histórico para pessoas. A política, as garantias e os riscos aceitos estão
 em [`SECURITY.md`](../../../../SECURITY.md).
 

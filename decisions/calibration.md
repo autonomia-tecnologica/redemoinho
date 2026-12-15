@@ -6,7 +6,7 @@ está por fazer, e ela pode mudar o critério depois.
 
 ## Os quatro destinos
 
-1. **Constituição**: um princípio. Vale para o projeto inteiro, sem citar arquivo, ferramenta,
+1. **Princípio raiz**: um princípio. Vale para o projeto inteiro, sem citar arquivo, ferramenta,
    comando ou número, e continua valendo se amanhã não existir IA.
 2. **Regra geral**: mais explícita que o princípio, sem dizer com o quê. Vale para qualquer
    ferramenta ou serviço, sem nomes.
@@ -32,13 +32,13 @@ ideia por linha; frase composta de duas ideias vira duas linhas.
 
 | nível | linha |
 |---|---|
-| constituição | Na dúvida, recusa. |
+| princípio raiz | Na dúvida, recusa. |
 | regra geral | Segredo nunca aparece em claro: nem no chat, nem em argumento de comando, nem em arquivo. |
 | lei | Os segredos ficam num cofre cifrado na instância, aberto por chave que mora fora do repo. |
 | não é decisão | O pre-commit roda o gitleaks e bloqueia se a ferramenta faltar. |
 
 **Ações**: "Antes de qualquer ação com efeito, a pessoa vê o que muda, o risco e como voltar, e aceita
-ou recusa" é constituição, porque vale para a IA e para as ferramentas. "Exceção a um freio precisa
+ou recusa" é princípio raiz, porque vale para a IA e para as ferramentas. "Exceção a um freio precisa
 ser aprovada pela pessoa" fica perto dela; não há diferença de nível a fingir entre as duas. Abaixo,
 a lei de IA "a sessão de IA não roda root: pede, mostra o comando inteiro e espera" faz sentido.
 

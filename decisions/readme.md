@@ -1,7 +1,7 @@
 # Decisões como estado
 
 As decisões do arquiteto e as regras do harness têm fonte canônica nos arquivos JSONL desta pasta:
-um nó por decisão, em três níveis (constituição, regra geral e lei). O que não é decisão fica no
+um nó por decisão, em três níveis (princípio raiz, regra geral e lei). O que não é decisão fica no
 arquivo morto, com o motivo e o destino. O critério do corte está em [`calibration.md`](calibration.md).
 Os arquivos Markdown são documentação para pessoas, não fontes de
 regras para LLMs. O `topic` é a chave de conflito: decisões sobre o mesmo assunto usam o mesmo `topic`.
@@ -14,41 +14,41 @@ regras para LLMs. O `topic` é a chave de conflito: decisões sobre o mesmo assu
 | `archive/*.jsonl` | o que saiu do estado ativo; não é lido pelo validador nem pela tela |
 | `endorsements.jsonl` | o selo do idealizador: os textos que ele aprovou; informa e não decide |
 | `instance/decisions/reviews.jsonl` | a revisão do arquiteto, na instância: aprovação ou reprovação com nota |
-| `../../ARCH.md` | entrada de arquitetura e segurança; o formato dos registros está neste documento |
+| `../ARCH.md` | entrada de arquitetura e segurança; o formato dos registros está neste documento |
 | `tools/desktop/redemoinho-cli/redemoinho_cli/features/decisions/validate.py` | o freio: schema, ids, pai, fonte e citação; e o relatório de leitura |
 | `tools/desktop/redemoinho-cli/redemoinho_cli/features/decisions/importer.py` | ferramenta de importação das extrações para `data/` |
 | `tests/test_decisions.py` | o teste que roda a validação no estado versionado |
 
 ## Domínios
 
-O estado ativo tem seis arquivos. O arquivo é o domínio: é a unidade que se lê, revisa e injeta
+O estado ativo tem quatro arquivos. O arquivo é o domínio: é a unidade que se lê, revisa e injeta
 numa sessão. Cada nó mora em um domínio só; na dúvida entre dois, vale o primeiro da lista que o
-aceita, na ordem da tabela.
+aceita, na ordem da tabela. Regra que vale dentro de uma pasta só não é estado: mora no código,
+teste ou doc da pasta.
 
 | arquivo | o que pertence | o que não pertence |
 |---|---|---|
-| `constitution.jsonl` | a constituição: princípio que vale para o projeto inteiro, raramente muda e continua valendo se amanhã não existir IA; só `principle`, sempre raiz | caminho, ferramenta, comando, versão, número ou orientação de IA |
 | `security.jsonl` | segredo e chave, privilégio (sudo e root), acesso e identidade, permissão da sessão, exposição de rede, modelo de ameaça, procedência e validação de entrada | organização de pastas, estilo ou fluxo da sessão, mesmo que citem segurança como motivo |
-| `architecture.jsonl` | o desenho do repo e da rede que cruza pastas: dependência, dono único por efeito, definição e instância, deploy, CLI e extensões, linguagens, código, documentação e escrita | como a sessão de IA trabalha, regra de uma pasta só e aparência |
+| `architecture.jsonl` | o desenho do repo e da rede que cruza pastas: dependência, dono único por efeito, definição e instância, deploy, CLI e extensões, linguagens, código, documentação e escrita, e os princípios raiz do projeto inteiro | como a sessão de IA trabalha, regra de uma pasta só e aparência |
 | `harness.jsonl` | a parte de IA, separada do projeto: os princípios de IA (custo, abstração delegada, código pela IA, acesso, interação estruturada, viés) e como a sessão trabalha com a pessoa (Fila e backlog, modelos, teste e validação pela IA, commit e contexto) | o desenho do código (arquitetura) e o que é privilégio ou segredo (segurança) |
-| `layers.jsonl` | regra que vale dentro de uma pasta de topo só (`apps`, `services`, `ansible`, `tools`, `dotfiles`, a oficina em `docs/workshop`), com `scope` `folder:<pasta>` | regra que cruza pastas e a marca |
 | `brand.jsonl` | marca e tema: identidade visual, tokens, cor, tipografia, logos e o tema das superfícies (inclusive as cores da CLI) | validação de SVG e procedência de logo como defesa, que são segurança |
 
-O prefixo do id é a origem do registro (`arch-`, `har-`, `sec-`, `layer-`, `svc-`), não o domínio:
-um nó movido de arquivo mantém o id, e a revisão continua valendo se o texto não mudou. Nó novo usa
-o prefixo do domínio em que nasce. O `topic` é a chave de conflito.
+O prefixo do id é a origem do registro (`arch-`, `har-`, `sec-`, além dos antigos `con-`, `layer-`
+e `svc-` em nós movidos), não o domínio: um nó movido de arquivo mantém o id, e a revisão continua
+valendo se o texto não mudou. Nó novo usa o prefixo do domínio em que nasce. O `topic` é a chave de
+conflito.
 
-O `scope` diz onde a regra se aplica e acompanha o domínio (`manifesto` na constituição,
-`security`, `arch`, `harness`, `folder:<pasta>` e `folder:brand`). Os valores `readme` e `outro`
-são origem antiga e só aparecem em nó já aprovado; mudam quando a pessoa editar o nó.
+O `scope` diz onde a regra se aplica e acompanha o domínio (`security`, `arch`, `harness` e
+`folder:brand`). Os valores `manifesto`, `readme`, `outro` e `folder:<pasta>` são origem antiga e
+só aparecem em nó já aprovado; mudam quando a pessoa editar o nó.
 
 ## Níveis
 
 O nível sai do `kind` e do arquivo, do mais alto para o mais baixo:
 
-1. **Constituição**: `principle` em `constitution.jsonl`. Um princípio do projeto inteiro, sem citar
-   arquivo, ferramenta, comando ou número.
-2. **Regra geral**: `principle` num domínio. Mais explícita que o princípio, sem dizer com o quê.
+1. **Princípio raiz**: `principle` sem pai em `architecture.jsonl`. Um princípio do projeto inteiro,
+   sem citar arquivo, ferramenta, comando ou número.
+2. **Regra geral**: `principle` com pai num domínio. Mais explícita que o princípio, sem dizer com o quê.
 3. **Lei**: `rule` ou `constraint`. A escolha concreta, que poderia ter sido outra; aqui se citam
    nomes. `constraint` é a lei que é um limite, de preferência com freio em código (`enforced_by`).
 
@@ -56,10 +56,10 @@ Na parte de IA (`harness.jsonl`), o `principle` sem pai é um **princípio de IA
 separada; o resto segue os mesmos níveis.
 
 O `parent` liga cada linha à de cima, e a linha precisa sair logicamente dela. Ele pode cruzar
-arquivos (uma lei de um domínio pende de uma regra geral de outro ou da constituição), com duas
-travas no validador: a constituição só tem raízes, e nenhum nó fora de `harness.jsonl` pende de um
-nó da parte de IA, para o projeto continuar de pé se ela for apagada. Todo nó ativo sobe até um
-princípio da constituição ou da parte de IA (o teste `tests/test_decisions.py` confere).
+arquivos (uma lei de um domínio pende de uma regra geral de outro ou de um princípio raiz), com uma
+trava no validador: nenhum nó fora de `harness.jsonl` pende de um nó da parte de IA, para o projeto
+continuar de pé se ela for apagada. Todo nó ativo sobe até um princípio raiz de `architecture.jsonl`
+ou da parte de IA (o teste `tests/test_decisions.py` confere).
 
 ## Estado enxuto
 
@@ -72,8 +72,8 @@ de revisão lê só `data/`; o arquivo morto serve para consulta e restauração
 
 ## Revisão como legislador
 
-`redemoinho decisions review` revisa de cima para baixo, um nível por vez: primeiro a constituição
-inteira, depois as regras gerais, depois as leis do projeto; a parte de IA vem depois, marcada como
+`redemoinho decisions review` revisa de cima para baixo, um nível por vez: primeiro os princípios
+raiz do projeto inteiro, depois as regras gerais, depois as leis; a parte de IA vem depois, marcada como
 separada do projeto, com os mesmos três níveis. A primeira tela lista os níveis, cada um com
 quantas linhas faltam; Enter abre o nível, com o texto de cada linha em primeiro lugar, o nível, o
 estado nas cores da CLI e o id discreto no fim. Enter abre o item: acima dele aparecem, só como

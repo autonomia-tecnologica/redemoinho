@@ -1,6 +1,6 @@
 """Canonical decisions and the person's review ledger.
 
-The decisions live in `docs/decisions/data/*.jsonl`, read through the package's own validator
+The decisions live in `decisions/data/*.jsonl`, read through the package's own validator
 (`validate.py`), so the screen and the validation never disagree about a record.
 The review is a separate, append-only ledger at `instance/decisions/reviews.jsonl`: one JSON object per
 line, never inside `data/` (that folder is parsed as decisions). The last line for a decision wins,
@@ -28,7 +28,7 @@ from redemoinho_cli.features.decisions import validate as decisions_validate
 from redemoinho_cli.base.i18n import t
 
 REPO_ROOT = Path(__file__).resolve().parents[6]
-DATA_DIR = REPO_ROOT / "docs" / "decisions" / "data"
+DATA_DIR = REPO_ROOT / "decisions" / "data"
 REVIEWS = seal.REVIEWS
 
 APPROVED = "approved"
@@ -163,7 +163,7 @@ def load_decisions(data_dir=None, root=None):
         data_dir = Path(data_dir)
         if root is None:
             try:
-                root = data_dir.resolve().parents[2]
+                root = data_dir.resolve().parents[1]
             except IndexError:
                 root = REPO_ROOT
     root = Path(REPO_ROOT if root is None else root)

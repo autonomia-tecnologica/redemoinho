@@ -127,10 +127,10 @@ Aprofundar: [`harness/rules/glossary.md`](harness/rules/glossary.md).
 ### ARCH.md
 
 Arquivo na raiz que explica o formato e o fluxo das decisões em JSONL. As decisões canônicas ficam
-em `docs/decisions/data/`; o mapa descritivo para pessoas fica em `docs/architecture.md`.
+em `decisions/data/`; o mapa descritivo para pessoas fica em `docs/architecture.md`.
 
 Aprofundar: [`../ARCH.md`](../ARCH.md), [`architecture.md`](architecture.md) e
-[`decisions/readme.md`](decisions/readme.md).
+[`decisions/readme.md`](../decisions/readme.md).
 
 ### Arquiteto
 
@@ -140,7 +140,7 @@ propõe) e o arquiteto decide se usa. Decisões, comandos e diffs chegam a ele p
 `redemoinho backlog`.
 
 Aprofundar: `MANIFESTO.md` (itens 4, 5 e 7), [`architecture.md`](architecture.md) e o estado canônico em
-[`decisions/readme.md`](decisions/readme.md).
+[`decisions/readme.md`](../decisions/readme.md).
 
 ### Autonomia Tecnológica
 

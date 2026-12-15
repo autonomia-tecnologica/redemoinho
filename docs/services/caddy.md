@@ -1,6 +1,6 @@
 # caddy (NAS, entrada única da rede)
 
-Pela decisão arquitetural registrada em `docs/decisions/data/*.jsonl`, o ponto único de entrada
+Pela decisão arquitetural registrada em `decisions/data/*.jsonl`, o ponto único de entrada
 da rede é o Caddy do NAS; a alternativa, quando o NAS não atende, cai na VPS; o desktop não roda Caddy.
 Este doc descreve o container do Caddy do NAS. Ele escuta só no IP da tailnet do próprio nó, porque usa
 `network_mode: host` e o Caddyfile do nó faz `bind` nesse IP (`desktop-nas.caddy`). Quem decide o nó de

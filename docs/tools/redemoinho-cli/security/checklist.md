@@ -2,7 +2,7 @@
 
 Leia antes de fechar a fatia. Cada item aponta a regra que já existe e a prova que a sustenta; o
 checklist não cria política. A regra canônica está em
-[`docs/decisions/data/*.jsonl`](../../../decisions/data/), os bloqueios no
+[`decisions/data/*.jsonl`](../../../../decisions/data), os bloqueios no
 [`enforced.yaml`](../../../harness/enforced.yaml) e os limites no
 [`SECURITY.md`](../../../../SECURITY.md). O índice do freio está em [`security.md`](security.md).
 
@@ -38,14 +38,14 @@ checklist não cria política. A regra canônica está em
   - Conferir: o teste roda sem janela, diálogo, som, notificação nem navegador visível; quando toca
     config, estado ou harness, usa `HOME`, `WS_STATE`, `AT_WS_CONFIG`, `AT_HARNESS_DIR` ou
     `AT_HARNESS_STATE` temporários.
-  - Prova: [`docs/decisions/data/*.jsonl`](../../../decisions/data/);
+  - Prova: [`decisions/data/*.jsonl`](../../../../decisions/data);
     `python3 -m unittest discover -s tests/tools/desktop/redemoinho-cli -p 'test_architecture*.py'`; o `setUp` de
     [`tests/test_harness.py`](../../../../tests/tools/desktop/redemoinho-cli/test_harness.py) e de
     [`tests/test_settings.py`](../../../../tests/tools/desktop/redemoinho-cli/test_settings.py) aponta para um diretório temporário.
 
 - [ ] **5. Scan de segredo antes do commit.**
   - Conferir: o scan rodou no diff e não achou segredo; se achou, o relato diz onde, nunca o valor.
-  - Prova: [`docs/decisions/data/*.jsonl`](../../../decisions/data/),
+  - Prova: [`decisions/data/*.jsonl`](../../../../decisions/data),
     [`docs/harness/rules/commits.md`](../../../harness/rules/commits.md) e
     [`enforced.yaml`](../../../harness/enforced.yaml) F01 (`tipo: hook`; a implementação do hook ainda é
     proposta, então hoje a prova é a leitura do diff).
@@ -61,5 +61,5 @@ checklist não cria política. A regra canônica está em
 ## Registro
 
 Pendência de freio em código vira item de `Segurança` no backlog, como as
-[`decisões`](../../../decisions/data/) já determinam. O checklist não é um segundo freio: ele só reúne
+[`decisões`](../../../../decisions/data) já determinam. O checklist não é um segundo freio: ele só reúne
 a prova que a fatia precisa deixar.
