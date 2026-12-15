@@ -1,7 +1,7 @@
 # Formato de `docs/architecture.md`
 
 `docs/architecture.md` é uma projeção de arquitetura do Redemoinho: pastas, direção das dependências e dono de cada
-efeito. As decisões canônicas moram em `docs/decisions/data/*.jsonl`; este arquivo registra a estrutura esperada desta projeção.
+efeito. As decisões canônicas moram em `decisions/data/*.jsonl`; este arquivo registra a estrutura esperada desta projeção.
 
 ## Arquivo
 

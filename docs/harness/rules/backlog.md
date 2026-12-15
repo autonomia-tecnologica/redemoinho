@@ -1,6 +1,6 @@
 # Backlog: mecânica
 
-A regra canônica é a decisão no JSONL (`docs/decisions/data/`); aqui fica a mecânica que precisa de
+A regra canônica é a decisão no JSONL (`decisions/data/`); aqui fica a mecânica que precisa de
 contexto.
 
 ## Formato
@@ -72,7 +72,7 @@ contexto.
 
 ## Arquivo de decisões da pessoa
 
-- Decisões e regras arquiteturais vivem em `docs/decisions/data/*.jsonl`, um registro por linha; esse
+- Decisões e regras arquiteturais vivem em `decisions/data/*.jsonl`, um registro por linha; esse
   é o estado canônico versionado. `ARCH.md` explica a arquitetura e aponta para o estado, sem manter
   uma cópia de decisões.
 - Cada decisão tem `topic` estável, estado, texto e evidência conforme `ARCH.md`.

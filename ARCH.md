@@ -1,7 +1,7 @@
 # Arquitetura
 
 Entrada do repositório: leia antes de mexer. Resume a arquitetura e a segurança em bullets curtos. O
-detalhe fica em `docs/architecture.md` e as regras canônicas em `docs/decisions/data/*.jsonl`. Este
+detalhe fica em `docs/architecture.md` e as regras canônicas em `decisions/data/*.jsonl`. Este
 arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 
 ## O que é
@@ -14,7 +14,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 
 ## Ordem de leitura e fonte de verdade
 
-- `MANIFESTO.md` → `docs/decisions/data/*.jsonl` → `ARCH.md` → `README.md` e `docs/` → código e testes.
+- `MANIFESTO.md` → `decisions/data/*.jsonl` → `ARCH.md` → `README.md` e `docs/` → código e testes.
 - O JSONL é a fonte; Markdown documenta e se corrige a partir dele, nunca o contrário.
 - `docs/` é para pessoas; não carrega regra para agente.
 - `SECURITY.md` é detalhe opcional: os invariantes de segurança estão aqui.
@@ -27,6 +27,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - `tools/`: ferramentas avulsas, uma por pasta, incluindo a CLI `redemoinho`.
 - `dotfiles/`: ambiente do desktop; `home/` espelha o `$HOME`.
 - `brand/`: dado da marca (tokens, ícones, manifesto e markdown); o código executável mora em `apps/brand-generator/`. É a montante das superfícies visuais.
+- `decisions/`: estado canônico em JSONL, revisão e arquivo morto; `docs/` é só documentação para pessoas.
 - `deps/`: dependências por ecossistema (`arch/`, `python/`, `pins/`).
 - `tests/`: freios de arquitetura, decisão, segurança e formato.
 - `instance/`: dado individual, fora do git público.
@@ -103,7 +104,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - Arquivo-fonte até 600 linhas; acima disso, quebre em módulos.
 - `make lint`, `make test` e `make check` são a validação; a CI roda a mesma sequência.
 - Decisão nova entra primeiro no JSONL; documento é atualizado depois.
-- Mudou pasta, dono ou dívida, o JSONL muda no mesmo commit.
+- Decisão nova ou alterada muda o JSONL no mesmo commit; pasta, dono ou dívida que não altera decisão fica no código, teste e doc.
 - O projeto é modelo de referência, não produto: não guarda código de transição suave e atualizar
   pode quebrar o uso.
 
@@ -111,5 +112,5 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 
 - `docs/architecture.md`: mapa completo, pastas, donos, eventos, ciclo de vida e dívidas.
 - `docs/tools/forced-harness.md`: papel, fronteira e ACP do app de controle determinístico.
-- `docs/decisions/readme.md`: formato e fluxo dos registros JSONL.
+- `decisions/readme.md`: formato e fluxo dos registros JSONL.
 - `SECURITY.md`: modelo de ameaça e invariantes em detalhe.

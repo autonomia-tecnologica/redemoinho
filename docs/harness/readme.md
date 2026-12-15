@@ -1,8 +1,8 @@
 # Harness
 
 Este diretório reúne documentação humana sobre o harness. As decisões e regras canônicas ficam em
-[`../decisions/data/`](../decisions/data/), o formato dos registros está em
-[`../decisions/readme.md`](../decisions/readme.md), e a entrada do repositório é o
+[`decisions/data/`](../../decisions/data), o formato dos registros está em
+[`decisions/readme.md`](../../decisions/readme.md), e a entrada do repositório é o
 [`ARCH.md`](../../ARCH.md).
 
 O `HARNESS.md` não existe mais. O harness instalado guarda só a política

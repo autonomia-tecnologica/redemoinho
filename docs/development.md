@@ -1,7 +1,7 @@
 # Padrões de desenvolvimento
 
 Este é o padrão do repositório inteiro, não de uma pasta. A escolha de linguagem por contexto é decisão
-do arquiteto e está em [`docs/decisions/data/*.jsonl`](decisions/readme.md): Python para scripts gerais e
+do arquiteto e está em [`decisions/data/*.jsonl`](../decisions/readme.md): Python para scripts gerais e
 backend web; frontend em HTML, CSS e JavaScript puro, de preferência; Rust para código de desempenho;
 Kotlin para Android; bash permitido, mas desencorajado. Dependência é permitida em qualquer contexto,
 com a aprovação do dono e a finalidade declarada em `deps/` (ver [`deps.md`](deps.md)). Vale para código novo e para o que for

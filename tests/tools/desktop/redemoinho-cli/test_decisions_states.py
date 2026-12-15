@@ -3,7 +3,7 @@
 Pending, stale (alterada), rejected and approved are painted with the CLI scheme of
 `redemoinho_cli/base/colors.py`: brand accent, orange warning, red error and a quiet green. A
 rejected decision stays in the state but every agent-facing view leaves it out, even after an edit.
-Every decision is synthetic and lives in a temporary `docs/decisions/`; the screen is headless.
+Every decision is synthetic and lives in a temporary `decisions/`; the screen is headless.
 """
 import asyncio
 import contextlib

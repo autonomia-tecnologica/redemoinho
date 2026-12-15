@@ -33,14 +33,14 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 - [`MANIFESTO.md`](MANIFESTO.md): por que o projeto existe; só o idealizador edita.
 - [`ARCH.md`](ARCH.md): arquitetura e segurança em bullets, a entrada do repositório.
 - [`docs/architecture.md`](docs/architecture.md): mapa completo, pastas, donos e dívidas.
-- [`docs/decisions/readme.md`](docs/decisions/readme.md): decisões como estado JSONL.
+- [`decisions/readme.md`](decisions/readme.md): decisões como estado JSONL.
 
 ## Como a pessoa trabalha com a IA
 
 - O canal é o `redemoinho backlog`; a **Fila** é a aba `queue` da sessão, com o que decidir, rodar e
   avaliar, na ordem recomendada. O backlog é o banco de tarefas; a Fila é a sessão. Decisão, comando
   e diff vão para a Fila, nunca soltos no chat.
-- As regras são os registros JSONL em `docs/decisions/data/`, consultados por `redemoinho decisions`.
+- As regras são os registros JSONL em `decisions/data/`, consultados por `redemoinho decisions`.
 - A IA implementa, testa e valida; segurança, arquitetura, push e deploy são da pessoa.
 - O controle determinístico é o `forced-harness`: uma TUI agnóstica que orquestra backlog, plano e
   tarefa e chama Claude, Codex e OpenCode como subagentes.
@@ -56,6 +56,7 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 | `dotfiles/` | [`docs/dotfiles/dotfiles.md`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
 | `brand/` | [`docs/brand/brand.md`](docs/brand/brand.md) | dado da marca: tokens, símbolo, ícones e markdown; o código gerador mora em `apps/brand-generator/` |
 | `deps/` | [`docs/deps.md`](docs/deps.md) | dependências por ecossistema: Arch, Python e pins |
+| `decisions/` | [`decisions/readme.md`](decisions/readme.md) | estado canônico das decisões em JSONL, revisão e arquivo morto |
 
 ## Documentos de base
 

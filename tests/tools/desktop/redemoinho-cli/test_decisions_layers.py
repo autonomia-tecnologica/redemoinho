@@ -1,6 +1,6 @@
 """The review "as a legislator" (redemoinho_cli/features/decisions/layers.py): layer by layer, text first.
 
-The project's constitution, general rules and laws come first, the AI part after, marked as
+The project's root principles, general rules and laws come first, the AI part after, marked as
 separate; a line shows the lines it comes from as context. Synthetic state in a temporary folder;
 the screen is headless.
 """
@@ -17,7 +17,7 @@ from redemoinho_cli.base.i18n import t
 
 class LayerTest(StateFixture):
     def test_layers_come_in_legislator_order_and_the_ai_part_is_apart(self):
-        rows = [("constitution.jsonl", record("con-001", kind="principle", text="Princípio.")),
+        rows = [("architecture.jsonl", record("con-001", kind="principle", text="Princípio.")),
                 ("architecture.jsonl", record("arq-001", kind="principle", text="Geral.",
                                               parent="con-001")),
                 ("architecture.jsonl", record("arq-002", text="Lei.", parent="arq-001")),
@@ -29,7 +29,7 @@ class LayerTest(StateFixture):
         for name in {name for name, _row in rows}:
             body = []
             for number, (_name, row) in enumerate([r for r in rows if r[0] == name], 1):
-                row["source"] = {"file": f"docs/decisions/data/{name}",
+                row["source"] = {"file": f"decisions/data/{name}",
                                  "lines": f"{number}-{number}"}
                 body.append(json.dumps(row, ensure_ascii=False))
             (self.data / name).write_text("\n".join(body) + "\n", encoding="utf-8")
@@ -92,7 +92,8 @@ class LayerScreenTest(StateFixture):
         self.drive(body)
 
     def test_the_first_screen_lists_the_layers_in_order(self):
-        self.write([record("arq-001", kind="principle", text="Geral."),
+        self.write([record("arq-000", kind="principle", text="Raiz."),
+                    record("arq-001", kind="principle", text="Geral.", parent="arq-000"),
                     record("arq-002", text="Lei.", parent="arq-001")])
         from redemoinho_cli.features.decisions.tui import app as decisions_tui
         app = decisions_tui.DecisionsApp(data_dir=self.data, reviews_path=self.reviews)
@@ -100,10 +101,10 @@ class LayerScreenTest(StateFixture):
         async def body(app, pilot):
             self.assertEqual(type(app.screen).__name__, "LayersScreen")
             self.assertEqual([key for key, _group in app.screen.entries],
-                             [(layers.PROJECT, layers.GENERAL), LAW])
+                             [(layers.PROJECT, layers.TOP), (layers.PROJECT, layers.GENERAL), LAW])
             await pilot.press("enter")
             await pilot.pause(0.2)
-            self.assertEqual(app.screen.key, (layers.PROJECT, layers.GENERAL))
+            self.assertEqual(app.screen.key, (layers.PROJECT, layers.TOP))
 
         self.drive(body, app)
 
