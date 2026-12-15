@@ -3,23 +3,29 @@
 import os
 import sys
 import tempfile
+import threading
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[5]
 CLI = ROOT / "tools/desktop/redemoinho-cli"
 sys.path[:0] = [str(CLI), str(CLI / "crossing"), str(CLI / "crossing/firmware")]
 
 import protocol  # noqa: E402
-from redemoinho_crossing import command, config, edge, flash, geometry, keys, link, wire  # noqa: E402
+from redemoinho_crossing import (  # noqa: E402
+    channel, command, config, edge, flash, geometry, keys, link, text, wire,
+)
 
 
-def settings(edge="bottom", offset=300.0, start=300.0, end=590.0, mode="absolute", screens=None):
+def settings(edge="bottom", offset=300.0, start=300.0, end=590.0, mode="absolute", screens=None,
+             layout="br"):
     return {"schema": 1, "target": {"width_mm": 300.0, "height_mm": 190.0, "offset_mm": offset,
                                     "screens": [] if screens is None else screens},
             "crossing": {"output": "A", "edge": edge, "from_mm": start, "to_mm": end,
-                         "monitor_width_mm": None}, "mode": mode, "speed": 1.0, "push_px": 40}
+                         "monitor_width_mm": None}, "mode": mode, "speed": 1.0, "push_px": 40,
+            "layout": layout}
 
 
 def monitor(name, x=0, y=0):
@@ -152,6 +158,7 @@ class ConfigTest(unittest.TestCase):
         data = config.default(monitors)
         self.assertEqual(data["crossing"]["output"], "B")
         self.assertEqual(data["mode"], "absolute")
+        self.assertEqual(data["layout"], "br")
         self.assertEqual(data["target"]["screens"], [])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "ext" / "crossing.json"
@@ -160,11 +167,23 @@ class ConfigTest(unittest.TestCase):
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
 
     def test_refuses_what_it_does_not_know(self):
-        for change in ({"extra": 1}, {"speed": 99}, {"speed": "1"}, {"mode": "other"}):
+        for change in ({"extra": 1}, {"speed": 99}, {"speed": "1"}, {"mode": "other"},
+                       {"layout": "other"}):
             with self.assertRaises(config.ConfigError):
                 config.validate({**settings(), **change})
         with self.assertRaises(config.ConfigError):
             config.validate(settings(start=0))
+        for layout in ("br", "us", "mac", "linux"):
+            config.validate(settings(layout=layout))
+
+    def test_old_file_without_layout_loads_with_default(self):
+        monitors = [monitor("A")]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "ext" / "crossing.json"
+            data = config.default(monitors)
+            data.pop("layout")
+            config.save(path, data)
+            self.assertEqual(config.load(path)["layout"], "br")
 
     def test_refuses_missing_monitor_and_inner_edge(self):
         config.validate(settings(), [monitor("A")])
@@ -267,6 +286,225 @@ class KeyboardTest(unittest.TestCase):
                 keyboard = keys.Keyboard()
                 self.assertTrue(keyboard.change(code, True))
                 self.assertEqual(keyboard.report(), (0, usage, 0, 0, 0, 0, 0))
+
+
+class TextTest(unittest.TestCase):
+    def downs(self, reports):
+        return [report[:2] for report in reports[::2]]
+
+    def test_tables_cover_all_printable_ascii_and_newline(self):
+        expected = {chr(code) for code in range(0x20, 0x7F)} | {"\n"}
+        self.assertEqual(set(text.TABLES["us"]), expected)
+        self.assertLessEqual(expected, set(text.TABLES["br"]))
+        self.assertIn("ç", text.TABLES["br"])
+        self.assertIn("ã", text.TABLES["br"])
+
+    def test_us_reports_keys_and_shift(self):
+        self.assertEqual(self.downs(text.reports("a", "us")), [(0, 0x04)])
+        self.assertEqual(self.downs(text.reports("A!?", "us")),
+                         [(2, 0x04), (2, 0x1E), (2, 0x38)])
+        self.assertEqual(self.downs(text.reports("\\/[]", "us")),
+                         [(0, 0x31), (0, 0x38), (0, 0x2F), (0, 0x30)])
+        self.assertEqual(self.downs(text.reports("\n", "us")), [(0, 0x28)])
+        reports = text.reports("a", "us")
+        self.assertEqual(reports, [(0, 0x04, 0, 0, 0, 0, 0), (0,) * 7])
+
+    def test_br_uses_abnt2_positions_and_dead_keys(self):
+        cases = {"/": (0, 0x87), ";": (0, 0x38), "[": (0, 0x30), "]": (0, 0x31),
+                 "\\": (0, 0x64), "'": (0, 0x35), "?": (2, 0x87), "|": (2, 0x64)}
+        for char, expected in cases.items():
+            with self.subTest(char=char):
+                self.assertEqual(self.downs(text.reports(char, "br")), [expected])
+        for char, expected in {"^": (2, 0x34), "`": (2, 0x2F), "~": (0, 0x34)}.items():
+            with self.subTest(char=char):
+                reports = text.reports(char, "br")
+                self.assertEqual(self.downs(reports), [expected, (0, 0x2C)])
+                self.assertEqual(reports[1::2], [(0,) * 7, (0,) * 7])
+
+    def test_br_types_portuguese_accents_with_dead_keys(self):
+        cases = {
+            "á": [(0, 0x2F), (0, 0x04)], "Á": [(0, 0x2F), (2, 0x04)],
+            "à": [(2, 0x2F), (0, 0x04)], "À": [(2, 0x2F), (2, 0x04)],
+            "â": [(2, 0x34), (0, 0x04)], "Â": [(2, 0x34), (2, 0x04)],
+            "ã": [(0, 0x34), (0, 0x04)], "Ã": [(0, 0x34), (2, 0x04)],
+            "é": [(0, 0x2F), (0, 0x08)], "ê": [(2, 0x34), (0, 0x08)],
+            "í": [(0, 0x2F), (0, 0x0C)], "ó": [(0, 0x2F), (0, 0x12)],
+            "ô": [(2, 0x34), (0, 0x12)], "õ": [(0, 0x34), (0, 0x12)],
+            "ú": [(0, 0x2F), (0, 0x18)], "ü": [(2, 0x23), (0, 0x18)],
+            "ç": [(0, 0x33)], "Ç": [(2, 0x33)],
+            "É": [(0, 0x2F), (2, 0x08)],
+        }
+        for char, expected in cases.items():
+            with self.subTest(char=char):
+                self.assertEqual(self.downs(text.reports(char, "br")), expected)
+        text_pt = "Ação, coração, pão, você, português, saída, ônibus, ü."
+        reports = text.reports(text_pt, "br")
+        self.assertEqual(reports.count((0,) * 7), len(reports) // 2)
+
+    def test_accepts_any_utf8_text_but_refuses_control(self):
+        self.assertEqual(text.normalize("a\r\nb\rc"), "a\nb\nc")
+        for good in ("Ação çãõéêíóôúü", "中文", "😀", "Olá, 中文 😀 — fim"):
+            self.assertEqual(text.normalize(good), good)
+        for bad in ("", "\t", "ok\x00", "\x07", "\x7f", "\ud800", None, 1):
+            with self.subTest(bad=bad), self.assertRaises(text.TextError):
+                text.normalize(bad)
+
+    def test_direct_layouts_point_to_unicode_mode_for_other_chars(self):
+        with self.assertRaises(text.TextError) as raised:
+            text.reports("ação", "us")
+        self.assertEqual(str(raised.exception), "text.needs_abnt2")
+        for layout in ("br", "us"):
+            with self.subTest(layout=layout), self.assertRaises(text.TextError) as raised:
+                text.reports("中", layout)
+            self.assertEqual(str(raised.exception), "text.use_unicode")
+
+    def test_unicode_modes_type_any_character(self):
+        mac = text.reports("中", "mac")
+        self.assertEqual(mac[0], (0x04, 0, 0, 0, 0, 0, 0))
+        self.assertEqual([report[1] for report in mac if report[1]],
+                         [0x21, 0x08, 0x1F, 0x07])
+        self.assertEqual(mac[-1], (0, 0, 0, 0, 0, 0, 0))
+        emoji = text.reports("😀", "mac")
+        usages = [report[1] for report in emoji if report[1]]
+        self.assertEqual(len(usages), 9)
+        self.assertEqual(usages.count(0x2E), 1)
+        linux = text.reports("中", "linux")
+        self.assertEqual(linux[0], (0x03, 0x18, 0, 0, 0, 0, 0))
+        self.assertEqual([report[1] for report in linux if report[1]],
+                         [0x18, 0x21, 0x08, 0x1F, 0x07, 0x28])
+
+    def test_no_text_mode_emits_start_menu_super(self):
+        samples = {"br": "Oi, ação!\n", "us": "Oi, ASCII!\n",
+                   "mac": "Oi, ação! 中文 😀\n", "linux": "Oi, ação! 中文 😀\n"}
+        for layout, sample in samples.items():
+            for report in text.reports(sample, layout):
+                with self.subTest(layout=layout, report=report):
+                    self.assertEqual(report[0] & 0x88, 0)
+
+    def test_refuses_bad_layout_and_too_long_text(self):
+        for bad in ("abnt2", "US", "", None, 1):
+            with self.subTest(layout=bad), self.assertRaises(text.TextError):
+                text.reports("a", bad)
+        with self.assertRaises(text.TextError):
+            text.normalize("a" * (text.MAX_TEXT + 1))
+
+
+class FakeLink:
+    def __init__(self):
+        self.path = "/dev/null"
+        self.sent = []
+
+    def keyboard(self, report):
+        self.sent.append(report)
+
+
+class CrossingTextTest(unittest.TestCase):
+    def setUp(self):
+        self.link = FakeLink()
+        self.crossing = command.Crossing(None, None, self.link, 1.0, 40, lambda key: None)
+
+    def test_types_one_report_per_interval_and_releases(self):
+        reports = text.reports("Ab", "us")
+        with mock.patch.object(command.time, "monotonic", return_value=10.0) as clock:
+            self.assertEqual(self.crossing.start_text(reports), (True, "text.started"))
+            self.crossing.tick()
+            self.assertEqual(self.link.sent, [reports[0]])
+            clock.return_value = 10.0 + command.TYPE_SECONDS - 0.001
+            self.crossing.tick()
+            self.assertEqual(len(self.link.sent), 1)
+            clock.return_value = 10.0 + command.TYPE_SECONDS
+            self.crossing.tick()
+            self.assertEqual(self.link.sent, reports[:2])
+            for _ in range(2, len(reports)):
+                clock.return_value += command.TYPE_SECONDS
+                self.crossing.tick()
+            self.assertEqual(self.link.sent, reports)
+            self.assertFalse(self.crossing.typing)
+            self.assertEqual(self.link.sent[-1], (0,) * 7)
+
+    def test_refuses_busy_or_pointer_on_target(self):
+        self.crossing.target = object()
+        self.assertEqual(self.crossing.start_text(text.reports("a", "us")),
+                         (False, "text.on_target"))
+        self.crossing.target = None
+        self.assertEqual(self.crossing.start_text(text.reports("a", "us")),
+                         (True, "text.started"))
+        self.assertEqual(self.crossing.start_text(text.reports("b", "us")),
+                         (False, "text.busy"))
+
+    def test_physical_key_still_only_goes_with_pointer_on_target(self):
+        self.crossing.key(30, True)
+        self.assertEqual(self.link.sent, [])
+
+    def test_wait_until_next_report_due(self):
+        with mock.patch.object(command.time, "monotonic", return_value=5.0):
+            self.crossing.start_text(text.reports("a", "us"))
+            self.assertAlmostEqual(self.crossing.wait(), 0.0)
+        with mock.patch.object(command.time, "monotonic", return_value=5.0 + command.TYPE_SECONDS):
+            self.crossing.tick()
+        with mock.patch.object(command.time, "monotonic", return_value=5.0 + command.TYPE_SECONDS):
+            self.assertAlmostEqual(self.crossing.wait(), command.TYPE_SECONDS)
+
+
+class ChannelTest(unittest.TestCase):
+    def test_socket_round_trip_and_cleanup(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "crossing.sock"
+            inbox = channel.Inbox(path)
+            try:
+                self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+                seen = []
+
+                def handler(request):
+                    seen.append(request)
+                    return True, "text.started"
+
+                inbox.handler = handler
+                thread = threading.Thread(target=inbox.serve_one)
+                thread.start()
+                answer = channel.request(path, {"text": "Oi\n", "layout": "us"})
+                thread.join(2)
+                self.assertFalse(thread.is_alive())
+                self.assertEqual(answer, (True, "text.started"))
+                self.assertEqual(seen, [{"text": "Oi\n", "layout": "us"}])
+            finally:
+                inbox.close()
+            self.assertFalse(path.exists())
+
+    def test_missing_socket_returns_none(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertIsNone(channel.request(Path(folder) / "missing.sock", {"text": "a"}))
+
+
+class SettingsSendTest(unittest.TestCase):
+    def ctx(self):
+        return types.SimpleNamespace(
+            paths=types.SimpleNamespace(root=CLI / "crossing"),
+            t=lambda key, **kw: key.format(**kw) if kw else key)
+
+    def test_settings_validates_and_sends_to_service(self):
+        page = command.settings_page(self.ctx(), Path("/nonexistent"), flash.Job(),
+                                     find_monitors=lambda: [monitor("A")])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / channel.SOCKET_NAME
+            inbox = channel.Inbox(path)
+            seen = []
+            inbox.handler = lambda request: (seen.append(request) or True, "ok")
+            thread = threading.Thread(target=inbox.serve_one)
+            thread.start()
+            try:
+                with mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": folder}):
+                    answer = page.actions["send"]({"text": "Ação\r\n", "layout": "br"})
+                    self.assertEqual(page.actions["send"]({"text": "á", "layout": "us"}),
+                                     (False, "text.needs_abnt2"))
+                thread.join(2)
+                self.assertEqual(answer, (True, "ok"))
+                self.assertEqual(seen, [{"text": "Ação\n", "layout": "br"}])
+            finally:
+                inbox.close()
+        with mock.patch.dict(os.environ, {"XDG_RUNTIME_DIR": folder}):
+            self.assertEqual(page.actions["send"]({"text": "Oi", "layout": "us"}),
+                             (False, "text.no_service"))
 
 
 class WireTest(unittest.TestCase):
