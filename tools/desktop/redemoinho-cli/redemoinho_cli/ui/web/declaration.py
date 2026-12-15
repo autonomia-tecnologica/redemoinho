@@ -6,6 +6,7 @@ SECTION_KEYS = {
     "steps": {"id", "type", "title", "steps", "action", "labels"},
     "arrangement": {"id", "type", "title", "labels"},
     "form": {"id", "type", "title", "fields"},
+    "text": {"id", "type", "title", "layout", "field", "action", "labels"},
 }
 TOP_KEYS = {"schema", "title", "labels", "sections"}
 TEXT_KEYS = ("title", "label", "confirm", "placeholder")
