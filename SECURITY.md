@@ -378,17 +378,22 @@ dispositivo USB. Roda por padrão como serviço de usuário. Não há rádio, e 
 |---|---|
 | Processo com acesso à porta serial (grupo `uucp`) digita e clica no alvo, o que equivale a executar comando nele | aceito no protótipo |
 | Tudo o que é digitado no alvo por aqui, senha inclusive, passa em claro pelo cabo e pelo serviço | aceito no protótipo |
+| Texto colado no settings digita no alvo com o ponteiro no host (exceção a `layer-138`) | aceito no protótipo; só ação declarada, página local efêmera com token, canal unix `0600` do usuário e texto só em memória; risco residual é foco errado no alvo e colisão com o teclado físico durante o envio |
 | A porta COM permite regravar o firmware e, se o console estiver nela, executar código na placa | aceito no protótipo |
 | Outro adaptador serial com o mesmo nome no `by-id` receberia o que é enviado | aberto |
 | A alimentação e o terra dos dois computadores se encontram na placa, sem isolador | aberto |
 
-Freios: a captura só existe com o ponteiro na faixa do alvo; sem a placa a faixa não é criada; a placa
-solta teclas e botões depois de 1 s de silêncio. A faixa não lê dispositivo de entrada: o compositor
-entrega eventos só enquanto o ponteiro está nela ou preso nela.
+Freios: o teclado físico só é capturado com o ponteiro na faixa do alvo; sem a placa a faixa não é
+criada; a placa solta teclas e botões depois de 1 s de silêncio. A faixa não lê dispositivo de
+entrada: o compositor entrega eventos só enquanto o ponteiro está nela ou preso nela. Exceção a
+`layer-138`: o botão Enviar do settings digita texto no alvo com o ponteiro no host, só como ação
+declarada da página local efêmera (texto UTF-8 sem controle; nunca emite Super/Menu, e os modos
+Unicode exigem a fonte de entrada correspondente ativa no alvo).
 
 A tela de `redemoinho crossing settings` é um servidor local que existe só enquanto o comando roda.
 Controles: `127.0.0.1` em porta efêmera, `Host` e `Origin` exatos, token novo a cada execução e fora
-da linha de comando do navegador, CSP sem rede externa, corpo limitado e só as ações declaradas.
+da linha de comando do navegador, CSP sem rede externa, corpo limitado, só as ações declaradas e
+canal local em socket unix `0600` no `XDG_RUNTIME_DIR` do usuário.
 
 | Risco da tela | Situação |
 |---|---|
