@@ -264,14 +264,12 @@ def stale(entry, hours, now=None):
     return idle_seconds(entry, now) >= hours * 3600
 
 
-def pager_argv(env=None, which=shutil.which, at_end=True):
-    """Pager for a long text: $PAGER when set, else `less -R`; None when it is not installed.
-
-    A task output opens at its END (`+G`, where the result is; Home goes to the start). A diff
-    (`at_end=False`) opens at the top, which is where it starts to read."""
+def pager_argv(env=None, which=shutil.which):
+    """Pager for a long task output: $PAGER when set, else `less -R` opened at the END (`+G`, where the
+    result is; Home goes to the start); None when it is not installed."""
     env = os.environ if env is None else env
     try:
-        words = shlex.split(env.get("PAGER", "")) or (["less", "-R", "+G"] if at_end else ["less", "-R"])
+        words = shlex.split(env.get("PAGER", "")) or ["less", "-R", "+G"]
     except ValueError:
         return None
     return words if which(words[0]) else None
@@ -363,38 +361,19 @@ def press_key(prompt, stdin=None):
         print()
 
 
-def show_diff(path, key, page=subprocess.call, pager=None, runner=subprocess.run, prompt=None):
-    """Shows the diff of the review `key` (read-only git, built by the engine from the validated paths and
-    ref) in the pager, or on the terminal when there is no pager; then waits for Enter. Returns 0, or 2
-    when the file or the review cannot be read. Nothing is written but a 0600 copy in `backlog/`, removed
-    at once."""
+def read_review(path, key, runner=subprocess.run):
+    """(review, diff) of the review `key`: the validated item and the text of its diff (read-only git, built
+    by the engine from the validated paths and ref). None when the file or the review cannot be read.
+    Nothing is written."""
     path = Path(path)
     if not trusted(path) or path.suffix != ".json":
-        return 126
+        return None
     try:
         spec = load(path)
     except core.SpecError:
-        return 2
-    if not any(d["key"] == key and d.get("kind") == "review" for d in spec["decisions"]):
-        return 2
-    body, _ = core.review_diff(spec, path.parent, key, runner=runner)
-    body = body or t("sessions.review.empty")
-    argv = pager_argv(at_end=False) if pager is None else pager
-    if argv:
-        fd, shown = tempfile.mkstemp(prefix=".diff-", suffix=".txt", dir=path.parent)
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(body + "\n")
-        try:
-            page(argv + [shown])
-        finally:
-            os.unlink(shown)
-    else:
-        print(body)
-        try:
-            press_key("\n" + (t("sessions.run.back") if prompt is None else prompt))
-        except EOFError:
-            pass
-    return 0
+        return None
+    review = next((d for d in spec["decisions"] if d["key"] == key and d.get("kind") == "review"), None)
+    return None if review is None else (review, core.review_diff(spec, path.parent, key, runner=runner)[0])
 
 
 def run_and_wait(path, name, admin=False, prompt=None, danger=False):
@@ -459,6 +438,9 @@ def queue_lines(entry):
         lines.append(line + ("  " + t("sessions.queue.next") if item["next"] else ""))
         if failed:
             lines.append(t("sessions.plain.decision_failed"))
+        for part, key in (("done", "done"), ("see", "see"), ("consequence", "matters")):
+            if data.get(part) and item["status"] != "done":
+                lines.append(t("sessions.plain." + key, text=data[part]))
         if item["kind"] != "command" and data.get("recommended"):
             rec = t("sessions.plain.recommended", option=data["recommended"])
             if data.get("basis"):
@@ -478,11 +460,21 @@ def textual_available():
     return True
 
 
+def _acted_on(spec, folder):
+    """Ids of the entries already answered or run: the person does not read them again."""
+    return {e["id"] for e in queue.entries(core.state(spec, folder)) if e["status"] == "done"}
+
+
 def check(file):
     """`--check <file>`: validates a session file and says what is wrong; nothing runs, nothing is
-    written. For the session that wrote the file, before it sends the person to the screen."""
+    written. For the session that wrote the file, before it sends the person to the screen. Stricter than
+    the screen, which still opens an older file: an entry the person has yet to act on needs the three parts
+    (`core.unclear`)."""
     try:
         spec = load(file)
+        problems = core.unclear(spec, _acted_on(spec, Path(file).parent))
+        if problems:
+            raise core.SpecError("\n  " + "\n  ".join(problems))
     except core.SpecError as error:
         print(t("sessions.check.invalid", detail=error), file=sys.stderr)
         return 1

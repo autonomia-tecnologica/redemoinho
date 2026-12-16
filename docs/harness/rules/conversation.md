@@ -27,6 +27,8 @@ no meio. O trabalho pode ser grande; a conversa, não.
   primeiro, a pergunta completa e a consequência. O chat leva só uma linha apontando a tela.
 - A recomendada traz `basis`: o documento fundador e o trecho que a sustentam; sem isso o
   `redemoinho backlog --check` avisa.
+- Cada item diz o que foi feito, como ver e por que a opinião da pessoa importa; sem isso, ou com texto
+  comprido demais, o `--check` recusa.
 - A sessão não pergunta no chat se deve levar algo para a fila: precisar de resposta já é o motivo.
 - Uma dúvida por decisão.
 - Pergunta solta no texto é difícil de responder. Não é o canal.

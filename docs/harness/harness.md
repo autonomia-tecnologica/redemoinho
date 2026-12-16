@@ -188,8 +188,8 @@ Termo ou motivo: `rules/glossary.md`, quando não estiver claro.
 - `Descrição` é uma linha curta do que está pendente, editada pela pessoa/sessão; item antigo sem ela usa `Pedido`, `Escopo`, `Contexto`, `Aceite` ou o título.
 - Prioridade (`P0`–`P3`) e ordem são da IA: ela define, reordena e refina sem perguntar; a pessoa pode
   priorizar algo por cima, e o `Decidido` dela vence.
-- Quatro pilares, nessa ordem: segurança, arquitetura, harness, documentação. Item que toca um deles é
-  `P0` e vem antes, na ordem do pilar mais alto; o resto vem depois.
+- `P0` é o que está quebrado ou trava o resto, e cabem cinco abertos. Dentro da mesma prioridade, os
+  quatro pilares dão a ordem: segurança, arquitetura, harness, documentação.
 - Categorias fixas: `Segurança` (freio em código), `Harness` (regra escrita) e `Arquitetura`
   (camadas, dono único, eventos, UI, ciclo de vida e dívida de desenho; freio em `tests/test_architecture.py`).
 - Status explícito do item: `ready`, `blocked` ou `done`; só `ready` despacha.

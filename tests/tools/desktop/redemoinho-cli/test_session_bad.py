@@ -15,7 +15,8 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from session_fixtures import SessionFixture, open_session, sessions, session_app, core, write_spec  # noqa: E402
+from session_fixtures import (SessionFixture, core, entry_of, open_session, plain, screen_lines,  # noqa: E402
+                              session_app, sessions, write_spec)
 from redemoinho_cli.features.backlog import command as backlog_cmd  # noqa: E402
 from redemoinho_cli.features.backlog import queue  # noqa: E402
 from redemoinho_cli.features.backlog import state as ps  # noqa: E402
@@ -31,10 +32,6 @@ BEZEL = {
 }
 FAILED = "não aparecem"
 CLEAN = "aparecem"
-
-
-def _joined(parts):
-    return "".join(part[0] for part in parts)
 
 
 class SpecBadTest(unittest.TestCase):
@@ -187,25 +184,26 @@ class BadTuiTextTest(SessionFixture):
         line, color = text.state_line(state)
         self.assertEqual((color, line), ("bad", "Decisão com falha: “O hub aparece no painel?”. "
                                               "Abra o item para refinar, ou responda de novo com outra opção."))
-        summary = _joined(text.session_parts(state))
-        self.assertIn("O que você precisa decidir: 1 decisão.", summary)
-        self.assertIn("Decisão com falha: “O hub aparece no painel?”.", summary)
+        summary = plain(text.summary_sections(state))
+        self.assertIn("Precisa de você: 1 item", summary)
+        self.assertIn("O hub aparece no painel?\nfalhou: abra e faça de novo", summary)
         self.assertNotIn("Tudo concluído", summary)
 
     def test_decision_line_is_red_and_says_what_to_do(self):
         sessions.record_answer(self.path, "beszel_hub", FAILED)
         state = sessions.read_state(self.path).state
-        out = _joined(text.decision_parts(state["decisions"][0], state))
+        out = plain(text.detail_sections(entry_of(state, "beszel_hub"), state))
         self.assertIn("✘ falhou: respondeu “não aparecem”, que é a opção de falha", out)
         self.assertIn("Abra o item para refinar, ou responda de novo com outra opção", out)
-        colors = [part[1] for part in text.decision_parts(state["decisions"][0], state) if "falhou" in part[0]]
+        question = text.detail_sections(entry_of(state, "beszel_hub"), state)[0]
+        colors = [part[1] for _, parts in question.rows for part in parts if "falhou" in part[0]]
         self.assertEqual(colors, ["bad"])
 
     def test_clean_answer_shows_the_usual_line(self):
         sessions.record_answer(self.path, "beszel_hub", FAILED)
         sessions.record_answer(self.path, "beszel_hub", CLEAN)
         state = sessions.read_state(self.path).state
-        out = _joined(text.decision_parts(state["decisions"][0], state))
+        out = plain(text.detail_sections(entry_of(state, "beszel_hub"), state))
         self.assertIn("✔ Respondida: aparecem", out)
         self.assertNotIn("falhou", out)
 
@@ -217,8 +215,8 @@ class BadOptionLabelTest(SessionFixture):
         state = sessions.read_state(self.dir / "sessao-beszel-1.json").state
         screen = session_tui.DecideScreen(state["decisions"][0], session_tui.Styles({"bad": "red", "text": "white"}),
                                           state)
-        failed = screen._label(FAILED, "aparecem")
-        clean = screen._label("aparecem", "aparecem")
+        failed = screen._label(FAILED)
+        clean = screen._label("aparecem")
         self.assertIn("✘ falha", failed.plain)
         self.assertEqual(failed.spans[0].style, "bold red")
         self.assertNotIn("falha", clean.plain)
@@ -239,9 +237,9 @@ class BadScreenTest(SessionFixture):
                 await open_session(pilot, app)
                 await pilot.pause(0.2)
                 screen = app.screen
-                summary = str(screen.query_one("#summary-text").render())
-                self.assertIn("Decisão com falha: “O hub aparece no painel?”.", summary)
-                self.assertNotIn("Tudo concluído com sucesso", summary)
+                shown = "\n".join(screen_lines(app))
+                self.assertIn("Decisão com falha: “O hub aparece no painel?”.", shown)
+                self.assertNotIn("Tudo concluído com sucesso", shown)
                 self.assertEqual([e["status"] for e in screen.queue], ["failed"])
 
         asyncio.run(drive())

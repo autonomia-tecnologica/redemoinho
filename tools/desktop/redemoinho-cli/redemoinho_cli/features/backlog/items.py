@@ -19,6 +19,8 @@ SECTIONS = {"refinadas": "ready", "a refinar": "refine", "a validar": "validate"
 # Escala do backlog (decisões em decisions/data/): P0 blocks the current goal or is a safety/data risk,
 # P1 is the plan's next step, P2 is improvement/debt without blocking, P3 is an idea/someday.
 PRIORITIES = ("P0", "P1", "P2", "P3")
+# When everything is urgent nothing is: `check` refuses more open P0 items than this (har-080).
+URGENT_LIMIT = 5
 DEFAULT_PRIORITY = "P2"
 # Campo `Status` do backlog (decisões em decisions/data/): `ready`, `blocked: <motivo>` ou `done`.
 # Quando presente e válido, vence a seção; ausente ou inválido, vale a seção (ver `status_raw`).
@@ -276,6 +278,9 @@ def issues(doc):
             found.append(("cli.backlog.issue.missing_description", {"id": n}))
         if doc.get("format", 1) >= 2:
             found.extend(_tracker_issues(item, ids, doc.get("next_id")))
+    urgent = [item["id"] for item in doc["items"] if item.get("priority") == "P0"]
+    if len(urgent) > URGENT_LIMIT:
+        found.append(("cli.backlog.issue.urgent", {"count": len(urgent), "limit": URGENT_LIMIT}))
     return found
 
 
@@ -285,8 +290,6 @@ def _tracker_issues(item, ids, next_id):
         out.append(("cli.backlog.issue.type", {"id": n, "allowed": ", ".join(TYPES)}))
     if item["pillar"] not in PILLARS:
         out.append(("cli.backlog.issue.pillar", {"id": n, "allowed": ", ".join(PILLARS)}))
-    elif (item["pillar"] != "nenhum") != (item["priority"] == "P0"):
-        out.append(("cli.backlog.issue.pillar_priority", {"id": n}))
     if item["size"] and item["size"] not in SIZES:
         out.append(("cli.backlog.issue.size", {"id": n}))
     if item["session"] and not SESSION_SLUG.match(item["session"]):

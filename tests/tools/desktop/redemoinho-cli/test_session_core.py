@@ -45,7 +45,8 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(spec["summary"], "Um.\n\nDois.")
         self.assertEqual(spec["tasks"][0], {
             "kind": "command", "why": "", "name": "eco", "label": "", "description": "", "argv": ["true"], "cwd": None, "admin": False,
-            "tolerate_failure": False, "needs": None, "danger": False, "verify": None, "requires": []})
+            "tolerate_failure": False, "needs": None, "danger": False, "verify": None, "requires": [],
+            "done": "", "see": "", "consequence": ""})
         self.assertEqual(spec["decisions"], [])
 
     def test_a_full_file_is_valid(self):

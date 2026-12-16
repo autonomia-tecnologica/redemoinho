@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from redemoinho_cli.features.backlog.spec import (  # noqa: F401  (the format lives there; re-exported for the engine's callers)
-    ELEVATION, LEGACY_SCHEMA, REVIEW_OPTIONS, RISKS, SCHEMA, SpecError, is_admin, parse, runs_redemoinho,
+    ELEVATION, LEGACY_SCHEMA, REVIEW_OPTIONS, RISKS, SCHEMA, SpecError, is_admin, parse, runs_redemoinho, unclear,
 )
 
 LOG_NAME = "sessoes.log"
@@ -313,7 +313,7 @@ def review_folder(review, directory):
 def review_commands(review):
     """The read-only git commands that show a review: the diff of `paths` against `ref` (or, without a
     ref, the uncommitted changes against HEAD). Built here from validated fields, never argv from the file."""
-    diff = GIT_SAFE + ["diff", "--no-ext-diff", "--no-textconv"]
+    diff = GIT_SAFE + ["diff", "--no-color", "--no-ext-diff", "--no-textconv"]
     return [diff + [review.get("ref") or "HEAD", "--", *review["paths"]]]
 
 
@@ -327,8 +327,8 @@ def review_diff(spec, directory, key, runner=subprocess.run):
         listing = _capture(GIT_SAFE + ["ls-files", "--others", "--exclude-standard", "--", *review["paths"]],
                            folder, runner)
         for name in [line for line in listing.splitlines() if line.strip()]:
-            chunks.append(_capture(GIT_SAFE + ["diff", "--no-ext-diff", "--no-textconv", "--no-index", "--",
-                                               os.devnull, name], folder, runner))
+            chunks.append(_capture(GIT_SAFE + ["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-index",
+                                               "--", os.devnull, name], folder, runner))
     return "\n".join(chunk for chunk in chunks if chunk.strip()), folder
 
 

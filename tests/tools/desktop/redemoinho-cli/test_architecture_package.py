@@ -185,6 +185,7 @@ class NoSrcFolderTest(unittest.TestCase):
 
 # The only modules of the package allowed to import Textual or Rich when they load.
 SCREEN_MODULES = frozenset({"features/backlog/tui/app.py", "features/backlog/tui/screens.py",
+                            "features/backlog/tui/layout.py", "features/backlog/tui/diff.py",
                             "features/decisions/tui/app.py", "features/decisions/tui/rows.py"})
 
 

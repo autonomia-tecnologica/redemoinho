@@ -5,7 +5,8 @@ import asyncio
 import copy
 import unittest
 
-from session_fixtures import DEMO, SessionFixture, write_spec, session_app, open_session  # noqa: E402
+from session_fixtures import (DEMO, SessionFixture, entry_of, open_session, plain, screen_lines,  # noqa: E402
+                              session_app, write_spec)
 from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
 from redemoinho_cli.features.backlog import relations as rel  # noqa: E402
 from redemoinho_cli.features.backlog.tui import text  # noqa: E402
@@ -18,7 +19,7 @@ ALTERNATE = {
     ],
     "tasks": [
         {"name": "adm", "label": "Admin", "description": "d", "command": "c", "needs": "scan=revisei",
-         "result": None},
+         "blocked": True, "result": None},
         {"name": "para_nas", "label": "Envia ao NAS", "description": "d", "command": "c", "needs": "destino=nas",
          "result": None},
         {"name": "para_github", "label": "Envia ao GitHub", "description": "d", "command": "c",
@@ -85,48 +86,58 @@ class RelationsTest(unittest.TestCase):
 
 class SessionTextTest(unittest.TestCase):
     def joined(self, state):
-        return "".join(part[0] for part in text.session_parts(state))
+        return plain(text.summary_sections(state))
 
-    def test_counts_phrase_for_what_happened_and_what_to_decide(self):
-        state = _state()
-        out = self.joined(state)
-        self.assertIn("O que rolou: 2 feitos, 2 comandos já rodaram ok.", out)
-        self.assertIn("O que você precisa decidir: 1 decisão.", out)
-        self.assertIn("O que falta rodar: Admin.", out)
-        self.assertNotIn("Tudo concluído", out)
+    def detail(self, state, which):
+        return plain(text.detail_sections(entry_of(state, which), state))
 
-    def test_security_decisions_are_counted_first(self):
+    def test_the_head_counts_what_is_left_for_the_person(self):
+        self.assertEqual(text.state_line(_state()), ("Falta você: 1 resposta e 1 comando.", "warn"))
+
+    def test_summary_says_what_needs_the_person_first_then_what_was_done(self):
+        out = self.joined(_state())
+        self.assertIn("Precisa de você: 2 itens, nesta ordem\nComece pelo primeiro", out)
+        self.assertIn("1 Scan limpo?\ndestrava 1 item", out)         # why it comes first, in a few words
+        self.assertIn("Depois destes, mais 1 item na aba Fila.", out)     # the command that waits for the answer
+        self.assertLess(out.index("Precisa de você"), out.index("O que já foi feito"))
+        self.assertIn("A lista completa (5) está na aba Feito.", out)
+
+    def test_summary_stays_short_with_a_long_queue(self):
+        many = [dict(ALTERNATE["decisions"][0], key=f"d{i}", question=f"Pergunta {i}?") for i in range(12)]
+        out = self.joined(_state(decisions=many, tasks=[]))
+        self.assertIn("Pergunta 4?", out)
+        self.assertNotIn("Pergunta 5?", out)
+        self.assertIn("Mais 7 itens na aba Fila.", out)
+
+    def test_security_is_said_in_words(self):
         state = _state(decisions=[dict(ALTERNATE["decisions"][0], risk="seguranca"), ALTERNATE["decisions"][1]])
-        self.assertIn("1 de segurança (estas primeiro)", self.joined(state))
+        self.assertIn("⚠ Segurança: Scan limpo?", self.joined(state))
+        self.assertIn("RISCO DE SEGURANÇA", self.detail(state, "scan"))
 
     def test_failure_is_named(self):
         state = _state()
         state["tasks"][0]["result"] = {"ok": False, "exit": 2}
-        self.assertIn("Falhou: Admin.", self.joined(state))
+        self.assertIn("Admin\nfalhou: abra e faça de novo", self.joined(state))
+        self.assertIn("Falhou: Admin.", text.state_line(state)[0])
 
-    def test_success_banner_only_when_everything_closed(self):
+    def test_success_only_when_everything_closed(self):
         closed = _state(decisions=[dict(ALTERNATE["decisions"][1], answer="github")],
                         tasks=[ALTERNATE["tasks"][2], ALTERNATE["tasks"][3]])
-        self.assertIn("Tudo concluído com sucesso: a sessão foi avisada", self.joined(closed))
-        self.assertEqual(text.state_line(closed)[1], "ok")
-        self.assertNotIn("Tudo concluído", self.joined(_state()))
+        self.assertIn("Nada depende de você agora.", self.joined(closed))
+        self.assertEqual(text.state_line(closed), ("Tudo concluído com sucesso: a sessão foi avisada", "ok"))
+        self.assertNotIn("Tudo concluído", text.state_line(_state())[0])
 
-    def test_decision_line_says_what_it_discards_once_answered(self):
-        state = _state()
-        item = dict(state["decisions"][1], locked=False, waiting=[], waiting_labels=[])
-        out = "".join(part[0] for part in text.decision_parts(item, state))
-        self.assertIn("libera: Envia ao NAS", out)
-        self.assertIn("espera: Eco", out)
-        self.assertIn("descarta", out)
+    def test_an_answered_decision_says_what_it_discards(self):
+        out = self.detail(_state(), "destino")
+        self.assertIn("✔ Respondida: github", out)
+        self.assertIn("não roda mais Envia ao NAS", out)
+        self.assertIn("vem depois de Eco", out)
+        self.assertNotIn("Opções", out)
 
-    def test_task_line_explains_the_wait_discard_and_the_unlock(self):
-        state = _state()
-        waiting = "".join(p[0] for p in text.task_parts(state["tasks"][0], state))
-        self.assertIn("espera a decisão “Scan limpo?”", waiting)
-        discarded = "".join(p[0] for p in text.task_parts(state["tasks"][1], state))
-        self.assertIn("descartado: você escolheu outra opção (github)", discarded)
-        unlock = "".join(p[0] for p in text.task_parts(state["tasks"][3], state))
-        self.assertIn("decisão “Onde fica?” espera este comando", unlock)
+    def test_a_command_explains_the_wait_next_to_its_name(self):
+        out = self.detail(_state(), "adm")
+        self.assertIn("espera a decisão “Scan limpo?”", out.split("O que foi feito")[0])
+        self.assertIn("destrava Onde fica?", self.detail(_state(), "eco"))
 
 
 class SessionScreenTest(SessionFixture):
@@ -240,8 +251,7 @@ class SessionScreenTest(SessionFixture):
             async with app.run_test(size=(100, 36)) as pilot:
                 await open_session(pilot, app)
                 await pilot.pause(0.2)
-                summary = str(app.screen.query_one("#summary-text").render())
-                self.assertIn("Tudo concluído com sucesso: a sessão foi avisada", summary)
+                self.assertIn("Tudo concluído com sucesso: a sessão foi avisada", "\n".join(screen_lines(app)))
 
         asyncio.run(drive())
 

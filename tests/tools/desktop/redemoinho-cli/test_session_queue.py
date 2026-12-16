@@ -22,7 +22,8 @@ from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
 from redemoinho_cli.features.backlog import runner as core  # noqa: E402
 from redemoinho_cli.features.backlog import queue  # noqa: E402
 from redemoinho_cli.features.backlog.tui import text  # noqa: E402
-from session_fixtures import REPO, SessionFixture, write_spec, session_app, open_session  # noqa: E402
+from session_fixtures import (REPO, SessionFixture, entry_of, open_session, plain, session_app,  # noqa: E402
+                              told, write_spec)  # noqa: E402
 from redemoinho_cli.features.backlog.state import ready_to_close, session_event  # noqa: E402
 
 
@@ -44,10 +45,6 @@ def spec3(*items, **over):
 
 def ids(spec):
     return [q["id"] for q in spec["queue"]]
-
-
-def plain(parts):
-    return "".join(p[0] for p in parts)
 
 
 class OrderTest(unittest.TestCase):
@@ -173,18 +170,19 @@ class EntriesTest(QueueFixture):
 
     def test_texts_show_position_kind_why_and_order(self):
         state = sessions.read_state(self.path).state
-        rows = [plain(text.queue_parts(e, state)) for e in queue.entries(state)]
-        self.assertTrue(rows[0].startswith("1. Revisão · pronto para você  ▶ próximo"), rows[0])
-        self.assertIn("por que aqui: o resto depende do que você aprovar", rows[0])
-        self.assertIn("destrava: Commit, Refaz", rows[0])
-        self.assertIn("caminhos: src/", rows[0])
-        self.assertIn("vem depois de: Commit", rows[3])
-        self.assertIn("Próximo na fila: Revisar diff.", plain(text.session_parts(state)))
+        first = plain(text.detail_sections(entry_of(state, "diff"), state))
+        self.assertIn("posição o resto depende do que você aprovar", first)
+        self.assertIn("destrava Commit, Refaz", first)
+        self.assertIn("arquivos src/", first)
+        self.assertIn("vem depois de Commit", plain(text.detail_sections(entry_of(state, "push"), state)))
+        self.assertIn("1 ⚠ Segurança: Revisar diff\no resto depende", plain(text.summary_sections(state)))
 
     def test_plain_text_and_check_list_the_queue_in_order(self):
+        data = json.loads(self.path.read_text(encoding="utf-8"))
+        write_spec(self.path, dict(data, queue=[told(item) for item in data["queue"]]))
         out = sessions.plain_text(sessions.discover(self.dir))
         self.assertIn("1. [Revisão] [SEGURANÇA] Revisar diff: pronto para você  ▶ próximo", out)
-        self.assertIn("diff: git -c core.fsmonitor=false --no-pager diff --no-ext-diff --no-textconv HEAD -- src/",
+        self.assertIn("diff: git -c core.fsmonitor=false --no-pager diff --no-color --no-ext-diff --no-textconv HEAD -- src/",
                       out)
         buf = io.StringIO()
         with redirect_stdout(buf):
@@ -231,20 +229,21 @@ class DiffTest(SessionFixture):
         self.assertIn("+dois", body)
         self.assertNotIn("arquivo novo", body)
 
-    def test_show_diff_pages_a_private_copy_and_removes_it(self):
+    def test_reading_a_review_writes_nothing_and_refuses_what_is_not_one(self):
         self.write()
-        seen = []
+        before = sorted(p.name for p in self.dir.iterdir())
+        review_item, body = sessions.read_review(self.path, "diff")
+        self.assertEqual(review_item["paths"], ["."])
+        self.assertIn("+dois", body)
+        self.assertEqual(sorted(p.name for p in self.dir.iterdir()), before)
+        self.assertIsNone(sessions.read_review(self.path, "nada"))
+        self.path.chmod(0o666)
+        self.assertIsNone(sessions.read_review(self.path, "diff"))       # a file others can write is not read
 
-        def page(argv):
-            shown = Path(argv[-1])
-            seen.append((shown.read_text(encoding="utf-8"), oct(shown.stat().st_mode & 0o777)))
-            return 0
-
-        self.assertEqual(sessions.show_diff(self.path, "diff", page=page, pager=["less"]), 0)
-        self.assertIn("+dois", seen[0][0])
-        self.assertEqual(seen[0][1], "0o600")
-        self.assertEqual([p.name for p in self.dir.iterdir() if p.name.startswith(".diff-")], [])
-        self.assertEqual(sessions.show_diff(self.path, "nada", page=page, pager=["less"]), 2)
+    def test_a_color_setting_of_the_person_does_not_reach_the_text(self):
+        self.git("config", "color.diff", "always")
+        self.write()
+        self.assertNotIn("\x1b", sessions.read_review(self.path, "diff")[1])
 
     def test_the_repository_config_cannot_run_a_program(self):
         marker = self.dir.parent / "ran"
@@ -261,6 +260,7 @@ class ExampleTest(unittest.TestCase):
         spec = core.parse(data)
         self.assertEqual(data["schema"], 3)
         self.assertEqual({q["kind"] for q in spec["queue"]}, {"decision", "command", "review"})
+        self.assertEqual(core.unclear(spec), [])
 
 
 @unittest.skipUnless(sessions.textual_available(), "Textual not installed (deps/arch/core.txt)")
