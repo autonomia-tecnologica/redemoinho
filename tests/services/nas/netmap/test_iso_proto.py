@@ -83,7 +83,7 @@ def test_every_state_appears_and_has_a_glyph():
         assert iso.GLYPHS[state]
 
 
-def test_each_node_is_clickable_and_has_a_detail_panel():
+def test_each_node_is_clickable_and_has_a_detail_api():
     net = network()
     text = page()
     for node in net.nodes:

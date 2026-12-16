@@ -26,5 +26,5 @@ Os stacks ficam por local: `services/nas/`, `services/desktop/` e `services/vps/
 netmap, ntfy, NUT, Radicale, Syncthing, Uptime Kuma e Vaultwarden, mora em `services/nas/<stack>/`.
 
 O `netmap` saiu do catálogo de apps e da rota `map.<dominio>` (item 475): o código fica para a tela
-do painel, sem serviço de usuário.
+do Redemoinho, sem serviço de usuário.
 

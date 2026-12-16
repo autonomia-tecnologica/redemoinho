@@ -142,7 +142,7 @@ identity_providers:
       # App Alertas: conta "Redemoinho" no Android. Cliente público (sem segredo), código
       # com PKCE S256 e PAR obrigatório; a volta é um form_post, que o Caddy da VPS converte em 303
       # para stream.redemoinho.alerts:/oauth2redirect. Escopos sem openid: só o refresh. O ntfy e o
-      # metrics saíram do Caddy (401) e não têm mais audience; quem os lê é a API do painel, no
+      # metrics saíram do Caddy (401) e não têm mais audience; quem os lê é a API do Redemoinho, no
       # loopback do NAS. O 2FA e o admins vêm da policy admins_2fa.
       - client_id: alerts-app
         client_name: Alertas

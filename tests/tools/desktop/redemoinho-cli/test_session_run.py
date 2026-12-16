@@ -14,6 +14,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session_fixtures import (  # noqa: E402
     sessions,
+    screen_lines,
+    told,
     session_app,
     open_session,
     core,
@@ -107,6 +109,8 @@ class StateTest(SessionFixture):
         self.assertFalse(self.log.exists())
 
     def test_check_validates_a_file_and_says_what_is_wrong(self):
+        write_spec(self.path, dict(DEMO, decisions=[told(d) for d in DEMO["decisions"]],
+                                   tasks=[told(x) for x in DEMO["tasks"]]))
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
             self.assertEqual(backlog_cmd.main(["--check", str(self.path)]), 0)
@@ -143,9 +147,9 @@ class LabelScreenTest(SessionFixture):
                 head = str(app.screen.query_one("#head").render())
                 self.assertIn("Demo", head)
                 self.assertNotIn("demo-1", head)                     # the session id is internal
-                items = [str(c.query_one("Static").render()) for c in app.screen.query_one("#queue-list").children]
-                eco = next(i for i in items if "Diz oi ao mundo" in i)
-                self.assertTrue(eco.split("\n")[1].startswith("Diz oi ao mundo"), eco)   # under the queue head
+                await pilot.press("tab")
+                await pilot.pause(0.2)
+                self.assertTrue(any("Comando  Diz oi ao mundo" in line for line in screen_lines(app)))
 
         asyncio.run(drive())
 
@@ -166,7 +170,6 @@ class PagerTest(SessionFixture):
     def test_pager_is_pager_env_or_less_when_installed(self):
         which = lambda name: f"/usr/bin/{name}"  # noqa: E731
         self.assertEqual(sessions.pager_argv({}, which), ["less", "-R", "+G"])      # a task output: at its end
-        self.assertEqual(sessions.pager_argv({}, which, at_end=False), ["less", "-R"])   # a diff: at the top
         self.assertEqual(sessions.pager_argv({"PAGER": "more -d"}, which), ["more", "-d"])
         self.assertIsNone(sessions.pager_argv({}, lambda name: None))
         self.assertIsNone(sessions.pager_argv({"PAGER": "missing"}, lambda name: None))
@@ -329,7 +332,7 @@ class ScreenTest(SessionFixture):
                 self.assertEqual(ran, [])
                 await pilot.press("enter", "enter")                # open again and confirm
                 await pilot.pause(0.3)
-                await pilot.press("down", "enter")                 # danger task: red popup
+                await pilot.press("enter")                         # the cursor moved on to the danger task: red popup
                 await pilot.pause(0.3)
                 self.assertEqual(type(app.screen).__name__, "DangerScreen")
                 popup = app.screen

@@ -15,6 +15,9 @@ VALUES = {
     "VPS_PUBLIC_IP": "198.51.100.12",
     "TAILNET_IP_PC": "198.51.100.13",
     "TAILNET_IP_NAS": "198.51.100.14",
+    "DNS_PROVIDER": "exemplo",
+    "DNS_MODULE_VERSION": "v1.2.3",
+    "DNS_TOKEN_VAULT_KEY": "chave_de_teste",
     "VPS_ADMIN_USERS": ["alice"],
     "VPS_GUEST_USERS": ["bob", "carol"],
     "VPS_SUITE_APPS": [
@@ -32,6 +35,9 @@ class MappingTest(unittest.TestCase):
         self.assertEqual(extra["vps_public_ip"], "198.51.100.12")
         self.assertEqual(extra["vps_desktop_tailnet_ip"], "198.51.100.13")
         self.assertEqual(extra["vps_nas_tailnet_ip"], "198.51.100.14")
+        self.assertEqual(extra["vps_dns_provider"], "exemplo")
+        self.assertEqual(extra["vps_dns_module_version"], "v1.2.3")
+        self.assertEqual(extra["vps_dns_token_vault_key"], "chave_de_teste")
         self.assertEqual(extra["vps_admin_users"], ["alice"])
         self.assertEqual(extra["vps_guest_users"], ["bob", "carol"])
         self.assertEqual(extra["vps_suite_apps"][0]["name"], "demo")

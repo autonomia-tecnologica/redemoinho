@@ -1,6 +1,6 @@
-"""O mapa da rede não é serviço do catálogo: ele vira tela do painel (item 475).
+"""O mapa da rede não é serviço do catálogo: ele vira tela do Redemoinho (item 475).
 
-O código em `services/nas/netmap/` fica para o painel; o catálogo não declara `netmap`, então o
+O código em `services/nas/netmap/` fica para o Redemoinho; o catálogo não declara `netmap`, então o
 render não gera `map.<dominio>` e o `apps.json` não lista o mapa.
 """
 

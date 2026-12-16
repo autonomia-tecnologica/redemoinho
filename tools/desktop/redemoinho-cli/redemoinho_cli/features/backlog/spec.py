@@ -17,6 +17,10 @@ of them is a failed check, not a done one (state.py). A decision or review may n
 the founding document and the excerpt that support its `recommended`; `--check` warns (not refuses yet)
 when a recommendation has no `basis`, so old session files stay valid.
 
+Every entry tells the person three things, short: `done` (what was done), `see` (how to see it) and
+`consequence` (why their opinion matters). `parse` reads a file without them, so the screen opens the
+files written before; `unclear` lists what is missing or too long, and `--check` refuses the file for it.
+
 The normalized spec keeps `decisions` (reviews included, with `kind`), `tasks` and `queue` (the order),
 so the log, the answers and `--wait` work the same for every kind.
 """
@@ -40,11 +44,15 @@ _REF = re.compile(r"^(?!-)[A-Za-z0-9._/~^@{}+-]+$")    # a git revision or range
 _TOP = {"schema", "title", "session", "summary", "done", "decisions", "tasks"}
 _TOP_QUEUE = {"schema", "title", "session", "summary", "done", "queue"}
 _DONE = {"text", "ref"}
-_DECISION = {"key", "question", "options", "recommended", "basis", "risk", "consequence", "after", "bad"}
-_REVIEW = {"key", "question", "paths", "ref", "cwd", "recommended", "basis", "risk", "consequence", "after"}
+_PARTS = {"done", "see", "consequence"}          # what every entry tells the person (`unclear`)
+_DECISION = {"key", "question", "options", "recommended", "basis", "risk", "after", "bad"} | _PARTS
+_REVIEW = {"key", "question", "paths", "ref", "cwd", "recommended", "basis", "risk", "after"} | _PARTS
 _TASK = {"name", "label", "description", "argv", "cwd", "admin", "tolerate_failure", "needs", "danger",
-         "verify", "requires"}
+         "verify", "requires"} | _PARTS
 _ITEM = {"kind", "why"}
+# Characters each text may have in a new entry: a title fits a line or two, a part fits three or four.
+LIMITS = {"question": 90, "label": 90, "done": 280, "see": 200, "consequence": 300, "why": 120, "description": 200}
+OPTION_LIMIT, SUMMARY_LIMIT, DONE_LIMIT = 100, 400, 200
 
 
 class SpecError(ValueError):
@@ -172,8 +180,12 @@ def _answerable(item, where, key, options, task_names, kind):
         raise SpecError(f"{where}.risk: one of {RISKS}")
     return {"kind": kind, "key": key, "question": _str(item, "question", where, True), "options": options,
             "recommended": recommended, "basis": _str(item, "basis", where), "risk": risk,
-            "consequence": _str(item, "consequence", where),
+            **_parts(item, where),
             "after": _names(item.get("after", []), f"{where}.after", task_names, "task"), "why": ""}
+
+
+def _parts(item, where):
+    return {key: _str(item, key, where) for key in ("done", "see", "consequence")}
 
 
 def _task(item, where, seen, task_names, answerable):
@@ -200,6 +212,7 @@ def _task(item, where, seen, task_names, answerable):
             "description": _str(item, "description", where), "argv": argv, "cwd": cwd,
             "admin": _flag(item, "admin", where), "tolerate_failure": _flag(item, "tolerate_failure", where),
             "needs": needs, "danger": _flag(item, "danger", where), "verify": verify,
+            **_parts(item, where),
             "requires": _names(item.get("requires", []), f"{where}.requires", task_names, "task"), "why": ""}
 
 
@@ -215,6 +228,31 @@ def _options_of(raw_items):
             options = item.get("options", [])
             found[item["key"]] = [o for o in options if isinstance(o, str)] if isinstance(options, list) else []
     return found
+
+
+def unclear(spec, answered=()):
+    """What keeps the person from understanding a new file at a glance: an entry without one of the three
+    parts, and any text over its limit. `answered` names the entries already answered or run, which the
+    person will not read again. Returns messages for the session that wrote the file; empty when it is fine."""
+    problems = []
+
+    def measure(where, text, limit):
+        if len(text) > limit:
+            problems.append(f"{where}: {len(text)} characters, at most {limit}")
+
+    measure("summary", spec["summary"], SUMMARY_LIMIT)
+    for i, item in enumerate(spec["done"]):
+        measure(f"done[{i}].text", item["text"], DONE_LIMIT)
+    for item in [*spec["decisions"], *spec["tasks"]]:
+        name = item.get("key") or item["name"]
+        if name in answered:
+            continue
+        problems += [f"{name}: missing `{part}`" for part in ("done", "see", "consequence") if not item[part]]
+        for part, limit in LIMITS.items():
+            measure(f"{name}.{part}", item.get(part) or "", limit)
+        for option in item.get("options") or []:
+            measure(f"{name}.options", option, OPTION_LIMIT)
+    return problems
 
 
 # -- the file -----------------------------------------------------------------------------------------

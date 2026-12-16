@@ -16,15 +16,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
 from redemoinho_cli.features.backlog import runner as core  # noqa: E402
 from redemoinho_cli.features.backlog.tui import text  # noqa: E402
-from session_fixtures import SessionFixture, write_spec  # noqa: E402
+from session_fixtures import SessionFixture, entry_of, plain, told, write_spec  # noqa: E402
 
 
 def decision(key, **extra):
-    return dict({"kind": "decision", "key": key, "question": f"{key}?", "options": ["sim", "nao"]}, **extra)
+    return told(dict({"kind": "decision", "key": key, "question": f"{key}?", "options": ["sim", "nao"]}, **extra))
 
 
 def review(key, **extra):
-    return dict({"kind": "review", "key": key, "question": f"Revisar {key}", "paths": ["src/"]}, **extra)
+    return told(dict({"kind": "review", "key": key, "question": f"Revisar {key}", "paths": ["src/"]}, **extra))
 
 
 def spec3(*items):
@@ -103,19 +103,17 @@ class BasisScreenTest(SessionFixture):
         self.assertIn("recomendado: nao", shown)
         self.assertEqual(shown.count("· fundamento:"), 2)
 
-    def test_the_screen_text_shows_the_basis_under_the_recommendation(self):
+    def test_the_screen_text_keeps_the_basis_in_the_details(self):
         state = self.state(decision("modo", recommended="sim", basis="ARCH.md: o trecho."))
-        item = next(d for d in state["decisions"] if d["key"] == "modo")
-        shown = "".join(part[0] for part in text.decision_parts(item, state))
-        self.assertIn("Recomendado: sim", shown)
-        self.assertIn("Fundamento: ARCH.md: o trecho.", shown)
+        shown = plain(text.detail_sections(entry_of(state, "modo"), state))
+        self.assertIn("Resposta recomendada\nsim", shown)
+        self.assertIn("fundamento ARCH.md: o trecho.", shown.split("Detalhes")[1])
 
     def test_the_screen_text_omits_the_basis_when_there_is_none(self):
         state = self.state(decision("modo", recommended="sim"))
-        item = next(d for d in state["decisions"] if d["key"] == "modo")
-        shown = "".join(part[0] for part in text.decision_parts(item, state))
-        self.assertIn("Recomendado: sim", shown)
-        self.assertNotIn("Fundamento:", shown)
+        shown = plain(text.detail_sections(entry_of(state, "modo"), state))
+        self.assertIn("Resposta recomendada\nsim", shown)
+        self.assertNotIn("fundamento", shown)
 
 
 if __name__ == "__main__":

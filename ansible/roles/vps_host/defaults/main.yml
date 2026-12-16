@@ -15,7 +15,7 @@ vps_host_vpn_root: /srv/vpn
 vps_host_secrets_root: /etc/infra/secrets
 vps_host_admin_user: ""
 # Ponto de troca do TLS do Caddy: qual arquivo de host/caddy/tls/ vira /etc/caddy/tls.caddy.
-# dns01 (padrao, producao: DNS-01 da Cloudflare) ou static (certificado estatico em
+# dns01 (padrao, producao: DNS-01 no provedor da instancia) ou static (certificado estatico em
 # <vpn_root>/caddy/tls/server.{crt,key}, como o redemoinho lab entrega a partir da CA dele). O role
 # so aceita static com vps_domain `.test`: producao nunca usa.
 vps_host_caddy_tls: dns01

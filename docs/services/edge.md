@@ -5,7 +5,7 @@ Redis da sessão. A definição e a config do Authelia moram em `services/vps/ed
 máquina que o compose monta (Caddyfile, Headscale, `redis.conf`) e o firewall ficam em
 `ansible/files/vps/host/`.
 
-Imagens com tag exata: `infra/caddy:2.11.9-cf0.2.4`, `authelia/authelia:4.39.28`,
+Imagens com tag exata: `infra/caddy:2.11.9-dns01`, `authelia/authelia:4.39.28`,
 `headscale/headscale:0.29.7`, `henrygd/beszel-agent:0.21.2` e `redis:8.12.0-alpine`.
 
 ## Como o compose roda
@@ -16,7 +16,7 @@ Imagens com tag exata: `infra/caddy:2.11.9-cf0.2.4`, `authelia/authelia:4.39.28`
 `/srv/infra/edge/` e a config para `/srv/infra/host/`). O nome do projeto é `host`, o mesmo de antes,
 para não duplicar container.
 
-    MACHINE_CONFIG="$PWD/ansible/files/vps/host" \
+    MACHINE_CONFIG="$PWD/ansible/files/vps/host" DNS_PROVIDER=exemplo DNS_MODULE_VERSION=v1.2.3 \
       docker compose -f services/vps/edge/compose.yaml config -q
 
 ## Onde está o resto

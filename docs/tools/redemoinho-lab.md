@@ -1,7 +1,7 @@
 # Laboratório E2E (`redemoinho lab`)
 
 Desenho do laboratório que sobe a rede Redemoinho inteira em VMs para testar o que a suíte
-headless comum não alcança: aplicação do Ansible, tailnet, DNS, CA, mTLS do painel e a
+headless comum não alcança: aplicação do Ansible, tailnet, DNS, CA, mTLS do Redemoinho e a
 comunicação do app no Waydroid do host.
 
 Não é a VM vitrine do [`redemoinho emulation`](redemoinho-emulation.md), que existe para
@@ -12,8 +12,8 @@ vez com a rede presa a um túnel WireGuard. O laboratório é descartável, head
 
 - Validar a rede como conjunto: VPS, NAS e desktop, com os roles do Ansible aplicados.
 - Validar a borda: Headscale, Authelia e Caddy na VPS.
-- Validar a casa: Caddy, AdGuard, API do painel e os serviços do NAS.
-- Validar o painel: APK, enrollment, mTLS, `/api/status`, `/api/alerts` e o vigia de alertas.
+- Validar a casa: Caddy, AdGuard, API do Redemoinho e os serviços do NAS.
+- Validar o Redemoinho: APK, enrollment, mTLS, `/api/status`, `/api/alerts` e o vigia de alertas.
 - Validar o desktop: Arch, Sway, dotfiles e tema, sempre headless.
 - Injetar falhas controladas: VPS fora, certificado revogado, firewall e reinício.
 
@@ -24,9 +24,9 @@ O laboratório tem três VMs e usa o Waydroid do host como mobile.
 | nó | imagem | RAM | vCPU | disco | IP do lab | papel |
 |---|---|---|---|---|---|---|
 | `vps` | Debian 12 cloud | 2 GB | 2 | 20 GB | `10.10.0.2` | Headscale, Authelia, Caddy, gateway e NAT do lab |
-| `nas` | Debian 12 cloud | 4 GB | 2 | 30 GB | `10.10.0.10` | Caddy, AdGuard, API do painel e serviços |
+| `nas` | Debian 12 cloud | 4 GB | 2 | 30 GB | `10.10.0.10` | Caddy, AdGuard, API do Redemoinho e serviços |
 | `desktop` | Arch cloud | 6 GB | 4 | 30 GB | `10.10.0.20` | Sway, dotfiles e tema |
-| host | Waydroid | nenhum | nenhum | nenhum | rede do host | app do painel e portal |
+| host | Waydroid | nenhum | nenhum | nenhum | rede do host | aplicativo Redemoinho e portal |
 
 O total fica em torno de 12 GB de RAM e 80 GB de disco esparso. Cabe no desktop atual, mas não
 cabe em CI.
@@ -39,7 +39,7 @@ cabe em CI.
   [`waydroid-helper`](waydroid-helper.md).
 - Celular como nó próprio da tailnet. O Waydroid compartilha a rede do host e alcança o lab por
   encaminhamento de porta. ACL de mobile é assunto do A17 ou de um namespace separado.
-- Biometria forte. O Waydroid não tem leitor biométrico; o gate do painel bloqueia a interface.
+- Biometria forte. O Waydroid não tem leitor biométrico; o gate do Redemoinho bloqueia a interface.
   O laboratório cobre enrollment, API, mTLS e o vigia. A interface completa é validada no A17.
 - Hardware real do NAS: nobreak, impressora, discos, mídia e câmera. O laboratório confere
   configuração e saúde, não o equipamento.
@@ -50,7 +50,7 @@ cabe em CI.
 host (Waydroid = mobile)
   | hostfwd
   |-- vps  10.10.0.2   Headscale, Authelia, Caddy, NAT/DNS do lab
-  |-- nas  10.10.0.10  Caddy, AdGuard, painel e serviços
+  |-- nas  10.10.0.10  Caddy, AdGuard, Redemoinho e serviços
   `-- desktop 10.10.0.20  Arch + Sway + dotfiles
 
 rede do lab: L2 rootless por -netdev socket + hub TCP
@@ -82,16 +82,16 @@ O laboratório não usa bridge, TAP, `sudo` nem serviço residente no host.
 ## DNS, CA e tailnet
 
 - O domínio é `lab.test` e os nomes são `vpn.lab.test`, `auth.lab.test`, `apps.lab.test`,
-  `painel.lab.test` e os nomes dos serviços. `lab.test` é domínio reservado para teste.
+  `api.lab.test` e os nomes dos serviços. `lab.test` é domínio reservado para teste.
 - O DNS do lab roda na VPS. Ele resolve os nomes do lab e encaminha o resto para o DNS do slirp.
 - A CA do lab é gerada no diretório de estado do laboratório, fora do git. Ela assina o
-  certificado do servidor da VPS, o do NAS, o do Caddy e o do painel.
-- As VMs confiam na CA do lab por `ca-certificates`. O APK do painel embute a mesma CA no build.
+  certificado do servidor da VPS, o do NAS, o do Caddy e o do Redemoinho.
+- As VMs confiam na CA do lab por `ca-certificates`. O APK do Redemoinho embute a mesma CA no build.
 - O Headscale usa a CA do lab no control plane. O NAS e o desktop entram com chave de pré-registro
   gerada pelo laboratório. A tailnet de teste não se conecta à tailnet real.
-- O certificado do painel precisa de SAN para `painel.lab.test` e para o endereço do host usado
+- O certificado do Redemoinho precisa de SAN para `api.lab.test` e para o endereço do host usado
   pelo Waydroid. Uma das duas formas resolve o app no host:
-  - mapa `painel.lab.test` no Android do Waydroid apontando para o host, ou
+  - mapa `api.lab.test` no Android do Waydroid apontando para o host, ou
   - `api_url` com IP e SAN de IP no certificado.
 
 ## Imagens e cloud-init
@@ -119,7 +119,7 @@ O laboratório não lê a `instance/` real. Ele tem uma instância própria, sin
   variáveis obrigatórias dos roles;
 - cofre de laboratório com chave age gerada no primeiro `up`, sem chave real e sem segredo da
   pessoa;
-- CA, chaves de pré-registro do Headscale, usuários do Authelia e certificado de admin do painel
+- CA, chaves de pré-registro do Headscale, usuários do Authelia e certificado de admin do Redemoinho
   gerados no primeiro `up`.
 
 O diretório de estado fica em `$XDG_DATA_HOME/redemoinho-lab` ou `~/.local/share/redemoinho-lab`,
@@ -160,13 +160,13 @@ Regras:
 | Ansible base | `apply` | cada role aplica, a segunda rodada fica `changed=0` e o preflight aceita o inventário |
 | borda | `apply vps` | Headscale, Authelia e Caddy sobem; TLS com a CA do lab responde |
 | tailnet | `apply nas` e `apply desktop` | os nós entram, `tailscale status` os vê e a ACL permite só o esperado |
-| casa | `apply nas` | Caddy, AdGuard, API do painel e serviços respondem; o que é só tailnet não responde fora |
-| painel, enrollment | `waydroid` e `apply nas` | o app posta o CSR, o admin aprova, o certificado instala e o `GET /api/status` responde 200 em mTLS |
-| painel, revogação | revogar o certificado no lab | o app recebe 401 e o estado de revogação aparece |
-| painel, alertas | semear o histórico no backend | o app lê `/api/alerts` e o vigia agenda; a notificação depende do Waydroid |
+| casa | `apply nas` | Caddy, AdGuard, API do Redemoinho e serviços respondem; o que é só tailnet não responde fora |
+| Redemoinho, enrollment | `waydroid` e `apply nas` | o app posta o CSR, o admin aprova, o certificado instala e o `GET /api/status` responde 200 em mTLS |
+| Redemoinho, revogação | revogar o certificado no lab | o app recebe 401 e o estado de revogação aparece |
+| Redemoinho, alertas | semear o histórico no backend | o app lê `/api/alerts` e o vigia agenda; a notificação depende do Waydroid |
 | desktop | `apply desktop` | Sway sobe headless, o tema é aplicado e o `screenshot` mostra a sessão |
 | falha de borda | derrubar a VPS | a tailnet cai, o NAS continua local e o teste registra o que ficou inacessível |
-| reinício | `down` e `up` sem apagar os discos | serviços voltam, a tailnet reconecta e o painel volta a ler |
+| reinício | `down` e `up` sem apagar os discos | serviços voltam, a tailnet reconecta e o Redemoinho volta a ler |
 
 ## Segurança
 
@@ -186,7 +186,7 @@ Regras:
   faz esse papel no lab.
 - O Waydroid no host não é nó da tailnet. O teste cobre o app e a API, não a ACL de um celular
   separado.
-- O gate biométrico do painel não abre no Waydroid. Enrollment, mTLS, leitura e vigia são
+- O gate biométrico do Redemoinho não abre no Waydroid. Enrollment, mTLS, leitura e vigia são
   testáveis; a interface completa exige o A17.
 - Headscale, DERP e STUN podem exigir portas e nomes extras. O primeiro cenário deve subir só o
   control plane e um nó antes de ligar a ACL.
@@ -202,7 +202,7 @@ Regras:
    falsos e nenhuma VM real.
 2. Ansible: inventário e valores do lab, cofre sintético, roles de base e idempotência.
 3. Borda: Headscale, Authelia, Caddy, CA e DNS do lab.
-4. Casa e painel: serviços do NAS, backend do painel, CA e certificados.
+4. Casa e Redemoinho: serviços do NAS, backend do Redemoinho, CA e certificados.
 5. Desktop e Waydroid: Sway headless, tema, APK do lab e enrollment.
 6. Cenários de falha, `make e2e`, documentação e freios estáticos.
 
@@ -218,7 +218,7 @@ Regras:
 ## Em aberto
 
 - VPS como gateway ou VM de roteador dedicada.
-- Endereço do painel no Waydroid: mapa de nome no Android ou SAN de IP.
+- Endereço do Redemoinho no Waydroid: mapa de nome no Android ou SAN de IP.
 - Onde ficam os valores do lab: `instance/lab/` ou só o diretório de estado.
 - `lab` como comando da CLI ou alvo `make e2e`.
 - Tailnet completa no primeiro cenário ou só depois da borda.

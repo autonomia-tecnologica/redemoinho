@@ -194,12 +194,13 @@ class NasRole(unittest.TestCase):
         task = [t for t in tasks if t["name"] == "Valores do Caddy do NAS (caddy.env)"][0]
         template = jinja2.Environment(trim_blocks=True).from_string(task["ansible.builtin.copy"]["content"])
         values = {"DOMAIN": "example.test", "TAILNET_IP_PC": "192.0.2.8",
-                  "TAILNET_IP_NAS": "192.0.2.5", "VPS_TAILNET_IP": "192.0.2.6"}
+                  "TAILNET_IP_NAS": "192.0.2.5", "VPS_TAILNET_IP": "192.0.2.6",
+                  "DNS_PROVIDER": "exemplo"}
         default = yaml.safe_load((ROLES / "nas" / "defaults" / "main.yml").read_text())["nas_caddy_tls"]
         self.assertEqual(default, "dns01")
         prod = template.render(nas_values=values, nas_caddy_tls=default)
         self.assertNotIn("CADDY_TLS", prod)
-        self.assertTrue(prod.endswith("VPS_TAILNET_IP=192.0.2.6\n"), prod)
+        self.assertTrue(prod.endswith("VPS_TAILNET_IP=192.0.2.6\nDNS_PROVIDER=exemplo\n"), prod)
         lab = template.render(nas_values=values, nas_caddy_tls="static")
         self.assertEqual(lab, prod + "CADDY_TLS=static\n")
         guard = [t for t in tasks if t["name"] == "Modo de TLS do Caddy do NAS"][0]

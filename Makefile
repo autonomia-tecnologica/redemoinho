@@ -11,7 +11,7 @@ GITLEAKS ?= gitleaks
 PACMAN ?= pacman
 DEPS_FILE ?= deps/arch/core.txt
 ANDROID_SDK ?= $(HOME)/.local/opt/android/Sdk
-APPS := apps/panel  # the former apps and alerts modules were consolidated here
+APPS := apps/redemoinho  # the former apps and alerts modules were consolidated here
 
 ROOT := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 DEPS := $(strip $(shell grep -vE '^[[:space:]]*(#|$$)' '$(ROOT)$(DEPS_FILE)' | tr '\n' ' '))
@@ -31,7 +31,7 @@ SHELLCHECK_FLAGS ?= --severity=warning
 SUITES := \
 	root \
 	apps/shared \
-	apps/panel/backend \
+	apps/redemoinho/backend \
 	brand/apps \
 	brand/desktop \
 	brand/identity \
@@ -65,7 +65,7 @@ SUITES := \
 
 SUITE_root := .
 SUITE_apps/shared := tests/apps/shared
-SUITE_apps/panel/backend := tests/apps/panel/backend
+SUITE_apps/redemoinho/backend := tests/apps/redemoinho/backend
 SUITE_brand/apps := tests/brand/apps
 SUITE_brand/desktop := tests/brand/desktop
 SUITE_brand/identity := tests/brand/identity

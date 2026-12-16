@@ -106,11 +106,17 @@ class FormatTwoTest(Checkout):
         self.assertEqual(next(i for i in doc["items"] if i["id"] == 5)["epic"], 3)
         self.assertEqual(backlog.issues(doc), [])
 
-    def test_format_two_requires_type_and_pillar_and_matches_pillar_with_p0(self):
-        text = TEXT.replace("- Tipo: feature\n", "").replace("- Pilar: segurança\n", "- Pilar: nenhum\n")
-        keys = {(key, values["id"]) for key, values in backlog.issues(self.md(text))}
+    def test_format_two_requires_type(self):
+        text = TEXT.replace("- Tipo: feature\n", "")
+        keys = {(key, values.get("id")) for key, values in backlog.issues(self.md(text))}
         self.assertIn(("cli.backlog.issue.type", 5), keys)
-        self.assertIn(("cli.backlog.issue.pillar_priority", 3), keys)
+
+    def test_more_urgent_items_than_the_limit_are_refused(self):
+        item = {"id": 1, "priority": "P0"}
+        doc = {"items": [dict(item, id=n) for n in range(backlog.URGENT_LIMIT + 1)]}
+        self.assertEqual([key for key, _ in backlog.issues(doc)], ["cli.backlog.issue.urgent"])
+        doc["items"].pop()
+        self.assertEqual(backlog.issues(doc), [])
 
     def test_format_one_does_not_require_the_tracker_fields(self):
         text = TEXT.replace("Formato: 2\n", "").replace("- Tipo: feature\n", "")
@@ -124,6 +130,13 @@ class FormatTwoTest(Checkout):
 
 
 class StoreTest(Checkout):
+    def test_set_changes_the_title_and_refuses_an_empty_one(self):
+        item = self.doc()["items"][0]
+        store.change(self.space, item["id"], "título", "Nome novo", session=item["session"])
+        self.assertEqual(self.item(item["id"])["title"], "Nome novo")
+        with self.assertRaises(store.StoreError):
+            store.change(self.space, item["id"], "Título", "", session=item["session"])
+
     def test_add_takes_the_next_id_and_lands_in_the_ready_section(self):
         new = store.add(self.space, "Item novo", {"Descrição": "faz algo", "Categoria": "Arquitetura",
                                                   "Tipo": "chore", "Pilar": "nenhum",

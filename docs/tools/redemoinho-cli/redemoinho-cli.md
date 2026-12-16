@@ -162,11 +162,16 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
   **tarefa** (todos os campos). Com um repo só, ou com `--repo`, a tela começa no menu do repo.
 - Sem `--repo`, vale o repo da pasta atual (ou o núcleo). A sessão de outro repo mora em
   `backlog/repos/<nome>/` do núcleo; `dir` diz onde e cria a pasta 0700. Repo de terceiro não entra.
-- Na sessão: decisão de segurança vem primeiro, com consequência e opção recomendada; Enter responde.
-  Comando aparece inteiro (`ADMIN` em âmbar quando mexe no sistema); Enter pede confirmação e roda no
+- Na sessão: o Resumo diz primeiro o que precisa de você, com a conta e a ordem, e depois o que foi feito.
+  A Fila tem uma linha por item, em grupos (precisa de você, esperando, já respondido), e o item escolhido
+  inteiro ao lado ou embaixo: a pergunta, o que foi feito, como ver, por que sua opinião importa, a
+  resposta recomendada e as opções; fundamento, comando inteiro e caminhos ficam em "Detalhes", no fim.
+  PgDn e PgUp rolam esse texto. Enter responde a decisão.
+  Num comando (com aviso quando é de administrador), Enter pede confirmação e roda no
   seu terminal, com a saída ao vivo e o teclado chegando ao comando; saída maior que a tela abre no
   pager (`$PAGER` ou `less -R`), salvo `ADMIN`. Comando de perigo abre um aviso vermelho e só roda
-  depois de você digitar `confirmar`. `d` numa revisão mostra o diff (git só de leitura).
+  depois de você digitar `confirmar`. `d` numa revisão mostra o diff inteiro em uma tela
+  contínua, separado por arquivo (git só de leitura); `n` e `p` pulam de arquivo.
 - `x` descarta a sessão escolhida (no menu ou dentro dela): o aviso vermelho lista o que sai (o JSON e
   as saídas guardadas) e pede `confirmar`; o log e as decisões ficam, e a sessão que esperava é
   avisada. Sessão sem atividade há mais de 72 h (`--stale-hours`) aparece como parada, com a sugestão
@@ -181,7 +186,7 @@ redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
 - `--wait` sai com `0` tudo fechado, `10` decisão respondida, `20` tarefa falhou, `30` `--timeout`
   acabou, `40` sessão descartada pela pessoa, `2` uso errado, `1` arquivo ilegível.
 - Cores só dos tokens da marca (`brand/tokens.json`); com `NO_COLOR` fica sem cor e todo estado segue
-  escrito. Teclas: setas, Enter, Tab, Esc, `x`, `?` e `q`.
+  escrito. Teclas: setas, PgUp, PgDn, Enter, Tab, Esc, `d`, `x`, `?` e `q`.
 - Segurança: toda pasta de sessões é sua, modo 0700, sem symlink; os arquivos são comuns, seus,
   0600 e sem escrita de grupo ou outros; o resto é recusado com o comando para corrigir. Nunca `/tmp`.
   A sessão é só dado JSON: a sessão de IA nunca roda nada dela, quem roda é você, pela tela.
@@ -200,7 +205,7 @@ depois da revisão, o `fingerprint` antigo faz a tela mostrá-la como alterada (
 
 ## Cores e banner
 
-A CLI tem um esquema de cor só, em `redemoinho_cli/base/colors.py` (decisão `arch-301`). O código
+A CLI tem um esquema de cor só, em `redemoinho_cli/base/colors.py`. O código
 pede um estilo pelo uso, nunca pela cor, e o `Theme` decide como ele aparece:
 
 | Estilo | Uso | Escuro | Claro |

@@ -161,7 +161,7 @@ Saída de `brand/dist/`:
 - `yazi/theme.toml`
 - `claude/redemoinho.json` (tema custom para `~/.claude/themes/`)
 - `web/tokens.css`
-- `android/values/colors.xml` e `android/Luna.java` (o artefato escuro do APK do painel)
+- `android/values/colors.xml` e `android/Luna.java` (o artefato escuro do APK do Redemoinho)
 - `wallpapers/redemoinho-1080x2400.{svg,png}` (genérica) e `redemoinho-1080x2340.{svg,png}` (A17)
 - `wallpapers/redemoinho-3840x2160.png` e `redemoinho-1920x1080.png` (desktop 16:9, por `apps/brand-generator/desktop/make_wallpaper.py`)
 - `preview.html`

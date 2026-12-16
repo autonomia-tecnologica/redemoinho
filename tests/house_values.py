@@ -26,6 +26,17 @@ MIN_PEOPLE_LENGTH = 4
 # padrão de propósito. Ambos continuam em `redemoinho.yaml` e nos valores da instância.
 NOT_IDENTIFYING = {"TZ", "PRINTER_DRV_MODEL", "CADDY_CONFIG"}
 
+# Valor que também é palavra pública: a chave continua conferida em todo o resto (arch-049), menos nas
+# pastas abaixo. `DNS_PROVIDER`: id de fonte do modelo de ameaça (só o dono mexe) e biblioteca de terceiros.
+ALLOWED_IN = {
+    "DNS_PROVIDER": (
+        "docs/tools/threat-model.md",
+        "tools/desktop/threat-model/",
+        "tests/tools/desktop/threat-model/",
+        "tools/desktop/redemoinho-cli/teach/board/anim/vendor/",
+    ),
+}
+
 # Caminho de disco não identifica a casa; o freio procura IP, domínio, usuário, UUID e afins.
 PATH_PREFIXES = ("/mnt/", "/srv/", "/home/", "/var/", "/etc/")
 
@@ -169,7 +180,7 @@ def house_value_problems(
             continue
         for number, line in enumerate(text.splitlines(), 1):
             for key, value in sorted(checked.items()):
-                if value in line:
+                if value in line and not relative.startswith(ALLOWED_IN.get(key, ())):
                     problems.append(
                         f"{relative}:{number}: valor da casa `{key}` escrito no público; "
                         "leia de instance/redemoinho.yaml"

@@ -107,6 +107,8 @@
         MACHINE_CONFIG: "{{ stacks_src_dir }}/host"
         # Valores da casa que o compose interpola; nem todo .env de stack os traz.
         VPN_DOMAIN: "{{ vps_domain }}"
+        DNS_PROVIDER: "{{ vps_dns_provider }}"
+        DNS_MODULE_VERSION: "{{ vps_dns_module_version }}"
         VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
       loop: "{{ stacks_selected }}"
       register: stacks_up

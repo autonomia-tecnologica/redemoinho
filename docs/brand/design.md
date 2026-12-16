@@ -378,7 +378,7 @@ de 480 px, lista única e densa (linha de 6 px de padding, ícone de 24).
 ### Web
 
 `color-scheme: dark`, variáveis CSS com os papéis escuros, raio 12/16, foco glow, largura
-máxima 560, `prefers-reduced-motion`. O portal e a WebView do `painel.apk` usam o mesmo `app.css`.
+máxima 560, `prefers-reduced-motion`. O portal e a WebView do `redemoinho.apk` usam o mesmo `app.css`.
 
 ## Acessibilidade
 

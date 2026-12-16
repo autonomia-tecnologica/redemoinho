@@ -3,12 +3,12 @@
 
 Projects a fixture topology with the exact dimetric 2:1 matrix from
 `docs/network/isometric.md`, derives the state of each node with the same
-precedence the panel API must implement, and renders one static HTML file with
+precedence the Redemoinho API must implement, and renders one static HTML file with
 inline SVG and click-through detail panels. There is no JavaScript and no
 network access: the page is a deterministic artifact used by the tests.
 
 The fixture is not the real topology. Positions, ids and values are synthetic
-and live only here; the product reads the panel API.
+and live only here; the product reads the Redemoinho API.
 """
 
 from __future__ import annotations

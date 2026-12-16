@@ -5,7 +5,7 @@ conflitar com segurança, a segurança ganha. Este arquivo diz o que o projeto p
 recusa e como reportar um problema.
 
 O escopo é a **rede inteira** definida neste repositório: hosts, serviços, tailnet, celular, API do
-painel, apps, dotfiles, aparelhos e a **identidade** (marca, design system, ícones, temas, geradores
+Redemoinho, apps, dotfiles, aparelhos e a **identidade** (marca, design system, ícones, temas, geradores
 e instalador), que é uma das partes. Os consumidores da identidade (apps, portal, dotfiles) herdam as
 invariantes. A infraestrutura da casa (`hosts/`, `services/`) não é importada pela identidade e tem
 modelo próprio, na seção **Modelo de ameaça do ambiente (MITRE ATT&CK)**, que é a referência que o
@@ -170,7 +170,7 @@ Esta seção é o modelo de ameaça do ambiente: ativos, fronteiras de confianç
 adversários e ameaças nas matrizes **Enterprise v15** e **Mobile** do MITRE ATT&CK. Ela
 complementa o modelo da identidade acima; o da identidade continua dono do SVG, do tema e do
 instalador. Host, serviço, rota ou API nova só entra depois de citar esta seção, e o desenho da
-API do painel cita o modelo antes de nascer.
+API do Redemoinho cita o modelo antes de nascer.
 
 Os papéis são os de `docs/architecture.md`: `admin` e `guest` para gente; `desktop`, `mobile` e `nas` para
 equipamento; `gateway` e `nas` para servidor. `desktop` é a estação principal,
@@ -192,18 +192,18 @@ Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
 
 | ativo | onde vive | por que importa | dono |
 |---|---|---|---|
-| identidade `admin` | Authelia, tailnet, provedores de DNS e backup, chaves SSH, CA do painel | acesso total ao ambiente; comprometer a identidade é takeover | `admin` |
+| identidade `admin` | Authelia, tailnet, provedores de DNS e backup, chaves SSH, CA do Redemoinho | acesso total ao ambiente; comprometer a identidade é takeover | `admin` |
 | credencial `guest` | Authelia e grupo `guest` | acesso restrito a 443 e apps de mídia; é a ponte mais provável para movimento lateral | `admin` e `gateway` |
 | `desktop` | estação principal, chaves SSH e CA, tooling do Caddy do NAS, agente de IA e dados locais | raiz de confiança do deploy e do enrollment; tem o maior poder por usuário | `admin` |
-| `mobile` | Android da casa, app painel, Keystore e biometria | segundo canal de alerta e cliente do painel; viaja para fora da casa | `admin` e `mobile` |
+| `mobile` | Android da casa, aplicativo Redemoinho, Keystore e biometria | segundo canal de alerta e cliente do Redemoinho; viaja para fora da casa | `admin` e `mobile` |
 | `nas` | discos, stacks, Biblioteca, fotos, mídia, Vaultwarden, Radicale, Syncthing e backups locais; NVMe com LUKS2 planejado | maior volume de dado pessoal e ponto de serviço da casa | `admin` e `nas` |
 | `gateway` | VPS pública, Caddy, Authelia, Headscale, Redis da sessão e DNS de borda | única superfície pública; decide autenticação e tailnet | `admin` e `gateway` |
 | tailnet | Headscale, ACL, chaves de nó e tags `proxy`, `homedesktop` e `homenas` | plano de controle de quem fala com o quê | `admin` e `gateway` |
 | segredos | `sops` e `age`, tokens de ntfy, Beszel e Kuma, chave B2, token DNS, credenciais internas Caddy para app e chave da CA | confidencialidade e integridade de todo o resto | `admin` |
 | backup | HD LUKS offline, B2 com crypt, cópia do repo e bancos do Authelia e do Headscale | última linha de recuperação depois de perda ou ransomware | `admin` e `nas` |
 | repositório e deploy | `hosts/`, `services/`, `apps/`, `brand/`, CI | muda produção; código de deploy roda com privilégio | `admin` |
-| alertas e histórico | ntfy, Uptime Kuma, Beszel, daemon do `desktop` e histórico do painel | detecção e resposta; o histórico revela a rotina da casa | `admin` |
-| API do painel | endpoint na `gateway`, certificado de dispositivo e histórico de alertas | nova superfície de autenticação, de dado e de enrollment | `admin` e `gateway` |
+| alertas e histórico | ntfy, Uptime Kuma, Beszel, daemon do `desktop` e histórico do Redemoinho | detecção e resposta; o histórico revela a rotina da casa | `admin` |
+| API do Redemoinho | endpoint na `gateway`, certificado de dispositivo e histórico de alertas | nova superfície de autenticação, de dado e de enrollment | `admin` e `gateway` |
 
 ### Fronteiras de confiança
 
@@ -217,7 +217,7 @@ Nome de máquina, IP, domínio real e credencial ficam fora deste arquivo.
 | usuário do `desktop` para root | sudo, polkit e unit de sistema | `sudoers` estreito no `nas` (pendente de aplicar), polkit só para o helper de VM e unit de usuário | até o `sudoers` estreito ser aplicado, o `nas` tem `NOPASSWD` amplo |
 | repositório para produção | deploy por SSH, hook de git e restauração | deploy declarativo, `--check` e `--apply`, testes, revisão, SSH pela tailnet e chave de backup com comando forçado | a estação que deploya é a mesma que guarda chave e CA |
 | segredo para runtime | `sops` e `age`, arquivo 0600, `env_file` e injeção por pipe | sem valor em argv, sem valor no repo e log sem segredo | em execução o segredo fica em claro na memória e no ambiente do processo |
-| `mobile` para API do painel | tailnet, certificado X.509, Keystore com biometria, revogação e payload cifrado | certificado emitido pelo `desktop`, nonce de uso único, ECDH P-256 com HKDF e AES-GCM, TTL de 180 dias e revogação | aparelho desbloqueado ou SO comprometido usa a chave depois do desbloqueio |
+| `mobile` para API do Redemoinho | tailnet, certificado X.509, Keystore com biometria, revogação e payload cifrado | certificado emitido pelo `desktop`, nonce de uso único, ECDH P-256 com HKDF e AES-GCM, TTL de 180 dias e revogação | aparelho desbloqueado ou SO comprometido usa a chave depois do desbloqueio |
 | `nas` para backup | HD LUKS, `age` na VPS e `crypt` no B2 | cifra em repouso, chave B2 escopada e master fora do disco | chave ou passphrase comprometida abre o backup; o espelho não é imutável |
 
 ### Adversários e premissas
@@ -262,7 +262,7 @@ existente, risco residual e dono.
 | E-17 | Credential Access | token de ntfy, Beszel, Kuma, B2, DNS ou senha interna é lido do `nas` | média | alto | 0600 e 0700, root no backup, token por escopo, injeção no Caddy e sem valor no repo | root ou usuário `nas` comprometido lê todos; alto, aberto | `admin` e `nas` |
 | E-18 | Credential Access | cookie de sessão ou Redis do Authelia é roubado e reutilizado | baixa | alto | HTTPS, cookie de domínio, Redis só em loopback com senha, rotação de segredo e `forward_auth` | cookie replay até expirar, sem vínculo com dispositivo; médio, aceito | `admin` e `gateway` |
 | E-19 | Credential Access | chave SSH do deploy ou do backup é roubada | média | alto | chave só pela tailnet, `known_hosts` fixo, comando forçado no backup e `authorized_keys` revisado | chave do `admin` dá deploy; sem hardware token; alto, aberto | `admin` |
-| E-20 | Credential Access | chave da CA do painel ou certificado de dispositivo é roubado | baixa | alto | CA no `desktop` com passphrase e 0600, certificado no Keystore com biometria, TTL de 180 dias e revogação | `desktop` comprometido emite certificado; aparelho desbloqueado assina; alto, aberto | `admin`, `desktop` e `mobile` |
+| E-20 | Credential Access | chave da CA do Redemoinho ou certificado de dispositivo é roubado | baixa | alto | CA no `desktop` com passphrase e 0600, certificado no Keystore com biometria, TTL de 180 dias e revogação | `desktop` comprometido emite certificado; aparelho desbloqueado assina; alto, aberto | `admin`, `desktop` e `mobile` |
 | E-21 | Discovery | nó `guest` enumera tailnet, nomes e portas | alta | médio | ACL mínima, testes de negação na policy, gate de IP e DNS interno | nomes e 443 visíveis; baixo, aceito | `admin` e `gateway` |
 | E-22 | Discovery | portal ou mensagem de erro revela catálogo e grupos | média | baixo | portal filtra por IP e grupo, não devolve grupos, CSP e 404 sem detalhe | nomes de app visíveis para quem tem grupo; baixo, aceito | `admin` e `gateway` |
 | E-23 | Lateral Movement | `guest` ou aparelho de visitante pivota para serviço interno | média | alto | ACL só em 443, sem porta de host, Authelia e gate de IP | serviços de mídia são acessíveis por desenho; falha de app pode pivotar; médio, aceito | `admin` |
@@ -281,25 +281,25 @@ existente, risco residual e dono.
 ### Mobile (ATT&CK Mobile)
 
 As 12 táticas de Mobile estão cobertas. O `mobile` é o aparelho que sai da casa e concentra
-sessão, notificação e, no futuro, o certificado do painel.
+sessão, notificação e, no futuro, o certificado do Redemoinho.
 
 | id | tática | ameaça | prob. | impacto | mitigação existente | risco residual | dono |
 |---|---|---|---|---|---|---|---|
 | M-01 | Initial Access | APK falsificado ou atualização fora do repo instala app malicioso | média | alto | build assinado no repo, `allowBackup=false`, instalação manual e sem código dinâmico | sideload e loja de terceiro não têm atestação; médio, aberto | `admin` e `mobile` |
 | M-02 | Initial Access | app malicioso captura o deep link `redemoinho://` | média | alto | esquema customizado, host fixo e sem callback OAuth | esquema customizado pode ser reivindicado; sem App Links verificado; alto, aberto | `admin` e `mobile` |
-| M-03 | Initial Access | aparelho perdido ou roubado com sessão válida | média | alto | `allowBackup=false`, biometria no painel e certificado curto de aparelho | sem bloqueio remoto nem atestação; alto, aberto | `admin` e `mobile` |
+| M-03 | Initial Access | aparelho perdido ou roubado com sessão válida | média | alto | `allowBackup=false`, biometria no Redemoinho e certificado curto de aparelho | sem bloqueio remoto nem atestação; alto, aberto | `admin` e `mobile` |
 | M-04 | Execution | WebView do portal renderiza conteúdo hostil ou exploit do engine | média | alto | WebView só no portal fixo, HTTPS, CSP estrita e sem ponte JS no app | engine do WebView e XSS no portal; médio, aberto | `admin` e `mobile` |
 | M-05 | Execution | activity exportada aceita intent forjado e executa fluxo | média | médio | exportadas só launcher, deep link e callback; sem URL arbitrária em extra; `singleTask` no callback | superfície de intent continua aberta; baixo, aceito | `admin` e `mobile` |
 | M-06 | Persistence | app usa `BOOT_COMPLETED`, serviço em primeiro plano e autenticador para persistir | média | médio | só componentes do próprio pacote, serviço `specialUse` declarado e conta gerida pelo app | qualquer app pode pedir os mesmos poderes; o usuário instala; médio, aceito | `admin` e `mobile` |
 | M-07 | Persistence | serviço de acessibilidade ou administrador de dispositivo é concedido a app malicioso | média | alto | a suíte não pede acessibilidade nem device admin; nenhuma permissão além de rede e notificação | concessão manual pelo usuário não é detectada; alto, aberto | `admin` e `mobile` |
 | M-08 | Privilege Escalation | root ou exploit do SO quebra o sandbox do app | baixa | alto | sem root, Keystore, sandbox, `allowBackup=false` e versão mínima 29 | aparelho rootado ou CVE do SO; alto, aberto | `admin` e `mobile` |
-| M-09 | Privilege Escalation | chave do painel assina sem biometria por falha do `BiometricPrompt` ou do Keystore | baixa | alto | `setUserAuthenticationRequired(true)`, chave usada só depois do prompt e TTL curto | SO comprometido simula prompt; médio, aberto | `admin` e `mobile` |
+| M-09 | Privilege Escalation | chave do Redemoinho assina sem biometria por falha do `BiometricPrompt` ou do Keystore | baixa | alto | `setUserAuthenticationRequired(true)`, chave usada só depois do prompt e TTL curto | SO comprometido simula prompt; médio, aberto | `admin` e `mobile` |
 | M-10 | Defense Evasion | APK reassinado com o mesmo pacote ou overlay engana o usuário | média | alto | assinatura própria, package id fixo, build reprodutível e conferência de hash no `dist/` | sem Play Integrity nem atestação de chave; médio, aberto | `admin` e `mobile` |
 | M-11 | Defense Evasion | notificação ou serviço em segundo plano é desligado e o alerta some | média | médio | heartbeat do `nas`, daemon de alertas no `desktop`, monitor no Kuma e histórico futuro na API | se o `mobile` e o `desktop` caem, ninguém vê; médio, aberto | `admin` e `mobile` |
-| M-12 | Credential Access | chave privada do certificado do painel é extraída do Keystore | baixa | alto | Keystore, biometria, sem backup, TTL de 180 dias e revogação pelo `desktop` | aparelho rootado ou SO comprometido; alto, aberto | `admin` e `mobile` |
+| M-12 | Credential Access | chave privada do certificado do Redemoinho é extraída do Keystore | baixa | alto | Keystore, biometria, sem backup, TTL de 180 dias e revogação pelo `desktop` | aparelho rootado ou SO comprometido; alto, aberto | `admin` e `mobile` |
 | M-14 | Discovery | app no `mobile` enumera nomes e serviços da tailnet | média | médio | ACL, portal filtrado, DNS interno e nenhuma varredura no app | nomes e 443 visíveis para nó na tailnet; baixo, aceito | `admin` e `mobile` |
-| M-15 | Discovery | histórico de alertas do painel revela rotina e estado da casa | média | médio | API só na tailnet, certificado de dispositivo, autorização por papel e retenção definida | metadado de alerta ainda é sensível; médio, aberto | `admin` e `gateway` |
-| M-16 | Lateral Movement | `mobile` de `admin` comprometido usa a tailnet para alcançar serviços | média | alto | ACL de `admin` é ampla por desenho; certificado do painel não dá shell; gate de IP | `admin` comprometido alcança 443 e 22; alto, aberto | `admin` e `mobile` |
+| M-15 | Discovery | histórico de alertas do Redemoinho revela rotina e estado da casa | média | médio | API só na tailnet, certificado de dispositivo, autorização por papel e retenção definida | metadado de alerta ainda é sensível; médio, aberto | `admin` e `gateway` |
+| M-16 | Lateral Movement | `mobile` de `admin` comprometido usa a tailnet para alcançar serviços | média | alto | ACL de `admin` é ampla por desenho; certificado do Redemoinho não dá shell; gate de IP | `admin` comprometido alcança 443 e 22; alto, aberto | `admin` e `mobile` |
 | M-17 | Lateral Movement | deep link abre outro app ou WebView com sessão roubada | média | médio | host fixo no `config.json`, sem URL de intent, CSP e sem ponte JS | esquema customizado e WebView; baixo, aceito | `admin` e `mobile` |
 | M-18 | Collection | app malicioso lê notificação, tela ou clipboard do `mobile` | média | alto | notificação só do próprio app, sem acessibilidade, sem clipboard e `allowBackup=false` | permissão de acessibilidade concedida pelo usuário; alto, aberto | `admin` e `mobile` |
 | M-19 | Collection | backup do Android ou nuvem do fabricante copia dado do app | média | médio | `allowBackup=false`, dado no sandbox e nada no repo | nuvem do fabricante e conta do usuário fora do controle do app; médio, aceito | `admin` e `mobile` |
@@ -326,13 +326,13 @@ de raiz abre todos os outros.
 | 7 | E-23: `guest` no movimento lateral | é o acesso de menor confiança e o mais fácil de obter | reduzir o que `guest` alcança e testar a ACL contra abuso |
 | 8 | E-06: streaming e CUPS na LAN | contornam o Caddy e a ACL | fechar o bind do streaming e restringir CUPS por host |
 
-### API do painel
+### API do Redemoinho
 
-A API do painel é uma fronteira nova: sai da tailnet para o `mobile`, guarda histórico de alertas e
+A API do Redemoinho é uma fronteira nova: sai da tailnet para o `mobile`, guarda histórico de alertas e
 faz enrollment. Ela herda as linhas E-05, E-19, E-20, E-25, M-02, M-03, M-09, M-12, M-15 e M-16 e
 precisa fechar o que segue.
 
-- **Um endpoint só.** O `mobile` fala com a API do painel na `gateway`, atrás da tailnet. Ele não
+- **Um endpoint só.** O `mobile` fala com a API do Redemoinho na `gateway`, atrás da tailnet. Ele não
   fala direto com Beszel, ntfy, portal ou Caddy de serviço; a API agrega e devolve o mínimo.
 - **Enrollment com raiz no `desktop`.** O `mobile` gera o par de chaves no Keystore e manda um
   CSR PKCS#10 com nonce de uso único. O `desktop` aprova, assina o certificado X.509 com a CA
@@ -346,14 +346,14 @@ precisa fechar o que segue.
   certificado antes de emitir outro.
 - **Autorização no servidor.** A API não confia em papel, IP ou header que o cliente mande. O
   certificado identifica o dispositivo, o `desktop` diz a qual `admin` ele pertence e a API
-  aplica a autorização. `guest` não recebe certificado de painel sem decisão explícita.
+  aplica a autorização. `guest` não recebe certificado do Redemoinho sem decisão explícita.
 - **Histórico é dado sensível.** O histórico de alertas é persistido na API, com retenção
   definida, backup cifrado e acesso só por certificado. A resposta não devolve token, segredo,
   IP de origem nem conteúdo de outro serviço.
 - **Abuso e auditoria.** A API limita enrollment e leitura por dispositivo, registra falha de
-  enrollment e revogação sem segredo e alerta no canal que não depende do próprio painel.
+  enrollment e revogação sem segredo e alerta no canal que não depende do próprio Redemoinho.
 - **Heartbeat de agente, sem SSH** (`sec-094`, `sec-096`, `sec-097`). Cada máquina publica
-  heartbeat em `POST /api/heartbeat` com certificado próprio da mesma CA (CN `painel-agent-<máquina>`).
+  heartbeat em `POST /api/heartbeat` com certificado próprio da mesma CA (CN `redemoinho-agent-<máquina>`).
   A máquina vem do certificado, nunca do corpo; o corpo só aceita números declarados. O certificado
   de agente não lê nenhuma rota, o de aparelho não publica heartbeat e o enrollment recusa CN de
   agente, para um celular não mascarar a queda de uma máquina. O vigia publica "sem sinal" e
@@ -411,7 +411,7 @@ Próximo passo: adaptador serial só com TX, RX e GND em outros pinos, com o con
   `Aceito` fica registrado aqui e é revisto na próxima mudança do ativo.
 - O modelo não guarda segredo, IP, domínio real nem nome de pessoa: ele usa os papéis do
   `docs/architecture.md` e aponta o caminho do detalhe no README do host ou do stack.
-- A API do painel e qualquer API futura citam esta seção no próprio desenho e não
+- A API do Redemoinho e qualquer API futura citam esta seção no próprio desenho e não
   substituem o modelo por uma lista de requisitos solta.
 
 ## Reportar uma vulnerabilidade

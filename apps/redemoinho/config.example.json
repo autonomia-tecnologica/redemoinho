@@ -1,0 +1,12 @@
+{
+  "api_url": "https://api.example.org:8710",
+  "apps_url": "https://apps.example.org",
+  "app_name": "Redemoinho",
+  "icon_color": "#10304b",
+  "icon_svg": "brand/redemoinho.svg",
+  "output": "dist/redemoinho.apk",
+  "sdk_dir": "~/.local/opt/android/Sdk",
+  "build_tools": "35.0.0",
+  "platform": "android-35",
+  "keystore_dir": "~/.config/redemoinho-app"
+}

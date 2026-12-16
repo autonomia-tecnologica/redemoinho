@@ -36,14 +36,14 @@ def test_services_are_grouped_and_sorted_by_node(tmp_path):
     by_name = {node.name: node for node in network.nodes}
     assert [svc.name for svc in by_name["desktop"].services] == ["lauda"]
     assert [svc.name for svc in by_name["nas"].services] == ["sync", "webapp"]
-    assert [svc.name for svc in by_name["gateway"].services] == ["apps", "painel"]
+    assert [svc.name for svc in by_name["gateway"].services] == ["api", "apps"]
     assert by_name["nas"].tag == "tag:homenas"
     assert by_name["nas"].groups == ("admins",)
     assert by_name["gateway"].tag is None
 
 
 def test_internal_service_has_no_route(tmp_path):
-    """Exposure internal (painel/monitor no loopback) entra no mapa sem host nem login."""
+    """Exposure internal (Redemoinho/monitor no loopback) entra no mapa sem host nem login."""
     catalog = CATALOG + """  - name: monitor
     node: nas
     port: 3001
@@ -74,7 +74,7 @@ def test_default_login_and_gate(tmp_path):
 
 @pytest.mark.skipif(REAL_DATA is None, reason="defina NETMAP_DATA com a pasta de dados da instância")
 def test_real_inputs_do_not_carry_the_netmap_entry():
-    """Item 475: o mapa saiu do catálogo e vira tela do painel; a página não lista a si mesma."""
+    """Item 475: o mapa saiu do catálogo e vira tela do Redemoinho; a página não lista a si mesma."""
     network = load_network(REAL_CATALOG, REAL_PEOPLE, REAL_VPS)
     assert network.domain
     assert [node.name for node in network.nodes] == ["desktop", "nas", "gateway"]
@@ -159,8 +159,8 @@ def test_rejects_duplicate_app_name(tmp_path):
         load(tmp_path, vps=vps)
 
 
-def test_rejects_app_named_painel(tmp_path):
-    vps = VPS.replace("name: apps\n    host: apps", "name: painel\n    host: apps")
+def test_rejects_app_named_api(tmp_path):
+    vps = VPS.replace("name: apps\n    host: apps", "name: api\n    host: apps")
     with pytest.raises(MapError, match="já é nome de um app"):
         load(tmp_path, vps=vps)
 

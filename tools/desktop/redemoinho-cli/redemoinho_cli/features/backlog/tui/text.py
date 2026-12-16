@@ -1,15 +1,33 @@
-"""Pure texts of the session screen (tui/text.py): the words and their colors, no widget.
+"""Pure texts of the session screen (tui/text.py): the words, their order and their colors, no widget.
 
 A part is `(text, color, bold)`: `color` is a brand token name (`text`, `muted`, `accent`, `ok`, `warn`,
-`bad`) or "", and the screen turns the parts into styled text. Words come from i18n; the links come from
-relations.py and the order of the single queue from queue.py. No file, no terminal, no clock.
+`bad`) or "", and the screen turns the parts into styled text. A `Section` is a titled block, a list of
+`(label, parts)` rows; `tui/layout.py` draws it. Words come from i18n; the links come from relations.py and
+the order of the single queue from queue.py. No file, no terminal, no clock.
+
+Every queue entry reads in the same fixed order: the question, what was done, how to see it, why the
+person's opinion matters, the recommended answer and the options. What is only support (position, links,
+basis, the whole command, paths, ids) goes last, in a dimmed "Detalhes" section.
 """
+import shlex
+from dataclasses import dataclass, field
+
 from redemoinho_cli.features.backlog import model as sessions
 from redemoinho_cli.features.backlog import queue
 from redemoinho_cli.features.backlog import relations as rel
 from redemoinho_cli.base.i18n import t
 
 GAP = "  "
+SUMMARY_ITEMS = 5        # queue entries the summary lists; the rest is in the queue tab
+SUMMARY_DONE = 3         # deliveries the summary lists when the session wrote no summary
+KIND_WIDTH, STATUS_WIDTH = 7, 12      # cells of the fixed columns of a queue line
+
+
+@dataclass
+class Section:
+    """A titled block: `title` (parts) and `rows` of `(label, parts)`; a label may be empty."""
+    title: list
+    rows: list = field(default_factory=list)
 
 
 def _count(number, key):
@@ -25,198 +43,262 @@ def _labels(state, names):
     return [by.get(name, name) for name in names]
 
 
-def task_status(task):
-    result = task.get("result")
-    if not result:
-        return t("sessions.result.none"), "muted"
-    if result.get("ok"):
-        return t("sessions.result.ok"), "ok"
-    return t("sessions.result.failed", code=result.get("exit")), "bad"
-
-
 def _failed_questions(state):
     return ", ".join(f"“{item['question']}”" for item in sessions.failed_decisions(state))
 
 
 def state_line(state):
-    """The one line under the title: failed, closed with success, or what is still open."""
+    """The one line under the title: failed, closed with success, or what still needs the person."""
     broken = sessions.failed_labels(state)
     if broken:
         return t("sessions.state.failed", tasks=", ".join(broken)), "bad"
     if sessions.failed_decisions(state):
         return t("sessions.decision.failed_summary", decisions=_failed_questions(state)), "bad"
-    counts = sessions.summary(state)
     if sessions.ready_to_close(state):
         return t("sessions.session.banner"), "ok"
-    left = counts["tasks"] - counts["ok"]
-    return t("sessions.state.open", missing=counts["missing"], left=left), "warn"
-
-
-def session_parts(state):
-    """The session summary: what happened, what to decide (security first), what is left, what failed,
-    and the closing banner when everything is ok. Lines are separated by a newline."""
     counts = sessions.summary(state)
-    lines = [[(t("sessions.session.happened", done=_count(len(state.get("done", [])), "sessions.count.done"),
-                 ran=_count(counts["ok"], "sessions.count.ran")), "text", False)]]
-    if counts["missing"]:
-        line = [(t("sessions.session.decide", count=_count(counts["missing"], "sessions.count.decision")),
-                 "warn", False)]
-        if counts["missing_security"]:
-            line.append((GAP + t("sessions.session.security", n=counts["missing_security"]), "bad", True))
-        lines.append(line)
+    left = [_count(number, key) for number, key in (
+        (counts["missing"], "sessions.count.answer"),
+        (counts["tasks"] - counts["ok"], "sessions.count.command")) if number]
+    return t("sessions.state.yours", items=t("sessions.state.and").join(left)), "warn"
+
+
+# -- the queue list -----------------------------------------------------------------------------------
+def groups(entries):
+    """[(title, entries)] of the queue list, empty groups left out: what needs the person first, then
+    what waits for another entry, then what is answered or ran. Each group keeps the queue's order."""
+    chosen = (("sessions.group.yours", ("ready", "failed")), ("sessions.group.waiting", ("waiting",)),
+              ("sessions.group.done", ("done",)))
+    found = [(key, [e for e in entries if e["status"] in statuses]) for key, statuses in chosen]
+    return [(t(key, n=len(group)), group) for key, group in found if group]
+
+
+def warning(item):
+    """The word in front of a security question or of a danger command; "" for the others."""
+    if item.get("risk") == sessions.SECURITY:
+        return t("sessions.row.security")
+    return t("sessions.row.danger") if item.get("danger") else ""
+
+
+def row_status(entry, now=False):
+    """(words, color) of the last column; `now` marks the one entry the strict order lets the person act on."""
+    status = entry["status"]
+    if status == "done":
+        return t("sessions.row.ran" if entry["kind"] == "command" else "sessions.row.answered"), "muted"
+    if status == "ready":
+        return (t("sessions.row.now"), "accent") if now else (t("sessions.row.later"), "muted")
+    return t("sessions.row." + status), "bad" if status == "failed" else "warn"
+
+
+def fit(content, width):
+    """`content` in exactly `width` cells: padded, or cut with an ellipsis. Never more than one line."""
+    from rich.cells import cell_len, set_cell_size       # comes with Textual, loaded only when a screen opens
+    content = " ".join(content.split())
+    if cell_len(content) > width > 0:
+        return set_cell_size(content, width - 1) + "…"
+    return set_cell_size(content, max(width, 0))
+
+
+def row_parts(entry, state, width, now=False):
+    """One queue line of at most `width` cells: position, kind, question and status, in fixed columns."""
+    status, color = row_status(entry, now)
+    done = entry["status"] == "done"
+    position = f"{entry['position']:>2}"
+    tag = "" if done else warning(entry["item"])
+    room = width - len(position) - KIND_WIDTH - STATUS_WIDTH - 3 * len(GAP)
+    title = fit(queue.title(state, entry["node"]), max(room - len(tag), 0))
+    main = "muted" if done else "text"
+    return [(position + GAP, "muted", False),
+            (fit(t("sessions.kind." + entry["kind"]), KIND_WIDTH) + GAP, "muted", False),
+            (tag, "bad", True), (title + GAP, main, now),
+            (fit(status, STATUS_WIDTH), color, now or entry["status"] == "failed")]
+
+
+# -- one entry ----------------------------------------------------------------------------------------
+def ordered_options(item):
+    """The options as the person reads them: the recommended one first."""
+    options = list(item.get("options") or [])
+    if item.get("recommended") in options:
+        options.remove(item["recommended"])
+        options.insert(0, item["recommended"])
+    return options
+
+
+def option_parts(item, option):
+    """An option with its mark: the one that means failure in red, the recommended one in the accent."""
+    if option in (item.get("bad") or []):
+        return [(option, "bad", True), (GAP + t("sessions.failure_mark"), "bad", False)]
+    if option == item.get("recommended"):
+        return [(option, "text", True), (GAP + t("sessions.recommended_mark"), "accent", False)]
+    return [(option, "text", False)]
+
+
+def _waiting_parts(entry, state, failed):
+    """Why a waiting entry cannot be acted on yet."""
+    item = entry["item"]
+    if entry["kind"] == "command":
+        links = rel.task_links(state, item)
+        if links["status"] == "waiting":
+            return [(t("sessions.rel.task_waits", question=_question(state, links["key"]),
+                       value=links["value"]), "warn", False)]
+        names = item.get("waiting_tasks") or []
+        shown = _labels(state, names)
     else:
-        lines.append([(t("sessions.session.decide_none"), "muted", False)])
-    left = _labels(state, rel.open_commands(state))
-    lines.append([(t("sessions.session.left", tasks=", ".join(left)), "text", False)] if left
-                 else [(t("sessions.session.left_none"), "muted", False)])
-    broken = sessions.failed_labels(state)
-    if broken:
-        lines.append([(t("sessions.session.failed", tasks=", ".join(broken)), "bad", True)])
-    if sessions.failed_decisions(state):
-        lines.append([(t("sessions.decision.failed_summary", decisions=_failed_questions(state)), "bad", True)])
-    first = queue.next_entry(state)
-    lines.append([(t("sessions.session.next", item=queue.title(state, first["node"])), "accent", True)] if first
-                 else [(t("sessions.session.next_none"), "muted", False)])
-    if sessions.ready_to_close(state):
-        lines.append([(t("sessions.session.banner"), "ok", True)])
+        names = item.get("waiting") or []
+        shown = item.get("waiting_labels") or names
+    broke = [label for name, label in zip(names, shown) if name in failed]
+    if broke:
+        return [("✘ " + t("sessions.waiting_failed", tasks=", ".join(broke)), "bad", True)]
+    return [(t("sessions.waiting", tasks=", ".join(shown)), "warn", False)]
+
+
+def _question_section(entry, state, failed):
+    """The question (or the command's label) and, under it, only what changes how the person acts."""
+    item, command = entry["item"], entry["kind"] == "command"
+    rows = []
+    if item.get("risk") == sessions.SECURITY:
+        rows.append([("⚠ " + t("sessions.security"), "bad", True)])
+    if command and sessions.is_danger(item):
+        rows.append([("⚠ " + t("sessions.danger.tag"), "bad", True)])
+    if command and item.get("admin"):
+        rows.append([("⚠ " + t("sessions.admin_warning"), "warn", False)])
+    if command and item.get("description"):
+        rows.append([(item["description"], "text", False)])
+    if command and item.get("result"):
+        result = item["result"]
+        rows.append([(t("sessions.result.ok"), "ok", False)] if result.get("ok")
+                    else [(t("sessions.result.failed", code=result.get("exit")), "bad", True)])
+    elif not command and sessions.decision_failed(item):
+        rows.append([("✘ " + t("sessions.decision.failed", answer=item["answer"]), "bad", True)])
+        rows.append([(t("sessions.decision.failed_hint"), "warn", False)])
+    elif not command and item.get("answer"):
+        shown = "sessions.answered_open" if item.get("answer_open") else "sessions.answered"
+        rows.append([("✔ " + t(shown, answer=item["answer"]), "ok", False)])
+    elif entry["status"] == "waiting":
+        rows.append(_waiting_parts(entry, state, failed))
+    return Section([(queue.title(state, entry["node"]), "text", True)], [("", parts) for parts in rows])
+
+
+def _said(title, content, extra=()):
+    """One of the three parts every entry has; a file written before them says that it is missing."""
+    rows = [("", [(content, "text", False)])] if content else []
+    rows += [("", [(line, "accent", False)]) for line in extra]
+    return Section([(t(title), "accent", True)], rows or [("", [(t("sessions.block.unsaid"), "muted", False)])])
+
+
+def entry_sections(entry, state, failed=()):
+    """What the person needs to answer: the question, what was done, how to see it and why it matters. Of an
+    entry already answered, only the parts the session wrote."""
+    item = entry["item"]
+    see = [t("sessions.see.review")] if entry["kind"] == "review" else []
+    parts = (("done", item.get("done"), ()), ("see", item.get("see"), see), ("matters", item.get("consequence"), ()))
+    return [_question_section(entry, state, failed),
+            *[_said("sessions.block." + key, content, extra) for key, content, extra in parts
+              if content or extra or entry["status"] != "done"]]
+
+
+def answer_sections(entry):
+    """The recommended answer and the options; nothing for a command or once it is answered."""
+    item = entry["item"]
+    if entry["kind"] == "command" or entry["status"] == "done":
+        return []
     out = []
-    for number, line in enumerate(lines):
-        out.extend(line)
-        out.append(("\n" if number < len(lines) - 1 else "", "", False))
+    if item.get("recommended"):
+        out.append(Section([(t("sessions.block.recommended"), "accent", True)],
+                           [("", [(item["recommended"], "text", True)])]))
+    options = ordered_options(item)
+    rows = [(f"{i}.", option_parts(item, option)) for i, option in enumerate(options, start=1)]
+    out.append(Section([(t("sessions.block.options"), "accent", True)],
+                       rows or [("", [(t("sessions.block.free_answer"), "muted", False)])]))
     return out
 
 
-def decision_parts(item, state, failed=(), option=None, with_links=True):
-    """A decision: question, consequence, recommendation, state, and what it affects: `libera` (the
-    commands it releases; only `option`'s when given), `espera` (its `after`), `descarta` once answered."""
-    parts = []
-    if item.get("risk") == sessions.SECURITY:
-        parts.append(("⚠ " + t("sessions.security") + "\n", "bad", True))
-    parts.append((item["question"] + "\n", "text", True))
-    if item.get("consequence"):
-        parts.append((item["consequence"] + "\n", "muted", False))
-    if item.get("kind") == "review":
-        parts.extend(review_parts(item))
-    if item.get("recommended"):
-        parts.append((t("sessions.recommended", option=item["recommended"]) + "\n", "accent", False))
-        if item.get("basis"):
-            parts.append((t("sessions.recommended_basis", basis=item["basis"]) + "\n", "muted", False))
-    if sessions.decision_failed(item):
-        parts.append(("✘ " + t("sessions.decision.failed", answer=item["answer"]) + "\n", "bad", True))
-        parts.append((t("sessions.decision.failed_hint"), "warn", False))
-    elif item.get("answer"):
-        shown = "sessions.answered_open" if item.get("answer_open") else "sessions.answered"
-        parts.append(("✔ " + t(shown, answer=item["answer"]), "ok", False))
-    if item.get("answer"):
-        dropped = _labels(state, rel.discards(state, item["key"], item["answer"]))
-        if dropped:
-            parts.append(("\n" + t("sessions.rel.discards", tasks=", ".join(dropped)), "muted", False))
-    elif item.get("locked"):
-        names = item.get("waiting", [])
-        shown = item.get("waiting_labels") or names
-        broke = [label for name, label in zip(names, shown) if name in failed]
-        if broke:
-            parts.append(("✘ " + t("sessions.waiting_failed", tasks=", ".join(broke)), "bad", True))
-        else:
-            parts.append(("● " + t("sessions.waiting", tasks=", ".join(shown)), "warn", False))
+def detail_rows(entry, state):
+    """(label, text) of the support of an entry: its place in the queue, its links, the basis of the
+    recommendation, the whole command or what the diff compares, and the reference the person can quote."""
+    item = entry["item"]
+    pairs = [("why", entry["why"]),
+             ("after", ", ".join(queue.title(state, n) for n in entry["before"])),
+             ("unlocks", ", ".join(queue.title(state, n) for n in entry["unlocks"]))]
+    if entry["kind"] == "command":
+        pairs += [("command", "$ " + item["command"]), ("folder", item.get("cwd")),
+                  ("verify", shlex.join(item["verify"]) if item.get("verify") else "")]
     else:
-        parts.append(("● " + t("sessions.unanswered"), "warn", False))
-    if not with_links:          # the queue's order lines say what it waits for and what it unlocks
-        return parts
-    return parts + relation_parts(state, item, option)
+        if item.get("answer"):
+            pairs.append(("discards", ", ".join(_labels(state, rel.discards(state, item["key"], item["answer"])))))
+        pairs.append(("basis", item.get("basis")))
+    if entry["kind"] == "review":
+        pairs += [("paths", ", ".join(item.get("paths") or [])),
+                  ("compares", item.get("ref") or t("sessions.detail.worktree")), ("folder", item.get("cwd"))]
+    session = state.get("session", "")
+    pairs.append(("id", f"{session}/{entry['id']}" if session else entry["id"]))
+    return [(t("sessions.detail." + key), value) for key, value in pairs if value]
+
+
+def detail_sections(entry, state, failed=()):
+    """The whole entry, in the fixed order, with the support last and dimmed."""
+    rows = [(label, [(value, "muted", False)]) for label, value in detail_rows(entry, state)]
+    return [*entry_sections(entry, state, failed), *answer_sections(entry),
+            Section([(t("sessions.block.details"), "muted", True)], rows)]
 
 
 def relation_parts(state, item, option=None):
-    """Only what the decision affects: `libera` (for `option` when given) and `espera`."""
+    """What the decision affects: the commands it releases (for `option` when given) and what it waits for."""
     links = rel.decision_links(state, item, option)
     parts = []
-    released = _labels(state, links["releases"])
-    if released:
-        parts.append(("\n" + t("sessions.rel.releases", tasks=", ".join(released)), "accent", False))
-    waits = _labels(state, links["waits"])
-    if waits:
-        parts.append(("\n" + t("sessions.rel.waits", tasks=", ".join(waits)), "warn", False))
+    for key, color in (("releases", "accent"), ("waits", "warn")):
+        names = _labels(state, links[key])
+        if names:
+            parts.append((("\n" if parts else "") + t("sessions.rel." + key, tasks=", ".join(names)), color, False))
     return parts
 
 
-def task_parts(task, state, with_links=True):
-    """A command: label, status, description, command, and what it waits for, was discarded by, or unlocks."""
-    status, color = task_status(task)
-    parts = [(sessions.task_label(task), "text", True)]
-    if task.get("admin"):
-        parts.append((GAP + t("sessions.admin"), "warn", True))
-    parts.append((GAP + status + "\n", color, False))
-    parts.append((task["description"] + "\n", "muted", False))
-    parts.append(("$ " + task["command"], "accent", False))
-    if task.get("cwd"):
-        parts.append((GAP + "(" + task["cwd"] + ")", "muted", False))
-    if sessions.is_danger(task):
-        parts.append(("\n⚠ " + t("sessions.danger.tag"), "bad", True))
-    links = rel.task_links(state, task)
-    if links["status"] == "waiting":
-        parts.append(("\n" + t("sessions.rel.task_waits", question=_question(state, links["key"]),
-                               value=links["value"]), "warn", False))
-    elif links["status"] == "discarded":
-        parts.append(("\n" + t("sessions.rel.task_discarded", chosen=links["chosen"]), "muted", True))
-    elif links["status"] == "released" and with_links:
-        parts.append(("\n" + t("sessions.rel.task_released", question=_question(state, links["key"])),
-                      "muted", False))
-    if not with_links:          # the queue's order lines say what it runs after and what it unlocks
-        return parts
-    needed, still = rel.requires(state, task)
-    if needed:
-        parts.append(("\n" + t("sessions.rel.requires", tasks=", ".join(_labels(state, needed))),
-                      "warn" if still else "muted", False))
-    later = rel.needed_by(state, task["name"])
-    if later:
-        parts.append(("\n" + t("sessions.rel.needed_by", tasks=", ".join(_labels(state, later))),
-                      "accent", False))
-    for key in links["unlocks"]:
-        parts.append(("\n" + t("sessions.rel.unlocks", question=_question(state, key)), "accent", False))
-    return parts
+def done_section(title, note):
+    """One line of the Done tab: what was done and, under it, where it is."""
+    return Section([], [("✔", [(title, "text", False), ("\n" + note if note else "", "muted", False)])])
 
 
-def review_parts(item):
-    """What a review compares: its paths, its ref (or the uncommitted changes) and the key that shows it."""
-    where = t("sessions.review.ref", ref=item["ref"]) if item.get("ref") else t("sessions.review.worktree")
-    return [(t("sessions.review.paths", paths=", ".join(item.get("paths") or [])) + "\n", "text", False),
-            (where + "\n", "muted", False), (t("sessions.review.hint") + "\n", "accent", False)]
-
-
-STATUS_COLOR = {"done": "ok", "ready": "accent", "waiting": "warn", "failed": "bad"}
-
-
-def queue_head(entry, session=""):
-    """`3. Decisão · pronto para você  ▶ próximo  sessão/chave`: the position, the kind and the status of a
-    queue entry, plus its stable reference (`<session>/<id>`) that the person can quote to any sessions."""
-    parts = [(f"{entry['position']}. " + t("sessions.kind." + entry["kind"]), "text", True),
-             (" · " + t("sessions.status." + entry["status"]), STATUS_COLOR[entry["status"]], False)]
-    if entry["next"]:
-        parts.append((GAP + t("sessions.queue.next"), "accent", True))
-    if session:
-        parts.append((GAP + f"{session}/{entry['id']}", "muted", False))
-    parts.append(("\n", "", False))
-    return parts
-
-
-def order_parts(entry, state):
-    """Why the entry sits there: the session's `why`, what it comes after and what it unlocks."""
-    parts = []
+# -- the summary --------------------------------------------------------------------------------------
+def _reason(entry):
+    """A few words on why the entry sits there: the session's own, or what the links say."""
+    if entry["status"] == "failed":
+        return t("sessions.summary.failed"), "bad"
     if entry["why"]:
-        parts.append(("\n" + t("sessions.queue.why", why=entry["why"]), "text", False))
-    if entry["before"]:
-        names = ", ".join(queue.title(state, n) for n in entry["before"])
-        parts.append(("\n" + t("sessions.queue.after", items=names), "warn" if entry["open_before"] else "muted", False))
-    elif not entry["why"]:
-        parts.append(("\n" + t("sessions.queue.free"), "muted", False))
+        return entry["why"], "muted"
     if entry["unlocks"]:
-        names = ", ".join(queue.title(state, n) for n in entry["unlocks"])
-        parts.append(("\n" + t("sessions.queue.unlocks", items=names), "accent", False))
-    return parts
+        return t("sessions.summary.unlocks", count=_count(len(entry["unlocks"]), "sessions.count.item")), "muted"
+    return "", "muted"
 
 
-def queue_parts(entry, state, failed=()):
-    """One line of the queue: head, the item itself (decision, review or command) and the order lines."""
-    body = (task_parts(entry["item"], state, with_links=False) if entry["kind"] == "command"
-            else decision_parts(entry["item"], state, failed, with_links=False))
-    return queue_head(entry, state.get("session", "")) + body + order_parts(entry, state)
+def summary_sections(state):
+    """The session in one look: first what needs the person, with the count and the reading order, then
+    what was done. Everything else is in the other two tabs."""
+    entries = queue.entries(state)
+    yours = [e for e in entries if e["status"] in ("ready", "failed")]
+    waiting = [e for e in entries if e["status"] == "waiting"]
+    if yours:
+        one = len(yours) == 1
+        title = t("sessions.summary.yours_one" if one else "sessions.summary.yours",
+                  count=_count(len(yours), "sessions.count.item"))
+        rows = [] if one else [("", [(t("sessions.summary.order"), "muted", False)])]
+        for entry in yours[:SUMMARY_ITEMS]:
+            reason, color = _reason(entry)
+            rows.append((f"{entry['position']}", [(warning(entry["item"]), "bad", True),
+                                                  (queue.title(state, entry["node"]), "text", True),
+                                                  ("\n" + reason if reason else "", color, False)]))
+        if yours[SUMMARY_ITEMS:]:
+            more = _count(len(yours) - SUMMARY_ITEMS, "sessions.count.item")
+            rows.append(("", [(t("sessions.summary.more", count=more), "muted", False)]))
+        first = Section([(title, "warn", True)], rows)
+    else:
+        first = Section([(t("sessions.summary.nothing"), "muted", True)])
+    if waiting:
+        count = _count(len(waiting), "sessions.count.item")
+        first.rows.append(("", [(t("sessions.summary.waiting", count=count), "muted", False)]))
+    done = state.get("done", [])
+    total = len(done) + sum(1 for e in entries if e["status"] == "done")
+    said = [p for p in (state.get("summary") or "").split("\n\n") if p.strip()]
+    rows = [("✔", [(line, "text", False)]) for line in said or [d["text"] for d in done[:SUMMARY_DONE]]]
+    rows.append(("", [(t("sessions.summary.done_list", n=total) if total else t("sessions.done.empty"),
+                       "muted", False)]))
+    return [first, Section([(t("sessions.summary.done"), "accent", True)], rows)]

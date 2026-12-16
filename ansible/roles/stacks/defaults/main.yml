@@ -29,7 +29,7 @@ stacks_catalog:
     services: [caddy]
     build: true
     # O token so e exigido no TLS por DNS-01 (vps_host_caddy_tls, ponto de troca do Caddyfile).
-    requires: "{{ ['caddy/cloudflare_dns01_token'] if (vps_host_caddy_tls | default('dns01')) == 'dns01' else [] }}"
+    requires: "{{ ['caddy/dns01_token'] if (vps_host_caddy_tls | default('dns01')) == 'dns01' else [] }}"
   headscale:
     compose: ../../../services/vps/edge/compose.yaml
     services: [headscale, apps]

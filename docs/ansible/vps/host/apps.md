@@ -1,7 +1,7 @@
 # apps (portal da VPS)
 
-Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo painel Android
-(`apps/panel`, aba Apps, numa WebView). Python só com a biblioteca padrão.
+Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo aplicativo Redemoinho
+(`apps/redemoinho`, aba Apps, numa WebView). Python só com a biblioteca padrão.
 
 ## Como funciona
 
@@ -16,7 +16,7 @@ Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo pai
   ícones de mídia moram no repo extras (`extras/media/icons/`) e o deploy da VPS os copia para
   `static/icons/`.
   O `/api/apps` deriva o ícone do host do link
-  (`https://app...` -> `app`, `redemoinho://painel` -> `painel`), com fallback para o
+  (`https://app...` -> `app`, `redemoinho://redemoinho` -> `redemoinho`), com fallback para o
   `name` do catálogo. Sem SVG, o front mostra a letra. O Bazarr não tem logo oficial vetorial,
   então usa placeholder nosso na grade navy/moon.
 - `static/icons/ui/` é a cópia byte a byte de `brand/ui/*.svg`, feita por
@@ -29,11 +29,11 @@ Página de aplicações da VPN (`apps.<dominio>`) e o mesmo front usado pelo pai
 `suite_apps` em `../../vps.yaml` lista os APKs avulsos da suíte: `name` é o slug da pasta em
 `apps/` (hoje nenhum), `label`/`description` são opcionais e `groups` tem padrão `[admins]`.
 O render gera `href: redemoinho://<name>` no `apps.json`; o `app.js` só aceita esses links no
-Android (`/Android/i` no user agent), no desktop os itens nativos somem. O `painel` não entra no
+Android (`/Android/i` no user agent), no desktop os itens nativos somem. O `redemoinho` não entra no
 `apps.json`: a lista é dos APKs avulsos. O gate segue o do portal: sem login próprio, só os grupos
 do `apps.json` (hoje `admins`).
 
-O `painel.apk` é o único app da suíte (a aba Apps abre este portal e a aba Alertas é nativa).
+O `redemoinho.apk` é o único app da suíte (a aba Apps abre este portal e a aba Alertas é nativa).
 `apps.apk` e `alertas.apk` saíram do repo, do `apps.json` e do `dist/`.
 
 ## Rodar e testar

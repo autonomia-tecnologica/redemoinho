@@ -12,7 +12,7 @@ Stack: `services/nas/beszel/compose.yaml` (hub, agente e proxy do NAS). Imagens
   agente lê containers por ele (`DOCKER_HOST`); o agente não monta o socket.
 - Login: sem `Remote-Email`/Authelia (o header confiável saiu no 401); o `DISABLE_PASSWORD_AUTH` fica
   `false` e o superusuário entra com a senha de `~admin/.config/beszel/superuser.pass`. O caminho de
-  leitura do painel no loopback (token próprio) é a pendência do 398/400.
+  leitura do Redemoinho no loopback (token próprio) é a pendência do 398/400.
 
 ## Superusuário (no NAS, fora do repo; nunca impresso)
 
@@ -104,17 +104,17 @@ voltar o limite para 85%. Resultado: o disco a 1% disparou o alerta (`triggered=
 - Sem header confiável e sem Caddy, o hub não aceita `Remote-Email`; o login é só a senha do superusuário.
   Manter o hub em `127.0.0.1`.
 
-## Painel
+## Redemoinho
 
-A API do painel na VPS lê o estado dos sistemas no hub para a aba de monitoramento
-e o histórico de alertas no ntfy. Ela é o único cliente: o app do painel não fala com
+A API do Redemoinho na VPS lê o estado dos sistemas no hub para a aba de monitoramento
+e o histórico de alertas no ntfy. Ela é o único cliente: o aplicativo Redemoinho não fala com
 o hub nem com o ntfy. Com o hub e o ntfy internos (401), o caminho estreito até o
 loopback do NAS é a pendência do 398/400; o contrato está em
-`docs/ansible/files/vps/host/panel.md`.
+`docs/ansible/files/vps/host/api.md`.
 
 - O hub continua só em `127.0.0.1:8090`. A VPS (`tag:proxy`) não tem rota para
   `tag:homenas`; o caminho de leitura estreito (grant, bind na tailnet ou túnel) é
-  decisão do deploy, com o token em `PAINEL_BESZEL_TOKEN` no `upstream.env` da VPS.
+  decisão do deploy, com o token em `REDEMOINHO_API_BESZEL_TOKEN` no `upstream.env` da VPS.
 - O token é de leitura, criado para este consumidor no hub, e não vai para o repo nem
   para o chat. Enquanto o caminho não existir, a API responde `nas: down` com o
   histórico que já tiver, sem derrubar o serviço.

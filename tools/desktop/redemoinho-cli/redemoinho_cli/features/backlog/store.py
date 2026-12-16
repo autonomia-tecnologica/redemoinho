@@ -53,6 +53,9 @@ def _one_line(text, what):
     return text.strip()
 
 
+TITLE = "Título"
+
+
 def _field_name(name):
     match = next((f for f in FIELDS if f.lower() == name.strip().lower()), None)
     if match is None:
@@ -145,6 +148,13 @@ def _set(lines, item_id, name, value):
     lines.insert(last + 1, f"- {name}: {value}")
 
 
+def _retitle(lines, item_id, value):
+    if not value:
+        raise StoreError("backlog.store.title")
+    start, _end = _block(lines, item_id)
+    lines[start] = re.sub(r"^(#+\s*\d+\.\s*).*$", lambda m: m.group(1) + value, lines[start])
+
+
 def _current(lines, item_id):
     doc = backlog.document_lines(lines)
     item = next((i for i in doc["items"] if i["id"] == item_id), None)
@@ -160,14 +170,18 @@ def _guard(item, session, force):
 
 
 def change(space, item_id, name, value, session="", force=False):
-    """`set`: one field of one item. `Sessão` goes through `take`/`release`."""
-    name = _field_name(name)
+    """`set`: one field of one item, or its title. `Sessão` goes through `take`/`release`."""
+    is_title = name.strip().lower() == TITLE.lower()
+    name = TITLE if is_title else _field_name(name)
     value = _one_line(value, name)
     with locked(space):
         lines, mark = _read(space)
         item = _current(lines, item_id)
         _guard(item, session, force)
-        _set(lines, item_id, name, value)
+        if is_title:
+            _retitle(lines, item_id, value)
+        else:
+            _set(lines, item_id, name, value)
         _write(space, lines, mark)
         _event(space, session, "set", item_id, f"{name}={value}")
 

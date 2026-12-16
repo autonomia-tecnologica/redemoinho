@@ -65,7 +65,8 @@ itens:
 """
 
 
-SECRETS = (".ssh", ".config/sops/age", ".config/painel", ".config/gh", ".config/sunshine/credentials")
+SECRETS = (".ssh", ".config/sops/age", ".config/painel", ".config/redemoinho-api", ".config/gh",
+           ".config/sunshine/credentials")
 BRAKES = (".config/git/hooks", ".config/ai-workspace/state", ".config/systemd/user")
 FIXTURE_LISTS = """
 listas:
@@ -73,6 +74,7 @@ listas:
     - "~/.ssh/**"
     - "~/.config/sops/age/**"
     - "~/.config/painel/**"
+    - "~/.config/redemoinho-api/**"
     - "~/.config/gh/**"
     - "~/.config/sunshine/credentials/**"
   freios:
@@ -451,15 +453,16 @@ class HarnessRulesTest(unittest.TestCase):
         text = self.rule_text()
         self.assertIn("escreve junto com o código", text)
         self.assertIn("não é opcional", text)
-        self.assertIn("roda a validação e devolve números", text)
-        self.assertIn("exceção ou pr", text)
+        self.assertIn("roda a validação e commita", text)
+        self.assertIn("pelo pull request ou só nas exceções", text)
 
     def test_little_assistance_is_the_default(self):
         text = self.rule_text()
-        self.assertIn("pouca intervenção", text)
+        self.assertIn("trabalha sozinha até o fim do combinado", text)
         self.assertIn("decide a implementação", text)
-        self.assertIn("só pergunta à pessoa em três casos", text)
-        self.assertIn("bypasspermissions", text)
+        self.assertIn("a ia decide sem perguntar", text)
+        rules = "".join(p.read_text(encoding="utf-8") for p in (ROOT.parents[2] / "decisions" / "data").glob("*.jsonl"))
+        self.assertIn("bypassPermissions", rules)
 
     def test_harness_requires_headless_tests(self):
         text = self.rule_text()
@@ -470,7 +473,6 @@ class HarnessRulesTest(unittest.TestCase):
     def test_sessions_live_in_backlog_not_tmp_nor_home(self):
         text = self.rule_text()
         self.assertIn("backlog/sessao-<slug>.json", text)
-        self.assertIn("backlog/sessoes.log", text)
         self.assertNotIn("/tmp/pendencia", text)
         self.assertNotIn("pendencias/", text)
         self.assertNotIn("~/.pendencia", text)

@@ -64,6 +64,9 @@ Syncthing) não entra em `admin_user_paths` e não é chownado.
   | `VPS_PUBLIC_IP` | `vps_public_ip` |
   | `TAILNET_IP_PC` | `vps_desktop_tailnet_ip` |
   | `TAILNET_IP_NAS` | `vps_nas_tailnet_ip` |
+  | `DNS_PROVIDER` | `vps_dns_provider` |
+  | `DNS_MODULE_VERSION` | `vps_dns_module_version` |
+  | `DNS_TOKEN_VAULT_KEY` | `vps_dns_token_vault_key` |
   | `VPS_ADMIN_USERS` | `vps_admin_users` |
   | `VPS_GUEST_USERS` | `vps_guest_users` |
   | `VPS_SUITE_APPS` | `vps_suite_apps` |
@@ -143,5 +146,5 @@ commit em que a extensão é habilitada.
   render da VPS e do desktop, gates, guests, sonda do NAS e os testes das máquinas
   que antes ficavam em `ansible/scripts/*/tests`).
 
-A API do painel que consome o plano é item separado. Aplicar na VPS continua manual pelo comando da
+A API do Redemoinho que consome o plano é item separado. Aplicar na VPS continua manual pelo comando da
 pessoa; o deploy não substitui o firewall, os segredos nem o bootstrap.
