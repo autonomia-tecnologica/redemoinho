@@ -13,7 +13,12 @@ o Chromium recebe `--password-store=basic`, então não abre o chaveiro do deskt
 é apagado no fim, salvo `--keep-profile`.
 
 Flags fixas incluem `--headless=new`, `--user-data-dir=<perfil>`, `--password-store=basic`,
-`--ozone-platform=headless` e `--disable-gpu`. `--no-sandbox` só entra quando pedido.
+`--ozone-platform=headless`, `--mute-audio` e `--disable-gpu`. `--no-sandbox` só entra quando pedido.
+
+Som nunca sai na caixa de som. O `--mute-audio` é fixo: teste de som também roda headless e mudo, sem
+tocar no áudio da pessoa (é o que permite o agente rodar o teste de um jogo web enquanto a pessoa
+trabalha). Teste de página com som verifica o que o código pediu para tocar (estado, arquivo, flag),
+não o que saiu do alto-falante.
 
 ## Uso
 
