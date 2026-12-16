@@ -136,7 +136,7 @@ os rótulos. O teste do protótipo confere essa ordem.
 ## Como cada ativo aparece
 
 Tudo é caixa isométrica com três faces visíveis (topo, face oeste, face norte), sem imagem, sem
-textura e sem gradiente (`layer-129`). O corpo é chapado; o topo recebe a cor de estado; a face
+textura e sem gradiente. O corpo é chapado; o topo recebe a cor de estado; a face
 norte recebe o glifo do estado; o rótulo e o selo são billboards de tela, retos.
 
 A tabela abaixo é o enum fechado de `shape`; a coluna do meio diz de que `role` do modelo cada

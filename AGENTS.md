@@ -15,6 +15,8 @@ carrega regra para agente.
 
 - Toda sessão segue o protocolo `har-207`: combinar antes, trabalhar sozinha, devolver só as pendências.
   A IA diz quando a ideia é ruim ou cedo demais (`arch-256`).
+- A pessoa não gerencia backlog (`har-080`). Se ela pedir para continuar sem dizer o quê, a sessão escolhe o
+  próximo item, diz em uma linha qual e por quê, e combina só isso.
 - A forma padrão de estruturar ação e decisão é a **Fila** da sessão no `redemoinho backlog`: decisão,
   comando e diff para avaliar vão para a Fila, nunca soltos no chat. O backlog é o banco de tarefas; a
   Fila é a sessão.
@@ -26,6 +28,6 @@ carrega regra para agente.
   antes de alterar um arquivo, rode `redemoinho decisions context --paths <arquivos>`; antes de concluir, rode `redemoinho decisions check`.
 - Decisão cuja última revisão em `instance/decisions/reviews.jsonl` é reprovação não é regra, mesmo
   editada depois; a nota dela é requisito para quem a reescrever.
-- Só vira decisão no JSONL o que a pessoa disser que é regra (`har-060`).
+- Decisão é só o que código ainda não garante (`har-060`): o que dá para testar vira teste, não regra.
 
 Este arquivo só direciona o agente: não carrega regra própria.

@@ -59,7 +59,7 @@ class DecisionRecords(unittest.TestCase):
             for line in lines:
                 json.loads(line)
             nodes += len(lines)
-        self.assertGreaterEqual(nodes, 300, "o estado ativo encolheu além do esperado")
+        self.assertGreaterEqual(nodes, 60, "o estado ativo encolheu além do esperado")
 
     def test_duplicate_text_in_the_same_topic_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -140,8 +140,10 @@ class DecisionRecords(unittest.TestCase):
 
         nodes, _errors, _warnings = decisions_validate.load(DATA, ROOT)
         braked = next(node["id"] for node in nodes if node.get("inject") is False)
-        scoped = next(node for node in nodes if "ansible/*" in node.get("paths", []))["id"]
-        core, touched, everything = render(), render("--paths", "ansible/site.yml"), render("--all")
+        scoped_node = next(node for node in nodes if node.get("paths"))
+        scoped = scoped_node["id"]
+        touched_path = scoped_node["paths"][0].replace("*", "x")
+        core, touched, everything = render(), render("--paths", touched_path), render("--all")
         for text, has_braked, has_scoped in ((core, False, False), (touched, False, True),
                                              (everything, True, True)):
             self.assertEqual(f"`{braked}`" in text, has_braked)
@@ -153,7 +155,7 @@ class DecisionRecords(unittest.TestCase):
 
     def test_active_state_stays_lean(self):
         reviewed = set()
-        for reviews in (ROOT / "docs" / "decisions" / "endorsements.jsonl",
+        for reviews in (ROOT / "decisions" / "endorsements.jsonl",
                         ROOT / "instance" / "decisions" / "reviews.jsonl"):
             if not reviews.is_file():
                 continue
@@ -170,7 +172,7 @@ class DecisionRecords(unittest.TestCase):
                 if row["kind"] in ("fact", "question") and not row["enforced_by"]:
                     self.assertIn(row["id"], reviewed,
                                   f"{row['id']} é {row['kind']} sem freio; arquive ou revise")
-        self.assertLessEqual(nodes, 700, "o estado ativo passou de 700; arquive o que não é decisão")
+        self.assertLessEqual(nodes, 145, "o estado ativo passou de 145; vire teste ou arquive antes de somar")
 
     def test_contract_is_explained_at_repository_root(self):
         self.assertTrue((ROOT / "ARCH.md").is_file())

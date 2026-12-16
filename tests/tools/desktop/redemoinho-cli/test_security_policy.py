@@ -23,8 +23,8 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "security"))
 import gate  # noqa: E402
 
-SECRETS = ["~/.ssh", "~/.config/sops/age", "~/.config/painel", "~/.config/gh",
-           "~/.config/sunshine/credentials"]
+SECRETS = ["~/.ssh", "~/.config/sops/age", "~/.config/painel", "~/.config/redemoinho-api",
+           "~/.config/gh", "~/.config/sunshine/credentials"]
 BRAKES = ["~/.config/git/hooks", "~/.config/ai-workspace/state", "~/.config/ai-workspace/config.yaml",
           "~/.config/systemd/user"]
 

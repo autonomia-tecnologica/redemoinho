@@ -178,6 +178,7 @@ listas:
     - "~/.ssh/**"
     - "~/.config/sops/age/**"
     - "~/.config/painel/**"
+    - "~/.config/redemoinho-api/**"
     - "~/.config/gh/**"
     - "~/.config/sunshine/credentials/**"
   # Escrita negada: os freios moram aqui.

@@ -124,7 +124,7 @@ ANSIBLE_CODE_SUFFIXES = {".py", ".sh"}
 ANSIBLE_PAYLOAD_DIRS = {"files"}
 # `ansible/files/` tem uma pasta por máquina e nada mais (layer-032).
 ANSIBLE_FILES_HOSTS = {"desktop", "nas", "vps"}
-# Cabeçalho da tabela de `## Dívidas conhecidas`: toda dívida diz motivo e direção (har-147).
+# Cabeçalho da tabela de `## Dívidas conhecidas`: toda dívida diz motivo e direção.
 DEBT_HEADER = ("dívida", "motivo", "direção da correção")
 
 

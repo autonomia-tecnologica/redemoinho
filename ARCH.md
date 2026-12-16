@@ -111,7 +111,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - Commit termina com `AI Generated`, sem coautoria de ferramenta.
 - Arquivo-fonte até 600 linhas; acima disso, quebre em módulos.
 - `make lint`, `make test` e `make check` são a validação; a CI roda a mesma sequência.
-- Só vira decisão o que a pessoa disser que é regra; ela entra primeiro no JSONL e o documento depois.
+- Decisão é só o que código ainda não garante; ela entra primeiro no JSONL e o documento deriva dela.
 - Decisão nova ou alterada muda o JSONL no mesmo commit; pasta, dono ou dívida que não altera decisão fica no código, teste e doc.
 - O projeto é modelo de referência, não produto: não guarda código de transição suave e atualizar
   pode quebrar o uso.

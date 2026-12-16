@@ -544,7 +544,7 @@ class RealManifestTests(unittest.TestCase):
 
 
 WAYBAR = ROOT / "dotfiles" / "home" / ".config" / "waybar"
-# arch-264: na barra, os únicos atalhos de app são terminal, Firefox, e-mail e pasta.
+# Na barra, os únicos atalhos de app são terminal, Firefox, e-mail e pasta.
 BAR_LAUNCHERS = {
     "custom/terminal": "ghostty", "custom/browser": "firefox",
     "custom/email": "thunderbird", "custom/files": "dolphin",
