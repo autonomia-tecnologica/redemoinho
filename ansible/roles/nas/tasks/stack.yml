@@ -1,6 +1,6 @@
 # Um stack Compose (`s`). Os valores da casa vem de `instance/redemoinho.yaml` (config unificada) e viram
-# `~/.config/<stack>/site.env`, sempre atualizado. O `.env` do host (que pode guardar segredo) nunca e
-# sobrescrito: quando existe, entra depois do `site.env` no `--env-file` e vence no mesmo nome.
+# `~/.config/<stack>/site.env`, e os segredos do cofre viram `~/.config/<stack>/.env`. Os dois sao
+# sobrescritos a cada deploy (o repo e o estado); so `nas_keep_env` preserva o `.env` do host.
 # `env_file` do manifesto continua aceito como terceira fonte (caminho no host, precisa existir).
 - name: "{{ s.name }}: pasta do ambiente"
   ansible.builtin.file:
@@ -16,6 +16,44 @@
   # Os valores nao sao segredo, mas o arquivo pode ser lido por qualquer stack: nao vai para o --diff.
   diff: false
   when: nas_values | length > 0
+
+- name: "{{ s.name }}: pastas de dados"
+  ansible.builtin.file:
+    path: "{{ nas_values.APPS_ROOT }}/{{ item.path }}"
+    state: directory
+    owner: "{{ item.uid }}"
+    group: "{{ item.gid }}"
+    mode: "0750"
+  become: "{{ nas_values_become | bool }}"
+  loop: "{{ nas_data_dirs[s.name] | default([]) }}"
+
+# A chave publica do hub do Beszel se deriva da privada que o hub guarda nos dados.
+- name: "{{ s.name }}: chave publica do hub"
+  ansible.builtin.command:
+    argv: [ssh-keygen, -y, -f, "{{ nas_values.APPS_ROOT }}/beszel/id_ed25519"]
+    removes: "{{ nas_values.APPS_ROOT }}/beszel/id_ed25519"
+  become: "{{ nas_values_become | bool }}"
+  register: nas_beszel_key
+  changed_when: false
+  check_mode: false
+  when: s.name == 'beszel' and nas_values.APPS_ROOT is defined
+
+- name: "{{ s.name }}: .env gerado do repo e do cofre"
+  ansible.builtin.copy:
+    content: |
+      # Gerado pelo role `nas`; edicao a mao e sobrescrita no proximo deploy.
+      {% for name, key in (nas_secrets[s.name] | default({})) | dictsort %}
+      {{ name }}={{ lookup('community.sops.sops', nas_vault_file, extract='["' ~ key ~ '"]') | trim }}
+      {% endfor %}
+      {% if s.name == 'beszel' and nas_beszel_key.stdout is defined %}
+      BESZEL_KEY={{ (nas_beszel_key.stdout.startswith('ssh-')) | ternary(nas_beszel_key.stdout, '') }}
+      {% endif %}
+    dest: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/{{ s.name }}/.env"
+    mode: "0600"
+    backup: true
+  no_log: true
+  diff: false
+  when: s.name not in nas_keep_env
 
 - name: "{{ s.name }}: .env que ja existe no host"
   ansible.builtin.stat:

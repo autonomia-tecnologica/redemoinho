@@ -91,6 +91,22 @@
   become: "{{ nas_values_become | bool }}"
   diff: false
 
+- name: Variaveis do backup (backup.env, lido pela unit nas-backup)
+  when:
+    - nas_values.APPS_ROOT is defined
+    - nas_values.VPS_SSH is defined
+  ansible.builtin.copy:
+    content: |
+      # Gerado pelo role `nas` a partir de instance/redemoinho.yaml.
+      APPS_ROOT={{ nas_values.APPS_ROOT }}
+      VPS_SSH={{ nas_values.VPS_SSH }}
+    dest: "{{ nas_etc_root }}/redemoinho/backup.env"
+    owner: root
+    group: root
+    mode: "0644"
+  become: "{{ nas_values_become | bool }}"
+  diff: false
+
 - name: Pasta do vigia da VPS
   ansible.builtin.file:
     path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/watch-vps"

@@ -21,7 +21,7 @@ services:
     restart: "no"
     network_mode: none
     volumes:
-      - "${APPS_ROOT:?defina APPS_ROOT em ~/.config/backup/.env}/radicale:/data:ro"
+      - "${APPS_ROOT:?defina APPS_ROOT em /etc/redemoinho/backup.env}/radicale:/data:ro"
       - /mnt/Backup/Radicale:/out
     mem_limit: 256m
     cap_drop: [ALL]

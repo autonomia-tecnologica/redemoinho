@@ -540,6 +540,11 @@ montado: rode `redemoinho deploy nas`; ele publica a árvore de trabalho e sobe 
 stacks de mídia moram no repo extras (`extras/media/services/`) e são documentados em
 `extras/media/docs/nas.md`; o manifesto do núcleo não cita aplicação de mídia.
 
+**O repo é o estado.** Todo deploy sobrescreve a configuração do servidor; lá só persistem os dados.
+O `~/.config/<stack>/.env` é gerado (segredo vem do cofre, por `stack_secrets` na instância), o
+anterior fica ao lado com data no nome, e `/etc/redemoinho/backup.env` alimenta o backup. Passos de
+`echo >> .env` nos docs de serviço não valem mais. Exceção: os stacks em `stack_keep_env`.
+
 Os containers e os projetos Compose em execução:
 
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
