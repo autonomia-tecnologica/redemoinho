@@ -14,7 +14,7 @@ ITEM = re.compile(r"^#{3,4}\s+(\d+)\.\s*(.*?)\s*$")
 # item line (`### 1.` / `#### 1.`) never matches.
 AREA = re.compile(r"^###\s+(\S.*?)\s*$")
 # "a validar" is legacy: backlogs written before the section was dropped still carry it. Its items are
-# closed (not listed, their ids count as done), so the panel never shows them and no backlog turns "sem formato".
+# closed (not listed, their ids count as done), so the Redemoinho API never shows them and no backlog turns "sem formato".
 SECTIONS = {"refinadas": "ready", "a refinar": "refine", "a validar": "validate"}
 # Escala do backlog (decisões em decisions/data/): P0 blocks the current goal or is a safety/data risk,
 # P1 is the plan's next step, P2 is improvement/debt without blocking, P3 is an idea/someday.

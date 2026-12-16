@@ -64,8 +64,8 @@ apps:
   - name: apps
     host: apps
     port: 8700
-painel:
-  host: painel
+api:
+  host: api
   port: 8710
   bind: 192.0.2.2
 """

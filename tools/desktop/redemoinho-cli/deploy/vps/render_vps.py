@@ -325,7 +325,7 @@ def render_vps_caddy(catalog: dict) -> str:
         "# Gerado por tools/desktop/redemoinho-cli/deploy/vps/render_vps.py a partir de vps.yaml. Não editar à mão.",
         "# Importado pelo Caddyfile da VPS. Só os apps da VPS (apps.<dominio>); os serviços do",
         "# desktop são atendidos pelo Caddy do desktop (desktop.caddy, ansible/files/desktop/).",
-        "# O painel (painel.<dominio>, arch-135) não entra aqui: o Caddy do NAS termina",
+        "# O Redemoinho (api.<dominio>, arch-135) não entra aqui: o Caddy do NAS termina",
         "# o mTLS e a API roda no próprio NAS.",
         "",
     ]
@@ -465,8 +465,8 @@ def render_policy(catalog: dict) -> str:
 def render_extra_records(catalog: dict) -> str:
     """Um A por host: serviço do catálogo -> IP do nó dele (`nodes`); apps da VPS -> vps_tailnet_ip.
 
-    O painel é um serviço do catálogo no nó `nas` (arch-135): o A de
-    `painel.<dominio>` sai daqui como qualquer outro serviço, apontando para o
+    O Redemoinho é um serviço do catálogo no nó `nas` (arch-135): o A de
+    `api.<dominio>` sai daqui como qualquer outro serviço, apontando para o
     NAS, e não mais para a VPS.
     """
     records = [
@@ -500,7 +500,7 @@ def render_apps(catalog: dict, generated_on: str) -> str:
         if svc["name"] in suite_names:
             continue  # o APK da suíte substitui a entrada web do mesmo serviço
         if svc.get("app") is False:
-            continue  # serviço consumido por APK (API do painel), não app web do portal
+            continue  # serviço consumido por APK (API do Redemoinho), não app web do portal
         groups = ["admins"] if svc["exposure"] == "admin" else ["admins", "guest"]
         apps.append({
             "name": svc["name"],

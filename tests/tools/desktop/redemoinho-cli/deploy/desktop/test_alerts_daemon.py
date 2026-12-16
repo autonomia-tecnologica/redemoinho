@@ -258,10 +258,10 @@ def test_fetch_le_alertas_e_barramento(monkeypatch):
 
 
 def test_load_central_exige_https_e_certificado(tmp_path):
-    (tmp_path / "url").write_text("http://painel.exemplo\n")
+    (tmp_path / "url").write_text("http://api.exemplo\n")
     with pytest.raises(ad.ConfigError):
         ad.load_central(tmp_path)
-    (tmp_path / "url").write_text("https://painel.exemplo\n")
+    (tmp_path / "url").write_text("https://api.exemplo\n")
     with pytest.raises(ad.ConfigError, match="client.pem"):
         ad.load_central(tmp_path)
 

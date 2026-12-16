@@ -312,7 +312,7 @@ entries:
   T1406.001: esteganografia em app Android
   T1406.002: empacotamento de APK
   T1407: baixar código em tempo de execução no Android; os APKs da suíte não carregam código dinâmico
-  T1409: dados guardados por apps no Android (tokens, histórico do painel)
+  T1409: dados guardados por apps no Android (tokens, histórico do Redemoinho)
   T1414: área de transferência do Android
   T1417: captura de entrada no Android
   T1417.001: keylogger por teclado ou acessibilidade no Android
@@ -363,7 +363,7 @@ entries:
   T1489: parar serviços (Docker, Caddy, Authelia) nos hosts
   T1490: 'impedir recuperação: apagar backup, snapshots e .stversions'
   T1491: desfiguração de páginas próprias (launcher, portal)
-  T1491.001: desfiguração interna (painel, mapa da rede)
+  T1491.001: desfiguração interna (Redemoinho, mapa da rede)
   T1491.002: desfiguração externa da página pública na VPS
   T1495: corromper firmware dos hosts ou do roteador; firmware sem estado (lacuna)
   T1496: sequestro de recursos (mineração, banda) nos hosts e containers
@@ -394,7 +394,7 @@ entries:
   T1512: captura de vídeo pela câmera do celular
   T1513: captura de tela no Android (MediaProjection)
   T1516: injeção de entrada por acessibilidade no Android
-  T1517: leitura de notificações (alertas do painel, códigos 2FA) no Android
+  T1517: leitura de notificações (alertas do Redemoinho, códigos 2FA) no Android
   T1518: listar software instalado nos hosts (pacman, dpkg)
   T1518.001: descobrir defesas (fail2ban, nftables, Kuma) nos hosts
   T1518.002: descobrir software de backup (restic/rclone, timers) no NAS para atacar a recuperação
@@ -415,7 +415,7 @@ entries:
   T1537: 'copiar dados para conta de nuvem do adversário (B2, rclone); dúvida: conta indefinida'
   T1538: 'painel de provedor (VPS, Cloudflare, B2) com conta roubada; dúvida: contas indefinidas'
   T1539: roubar cookie de sessão do Authelia no navegador do desktop
-  T1541: serviço em primeiro plano para persistir; o painel usa foreground service specialUse
+  T1541: serviço em primeiro plano para persistir; o Redemoinho usa foreground service specialUse
   T1542: persistência pré-SO nos hosts e no roteador; firmware e boot sem estado no repo (lacuna)
   T1542.001: firmware do roteador (Network Devices); UEFI dos hosts Linux também é alvo plausível
   T1542.002: firmware de componente (disco, placa) nos hosts Linux
@@ -694,7 +694,7 @@ entries:
   T1602: configuração do roteador e aparelhos de rede; estado do roteador indefinido (dúvida)
   T1602.001: 'SNMP do roteador, se ligado; suposição: o repo não diz se o roteador tem SNMP'
   T1602.002: dump da configuração do roteador; estado do roteador indefinido
-  T1603: tarefas agendadas (WorkManager, AlarmManager) no Android; o painel usa trabalho em segundo plano
+  T1603: tarefas agendadas (WorkManager, AlarmManager) no Android; o Redemoinho usa trabalho em segundo plano
   T1604: celular usado como proxy pelo adversário
   T1606: forjar credencial web (cookie, token) do Authelia ou do OIDC
   T1606.001: forjar cookie de sessão do Authelia com o segredo de sessão roubado
@@ -724,7 +724,7 @@ entries:
   T1623: interpretador de comandos no Android (sh)
   T1623.001: shell Unix no Android (ADB, app com shell)
   T1624: execução por evento (BOOT_COMPLETED, broadcasts) no Android
-  T1624.001: broadcast receivers no Android; o painel usa receiver de boot
+  T1624.001: broadcast receivers no Android; o Redemoinho usa receiver de boot
   T1625: sequestro do fluxo de execução no Android
   T1625.001: hook da API de runtime (Frida, Xposed) em celular adulterado
   T1626: abuso de mecanismo de elevação no Android
@@ -774,7 +774,7 @@ entries:
   T1646: exfiltração pelo canal de C2 no celular
   T1647: só macOS no ATT&CK; não há macOS no ambiente
   T1648: sem funções serverless (Lambda e afins) no ambiente
-  T1649: roubar ou forjar certificado (CA dos aparelhos, certificado do painel, chaves do Caddy)
+  T1649: roubar ou forjar certificado (CA dos aparelhos, certificado do Redemoinho, chaves do Caddy)
   T1650: 'compra de acesso de corretor é externa; reduzível: rotação de credencial e expiração de nó da tailnet'
   T1651: 'console da VPS (VNC do provedor) executa comando na máquina; dúvida: conta do provedor indefinida no repo'
   T1652: listar drivers e módulos do kernel nos hosts
@@ -816,7 +816,7 @@ entries:
   T1685: desligar ou alterar ferramentas de defesa (fail2ban, Kuma, Beszel, journald, vigia)
   T1685.001: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
   T1685.002: 'desligar log de auditoria do GitHub, Cloudflare ou provedor; dúvida: contas indefinidas no repo'
-  T1685.003: falsificar a interface de ferramenta (Kuma, painel, notificação) nos hosts
+  T1685.003: falsificar a interface de ferramenta (Kuma, Redemoinho, notificação) nos hosts
   T1685.004: desligar auditd/journald nos hosts Linux; telemetria de host indefinida (lacuna)
   T1685.005: só Windows no ATT&CK; o ambiente gerenciado é Linux e Android (o PC Windows da LAN, cliente do CUPS, está fora do repo)
   T1685.006: apagar logs do journald e /var/log nos hosts Linux

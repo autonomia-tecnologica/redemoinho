@@ -34,10 +34,10 @@ Uso: waydroid-apk.sh <comando> [argumentos]
 
 Comandos:
   status                         Mostra o estado da sessão do Waydroid.
-  install --all                  Instala o APK da suíte (painel).
+  install --all                  Instala o APK da suíte (Redemoinho).
   install --apk CAMINHO...       Instala os APKs indicados.
   list                           Lista os apps instalados no Waydroid.
-  launch <pacote|slug>           Abre um app pelo pacote ou pelo slug (painel).
+  launch <pacote|slug>           Abre um app pelo pacote ou pelo slug (redemoinho).
   test                           Instala e abre o APK da suíte.
 
 Variáveis:
@@ -49,8 +49,8 @@ Variáveis:
 
 Exemplos:
   ./waydroid-apk.sh test
-  ./waydroid-apk.sh install --apk dist/painel.apk
-  ./waydroid-apk.sh launch painel
+  ./waydroid-apk.sh install --apk dist/redemoinho.apk
+  ./waydroid-apk.sh launch redemoinho
 EOF
 }
 

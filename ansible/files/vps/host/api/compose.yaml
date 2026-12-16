@@ -1,0 +1,43 @@
+# Stack da API do Redemoinho na VPS: alternativa histórica. A API principal roda no
+# NAS (arch-135); este compose não é mais copiado pelo deploy da VPS. O TLS de
+# servidor próprio foi aposentado (arch-296): o serviço atrás do Caddy usa o
+# curinga do Caddy e só a CA de enrollment é montada.
+#
+# `REDEMOINHO_API_BIND` e `REDEMOINHO_API_PORT` eram declarados em vps.yaml; ele não declara mais o
+# Redemoinho. A CA e a lista de revogação entram só leitura; o SQLite
+# fica em VPN_ROOT/redemoinho-api; as URLs e os tokens de Beszel e ntfy vêm do env_file fora
+# do repo (nenhum valor aqui). Ver README.md.
+#
+# Subir (na VPS, com os arquivos e permissões do README):
+#   docker compose -f /srv/infra/host/api/compose.yaml up -d --build
+
+name: redemoinho-api
+
+services:
+  redemoinho-api:
+    build: .
+    image: infra/redemoinho-api:0.1.0
+    container_name: redemoinho-api
+    restart: unless-stopped
+    network_mode: host
+    env_file: ${SECRETS_ROOT:-/etc/infra/secrets}/redemoinho-api/upstream.env
+    environment:
+      TZ: "America/Sao_Paulo"
+      REDEMOINHO_API_BIND: "${VPS_TAILNET_IP:?VPS_TAILNET_IP precisa vir do ambiente privado}"
+      REDEMOINHO_API_PORT: "8710"
+      REDEMOINHO_API_CA: "/certs/ca.pem"
+      REDEMOINHO_API_REVOKED: "/certs/revoked.txt"
+      REDEMOINHO_API_DATA: "/data"
+      REDEMOINHO_API_NAS_SYSTEM: "nas"
+      REDEMOINHO_API_NTFY_TOPIC: "alerts"
+      REDEMOINHO_API_ALERT_RETENTION_DAYS: "30"
+      REDEMOINHO_API_POLL_SECONDS: "60"
+    volumes:
+      - ${SECRETS_ROOT:-/etc/infra/secrets}/redemoinho-api:/certs:ro
+      - ${VPN_ROOT:-/srv/vpn}/redemoinho-api:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 128m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

@@ -75,7 +75,7 @@ trap 'rm -rf "$stage"' EXIT
 
 cfg="$(basename "$(python3 -I "$deploy/render.py" "$stage" --node "$node" ${extra_args[@]+"${extra_args[@]}"})")"
 # Arquivos TLS que o Caddyfile referencia em /etc/caddy (cert/chave do servidor e CA
-# do client_auth do painel). Eles moram no site, instalados pelo role `panel`, e
+# do client_auth do Redemoinho). Eles moram no site, instalados pelo role `api`, e
 # entram no stage só para a validação; o install não os toca.
 if [[ -f "$stage/tls-files.txt" ]]; then
   while IFS= read -r name; do

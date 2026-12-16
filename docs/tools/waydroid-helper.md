@@ -17,17 +17,17 @@ O Waydroid roda como o usuário comum; nada aqui pede privilégio no host. O com
 ```sh
 redemoinho waydroid-helper status
 redemoinho waydroid-helper install --all
-redemoinho waydroid-helper install --apk dist/painel.apk
+redemoinho waydroid-helper install --apk dist/redemoinho.apk
 redemoinho waydroid-helper list
-redemoinho waydroid-helper launch painel
+redemoinho waydroid-helper launch redemoinho
 redemoinho waydroid-helper test
 ```
 
 - `status`: mostra o estado da sessão. Não inicia nada.
-- `install --all`: instala `painel.apk` da `APK_DIR`.
+- `install --all`: instala `redemoinho.apk` da `APK_DIR`.
 - `install --apk CAMINHO...`: instala os APKs indicados, um ou vários.
 - `list`: lista os apps instalados (`waydroid app list`).
-- `launch <pacote|slug>`: abre por pacote (`stream.redemoinho.panel`) ou por slug (`painel`).
+- `launch <pacote|slug>`: abre por pacote (`stream.redemoinho.app`) ou por slug (`redemoinho`).
 - `test`: instala e abre o app do `packages.json`.
 
 O pacote de cada APK é lido do próprio arquivo com `aapt2 dump badging` (linha
@@ -36,7 +36,7 @@ O pacote de cada APK é lido do próprio arquivo com `aapt2 dump badging` (linha
 
 | slug | pacote |
 |---|---|
-| `painel` | `stream.redemoinho.panel` |
+| `redemoinho` | `stream.redemoinho.app` |
 
 Variáveis: `WAYDROID` (binário), `APK_DIR` (pasta dos APKs), `AAPT2` (binário do aapt2),
 `PACKAGES_FILE` (mapa alternativo) e `WAYDROID_TIMEOUT` (segundos esperando a sessão).
@@ -50,7 +50,7 @@ AAPT2=~/.local/opt/android/Sdk/build-tools/35.0.0/aapt2 redemoinho waydroid-help
 ## O que dá para validar no desktop
 
 - Instalação e atualização por cima da versão anterior.
-- Abertura do app e o deep link `redemoinho://panel`.
+- Abertura do app e o deep link `redemoinho://redemoinho`.
 - Layout, WebView do portal e teclado.
 - `waydroid app list` e o nome/rótulo dos pacotes.
 
@@ -69,10 +69,10 @@ O esquema `redemoinho://` é resolvido **dentro** do Android do Waydroid, não p
 link no navegador do host não chega ao container. Para testar o deep link:
 
 ```sh
-waydroid app launch stream.redemoinho.panel   # ou: redemoinho waydroid-helper launch painel
+waydroid app launch stream.redemoinho.app   # ou: redemoinho waydroid-helper launch redemoinho
 ```
 
-ou, de dentro do Waydroid, um `am start -a android.intent.action.VIEW -d redemoinho://panel`.
+ou, de dentro do Waydroid, um `am start -a android.intent.action.VIEW -d redemoinho://redemoinho`.
 O `waydroid app launch` abre a activity principal, que é o mesmo caminho do atalho da tela inicial;
 o filtro `VIEW` do `redemoinho://` não é exercitado por esse comando. Para exercitar o filtro, use o
 navegador de dentro do Waydroid.

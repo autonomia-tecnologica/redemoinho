@@ -1,4 +1,0 @@
-# O contexto de build é /srv/painel; dados, certificados e tokens não entram.
-data/
-certs/
-etc/

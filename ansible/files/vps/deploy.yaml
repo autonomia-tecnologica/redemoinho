@@ -149,7 +149,7 @@ files:
 
 stacks:
   # A subida e do `bootstrap.sh up` (docker compose em /srv/infra/edge); o
-  # manifesto so declara o stack para o plano do painel.
+  # manifesto so declara o stack para o plano do Redemoinho.
   - name: infra
     repo: edge
     file: compose.yaml

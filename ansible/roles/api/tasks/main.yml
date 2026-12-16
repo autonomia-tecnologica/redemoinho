@@ -1,0 +1,188 @@
+# API do Redemoinho no NAS: pacote, compose, certificados e Caddy.
+#
+# O Caddy do NAS termina o mTLS de aparelho e repassa o certificado do cliente
+# à API em 127.0.0.1:{{ api_port }} (`X-Redemoinho-Client-Cert`, base64 DER). A API
+# só confia no cabeçalho vindo do loopback e reconfere cadeia, validade e
+# revogação (apps/redemoinho/backend/proxy.py).
+- name: API do Redemoinho no NAS
+  when: api_enabled | bool
+  tags: [api]
+  block:
+    - name: Variaveis obrigatorias
+      ansible.builtin.include_tasks: required.yml
+
+    - name: "api: pastas"
+      become: true
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner | default(omit) }}"
+        group: "{{ item.group | default(omit) }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - {path: "{{ api_root }}", mode: "0755"}
+        - {path: "{{ api_root }}/backend", mode: "0755"}
+        - {path: "{{ api_root }}/certs", mode: "0750", group: "10002"}
+        - {path: "{{ api_root }}/etc", mode: "0750"}
+        - {path: "{{ api_root }}/data", mode: "0750", owner: "10002", group: "10002"}
+      loop_control:
+        label: "{{ item.path }}"
+
+    - name: "api: pacote da API vem do artefato do NAS"
+      become: true
+      ansible.builtin.copy:
+        src: "{{ api_src_dir }}/"
+        dest: "{{ api_root }}/backend/"
+        remote_src: true
+        mode: "0644"
+        directory_mode: "0755"
+
+    - name: "api: Dockerfile"
+      become: true
+      ansible.builtin.copy:
+        src: Dockerfile
+        dest: "{{ api_root }}/Dockerfile"
+        mode: "0644"
+
+    - name: "api: contexto de build sem dados, certs e env"
+      become: true
+      ansible.builtin.copy:
+        src: dockerignore
+        dest: "{{ api_root }}/.dockerignore"
+        mode: "0644"
+
+    - name: "api: compose"
+      become: true
+      ansible.builtin.template:
+        src: compose.yaml.j2
+        dest: "{{ api_root }}/compose.yaml"
+        mode: "0644"
+
+    - name: "api: pacote de deploy preparado no desktop"
+      ansible.builtin.stat:
+        path: "{{ api_deploy_dir }}/{{ item }}"
+      loop: [ca.pem, revoked.txt, upstream.env, netmap.json]
+      register: api_deploy_files
+      delegate_to: localhost
+      become: false
+      run_once: true
+
+    - name: "api: pacote completo"
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+        fail_msg: >-
+          Falta {{ item.item }} em {{ api_deploy_dir }}. Rode
+          ansible/roles/api/files/prepare-deploy.sh no desktop.
+        quiet: true
+      loop: "{{ api_deploy_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      run_once: true
+
+    - name: "api: CA e revogacao"
+      become: true
+      ansible.builtin.copy:
+        src: "{{ api_deploy_dir }}/{{ item.src }}"
+        dest: "{{ api_root }}/certs/{{ item.dest }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - {src: ca.pem, dest: ca.pem, mode: "0444"}
+        - {src: revoked.txt, dest: revoked.txt, mode: "0444"}
+      loop_control:
+        label: "{{ item.dest }}"
+      no_log: true
+
+    - name: "api: certificado de servidor antigo sai do container"
+      become: true
+      ansible.builtin.file:
+        path: "{{ api_root }}/certs/{{ item }}"
+        state: absent
+      loop: [server.pem, server.key]
+
+    - name: "api: upstream.env (Beszel e ntfy no loopback)"
+      become: true
+      ansible.builtin.copy:
+        src: "{{ api_deploy_dir }}/upstream.env"
+        dest: "{{ api_root }}/etc/upstream.env"
+        mode: "0440"
+      no_log: true
+
+    - name: "api: mapa estatico do dashboard"
+      become: true
+      ansible.builtin.copy:
+        src: "{{ api_deploy_dir }}/netmap.json"
+        dest: "{{ api_root }}/data/netmap.json"
+        owner: "10002"
+        group: "10002"
+        mode: "0644"
+
+    # O container do Caddy monta esta pasta em /etc/caddy e roda com todas as capabilities
+    # derrubadas: mesmo root nao atravessa 0700. 0755 e o minimo para o `caddy reload` ler o
+    # Caddyfile; o dono continua sendo o admin.
+    - name: "api: site do Caddy do NAS"
+      ansible.builtin.file:
+        path: "{{ api_caddy_site }}"
+        state: directory
+        mode: "0755"
+
+    - name: "api: CA do client_auth que o Caddyfile do NAS referencia"
+      ansible.builtin.copy:
+        src: "{{ api_deploy_dir }}/ca.pem"
+        dest: "{{ api_caddy_site }}/redemoinho-ca.pem"
+        owner: "{{ ansible_facts['user_id'] | default('nas') }}"
+        group: "{{ api_caddy_group }}"
+        mode: "0644"
+      become: true
+      no_log: true
+
+    - name: "api: certificado de servidor antigo sai do site do Caddy"
+      ansible.builtin.file:
+        path: "{{ api_caddy_site }}/{{ item }}"
+        state: absent
+      become: true
+      loop: [redemoinho-server.pem, redemoinho-server.key]
+
+    - name: "api: compose resolve"
+      become: true
+      ansible.builtin.command:
+        argv:
+          - "{{ api_docker_cmd }}"
+          - compose
+          - -f
+          - "{{ api_root }}/compose.yaml"
+          - --env-file
+          - "{{ api_root }}/etc/upstream.env"
+          - config
+          - --quiet
+      register: api_compose_config
+      changed_when: false
+      check_mode: false
+
+    - name: "api: up -d"
+      become: true
+      ansible.builtin.command:
+        argv:
+          - "{{ api_docker_cmd }}"
+          - compose
+          - -f
+          - "{{ api_root }}/compose.yaml"
+          - --env-file
+          - "{{ api_root }}/etc/upstream.env"
+          - up
+          - -d
+          - --build
+      register: api_compose_up
+      # `--build` imprime `Built` mesmo com a imagem em cache; imagem nova recria o container
+      # (`Recreated`), então só a troca do container conta como mudança.
+      changed_when: >-
+        (api_compose_up.stderr ~ api_compose_up.stdout)
+        is search('(Started|Recreated|Created|Pulled)')
+      when: not ansible_check_mode
+
+    - name: "api: Caddy regera o Caddyfile do NAS no proximo timer"
+      ansible.builtin.debug:
+        msg: >-
+          Rode `systemctl --user start caddy-sync.service` como o dono do Caddy
+          para aplicar api.<dominio> agora; o timer tambem o faz.
+      when: not ansible_check_mode

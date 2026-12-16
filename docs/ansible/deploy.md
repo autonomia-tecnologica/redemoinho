@@ -143,5 +143,5 @@ commit em que a extensão é habilitada.
   render da VPS e do desktop, gates, guests, sonda do NAS e os testes das máquinas
   que antes ficavam em `ansible/scripts/*/tests`).
 
-A API do painel que consome o plano é item separado. Aplicar na VPS continua manual pelo comando da
+A API do Redemoinho que consome o plano é item separado. Aplicar na VPS continua manual pelo comando da
 pessoa; o deploy não substitui o firewall, os segredos nem o bootstrap.

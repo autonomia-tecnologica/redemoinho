@@ -254,26 +254,26 @@ def _parse_vps(vps: dict) -> dict:
         ports.add(port)
         apps.append({"name": name, "host": host, "port": port})
 
-    painel = None
-    raw_painel = vps.get("painel")
-    if raw_painel is not None:
-        if not isinstance(raw_painel, dict):
-            raise MapError(f"{where}: `painel` precisa ser um mapa")
-        host = _check_name(f"{where}: painel", "`host`", raw_painel.get("host"), hosts)
-        port = raw_painel.get("port")
+    api = None
+    raw_api = vps.get("api")
+    if raw_api is not None:
+        if not isinstance(raw_api, dict):
+            raise MapError(f"{where}: `api` precisa ser um mapa")
+        host = _check_name(f"{where}: Redemoinho", "`host`", raw_api.get("host"), hosts)
+        port = raw_api.get("port")
         if not isinstance(port, int) or not 1 <= port <= 65535:
-            raise MapError(f"{where}: painel: `port` precisa ser inteiro de 1 a 65535")
-        if raw_painel.get("bind") != vps_ip:
-            raise MapError(f"{where}: painel: `bind` precisa ser o `vps_tailnet_ip` ({vps_ip})")
-        if "painel" in names:
-            raise MapError(f"{where}: painel: `painel` já é nome de um app da VPS")
-        painel = {"host": host, "port": port, "bind": vps_ip}
+            raise MapError(f"{where}: Redemoinho: `port` precisa ser inteiro de 1 a 65535")
+        if raw_api.get("bind") != vps_ip:
+            raise MapError(f"{where}: Redemoinho: `bind` precisa ser o `vps_tailnet_ip` ({vps_ip})")
+        if "api" in names:
+            raise MapError(f"{where}: Redemoinho: `api` já é nome de um app da VPS")
+        api = {"host": host, "port": port, "bind": vps_ip}
 
     return {
         "where": where,
         "ip": vps_ip,
         "apps": apps,
-        "painel": painel,
+        "api": api,
         "hosts": hosts,
         "names": names,
     }
@@ -291,7 +291,7 @@ def _cross_check(catalog: dict, people: dict, vps: dict) -> None:
     nodes = catalog["nodes"]
     node_tags = people["node_tags"]
     tags = people["tags"]
-    if (vps["apps"] or vps["painel"]) and "gateway" in nodes:
+    if (vps["apps"] or vps["api"]) and "gateway" in nodes:
         raise MapError("services.yaml: `gateway` é reservado para o nó da VPS neste mapa")
     routed_nodes = {
         service.node for service in catalog["services"] if service.exposure != "local"
@@ -311,8 +311,8 @@ def _cross_check(catalog: dict, people: dict, vps: dict) -> None:
             raise MapError(f"vps.yaml: o host {app['host']} repete um serviço do catálogo")
         if app["name"] in catalog["names"]:
             raise MapError(f"vps.yaml: o app {app['name']} repete um serviço do catálogo")
-    if vps["painel"]:
-        host = vps["painel"]["host"]
+    if vps["api"]:
+        host = vps["api"]["host"]
         if host in catalog["hosts"]:
             raise MapError(f"vps.yaml: o host {host} repete um serviço do catálogo")
 
@@ -351,19 +351,19 @@ def _build(catalog: dict, people: dict, vps: dict) -> NetworkMap:
         )
         for app in vps["apps"]
     ]
-    if vps["painel"]:
-        painel = vps["painel"]
+    if vps["api"]:
+        api = vps["api"]
         vps_services.append(
             Service(
-                name="painel",
-                label="Painel",
-                description="API do painel",
-                note=f"TLS direto na tailnet, com bind em {painel['bind']}.",
-                port=painel["port"],
+                name="api",
+                label="Redemoinho",
+                description="API do Redemoinho",
+                note=f"TLS direto na tailnet, com bind em {api['bind']}.",
+                port=api["port"],
                 node="gateway",
                 source=SOURCE_VPS_API,
-                host=painel["host"],
-                bind=painel["bind"],
+                host=api["host"],
+                bind=api["bind"],
             )
         )
     if vps_services:

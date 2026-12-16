@@ -342,7 +342,7 @@ class BrakeSelfTests(unittest.TestCase):
 
     def test_loose_layer_file_fails(self):
         problems = arch_rules.layer_shape_problems(
-            ["apps/solto.py", "apps/panel/build.py", "tools/x/tests/t.py"], {}
+            ["apps/solto.py", "apps/redemoinho/build.py", "tools/x/tests/t.py"], {}
         )
         self.assertEqual(len(problems), 1, "\n".join(problems))
         self.assertIn("apps/solto.py", problems[0])
@@ -353,7 +353,7 @@ class BrakeSelfTests(unittest.TestCase):
 
     def test_obsolete_layer_allowlist_fails(self):
         problems = arch_rules.layer_shape_problems(
-            ["apps/panel/build.py"], {"apps/velho.py": "motivo"}
+            ["apps/redemoinho/build.py"], {"apps/velho.py": "motivo"}
         )
         self.assertTrue(any("apps/velho.py" in problem for problem in problems))
 
@@ -380,15 +380,15 @@ class BrakeSelfTests(unittest.TestCase):
     def test_allowlisted_tests_dir_passes(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
-            (base / "apps" / "panel" / "tests").mkdir(parents=True)
-            allowlist = {"apps/panel/tests": "item 485, fatia 2"}
+            (base / "apps" / "redemoinho" / "tests").mkdir(parents=True)
+            allowlist = {"apps/redemoinho/tests": "item 485, fatia 2"}
             self.assertEqual(suite_location.tests_location_problems(base, allowlist), [])
 
     def test_obsolete_tests_allowlist_fails(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             problems = suite_location.tests_location_problems(
-                base, {"apps/panel/tests": "item 485, fatia 2"}
+                base, {"apps/redemoinho/tests": "item 485, fatia 2"}
             )
             self.assertTrue(any("sem pasta" in problem for problem in problems))
 

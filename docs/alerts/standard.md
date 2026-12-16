@@ -1,8 +1,8 @@
 # Padrão de alerta operacional
 
 Este documento define o formato único dos alertas operacionais do Redemoinho. Ele vale para a API do
-painel, para os testes e para qualquer fonte que publique um alerta. O código que aplica o esquema é
-`apps/panel/backend/alert.py` e os testes ficam em `tests/apps/panel/backend/test_alert.py`.
+Redemoinho, para os testes e para qualquer fonte que publique um alerta. O código que aplica o esquema é
+`apps/redemoinho/backend/alert.py` e os testes ficam em `tests/apps/redemoinho/backend/test_alert.py`.
 
 Escopo desta versão: somente alertas operacionais. Alerta de segurança não é inventado aqui; quando
 existir, entra como tipo e fonte próprios, com revisão e critério de segurança separados.
@@ -26,8 +26,8 @@ alterar este documento e o validador no mesmo commit.
 | `schema` | inteiro | sim | versão do esquema; esta é `1` |
 | `id` | texto | sim | identidade estável da ocorrência; não muda enquanto a condição dura |
 | `dedup_key` | texto | sim | identidade da condição, igual a `<fonte>.<ativo>.<tipo>` |
-| `source` | texto | sim | fonte: `kuma`, `beszel`, `smart`, `nas`, `ntfy` ou `panel` |
-| `asset` | texto | sim | ativo ou nó: `nas`, `vps`, `desktop`, `disco-sda`, `painel` |
+| `source` | texto | sim | fonte: `kuma`, `beszel`, `smart`, `nas`, `ntfy` ou `api` |
+| `asset` | texto | sim | ativo ou nó: `nas`, `vps`, `desktop`, `disco-sda`, `api` |
 | `kind` | texto | sim | tipo operacional: `availability`, `resource`, `health`, `backup`, `certificate` ou `data_gap` |
 | `severity` | texto | sim | nível: `info`, `warning` ou `critical` |
 | `title` | texto | sim | até 200 caracteres; o quê e onde, em uma linha |
@@ -93,7 +93,7 @@ intervalo esperado da fonte:
 | `smart` | 20 min |
 | `nas` | 15 min |
 | `ntfy` | 15 min |
-| `panel` | 5 min |
+| `api` | 5 min |
 
 Se a fonte nunca leu, o estado é `unknown`, não `current`. A resolução automática só acontece com uma
 leitura de recuperação; ausência de dado nunca resolve. Quando a própria ausência é o problema, nasce um
@@ -139,7 +139,7 @@ se inventa causa.
 | Beszel limite | `nas`, `desktop` | `resource` | disco 85%, CPU 90% por 10 min, RAM 90%, temperatura 80 °C | `warning` |
 | `watch-nas` da VPS | `nas` | `availability` | heartbeat do nó ausente por 15 min | `critical` |
 | Heartbeat do ntfy | `nas` | `data_gap` | sem heartbeat por 15 min | `warning` |
-| API do painel | `painel` | `availability` ou `data_gap` | API sem resposta ou fonte sem leitura | `critical` ou `warning` |
+| API do Redemoinho | `api` | `availability` ou `data_gap` | API sem resposta ou fonte sem leitura | `critical` ou `warning` |
 
 Os limiares são os mesmos já configurados no Kuma e no Beszel (`docs/services/uptime-kuma.md` e
 `docs/services/beszel.md`). Quando a fonte informa a volta, o mesmo alerta resolve; não se cria um alerta
@@ -180,15 +180,15 @@ O que falta:
   `silenced_until` nem separar canal.
 - Alerta `data_gap` automático quando uma fonte fica muda: hoje o frescor é exposto, mas ninguém
   publica o alerta de ausência.
-- Estado do painel e do Beszel como alertas: só o ntfy alimenta o histórico agora.
+- Estado do Redemoinho e do Beszel como alertas: só o ntfy alimenta o histórico agora.
 
 
 ## Validação
 
 ```sh
-python3 -m pytest -q tests/apps/panel/backend/test_alert.py
-python3 -m pytest -q tests/apps/panel/backend/test_store.py
-python3 -m pytest -q apps/panel/backend
+python3 -m pytest -q tests/apps/redemoinho/backend/test_alert.py
+python3 -m pytest -q tests/apps/redemoinho/backend/test_store.py
+python3 -m pytest -q apps/redemoinho/backend
 ```
 
 O teste do esquema cobre identidade, ciclo, estados inválidos, linguagem, silêncio, frescor,

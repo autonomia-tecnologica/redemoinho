@@ -81,7 +81,7 @@ dois **falham alto** se não houver resposta e dizem onde olhar (`lsusb`, `journ
 
 O `upsmon` do NAS chama `redemoinho-nut-notify` a cada evento, que publica em `alerts` no ntfy (pelo
 loopback do NAS, como o heartbeat). O resto é a central que já existe: o `alerts-daemon` do desktop
-lê esse tópico e mostra o `notify-send`, e o painel de Alertas lê o mesmo histórico.
+lê esse tópico e mostra o `notify-send`, e a aba Alertas do Redemoinho lê o mesmo histórico.
 
 | evento do NUT | aviso | prioridade |
 |---|---|---|
@@ -99,7 +99,7 @@ falha o `upsmon`: erro de token ou de rede vai para o syslog (`journalctl -t red
 
 O aviso no desktop **depende do `alerts-daemon`** (`systemctl --user status alerts-daemon`), que lê o
 NAS por `ssh -o BatchMode=yes nas`: sem a chave carregada no agente (a `id_ed25519` tem senha), o SSH
-sai com 255 e o popup não aparece, embora o aviso chegue ao ntfy e ao painel. Confira com
+sai com 255 e o popup não aparece, embora o aviso chegue ao ntfy e ao Redemoinho. Confira com
 `ssh -o BatchMode=yes nas true; echo $?` (0 = ok). Na queda também conta o caminho: o SSH vai pela
 tailnet (`<ip-nas-tailnet>`), e ela só segura se a conexão direta pela LAN já estava de pé.
 
@@ -113,7 +113,7 @@ Teste do aviso sem tirar nada da tomada (publica de verdade "Energia caiu" no nt
 
     sudo -u nut env NOTIFYTYPE=ONBATT UPSNAME=nobreak /usr/local/sbin/redemoinho-nut-notify x
 
-O popup tem que aparecer no desktop e a linha, no painel de Alertas. Se não aparecer, olhe
+O popup tem que aparecer no desktop e a linha, na aba Alertas do Redemoinho. Se não aparecer, olhe
 `journalctl -t redemoinho-nut-notify` no NAS (token ou ntfy) e `journalctl --user -u alerts-daemon`
 no desktop (SSH).
 
@@ -139,7 +139,7 @@ Advanced → APM Configuration).
   units e do driver é a verificação final do `install.sh`; se uma unit tiver nome diferente na versão
   instalada, ela falha ali e o script diz qual.
 - O aviso no desktop é o do `alerts-daemon`, não um `notify-send` do próprio NUT: se o daemon ou o
-  SSH dele estiverem fora, o popup não sai (o aviso ainda vai ao ntfy, ao painel, ao syslog e ao
+  SSH dele estiverem fora, o popup não sai (o aviso ainda vai ao ntfy, ao Redemoinho, ao syslog e ao
   `wall`). Um vigia local no desktop, por `upsc` na LAN, cobriria isso; não está feito.
 - Um nobreak por NAS. Dois nobreaks na mesma máquina pedem `serial` no `ups.conf`.
 - Se o NAS cair sem o nobreak (kernel panic, por exemplo), o desktop vê `NOCOMM` e segue ligado.

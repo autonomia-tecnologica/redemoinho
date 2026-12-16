@@ -1,4 +1,4 @@
-"""Testes do rasterizador da marca e do ícone usado pelo painel.apk (sem Android SDK).
+"""Testes do rasterizador da marca e do ícone usado pelo redemoinho.apk (sem Android SDK).
 
 O SVG do símbolo passa pela mesma validação de grade do `brand/`: viewBox 108, um `rect` de fundo
 navy, só navy e moon e o desenho inteiro dentro da zona segura.
@@ -39,7 +39,7 @@ BRAND_SVGS = {
     "símbolo": BRAND / "redemoinho.svg",
 }
 ICON_SVG = {
-    "panel": "brand/redemoinho.svg",
+    "redemoinho": "brand/redemoinho.svg",
 }
 
 
@@ -204,8 +204,8 @@ class IconConfigTests(unittest.TestCase):
     def _config(self, nome: str) -> dict:
         return json.loads((APPS / nome / "config.example.json").read_text(encoding="utf-8"))
 
-    def test_panel_uses_the_brand_navy(self):
-        self.assertEqual(self._config("panel")["icon_color"].lower(), "#10304b")
+    def test_api_uses_the_brand_navy(self):
+        self.assertEqual(self._config("redemoinho")["icon_color"].lower(), "#10304b")
 
     def test_icon_svg_points_to_the_expected_brand_file(self):
         for nome, esperado in ICON_SVG.items():

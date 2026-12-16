@@ -218,7 +218,7 @@ dropins:
 files:
   - name: agent-heartbeat
     repo: core
-    source: apps/panel/agent/agent.py
+    source: apps/redemoinho/agent/agent.py
     dest: /usr/local/lib/redemoinho/agent/agent.py
     scope: system
     owner: root

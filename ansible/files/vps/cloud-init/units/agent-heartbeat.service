@@ -1,8 +1,8 @@
-# Agente de monitoramento do vps: heartbeat para a central (API do painel no NAS, mTLS), sem SSH
+# Agente de monitoramento do vps: heartbeat para a central (API do Redemoinho no NAS, mTLS), sem SSH
 # (sec-094). Usuário dinâmico sem privilégio; o certificado entra por LoadCredential (arquivos root 0600
-# em /etc/redemoinho-agent/, CN painel-agent-vps), nunca por argv ou ambiente. Roda a cópia root:root
+# em /etc/redemoinho-agent/, CN redemoinho-agent-vps), nunca por argv ou ambiente. Roda a cópia root:root
 # instalada pelo deploy em /usr/local/lib/redemoinho/agent/agent.py, não o checkout.
-# Disparado pelo agent-heartbeat.timer a cada 5 min. Ver apps/panel/agent/agent.py.
+# Disparado pelo agent-heartbeat.timer a cada 5 min. Ver apps/redemoinho/agent/agent.py.
 [Unit]
 Description=Agente de monitoramento: heartbeat do vps para a central
 After=network-online.target

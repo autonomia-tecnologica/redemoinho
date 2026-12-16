@@ -55,7 +55,7 @@
 #                reverse_proxy ao app segue com o cabeçalho). Motivo: o Authelia trata `Authorization`
 #                como credencial e responde 401 (text/plain, WWW-Authenticate) em vez de usar a
 #                sessão; o hub do Beszel manda seu token nesse cabeçalho. Só com login authelia.
-#   app        (opcional) `false` tira o serviço do `apps.json` do portal (ex.: API do painel, que
+#   app        (opcional) `false` tira o serviço do `apps.json` do portal (ex.: API do Redemoinho, que
 #                é consumida pelo APK e não é app web). Padrão: true.
 #   tls        (opcional) mapa com `client_auth_ca`, nome de arquivo em `/etc/caddy` (montado
 #                no Caddy do nó). Liga o mTLS (`verify_if_given`) com essa CA e exige que o
@@ -98,7 +98,7 @@ services:
     port: 8222
     exposure: admin
     login: app
-    note: Vaultwarden no NAS (services/nas/vaultwarden, container próprio). Só admin pela tailnet (gate admin-ips.caddy). Sem forward_auth (os apps do Bitwarden não passam pelo Authelia). Login do próprio Vaultwarden (senha mestra + TOTP). Publica só em 127.0.0.1:8222 do NAS. Painel /admin desligado (sem ADMIN_TOKEN).
+    note: Vaultwarden no NAS (services/nas/vaultwarden, container próprio). Só admin pela tailnet (gate admin-ips.caddy). Sem forward_auth (os apps do Bitwarden não passam pelo Authelia). Login do próprio Vaultwarden (senha mestra + TOTP). Publica só em 127.0.0.1:8222 do NAS. Redemoinho /admin desligado (sem ADMIN_TOKEN).
 
   - name: adguard
     node: nas
@@ -115,7 +115,7 @@ services:
     description: Está de pé
     port: 3001
     exposure: internal
-    note: Uptime Kuma no NAS (services/nas/uptime-kuma, container com network_mode host; item 141). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Serviço interno, sem rota no Caddy e sem Authelia; os monitores e o painel o consomem no loopback do próprio NAS. O login próprio do Kuma fica como está (ver services/nas/uptime-kuma/README.md).
+    note: Uptime Kuma no NAS (services/nas/uptime-kuma, container com network_mode host; item 141). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Serviço interno, sem rota no Caddy e sem Authelia; os monitores e o Redemoinho o consomem no loopback do próprio NAS. O login próprio do Kuma fica como está (ver services/nas/uptime-kuma/README.md).
 
   - name: metrics
     node: nas
@@ -123,7 +123,7 @@ services:
     description: CPU, RAM, disco e containers
     port: 8090
     exposure: internal
-    note: Beszel no NAS (services/nas/beszel, hub e agente). Hub em 127.0.0.1:8090 do NAS (network_mode host). Serviço interno, sem rota no Caddy e sem Authelia; o painel lê o hub no loopback do NAS com o token de leitura, sem header confiável do Authelia. O superusuário fica no NAS, fora do repo.
+    note: Beszel no NAS (services/nas/beszel, hub e agente). Hub em 127.0.0.1:8090 do NAS (network_mode host). Serviço interno, sem rota no Caddy e sem Authelia; o Redemoinho lê o hub no loopback do NAS com o token de leitura, sem header confiável do Authelia. O superusuário fica no NAS, fora do repo.
 
   - name: ntfy
     node: nas
@@ -131,7 +131,7 @@ services:
     description: Notificações push
     port: 8093
     exposure: internal
-    note: ntfy no NAS (services/nas/ntfy, container próprio). Serviço de push da casa. Interno, escuta só em 127.0.0.1:8093 do NAS, sem rota no Caddy e sem Authelia. Os publicadores locais (Kuma, Beszel, NUT, heartbeat) e o painel usam tokens próprios no loopback; nenhuma conta humana no ntfy.
+    note: ntfy no NAS (services/nas/ntfy, container próprio). Serviço de push da casa. Interno, escuta só em 127.0.0.1:8093 do NAS, sem rota no Caddy e sem Authelia. Os publicadores locais (Kuma, Beszel, NUT, heartbeat) e o Redemoinho usam tokens próprios no loopback; nenhuma conta humana no ntfy.
 
   - name: radicale
     node: nas
@@ -167,18 +167,18 @@ services:
     login: none
     note: LanguageTool no NAS (services/nas/languagetool; saiu do desktop). Porta só em 127.0.0.1 do NAS; o Caddy do NAS atende languagetool.<dominio>. Sem login (ltex-ls-plus, VS Code e review.py não fazem login); gate de IP admin-ips.caddy (admin, por tag ou usuário).
 
-  - name: panel-api
+  - name: api
     node: nas
-    host: painel
-    label: Painel
-    description: API do painel
+    host: api
+    label: API do Redemoinho
+    description: API do Redemoinho
     port: 8711
     exposure: guest
     login: none
     app: false
     tls:
-      client_auth_ca: painel-ca.pem
+      client_auth_ca: redemoinho-ca.pem
     header_up:
-      X-Painel-Client-Cert: "{http.request.tls.client.certificate_der_base64}"
-      X-Painel-Client-IP: "{remote_host}"
-    note: 'API do painel no NAS (arch-135; ansible/roles/panel). O Caddy do NAS termina o mTLS de aparelho com a CA do painel (verify_if_given, para o enrollment passar sem certificado) e repassa à API em 127.0.0.1:8711 o certificado (base64 DER) e o IP do cliente. A API só confia nos cabeçalhos vindos do loopback e reconfere cadeia, validade e revogação. Sem Authelia e sem gate de IP: o certificado é a credencial; a ACL da tailnet restringe quem chega ao 443. Fora do apps.json (`app: false`) porque quem consome é o APK.'
+      X-Redemoinho-Client-Cert: "{http.request.tls.client.certificate_der_base64}"
+      X-Redemoinho-Client-IP: "{remote_host}"
+    note: 'API do Redemoinho no NAS (arch-135; ansible/roles/api). O Caddy do NAS termina o mTLS de aparelho com a CA do Redemoinho (verify_if_given, para o enrollment passar sem certificado) e repassa à API em 127.0.0.1:8711 o certificado (base64 DER) e o IP do cliente. A API só confia nos cabeçalhos vindos do loopback e reconfere cadeia, validade e revogação. Sem Authelia e sem gate de IP: o certificado é a credencial; a ACL da tailnet restringe quem chega ao 443. Fora do apps.json (`app: false`) porque quem consome é o APK.'

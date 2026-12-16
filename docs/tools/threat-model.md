@@ -317,7 +317,7 @@ teste reprova caminho que não existe. Resumo:
 | cifra de disco | parcial | `ansible/files/nas/etc/crypttab`; o NVMe com LUKS2 é planejado; o desktop não tem |
 | login do desktop | definida | greetd, PAM, Sunshine |
 | backup | parcial | rotinas do NAS; o lado do B2 (retenção, escopo da chave) não é estado |
-| app Android | definida | `apps/panel/android/AndroidManifest.xml` |
+| app Android | definida | `apps/redemoinho/android/AndroidManifest.xml` |
 | cadeia de suprimentos | definida | `deps/**/*.txt`, `.github/workflows/ci.yml` |
 | harness da IA | definida | `docs/harness/enforced.yaml` |
 

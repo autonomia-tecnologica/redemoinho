@@ -150,15 +150,15 @@ def test_real_core_routed_hosts_are_desktop_services():
         "radicale": "radicale",
         "vaultwarden": "vault", "languagetool": "languagetool",
         "adguard": "adguard",
-        "panel-api": "painel",
+        "api": "api",
     }
 
 
-def test_real_core_has_only_the_panel_as_guest():
-    """O painel é guest (mTLS é a credencial); a mídia guest mora no catálogo extra."""
+def test_real_core_has_only_the_api_as_guest():
+    """O Redemoinho é guest (mTLS é a credencial); a mídia guest mora no catálogo extra."""
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     guests = {s["host"] for s in render.routed(cat) if s["exposure"] == "guest"}
-    assert guests == {"painel"}
+    assert guests == {"api"}
 
 
 def test_real_catalog_internal_services_are_not_routed():
@@ -509,8 +509,8 @@ def test_apps_json_includes_suite_apps_with_deep_link(tmp_path):
 def test_real_suite_apps_are_admins_with_redemoinho_links():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     by_name = {a["name"]: a for a in json.loads(render.render_apps(cat, "2026-11-30"))["apps"]}
-    # O painel não entra no portal; apps e alertas saíram do repo.
-    assert "painel" not in by_name
+    # O Redemoinho não entra no portal; apps e alertas saíram do repo.
+    assert "api" not in by_name
 
 
 def test_real_apps_json_has_no_netmap():
