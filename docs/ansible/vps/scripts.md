@@ -142,7 +142,7 @@ rode `redemoinho deploy vps --tags stacks`.
 Se o SSH pela tailnet não voltar (ou o sshd não subir após o `--lock-ssh`), o acesso é pelo console VNC
 do painel da VPS (break-glass). Não precisa de rede nem de chave SSH:
 
-1. Redemoinho da VPS, VPS `<IP-publico-VPS>`: abrir o console VNC e logar como `root` (senha do Redemoinho).
+1. painel da VPS, VPS `<IP-publico-VPS>`: abrir o console VNC e logar como `root` (senha do painel).
 2. Desfazer o lock do SSH: `rm -f /etc/ssh/sshd_config.d/10-infra-listen.conf` e
    `systemctl restart ssh`. O sshd volta a escutar em todas as interfaces.
 3. Liberar a 22 pública de novo: `printf 'tcp dport 22 accept\n' > /etc/infra/nftables/ssh.nft` e

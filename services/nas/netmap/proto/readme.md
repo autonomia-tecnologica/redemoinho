@@ -12,7 +12,7 @@ python3 services/nas/netmap/proto/iso_proto.py          # grava out/isometric.ht
 python3 -m pytest -q tests/services/nas/netmap/test_iso_proto.py
 ```
 
-O `out/isometric.html` é o artefato de demonstração: tem o mapa e, ao tocar um nó, o Redemoinho de
+O `out/isometric.html` é o artefato de demonstração: tem o mapa e, ao tocar um nó, o painel de
 detalhe (link + `:target`, sem script). O teste headless confere a matriz, a ordem, a cor e o
 hit-test; não abre navegador.
 
@@ -28,7 +28,7 @@ hit-test; não abre navegador.
 ## O que ele prova e o que não prova
 
 Prova: a conversão mundo → tela, a inversa no chão, a ordem do longe para o perto, a cor derivada do
-estado (tokens de `brand/tokens.json`), a máquina de `expected` + leitura → `state`, o Redemoinho de
+estado (tokens de `brand/tokens.json`), a máquina de `expected` + leitura → `state`, o painel de
 detalhe e o acerto do clique. As famílias de desenho (`shape`) e o vocabulário de `layer` e
 `transport` das arestas vêm de [`docs/network/model.md`](../../../../docs/network/model.md); a
 conversão de `role` para `shape` é da API, não deste protótipo.

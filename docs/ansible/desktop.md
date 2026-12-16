@@ -375,7 +375,7 @@ console para o gamer, rode `sudo passwd gamer` depois.
 O script compara unit e wrapper com o repo: mudou um deles, ele volta no plano.
 Depois de instalar a mudança com a sessão ativa, `sudo systemctl restart
 gamer-session.service`. A config do Sunshine (`apps.json`, `sunshine.conf`) é
-instalada só na primeira vez; depois dela, quem manda é a home do gamer (o Redemoinho
+instalada só na primeira vez; depois dela, quem manda é a home do gamer (o painel
 web edita). A sessão sobe no boot; para economizar GPU, `sudo systemctl disable
 gamer-session.service` e `sudo systemctl start gamer-session.service` quando for
 jogar. Depois:

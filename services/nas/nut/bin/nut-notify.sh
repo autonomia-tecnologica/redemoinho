@@ -2,7 +2,7 @@
 #
 # Aviso do nobreak na central de alertas: o upsmon chama este script (NOTIFYCMD) a cada evento, com
 # NOTIFYTYPE e UPSNAME no ambiente e o texto do NUT em $1. Ele publica em `alerts` pelo loopback do
-# ntfy do NAS; o alerts-daemon do desktop lê esse tópico e mostra o notify-send, e o Redemoinho de Alertas
+# ntfy do NAS; o alerts-daemon do desktop lê esse tópico e mostra o notify-send, e a aba Alertas do Redemoinho
 # lê o mesmo histórico. Roda só onde há ntfy local (o NAS, standalone).
 #
 # Instalado como /usr/local/sbin/redemoinho-nut-notify pelo install.sh (--ntfy-token-stdin). O upsmon

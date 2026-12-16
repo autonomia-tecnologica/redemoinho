@@ -14,7 +14,7 @@ NAS. Segredo não é espelhado: aparece só como caminho.
 ## Deploy por Ansible
 
 O padrão do repo é Ansible para as três máquinas. O NAS tem o playbook `ansible/playbooks/nas.yml` e os
-roles `nas` (`ansible/roles/nas`), `nas_nut` (`ansible/roles/nas_nut`) e `redemoinho`
+roles `nas` (`ansible/roles/nas`), `nas_nut` (`ansible/roles/nas_nut`) e `api`
 (`ansible/roles/api`), todos públicos. A instância
 guarda **só valor**: o manifesto (`instance/hosts/nas/deploy.yaml`, modelo público
 `ansible/files/nas/deploy.example.yaml`), o inventário e o `host_vars` em
@@ -44,7 +44,7 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 | `sudoers` | seção `sudoers`: `/etc/sudoers.d/<nome>` 0440, validado por `visudo -cf` antes de entrar |
 | `symlinks` | `backup-mount` etc. |
 | `stacks` | gera o `site.env` de cada stack a partir do `redemoinho.yaml` e roda `docker compose up -d` (ver abaixo) |
-| `redemoinho` | API do Redemoinho no NAS: copia `apps/redemoinho/backend/`, o compose, os certificados e o `upstream.env`, e sobe o container em loopback (ver abaixo) |
+| `api` | API do Redemoinho no NAS: copia `apps/redemoinho/backend/`, o compose, os certificados e o `upstream.env`, e sobe o container em loopback (ver abaixo) |
 | `firewall` | `nftables.conf` com `nft -c -f`; roda no deploy inteiro quando a instância lista o role e `nas_firewall_src` está declarado (a tag `firewall` só estreita; sem `never`) |
 | `nut` | NUT do nobreak; desligado por `nas_nut_enabled: false`; ver abaixo |
 
@@ -107,7 +107,7 @@ systemctl --user start caddy-sync.service   # como o dono do Caddy; o timer tamb
 
 O DNS `api.<dominio>` resolve pelo A do `extra-records.json` para o IP da tailnet do NAS
 (`NAS_TAILNET_IP` na instância). O curinga `*.<dominio>` já aponta para o NAS; se existir um A
-explícito de `redemoinho` na Cloudflare apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP`
+explícito de `api` na Cloudflare apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP`
 na instância, o render não inventa valor: o registro fica como passo da pessoa.
 
 ## Aplicar no NAS
@@ -545,7 +545,7 @@ Os containers e os projetos Compose em execução:
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
 |---|---|---|---|
 | `caddy` | `services/nas/caddy/compose.yaml`, `Dockerfile` | `~admin/.config/caddy/.env` | Site em `~admin/.config/caddy/site/`: `desktop-nas.caddy`, `admin-ips.caddy`, `redemoinho-ca.pem`. O Caddyfile é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py` (`caddy-sync --node nas`); a CA do Redemoinho vem do role `api` e não é espelhada; o certificado do servidor é o curinga do Caddy. |
-| `redemoinho` | `/srv/redemoinho-api/compose.yaml`, `Dockerfile` e `backend/` (do role `api`) | `/srv/redemoinho-api/etc/upstream.env` (`0440`) | API do Redemoinho no loopback `127.0.0.1:8711`; o Caddy do NAS termina o mTLS e repassa o certificado. Dados em `/srv/redemoinho-api/data`; CA e revogação em `/srv/redemoinho-api/certs`. |
+| `api` | `/srv/redemoinho-api/compose.yaml`, `Dockerfile` e `backend/` (do role `api`) | `/srv/redemoinho-api/etc/upstream.env` (`0440`) | API do Redemoinho no loopback `127.0.0.1:8711`; o Caddy do NAS termina o mTLS e repassa o certificado. Dados em `/srv/redemoinho-api/data`; CA e revogação em `/srv/redemoinho-api/certs`. |
 | `languagetool` (projeto Compose `infra-languagetool`) | `services/nas/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
 | `netmap` | `services/nas/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`, sem rota no Caddy desde o item 475; o mapa vira tela do Redemoinho. A página é gerada por `services/nas/netmap/build.py` a partir dos YAMLs. |
 | `radicale` | `services/nas/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |

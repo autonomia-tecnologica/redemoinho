@@ -44,7 +44,7 @@ e o `internal.caddy` (só `apps.`). O `desktop.caddy` é gerado por `tools/deskt
 - Para trocar o domínio: `domain` em `../../desktop/services.yaml`, `render_vps.py --domain` e `VPN_DOMAIN`.
   A policy e o `config.yaml` do Headscale precisam ser regerados ou editados também.
 - DNS (à mão, Cloudflare; sem proxy): `vpn.` e `auth.` com A para o IP público `<IP-publico-VPS>`;
-  **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS); o `redemoinho` A para
+  **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS); o `api` A para
   `<IP-tailnet>` (desktop); os A antigos de serviços que saíram do desktop saem da Cloudflare; e
   `apps.<dominio>` A para `<IP-tailnet>` (a VPS na
   tailnet). O `extra-records.json` traz um A por host, na tailnet.
