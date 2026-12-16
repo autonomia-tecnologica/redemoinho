@@ -76,7 +76,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | nome | pasta/arquivos | responsabilidade | proibido |
 |---|---|---|---|
 | Marca | `brand/` (dado) e `apps/brand-generator/` (código): [`docs/brand/brand.md`](brand/brand.md) | `brand/` guarda config, imagem e markdown (tokens, SVG-fonte, manifesto e `dist/`); o app gera tema, ícones e prévias e escreve em `brand/dist/` | guardar código em `brand/`; pintar tela de app; falar com serviço externo |
-| Apps | `apps/`: [`docs/apps/apps.md`](apps/apps.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`) e o firmware do aparelho que o app controla em `firmware/`; build headless, ícone derivado da marca; o backend do painel (API, PKI e CLI da CA) fica em `apps/panel/backend/` e o agente de monitoramento de cada máquina (heartbeat para a API, sem SSH) em `apps/panel/agent/` | instalar no aparelho; guardar dado do usuário |
+| Apps | `apps/`: [`docs/apps/apps.md`](apps/apps.md) | um aplicativo por pasta, plataforma em subpasta (`android/`, `linux/`) e o firmware do aparelho que o app controla em `firmware/`; build headless, ícone derivado da marca; o backend do Redemoinho (API, PKI e CLI da CA) fica em `apps/redemoinho/backend/` e o agente de monitoramento de cada máquina (heartbeat para a API, sem SSH) em `apps/redemoinho/agent/` | instalar no aparelho; guardar dado do usuário |
 | Ambiente | `dotfiles/`: [`docs/dotfiles/dotfiles.md`](dotfiles/dotfiles.md) | dono do ambiente do desktop: ponteiros do `$HOME`, variáveis, segredos cifrados, tema aplicado | o código ou a sessão elevar privilégio por conta própria (quem aplica é a pessoa); gravar segredo em claro |
 | Serviços | `services/`: [`docs/services/services.md`](services/services.md) | a definição do serviço por local (`nas`, `desktop`, `vps`), inclusive a variante por máquina; a máquina que o `ansible/` declara aplica | expor porta fora da rede sem `SECURITY.md`; escrever em `dotfiles/` |
 | Ferramentas | `tools/`: [`docs/tools/tools.md`](tools/tools.md) | ferramentas e scripts avulsos, um assunto por pasta; inclui `desktop/redemoinho-cli` (a CLI `redemoinho`, com `vm/` e `emulation/`) e `atchi` | virar pasta de app; importar `apps/`, `brand/`, `dotfiles/` ou `services/` |
@@ -301,8 +301,8 @@ Cada ficha de pasta repete só os arquivos do próprio domínio.
   de metadados; entrega concluída sai do arquivo.
 - Cada item tem seção (`refinadas` ou `a refinar`), prioridade de `P0` a `P3`, categoria, tipo,
   pilar e os campos do Formato 2; dentro da prioridade vale a ordem de ataque.
-- `P0` é o item que toca um dos quatro pilares (segurança, arquitetura, harness, documentação); dentro
-  de `P0`, a ordem segue o pilar mais alto que o item toca.
+- `P0` é o que está quebrado ou trava o resto, e cabem cinco abertos (`redemoinho backlog check` cobra);
+  dentro da mesma prioridade, a ordem segue o pilar mais alto que o item toca.
 - `Categoria` continua sendo o freio do harness (`Segurança`, `Harness`, `Arquitetura`); não
   é seção nem ordem.
 - O parser do `tools/desktop/redemoinho-cli` lê o JSONL; a sessão não escreve direto.

@@ -8,6 +8,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from redemoinho_cli.features.backlog import runner as core  # noqa: E402
 from redemoinho_cli.features.backlog.tui import text  # noqa: E402
+from session_fixtures import entry_of, plain  # noqa: E402
 from test_session_core import Folder, spec_of  # noqa: E402
 
 
@@ -68,10 +69,11 @@ class RequiresTest(Folder):
     def test_screen_says_what_it_runs_after_and_what_it_releases(self):
         spec = self.parsed(task("a", label="Primeiro"), task("b", label="Segundo", requires=["a"]))
         st = core.state(spec, self.dir)
-        first = "".join(p[0] for p in text.task_parts(st["tasks"][0], st))
-        second = "".join(p[0] for p in text.task_parts(st["tasks"][1], st))
-        self.assertIn("libera: Segundo", first)
-        self.assertIn("roda depois de: Primeiro", second)
+        first = plain(text.detail_sections(entry_of(st, "a"), st))
+        second = plain(text.detail_sections(entry_of(st, "b"), st))
+        self.assertIn("destrava Segundo", first)
+        self.assertIn("vem depois de Primeiro", second)
+        self.assertIn("espera: Primeiro", second.split("O que foi feito")[0])     # next to the question, not only below
 
 
 class TypedAheadTest(Folder):

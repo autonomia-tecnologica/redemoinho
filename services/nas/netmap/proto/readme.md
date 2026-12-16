@@ -33,7 +33,7 @@ detalhe e o acerto do clique. As famílias de desenho (`shape`) e o vocabulário
 `transport` das arestas vêm de [`docs/network/model.md`](../../../../docs/network/model.md); a
 conversão de `role` para `shape` é da API, não deste protótipo.
 
-Não prova: a topologia real (é fixture), a API do painel (o contrato é alvo, não implementação) e o
+Não prova: a topologia real (é fixture), a API do Redemoinho (o contrato é alvo, não implementação) e o
 desenho final em Canvas, que é validado no aparelho.
 
 A projeção é `sx = ox + (X − Y)·TW/2` e `sy = oy − (X + Y)·TH/2 − Z·ZH`, com `TH = ZH = TW/2`.

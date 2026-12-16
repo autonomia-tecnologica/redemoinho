@@ -6,7 +6,7 @@
 #
 # Rede do host (network_mode: host) nos dois, porque o hub e o agente falam pelo loopback.
 # Serviço `internal` no catálogo desde o 401: o hub não tem rota no Caddy nem Authelia; só o
-# loopback do NAS o alcança. O caminho de leitura do painel (token/Beszel) é a pendência do 398/400.
+# loopback do NAS o alcança. O caminho de leitura do Redemoinho (token/Beszel) é a pendência do 398/400.
 # Dados do hub: $APPS_ROOT/beszel (dono 952:944). O agente não grava nada.
 # Socket do Docker só no docker-socket-proxy (leitura, POST=0); o agente não monta socket (risco em docs/services/beszel.md).
 #

@@ -13,8 +13,10 @@
 - **Módulo separado**, usado pela CLI `redemoinho`, por um aplicativo (texto e voz) e pela web.
 - **Servidor próprio** faz a transcrição e responde. O aplicativo exige biometria.
 - **Modo aprendizado** guarda no servidor o que foi pedido e o resultado, para análise.
-- **Primeira entrega:** criar lembrete e criar compromisso na agenda, entendendo datas.
-- **Depois:** obter arquivos, pesquisar na Wikipédia baixada e usar modelos locais.
+- **Primeira entrega:** por texto, dentro do aplicativo Redemoinho: lembrete, compromisso, aniversário e
+  alarme que toca no aparelho.
+- **Depois:** voz, modo aprendizado, CLI, web, obter arquivos, pesquisar na Wikipédia baixada e usar
+  modelos locais.
 
 ## O que existe hoje
 

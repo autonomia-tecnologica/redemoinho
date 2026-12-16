@@ -10,9 +10,8 @@ contexto.
   - `Descrição:` uma linha do que está pendente;
   - `Categoria:` o freio do harness (`Segurança`, `Harness` ou `Arquitetura`);
   - `Tipo:` `bug`, `feature`, `chore`, `arquitetura`, `segurança` ou `doc`;
-  - `Pilar:` `segurança`, `arquitetura`, `harness`, `documentação` ou `nenhum`; item de pilar é `P0`
-    e todo `P0` tem pilar;
-  - `Prioridade:` `P0` a `P3`.
+  - `Pilar:` `segurança`, `arquitetura`, `harness`, `documentação` ou `nenhum`;
+  - `Prioridade:` `P0` a `P3`; `P0` é o que está quebrado ou trava o resto, no máximo cinco.
 - Opcionais: `Tamanho:` (`P`, `M` ou `G`), `Sessão:` (o slug da sessão que está com o item; ausente é
   livre), `Épico:` (id do item que agrupa este), `Rótulos:` (lista curta separada por vírgula),
   `Status`, `Depende de`, `Caminhos`, `Aceite`, `Validação`, `Suposições`, `Decidido`, `Falta decidir`,

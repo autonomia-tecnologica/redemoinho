@@ -123,10 +123,10 @@ MONITORS = (
     "ansible/files/vps/cloud-init/units/watch-nas.timer",
     "ansible/files/vps/cloud-init/units/agent-heartbeat.service",
     "ansible/files/vps/cloud-init/units/agent-heartbeat.timer",
-    "apps/panel/agent/agent.py",
-    "apps/panel/backend/heartbeat.py",
-    "apps/panel/backend/panel.py",
-    "apps/panel/backend/upstream.py",
+    "apps/redemoinho/agent/agent.py",
+    "apps/redemoinho/backend/heartbeat.py",
+    "apps/redemoinho/backend/http_api.py",
+    "apps/redemoinho/backend/upstream.py",
     "services/nas/ntfy/bin/heartbeat.sh",
     "services/nas/ntfy/systemd/ntfy-heartbeat.service",
     "services/nas/ntfy/systemd/ntfy-heartbeat.timer",
@@ -136,8 +136,8 @@ MONITORS = (
     "services/nas/uptime-kuma/systemd/uptime-kuma-watchdog.timer",
 )
 MONITOR_NAME = re.compile(
-    r"^(ansible|services|apps/panel)/.*(alert|watch|heartbeat|monitor|vigia|watchdog|beszel|"
-    r"uptime-kuma|ntfy/|panel/agent|panel/backend)"
+    r"^(ansible|services|apps/redemoinho)/.*(alert|watch|heartbeat|monitor|vigia|watchdog|beszel|"
+    r"uptime-kuma|ntfy/|redemoinho/agent|redemoinho/backend)"
 )
 
 

@@ -14,8 +14,8 @@ NAS. Segredo não é espelhado: aparece só como caminho.
 ## Deploy por Ansible
 
 O padrão do repo é Ansible para as três máquinas. O NAS tem o playbook `ansible/playbooks/nas.yml` e os
-roles `nas` (`ansible/roles/nas`), `nas_nut` (`ansible/roles/nas_nut`) e `panel`
-(`ansible/roles/panel`), todos públicos. A instância
+roles `nas` (`ansible/roles/nas`), `nas_nut` (`ansible/roles/nas_nut`) e `api`
+(`ansible/roles/api`), todos públicos. A instância
 guarda **só valor**: o manifesto (`instance/hosts/nas/deploy.yaml`, modelo público
 `ansible/files/nas/deploy.example.yaml`), o inventário e o `host_vars` em
 `instance/ansible/inventory/host_vars/nas/` e a config unificada `instance/redemoinho.yaml`.
@@ -44,7 +44,7 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 | `sudoers` | seção `sudoers`: `/etc/sudoers.d/<nome>` 0440, validado por `visudo -cf` antes de entrar |
 | `symlinks` | `backup-mount` etc. |
 | `stacks` | gera o `site.env` de cada stack a partir do `redemoinho.yaml` e roda `docker compose up -d` (ver abaixo) |
-| `panel` | API do painel no NAS: copia `apps/panel/backend/`, o compose, os certificados e o `upstream.env`, e sobe o container em loopback (ver abaixo) |
+| `api` | API do Redemoinho no NAS: copia `apps/redemoinho/backend/`, o compose, os certificados e o `upstream.env`, e sobe o container em loopback (ver abaixo) |
 | `firewall` | `nftables.conf` com `nft -c -f`; roda no deploy inteiro quando a instância lista o role e `nas_firewall_src` está declarado (a tag `firewall` só estreita; sem `never`) |
 | `nut` | NUT do nobreak; desligado por `nas_nut_enabled: false`; ver abaixo |
 
@@ -68,46 +68,46 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 - Testes: `make test-ansible` (`tests/ansible/test_nas.py`: roda o role de verdade, local, com árvores git e
   docker falsos).
 
-## API do painel no NAS (role `panel`)
+## API do Redemoinho no NAS (role `api`)
 
-O registro `arch-135` decidiu a API do painel no NAS, com a VPS só como alternativa de leitura. O
-role `panel` (`ansible/roles/panel`) instala em `/srv/painel/`:
+O registro `arch-135` decidiu a API do Redemoinho no NAS, com a VPS só como alternativa de leitura. O
+role `api` (`ansible/roles/api`) instala em `/srv/redemoinho-api/`:
 
 | caminho | conteúdo |
 |---|---|
-| `/srv/painel/backend/` | cópia de `apps/panel/backend/` vinda do artefato publicado no NAS |
-| `/srv/painel/compose.yaml`, `Dockerfile` | container `infra/painel:0.2.0`, usuário 10002, `read_only`, `cap_drop: ALL` |
-| `/srv/painel/certs/` | `ca.pem` e `revoked.txt` do pacote do desktop |
-| `/srv/painel/etc/upstream.env` | URLs de Beszel e ntfy (loopback); os tokens de leitura vêm do deploy/instância (402/403), vazio = fonte unknown |
-| `/srv/painel/data/` | SQLite do histórico e da fila de enrollment; `netmap.json` do dashboard |
-| `~/.config/caddy/site/painel-ca.pem` | CA do `client_auth` do Caddy do NAS |
+| `/srv/redemoinho-api/backend/` | cópia de `apps/redemoinho/backend/` vinda do artefato publicado no NAS |
+| `/srv/redemoinho-api/compose.yaml`, `Dockerfile` | container `infra/redemoinho-api:0.2.0`, usuário 10002, `read_only`, `cap_drop: ALL` |
+| `/srv/redemoinho-api/certs/` | `ca.pem` e `revoked.txt` do pacote do desktop |
+| `/srv/redemoinho-api/etc/upstream.env` | URLs de Beszel e ntfy (loopback); os tokens de leitura vêm do deploy/instância (402/403), vazio = fonte unknown |
+| `/srv/redemoinho-api/data/` | SQLite do histórico e da fila de enrollment; `netmap.json` do dashboard |
+| `~/.config/caddy/site/redemoinho-ca.pem` | CA do `client_auth` do Caddy do NAS |
 
-O container escuta só em `127.0.0.1:8711` (`PAINEL_TRUST_PROXY=1`). O Caddy do NAS atende
-`painel.<dominio>` na tailnet com `tls { client_auth { mode verify_if_given ... } }`, valida o
+O container escuta só em `127.0.0.1:8711` (`REDEMOINHO_API_TRUST_PROXY=1`). O Caddy do NAS atende
+`api.<dominio>` na tailnet com `tls { client_auth { mode verify_if_given ... } }`, valida o
 certificado quando o aparelho o apresenta, termina o mTLS e repassa o certificado do cliente em
-`X-Painel-Client-Cert` (base64 DER) e o IP em `X-Painel-Client-IP`. O placeholder é
+`X-Redemoinho-Client-Cert` (base64 DER) e o IP em `X-Redemoinho-Client-IP`. O placeholder é
 `{http.request.tls.client.certificate_der_base64}`, não o PEM: o PEM tem quebras de linha, que o
 cabeçalho HTTP/2 recusa (issue caddy#3767), e o Caddy documenta o DER base64 como a forma estável.
 O modo é `verify_if_given`, não `require_and_verify`: o `POST /api/enroll` acontece antes de o
 aparelho ter certificado, e o Caddy não tem exceção por rota. A API exige o cabeçalho nas rotas
 protegidas, só o aceita vindo do loopback, decodifica o DER e reconfere cadeia, validade,
 `clientAuth` e revogação; cabeçalho de outra origem é forja e responde 401. O Beszel e o ntfy são
-lidos no loopback do próprio NAS, então a antiga aresta `r-panel-data` deixa de atravessar a tailnet.
+lidos no loopback do próprio NAS, então a antiga aresta `r-api-data` deixa de atravessar a tailnet.
 
 Opt-in e aplicação, da raiz do checkout:
 
 ```sh
-# no desktop: gera/renova os certificados e o pacote em instance/painel/deploy/
-ansible/roles/panel/files/prepare-deploy.sh
+# no desktop: gera/renova os certificados e o pacote em instance/api/deploy/
+ansible/roles/api/files/prepare-deploy.sh
 
 # no NAS: instala o pacote, sobe o container e deixa o Caddy regerar o site
-redemoinho deploy nas --tags panel
+redemoinho deploy nas --tags api
 systemctl --user start caddy-sync.service   # como o dono do Caddy; o timer também o faz
 ```
 
-O DNS `painel.<dominio>` resolve pelo A do `extra-records.json` para o IP da tailnet do NAS
+O DNS `api.<dominio>` resolve pelo A do `extra-records.json` para o IP da tailnet do NAS
 (`NAS_TAILNET_IP` na instância). O curinga `*.<dominio>` já aponta para o NAS; se existir um A
-explícito de `painel` na Cloudflare apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP`
+explícito de `api` no provedor de DNS apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP`
 na instância, o render não inventa valor: o registro fica como passo da pessoa.
 
 ## Aplicar no NAS
@@ -476,7 +476,7 @@ ao console da VPS. Requisitos que importam para este desenho:
 |---|---|
 | HDMI 1080p60 de captura e USB HID | ver o prompt e digitar a passphrase; o NAS usa a iGPU (Quick Sync) para transcodificação de mídia |
 | Controle de power/reset (ATX) | ligar o NAS depois de queda sem ir até ele |
-| VNC ou WebRTC no navegador | o painel embute por WebView; VNC é o caminho mais curto (noVNC) |
+| VNC ou WebRTC no navegador | o Redemoinho embute por WebView; VNC é o caminho mais curto (noVNC) |
 | Tailscale/WireGuard e nada de nuvem obrigatória | o console não pode depender de conta de terceiro nem de porta aberta |
 | Senha própria e atualização de firmware | é o aparelho mais sensível da casa: digita no bootloader e dá reset |
 
@@ -496,9 +496,9 @@ Regras de implantação:
 - **No mesmo nobreak do NAS** e subindo antes do prompt; se o KVM estiver desligado, o NAS fica parado mesmo
   com a energia de volta, é o modo de falha aceito na decisão de cifrar o disco inteiro.
 - **Clipboard desligado** no KVM quando ele oferecer a opção: é por ele que a passphrase trafega.
-- **Nenhuma senha no painel**: a API só faz ponte do console; a passphrase é digitada por você no
+- **Nenhuma senha no Redemoinho**: a API só faz ponte do console; a passphrase é digitada por você no
   vídeo do KVM, não passa por rota, log, argv nem variável de ambiente.
-- **Acesso ao console pelo painel** exige mTLS de aparelho, enrollment, 2FA e biometria, como toda a API nativa;
+- **Acesso ao console pelo Redemoinho** exige mTLS de aparelho, enrollment, 2FA e biometria, como toda a API nativa;
   ofuscação de código é custo extra, não controle de segurança.
 
 ## Usuário `admin` (systemd --user)
@@ -544,16 +544,16 @@ Os containers e os projetos Compose em execução:
 
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
 |---|---|---|---|
-| `caddy` | `services/nas/caddy/compose.yaml`, `Dockerfile` | `~admin/.config/caddy/.env` | Site em `~admin/.config/caddy/site/`: `desktop-nas.caddy`, `admin-ips.caddy`, `painel-ca.pem`. O Caddyfile é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py` (`caddy-sync --node nas`); a CA do painel vem do role `panel` e não é espelhada; o certificado do servidor é o curinga do Caddy. |
-| `painel` | `/srv/painel/compose.yaml`, `Dockerfile` e `backend/` (do role `panel`) | `/srv/painel/etc/upstream.env` (`0440`) | API do painel no loopback `127.0.0.1:8711`; o Caddy do NAS termina o mTLS e repassa o certificado. Dados em `/srv/painel/data`; CA e revogação em `/srv/painel/certs`. |
+| `caddy` | `services/nas/caddy/compose.yaml`, `Dockerfile` | `~admin/.config/caddy/.env` | Site em `~admin/.config/caddy/site/`: `desktop-nas.caddy`, `admin-ips.caddy`, `redemoinho-ca.pem`. O Caddyfile é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py` (`caddy-sync --node nas`); a CA do Redemoinho vem do role `api` e não é espelhada; o certificado do servidor é o curinga do Caddy. |
+| `api` | `/srv/redemoinho-api/compose.yaml`, `Dockerfile` e `backend/` (do role `api`) | `/srv/redemoinho-api/etc/upstream.env` (`0440`) | API do Redemoinho no loopback `127.0.0.1:8711`; o Caddy do NAS termina o mTLS e repassa o certificado. Dados em `/srv/redemoinho-api/data`; CA e revogação em `/srv/redemoinho-api/certs`. |
 | `languagetool` (projeto Compose `infra-languagetool`) | `services/nas/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
-| `netmap` | `services/nas/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`, sem rota no Caddy desde o item 475; o mapa vira tela do painel. A página é gerada por `services/nas/netmap/build.py` a partir dos YAMLs. |
+| `netmap` | `services/nas/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`, sem rota no Caddy desde o item 475; o mapa vira tela do Redemoinho. A página é gerada por `services/nas/netmap/build.py` a partir dos YAMLs. |
 | `radicale` | `services/nas/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
 | `vaultwarden` | `services/nas/vaultwarden/compose.yaml`, `README.md` | nenhum (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas. Imagem `vaultwarden/server:1.37.5`. Dados em `~/Apps/vaultwarden`; backup em `services/nas/backup/bin/backup-vaultwarden.sh`. |
-| `adguard` | `services/nas/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `~/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa. Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; painel `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard.md`. |
+| `adguard` | `services/nas/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `~/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa. Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; Redemoinho `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard.md`. |
 | `ntfy` | `services/nas/ntfy/compose.yaml`, `server.yml`, `README.md` | tokens por consumidor dentro do ntfy, `0600`; sem `NTFY_AUTHZ` no Caddy | Push da casa. Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia); dados em `~/Apps/ntfy`. |
 | `uptime-kuma` | `services/nas/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~admin/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé". Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia). Dados em `~/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma.md`. |
-| `beszel` | `services/nas/beszel/compose.yaml`, `README.md` | `~admin/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~admin/.config/ntfy/beszel.token` | Métricas (hub e agente). Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; `exposure: internal` desde o 401. O caminho de leitura do painel é a pendência do 398/400. Ver `docs/services/beszel.md`. |
+| `beszel` | `services/nas/beszel/compose.yaml`, `README.md` | `~admin/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~admin/.config/ntfy/beszel.token` | Métricas (hub e agente). Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; `exposure: internal` desde o 401. O caminho de leitura do Redemoinho é a pendência do 398/400. Ver `docs/services/beszel.md`. |
 | `syncthing` | `services/nas/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra (Harness saiu); dist (APKs da suíte + iconpack). Imagem `syncthing/syncthing:2.1.7`. GUI `internal` desde o 401 (sem Caddy/Authelia); o celular sincroniza pelo protocolo em `tcp:22000`. |
 | `backup` (sem `up`: roda pela unit `nas-backup`) | `services/nas/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `docs/services/backup.md`. |
 
@@ -595,10 +595,10 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/de
 
 ## Segredos (só cito; nunca espelhado nem lido para este índice)
 
-- `/srv/painel/etc/upstream.env` (`root`, `0440`): URLs do Beszel e do ntfy da API do painel. Os tokens de leitura são provisionados pelo deploy/instância quando os usuários de leitura existirem (itens 402/403); vazio deixa a fonte `unknown` e nunca é preenchimento manual. Gerado em `instance/painel/deploy/` e copiado pelo role `panel`; nunca no repo.
+- `/srv/redemoinho-api/etc/upstream.env` (`root`, `0440`): URLs do Beszel e do ntfy da API do Redemoinho. Os tokens de leitura são provisionados pelo deploy/instância quando os usuários de leitura existirem (itens 402/403); vazio deixa a fonte `unknown` e nunca é preenchimento manual. Gerado em `instance/api/deploy/` e copiado pelo role `api`; nunca no repo.
 - `/etc/nas-backup/rclone.conf` (`root`, `0600`): chave B2 `nas-backup` e senha do crypt. Origem:
   `docs/services/backup.md`, seção Credencial.
-- `~admin/.config/caddy/.env` (`0600`): token da Cloudflare. Fora do repo (`Biblioteca/Tecnologia/README.md`).
+- `~admin/.config/caddy/.env` (`0600`): token do provedor de DNS (`DNS_API_TOKEN`). Fora do repo (`Biblioteca/Tecnologia/README.md`).
 - `~admin/.config/caddy/internal-auth.env` (`0600`): no NAS, sem as credenciais do ntfy e do Syncthing (401); o arquivo só existe se outro serviço local precisar de uma senha interna.
 - `~admin/.config/ntfy/alerts-test.token` (`0600`, dir `0700`): token só de escrita do publicador de teste no ntfy. Ver `docs/services/ntfy.md`.
 - `~admin/.config/ntfy/public-topic` (`0600`): tópico público do ntfy.sh, cópia do desktop (`~/.config/alerts-app/public-topic`); o vigia `watch-vps` lê. Copiado à mão, nunca impresso.

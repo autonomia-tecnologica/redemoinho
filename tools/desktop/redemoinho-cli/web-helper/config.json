@@ -4,5 +4,6 @@
   "window_size": "1280,720",
   "virtual_time_budget": 5000,
   "no_sandbox": false,
+  "gpu": "auto",
   "extra_flags": []
 }

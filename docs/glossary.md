@@ -33,7 +33,6 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [Choke point](#choke-point)
 - [Claude Code](#claude-code)
 - [Cloud-init](#cloud-init)
-- [Cloudflare](#cloudflare)
 - [Comando administrativo](#comando-administrativo)
 - [CUPS](#cups)
 - [deploy](#deploy)
@@ -71,14 +70,15 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [NUT](#nut)
 - [Opt-in](#opt-in)
 - [Pacman](#pacman)
-- [painel](#painel)
-- [painel-enroll](#painel-enroll)
+- [Redemoinho (aplicativo)](#redemoinho-aplicativo)
+- [redemoinho-enroll](#redemoinho-enroll)
 - [Pedido de segredo](#pedido-de-segredo)
 - [Sessão](#sessão)
 - [pii-scan](#pii-scan)
 - [Playbook](#playbook)
 - [Preflight](#preflight)
 - [Princípio de Kerckhoffs](#princípio-de-kerckhoffs)
+- [Provedor de DNS](#provedor-de-dns)
 - [pytest e unittest](#pytest-e-unittest)
 - [Python](#python)
 - [Quatro pilares](#quatro-pilares)
@@ -199,8 +199,8 @@ Aprofundar: [`harness/rules/backlog.md`](harness/rules/backlog.md).
 
 A pessoa chama de **Fila**: no `redemoinho backlog` é a aba `queue` da sessão, distinta do backlog (o
 banco de tarefas). A forma da sessão: uma lista só, com decisões, comandos e revisões de diff, já na
-ordem que a sessão recomenda. Cada item diz a posição, por que está ali, o que precisa vir antes e o que ele destrava; o
-primeiro item pronto aparece como "próximo". A tela nunca põe um item antes do que ele espera.
+ordem que a sessão recomenda. Cada item diz o que foi feito, como ver e por que a opinião da pessoa importa;
+o item em que ela pode agir aparece como "agora". A tela nunca põe um item antes do que ele espera.
 
 Aprofundar: [`harness/rules/sessions.md`](harness/rules/sessions.md).
 
@@ -266,7 +266,8 @@ Aprofundar: [`../SECURITY.md`](../SECURITY.md), seção "A proteção está na c
 ### Quatro pilares
 
 A ordem permanente de prioridade do trabalho, definida no `MANIFESTO.md` (item 6): segurança,
-arquitetura, harness e documentação, nessa ordem. Item do backlog que toca um deles é `P0` e vem antes; o resto vem depois.
+arquitetura, harness e documentação, nessa ordem. Dentro da mesma
+prioridade, o item do pilar mais alto vem antes.
 
 Aprofundar: [`harness/rules/backlog.md`](harness/rules/backlog.md).
 
@@ -321,11 +322,11 @@ na instância.
 
 Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 
-### Cloudflare
+### Provedor de DNS
 
-Serviço de DNS (o que transforma um nome, como `*.dominio`, em endereço IP). Os registros são cadastrados
-à mão no painel da Cloudflare, sem proxy, e apontam para o IP da tailnet do NAS ou para o IP público da
-VPS, conforme o caso.
+Serviço de DNS (o que transforma um nome, como `*.dominio`, em endereço IP). Qual é o provedor é valor da
+instância (`DNS_PROVIDER`). Os registros são cadastrados à mão no painel dele, sem proxy, e apontam para
+o IP da tailnet do NAS ou para o IP público da VPS, conforme o caso.
 
 Aprofundar: [`ansible/desktop.md`](ansible/desktop.md).
 
@@ -662,7 +663,7 @@ Aprofundar: [`services/languagetool.md`](services/languagetool.md).
 
 Página estática que lista nós, serviços e portas da casa, lendo os YAMLs do repo. Não tem estado em
 tempo real: é um retrato do que está declarado. Saiu da rota e do catálogo; o mapa vira tela do
-painel.
+Redemoinho.
 
 Aprofundar: [`services/netmap.md`](services/netmap.md).
 
@@ -781,7 +782,7 @@ Aprofundar: [Waybar](https://github.com/Alexays/Waybar) e [`linux-ide.md`](linux
 
 ### Android
 
-Sistema do celular da pessoa. Os apps do repo (como o painel) são feitos para ele, e o build exige o
+Sistema do celular da pessoa. Os apps do repo (como o Redemoinho) são feitos para ele, e o build exige o
 Android SDK, instalado fora do repo, em `~/.local/opt/android/Sdk`.
 
 Aprofundar: [Android](https://developer.android.com/) e [`deps.md`](deps.md).
@@ -852,22 +853,22 @@ código. No repo ele cobre só os módulos já tipados, e roda em `make lint` qu
 
 Aprofundar: [`development.md`](development.md) e [mypy](https://mypy-lang.org/).
 
-### painel
+### Redemoinho (aplicativo)
 
 App Android único da suíte, com três abas (Início, Alertas e Apps) e bloqueio biométrico.
-Ele conversa com a API do painel, e o celular se cadastra nela por um certificado. O código fica em
-`apps/panel/`.
+Ele conversa com a API do Redemoinho, e o celular se cadastra nela por um certificado. O código fica em
+`apps/redemoinho/`.
 
-Aprofundar: [`apps/panel.md`](apps/panel.md).
+Aprofundar: [`apps/redemoinho.md`](apps/redemoinho.md).
 
-### painel-pki
+### redemoinho-pki
 
 Autoridade certificadora local do desktop, que emite o certificado de 180 dias do celular a partir do
 pedido (CSR) que ele gera e entrega o certificado pela API com o certificado de admin. Os comandos
 são `init`, `sign`, `approve`, `server`, `admin`, `revoke` e `verify`, e a chave da CA é cifrada com
-senha. O código mora em `apps/panel/backend/`.
+senha. O código mora em `apps/redemoinho/backend/`.
 
-Aprofundar: [`apps/panel-pki.md`](apps/panel-pki.md).
+Aprofundar: [`apps/redemoinho-pki.md`](apps/redemoinho-pki.md).
 
 ### Pedido de segredo
 

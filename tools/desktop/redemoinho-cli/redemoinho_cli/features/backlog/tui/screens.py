@@ -1,27 +1,27 @@
-"""The `redemoinho backlog` screen, drawn with Textual in the person's terminal.
+"""The session screens of `redemoinho backlog`, drawn with Textual in the person's terminal.
 
-Keyboard only: arrows, Enter, Tab, Esc, q and ?. The screen reads and acts through `model.py`, which
-talks to the session script; it never parses the log or the answers file. Colors come from
-`brand/tokens.json` (dark theme); `NO_COLOR` turns Textual monochrome and every state also has a word.
-A command runs only after the person confirms it, with the screen suspended so a password prompt
-works, and the script writes the log line. A danger task opens a red popup first and runs only after
-the person types the confirmation word; a single Enter never runs it.
+Keyboard only. The screen reads and acts through `model.py`, which talks to the engine; it never parses
+the log or the answers file. Colors come from `brand/tokens.json` (dark theme); `NO_COLOR` turns Textual
+monochrome and every state also has a word. A command runs only after the person confirms it, with the
+screen suspended so a password prompt works, and the engine writes the log line. A danger task opens a red
+popup first and runs only after the person types the confirmation word; a single Enter never runs it.
 
-These are the session screens: `tui/app.py` owns the app, the spaces menu and a space's main menu
-(tasks and sessions) and opens a session here on Enter; Esc goes back up. The session starts on its summary (what
-happened, what to decide, what is left, the next item) and then the single queue: decisions, commands and
-reviews in the order the session recommends, sorted by their links (`queue.py`), each with its
-position, its status, why it sits there and what it unlocks (`tui/text.py` holds the words).
-Answering moves the focus to the first command the answer releases, or to the next item of the queue. A
-review shows its diff on `d` (read-only git, built by `runner.py`, through the pager).
+`tui/app.py` owns the app, the spaces menu and a space's main menu and opens a session here on Enter; Esc
+goes back up. A session has three tabs: the summary (what needs the person and in what order, then what was
+done), the queue and what is done. The queue is a list with one line per entry, in groups (needs the
+person, waiting, answered), and the selected entry in full next to it: under the list on a narrow terminal,
+beside it on a wide one; PgUp and PgDn scroll it. `tui/text.py` holds the words and their order,
+`tui/layout.py` how they are drawn and `tui/diff.py` the diff of a review, which `d` opens.
+Answering moves the focus to the first command the answer releases, or to the next item of the queue.
 
 The app follows the files while it is open (`tui/app.py`) and calls `on_entries` here when they
 change. `x` asks to discard the session (red popup, typed word; the app does it).
 """
 from rich.text import Text
+from textual.actions import SkipAction
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Vertical, VerticalScroll
+from textual.containers import Container, Vertical, VerticalScroll
 from textual.screen import ModalScreen, Screen
 from textual.widgets import (Input, Label, ListItem, ListView, OptionList, Static,
                              TabbedContent, TabPane)
@@ -30,13 +30,15 @@ from textual.widgets.option_list import Option
 from redemoinho_cli.features.backlog import model as sessions
 from redemoinho_cli.features.backlog import queue
 from redemoinho_cli.features.backlog import relations as rel
-from redemoinho_cli.features.backlog.tui import text
+from redemoinho_cli.features.backlog.tui import layout, text
 from redemoinho_cli.base.i18n import t
-from redemoinho_cli.ui.screen import (CSS, FLOOR, GAP, POLL_SECONDS, TAB_BINDINGS, Styles, TabNavigation,
+from redemoinho_cli.ui.screen import (CSS as SHARED_CSS, FLOOR, GAP, POLL_SECONDS, TAB_BINDINGS, Styles, TabNavigation,
                         brand_palette, brand_theme, palette, refill)
 
 __all__ = ["CSS", "FLOOR", "GAP", "POLL_SECONDS", "TAB_BINDINGS", "Styles", "TabNavigation",
            "brand_palette", "brand_theme", "palette", "refill"]
+
+CSS = SHARED_CSS + layout.CSS
 
 
 class ConfirmScreen(ModalScreen[bool]):
@@ -106,52 +108,66 @@ class DangerScreen(ModalScreen[bool]):
 
 
 class DecideScreen(ModalScreen[str]):
-    """The decision (or review) with its options; the recommended one first. Moving over an option shows
-    what that option releases (`libera`); the rest of the links are on the queue line behind it. On a
-    review, `d` shows the diff (`on_diff`)."""
+    """The decision (or review) to answer: the question and its three parts in a text that scrolls (PgUp and
+    PgDn), then the options, the recommended one first, always in view. Moving over an option shows what it
+    releases (`libera`). On a review, `d` shows the diff (`on_diff`)."""
     BINDINGS = [Binding("escape", "cancel", t("sessions.confirm.cancel")),
+                Binding("pagedown", "read(1)", t("sessions.footer.more"), priority=True, show=False),
+                Binding("pageup", "read(-1)", t("sessions.footer.more"), priority=True, show=False),
                 Binding("d", "diff", t("sessions.review.key"))]
 
     def __init__(self, item, st, state, on_diff=None):
         super().__init__()
         self.item, self.st, self.state, self.on_diff = item, st, state, on_diff
-        self.choices = []
+        self.choices = text.ordered_options(item)
 
     def compose(self) -> ComposeResult:
-        item = self.item
-        with Vertical(id="dialog"):
-            yield Static(self.st.text(*text.decision_parts(item, self.state)))
-            options = list(item.get("options") or [])
-            if options:
-                rec = item.get("recommended")
-                if rec in options:
-                    options.remove(rec)
-                    options.insert(0, rec)
-                yield OptionList(*[Option(self._label(o, rec), id=str(i))
-                                   for i, o in enumerate(options)], id="options")
-                self.choices = options
-            else:
-                yield Input(placeholder=t("sessions.decide.input"), id="answer")
-            if options:      # the open answer: any text, as the last line under the options
+        entry = next(e for e in queue.entries(self.state) if e["node"] == queue.node(self.item))
+        with Vertical(id="answer"):
+            with VerticalScroll(id="answer-text", can_focus=False):
+                yield Static(layout.draw(self.st, text.entry_sections(entry, self.state)))
+            if self.choices:
+                yield OptionList(*[Option(self._label(o), id=str(i)) for i, o in enumerate(self.choices)],
+                                 id="options")
+                # the open answer: any text, as the last line under the options
                 yield Input(placeholder=t("sessions.decide.open_input"), id="open",
                             max_length=sessions.core.OPEN_ANSWER_MAX)
+            else:
+                yield Input(placeholder=t("sessions.decide.input"), id="typed")
             yield Static(id="rel")
-            hint = "sessions.decide.hint_review" if item.get("kind") == "review" else "sessions.decide.hint"
-            yield Label(self.st.text((t(hint), "muted", False)))
+            hint = "sessions.decide.hint_review" if self.item.get("kind") == "review" else "sessions.decide.hint"
+            yield Static(self.st.text((t(hint), "muted", False)), id="answer-hint")
 
     def on_mount(self):
+        self.query_one("#options" if self.choices else "#typed").focus()
         if self.choices:
             self.show_releases(self.choices[0])
+        self.call_after_refresh(self.fit)
+
+    def on_resize(self):
+        self.call_after_refresh(self.fit)
+
+    def fit(self):
+        """The text takes the height that the options leave, so they never go out of view; it scrolls."""
+        box = self.query_one("#answer-text")
+        rest = sum(w.outer_size.height + w.styles.margin.height for w in box.parent.children
+                   if w is not box and w.display)
+        free = self.size.height - rest - box.parent.gutter.height
+        box.styles.height = max(3, min(box.query_one(Static).outer_size.height, free))
 
     def show_releases(self, option):
-        self.query_one("#rel", Static).update(self.st.text(*text.relation_parts(self.state, self.item, option)))
+        box = self.query_one("#rel", Static)
+        parts = text.relation_parts(self.state, self.item, option)
+        box.display = bool(parts)
+        box.update(self.st.text(*parts))
+        self.call_after_refresh(self.fit)
 
-    def _label(self, option, rec):
-        if option in (self.item.get("bad") or []):      # an option that means failure is shown in red
-            return self.st.text((option, "bad", True), (GAP + t("sessions.failure_mark"), "bad", False))
-        if option == rec:
-            return self.st.text((option, "text", True), (GAP + t("sessions.recommended_mark"), "accent", False))
-        return Text(option)
+    def _label(self, option):
+        return self.st.text(*text.option_parts(self.item, option))
+
+    def action_read(self, step):
+        box = self.query_one("#answer-text", VerticalScroll)
+        (box.scroll_page_down if step > 0 else box.scroll_page_up)(animate=False)
 
     def on_option_list_option_highlighted(self, event):
         index = event.option_index
@@ -175,7 +191,12 @@ class DecideScreen(ModalScreen[str]):
 
 
 class DetailScreen(TabNavigation, Screen):
+    """One session: its summary, its queue and what is done."""
+    HORIZONTAL_BREAKPOINTS = [(0, "-narrow"), (layout.WIDE, "-wide")]
     BINDINGS = [*TAB_BINDINGS,
+                Binding("d", "diff", t("sessions.review.key")),
+                Binding("pagedown", "read(1)", t("sessions.footer.more"), priority=True, show=False),
+                Binding("pageup", "read(-1)", t("sessions.footer.more"), priority=True, show=False),
                 Binding("question_mark", "help", t("sessions.footer.help")),
                 Binding("x", "discard", t("backlog.footer.discard")),
                 Binding("escape", "back", t("sessions.footer.back")),
@@ -184,6 +205,9 @@ class DetailScreen(TabNavigation, Screen):
     def __init__(self, entry, st):
         super().__init__()
         self.entry, self.st = entry, st
+        self.queue = []          # every queue entry, in the queue's order
+        self.rows = []           # one per row of the list: its entry, or None for a group title
+        self.shown = None        # the node of the entry drawn in full
 
     @property
     def state(self):
@@ -195,7 +219,10 @@ class DetailScreen(TabNavigation, Screen):
             with TabPane(t("sessions.tab.summary"), id="summary"):
                 yield VerticalScroll(Static(id="summary-text"))
             with TabPane(t("sessions.tab.queue"), id="queue"):
-                yield ListView(id="queue-list")
+                with Container(id="queue-box"):
+                    yield ListView(id="queue-list")
+                    with VerticalScroll(id="queue-detail", can_focus=False):
+                        yield Static(id="queue-detail-text")
             with TabPane(t("sessions.tab.done"), id="done"):
                 yield ListView(id="done-list")
         yield Static(self.st.text((t("sessions.detail.hint"), "muted", False)), id="hint")
@@ -210,30 +237,66 @@ class DetailScreen(TabNavigation, Screen):
         self.query_one("#head", Static).update(st.text(
             (t("sessions.title") + " · ", "muted", False), (self.entry.title + "\n", "accent", True),
             (line, color, False)))
-        summary = state.get("summary") or t("sessions.summary.empty")
-        self.query_one("#summary-text", Static).update(st.text(
-            (summary + "\n\n", "text", False), *text.session_parts(state)))
-        entries = queue.entries(state)             # a discarded alternative is not listed; its decision says so
-        finished = [e for e in entries if e["status"] == "done"]
-        self._fill("#done-list", [st.text(("✔ " + d["text"], "ok", False),
-                                          (("\n  " + t("sessions.ref", ref=d["ref"])) if d.get("ref") else "",
-                                           "muted", False))
-                                  for d in state.get("done", [])]
-                   + [st.text(("✔ " + queue.title(state, e["node"]), "ok", False),
-                              ("\n  " + t("sessions.done.from_queue", kind=t("sessions.kind." + e["kind"])),
-                               "muted", False))
-                      for e in finished], "sessions.done.empty")
-        failed = set(sessions.failed_tasks(state))
-        self.queue = [e for e in entries if e["status"] != "done"]   # what is done lives in the Done tab
-        self._fill("#queue-list", [st.text(*text.queue_parts(e, state, failed)) for e in self.queue],
-                   "sessions.queue.empty", classes=[
-                       "security" if e["item"].get("risk") == sessions.SECURITY else "" for e in self.queue])
+        self.query_one("#summary-text", Static).update(layout.draw(st, text.summary_sections(state)))
+        self.queue = queue.entries(state)     # a discarded alternative is not listed; its decision says so
+        self._fill_queue()
+        self._fill_done([e for e in self.queue if e["status"] == "done"])
 
-    def _fill(self, selector, texts, empty_key, classes=None):
-        items = [ListItem(Static(content), classes=(classes or [""] * len(texts))[i])
-                 for i, content in enumerate(texts)]
-        refill(self.query_one(selector, ListView), items,
-               ListItem(Static(self.st.text((t(empty_key), "muted", False))), disabled=True))
+    def _fill_queue(self):
+        """The list in groups. The cursor stays on the entry it was on, unless that one is done by now: then
+        it goes to the entry the person can act on."""
+        st, state, box = self.st, self.state, self.query_one("#queue-list", ListView)
+        kept, first = self._selected(), queue.first_actionable(self.queue)
+        items, self.rows = [], []
+        for title, group in text.groups(self.queue):
+            items.append(layout.group_item(st, title, first=not items))
+            self.rows.append(None)
+            for entry in group:
+                items.append(layout.row_item(entry, state, st, now=first is not None and entry["node"] == first["node"]))
+                self.rows.append(entry)
+        refill(box, items, ListItem(Static(st.text((t("sessions.queue.empty"), "muted", False))), disabled=True))
+        listed = {e["node"]: e for e in self.queue}
+        stay = kept and kept["node"] in listed and (
+            kept["status"] == "done" or listed[kept["node"]]["status"] != "done")
+        target = kept if stay else first or next(iter(self.queue), None)
+        if target:
+            self.select(target["node"])
+
+    def _fill_done(self, finished):
+        st = self.st
+        rows = [(d["text"], t("sessions.ref", ref=d["ref"]) if d.get("ref") else "") for d in self.state.get("done", [])]
+        rows += [(queue.title(self.state, e["node"]),
+                  t("sessions.done.from_queue", kind=t("sessions.kind." + e["kind"]))) for e in finished]
+        items = [ListItem(Static(layout.draw(st, [text.done_section(*row)]))) for row in rows]
+        refill(self.query_one("#done-list", ListView), items,
+               ListItem(Static(st.text((t("sessions.done.empty"), "muted", False))), disabled=True))
+
+    def _selected(self):
+        """The entry under the cursor, or None (an empty list, a group title)."""
+        index = self.query_one("#queue-list", ListView).index
+        return self.rows[index] if index is not None and index < len(self.rows) else None
+
+    def select(self, which):
+        """Puts the cursor on the entry of node `which` and shows it in full."""
+        index = next((i for i, e in enumerate(self.rows) if e and e["node"] == which), None)
+        if index is not None:
+            self.query_one("#queue-list", ListView).index = index
+            self.show_entry()
+
+    def show_entry(self):
+        entry = self._selected()
+        if entry is None:
+            return
+        failed = set(sessions.failed_tasks(self.state))
+        self.query_one("#queue-detail-text", Static).update(
+            layout.draw(self.st, text.detail_sections(entry, self.state, failed)))
+        if self.shown != entry["node"]:
+            self.query_one("#queue-detail").scroll_home(animate=False)
+        self.shown = entry["node"]
+
+    def on_list_view_highlighted(self, event):
+        if event.list_view.id == "queue-list":
+            self.show_entry()
 
     def focus_tab(self):
         active = self.query_one(TabbedContent).active
@@ -242,6 +305,22 @@ class DetailScreen(TabNavigation, Screen):
             self.query_one(views[active], ListView).focus()
         else:
             self.query_one("#summary-text").parent.focus()
+        hint = "sessions.queue.hint" if active == "queue" else "sessions.detail.hint"
+        self.query_one("#hint", Static).update(self.st.text((t(hint), "muted", False)))
+
+    def action_read(self, step):
+        """PgUp and PgDn scroll the entry in full; in the other tabs they keep their usual effect."""
+        if self.query_one(TabbedContent).active != "queue":
+            raise SkipAction()
+        box = self.query_one("#queue-detail", VerticalScroll)
+        (box.scroll_page_down if step > 0 else box.scroll_page_up)(animate=False)
+
+    def action_diff(self):
+        entry = self._selected() if self.query_one(TabbedContent).active == "queue" else None
+        if entry is None or entry["kind"] != "review":
+            self.notify(t("sessions.diff.only_review"), severity="warning")
+            return
+        self.app.show_diff(self.entry.path, entry["id"])
 
     def action_help(self):
         self.notify(t("sessions.help.relations"), timeout=20)
@@ -271,10 +350,12 @@ class DetailScreen(TabNavigation, Screen):
         self.refresh_state()
 
     def on_list_view_selected(self, event):
-        index = event.list_view.index
-        if index is None or event.list_view.id != "queue-list" or index >= len(self.queue):
+        entry = self._selected() if event.list_view.id == "queue-list" else None
+        if entry is None:
             return
-        entry = self.queue[index]
+        if entry["status"] == "done":
+            self.notify(t("sessions.queue.already"))
+            return
         first = queue.first_actionable(self.queue)
         if first is None:
             self.notify(t("sessions.strict.none"), severity="warning")
@@ -320,7 +401,7 @@ class DetailScreen(TabNavigation, Screen):
         self.notify(t("sessions.decide.saved", name=item["key"], value=value))
         self.app.sync()
         released = rel.releases(self.state, item["key"], value)
-        live = [e["id"] for e in self.queue if e["kind"] == "command"]
+        live = [e["id"] for e in self.queue if e["kind"] == "command" and e["status"] != "done"]
         target = next((("c", name) for name in released if name in live), None)
         following = queue.next_entry(self.state)
         self.focus_item(target or (following["node"] if following else None))
@@ -329,9 +410,7 @@ class DetailScreen(TabNavigation, Screen):
         """Selects the queue entry `which` (a node: the first command an answer released, or the next item)."""
         tabs = self.query_one(TabbedContent)
         tabs.active = "queue"
-        nodes = [e["node"] for e in self.queue]
-        if which in nodes:
-            self.query_one("#queue-list", ListView).index = nodes.index(which)
+        self.select(which)
         self.call_after_refresh(self.focus_tab)
 
     def _run(self, name, admin=False, danger=False):

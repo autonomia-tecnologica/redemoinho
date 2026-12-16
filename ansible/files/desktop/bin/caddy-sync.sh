@@ -44,8 +44,9 @@ deploy="$repo/tools/desktop/redemoinho-cli/deploy/desktop"    # render.py e gate
 people="${PEOPLE_TEMPLATE:-$repo/ansible/files/vps/people.yaml}"  # público: só tags/node_tags/formato
 config="${INSTANCE_CONFIG:-}"                                      # privado: VPS_ADMIN_USERS/VPS_GUEST_USERS
 site="${CADDY_SITE_DIR:-$HOME/.config/caddy/site}"
-image="${CADDY_IMAGE:-infra/caddy:2.11.9-cf0.2.4}"
+image="${CADDY_IMAGE:-infra/caddy:2.11.9-dns01}"
 container="${CADDY_CONTAINER:-caddy}"
+dns_provider="${DNS_PROVIDER:?caddy-sync: falta DNS_PROVIDER em $house_env (chave de instance/redemoinho.yaml; o deploy do NAS grava)}"
 
 # `EXTRAS_CATALOG` aceita mais de um catálogo, separados por `:` (como PATH). O drop-in do NAS
 # aponta para o catálogo da extensão de mídia e para o da instância (serviços legados). Sem a
@@ -75,7 +76,7 @@ trap 'rm -rf "$stage"' EXIT
 
 cfg="$(basename "$(python3 -I "$deploy/render.py" "$stage" --node "$node" ${extra_args[@]+"${extra_args[@]}"})")"
 # Arquivos TLS que o Caddyfile referencia em /etc/caddy (cert/chave do servidor e CA
-# do client_auth do painel). Eles moram no site, instalados pelo role `panel`, e
+# do client_auth do Redemoinho). Eles moram no site, instalados pelo role `api`, e
 # entram no stage só para a validação; o install não os toca.
 if [[ -f "$stage/tls-files.txt" ]]; then
   while IFS= read -r name; do
@@ -91,8 +92,8 @@ config_args=()
 [[ -n "$config" && -r "$config" ]] && config_args=(--config "$config")
 tailscale status --json | python3 -I "$deploy/gates.py" gates --status - --people "$people" ${config_args[@]+"${config_args[@]}"} --out "$stage"
 
-# Token falso só para o validador: o Caddyfile lê {env.CLOUDFLARE_API_TOKEN} na hora de emitir cert.
-docker run --rm -e CLOUDFLARE_API_TOKEN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -v"$stage":/etc/caddy:ro "$image" \
+# Token falso só para o validador: o Caddyfile lê {env.DNS_API_TOKEN} na hora de emitir cert.
+docker run --rm -e DNS_PROVIDER="$dns_provider" -e DNS_API_TOKEN=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -v"$stage":/etc/caddy:ro "$image" \
   caddy validate --config "/etc/caddy/$cfg" --adapter caddyfile
 
 changed="$(python3 -I "$deploy/gates.py" install --stage "$stage" --dest "$site" --config "$cfg")"

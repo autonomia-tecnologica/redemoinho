@@ -51,7 +51,7 @@ def test_admin_gate_and_local_badges(tmp_path):
 
 def test_api_is_address_text_not_link(tmp_path):
     text = page(tmp_path)
-    assert '<span class="address">painel.example.test:8710</span>' in text
+    assert '<span class="address">api.example.test:8710</span>' in text
     assert "TLS direto na tailnet" in text
 
 

@@ -1,7 +1,8 @@
-# TLS da VPS por DNS-01 da Cloudflare (padrão de produção). Copiado pelo role vps_host para
-# /etc/caddy/tls.caddy quando vps_host_caddy_tls é dns01. O token é arquivo montado (compose).
+# TLS da VPS por DNS-01 (padrão de produção). Copiado pelo role vps_host para
+# /etc/caddy/tls.caddy quando vps_host_caddy_tls é dns01. O token é arquivo montado e o
+# provedor (módulo caddy-dns) vem de DNS_PROVIDER, os dois pelo compose.
 (tls_global) {
-	acme_dns cloudflare {file./run/secrets/cloudflare_dns01_token}
+	acme_dns {$DNS_PROVIDER} {file./run/secrets/dns01_token}
 }
 
 (tls_site) {

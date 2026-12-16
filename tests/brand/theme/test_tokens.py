@@ -20,9 +20,9 @@ from theme.android import android_colors, luna_java  # noqa: E402
 
 TOKENS = json.loads((ROOT / "brand/tokens.json").read_text(encoding="utf-8"))
 DIST_ANDROID = ROOT / "brand/dist/android"
-PANEL_MAIN = ROOT / "apps/panel/android/src/stream/redemoinho/panel/MainActivity.java"
-PANEL_SRC = ROOT / "apps/panel/android/src"
-APP_BUILDS = (ROOT / "apps/panel/build.py",)
+APP_MAIN = ROOT / "apps/redemoinho/android/src/stream/redemoinho/app/MainActivity.java"
+APP_SRC = ROOT / "apps/redemoinho/android/src"
+APP_BUILDS = (ROOT / "apps/redemoinho/build.py",)
 CSS = ROOT / "ansible/files/vps/host/apps/static/app.css"
 CSS_TEXT = CSS.read_text(encoding="utf-8")
 APP_JS = ROOT / "ansible/files/vps/host/apps/static/app.js"
@@ -215,10 +215,10 @@ class AndroidArtifactTests(unittest.TestCase):
 
 
 class SharedAndroidThemeTests(unittest.TestCase):
-    """O APK do painel consome o artefato; não repete cor, tamanho, espaço ou raio."""
+    """O APK do Redemoinho consome o artefato; não repete cor, tamanho, espaço ou raio."""
 
     def _sources(self):
-        return sorted(PANEL_SRC.rglob("*.java"))
+        return sorted(APP_SRC.rglob("*.java"))
 
     def test_the_build_copies_the_generated_artifact(self):
         helper = (ROOT / "apps/shared/android_theme.py").read_text(encoding="utf-8")
@@ -232,9 +232,9 @@ class SharedAndroidThemeTests(unittest.TestCase):
 
     def test_the_app_uses_luna_and_carries_no_theme_class(self):
         self.assertIn("import stream.redemoinho.luna.Luna;",
-                      PANEL_MAIN.read_text(encoding="utf-8"))
-        self.assertIn("Luna.PALETTE", PANEL_MAIN.read_text(encoding="utf-8"))
-        web = (PANEL_SRC / "stream/redemoinho/panel/WebTab.java").read_text(encoding="utf-8")
+                      APP_MAIN.read_text(encoding="utf-8"))
+        self.assertIn("Luna.PALETTE", APP_MAIN.read_text(encoding="utf-8"))
+        web = (APP_SRC / "stream/redemoinho/app/WebTab.java").read_text(encoding="utf-8")
         self.assertIn("Luna.offlineStyle()", web)
         for path in self._sources():
             with self.subTest(path=path.name):
@@ -251,7 +251,7 @@ class SharedAndroidThemeTests(unittest.TestCase):
             text = build.read_text(encoding="utf-8")
             with self.subTest(build=build.name):
                 self.assertNotIn("values-night", text)
-        for path in (ROOT / "apps/panel/android/res/values/styles.xml",):
+        for path in (ROOT / "apps/redemoinho/android/res/values/styles.xml",):
             with self.subTest(style=path.parent.parent.name):
                 text = path.read_text(encoding="utf-8")
                 self.assertNotIn("DayNight", text)
@@ -267,17 +267,17 @@ class SharedAndroidThemeTests(unittest.TestCase):
                 self.assertNotRegex(text, FIXED_RADIUS)
 
     def test_app_uses_the_generated_background_resource(self):
-        styles = ROOT / "apps/panel/android/res/values/styles.xml"
+        styles = ROOT / "apps/redemoinho/android/res/values/styles.xml"
         self.assertIn("@color/luna_bg", styles.read_text(encoding="utf-8"))
-        self.assertFalse((ROOT / "apps/panel/android/res/values/colors.xml").exists())
-        self.assertFalse((ROOT / "apps/panel/android/res/values-night/colors.xml").exists())
+        self.assertFalse((ROOT / "apps/redemoinho/android/res/values/colors.xml").exists())
+        self.assertFalse((ROOT / "apps/redemoinho/android/res/values-night/colors.xml").exists())
 
 
 class PlatformFontTests(unittest.TestCase):
     """Item 229: Linux mono, Android Google Sans nas três portas."""
 
     def test_apps_offline_page_uses_google_sans_from_luna(self):
-        text = (PANEL_SRC / "stream/redemoinho/panel/WebTab.java").read_text(encoding="utf-8")
+        text = (APP_SRC / "stream/redemoinho/app/WebTab.java").read_text(encoding="utf-8")
         self.assertIn("Luna.offlineStyle()", text)
         self.assertNotIn("system-ui", text)
         self.assertIn('CSS_FAMILY = "\\"Google Sans\\", Roboto, sans-serif"', luna_java(TOKENS))

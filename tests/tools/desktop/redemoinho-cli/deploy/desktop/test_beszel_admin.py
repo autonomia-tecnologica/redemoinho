@@ -18,7 +18,7 @@ def test_real_catalog_metrics_is_internal_without_route():
     """O hub do Beszel saiu do Caddy e do Authelia (401).
 
     A tela de administração `/_/` e o header confiável do Authelia não existem mais: o hub escuta
-    só em 127.0.0.1:8090 e é lido pelo painel no loopback, com token próprio.
+    só em 127.0.0.1:8090 e é lido pelo Redemoinho no loopback, com token próprio.
     """
     data = render.load_catalog(REAL_CATALOG)
     metrics = next(s for s in data["services"] if s["name"] == "metrics")

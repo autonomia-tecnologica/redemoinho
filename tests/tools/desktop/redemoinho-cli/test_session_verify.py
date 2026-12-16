@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"))
 from test_session_core import Folder, spec_of, task  # noqa: E402
-from session_fixtures import SessionFixture, write_spec  # noqa: E402
+from session_fixtures import SessionFixture, told, write_spec  # noqa: E402
 from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
 from redemoinho_cli.features.backlog import runner as core  # noqa: E402
 
@@ -125,7 +125,7 @@ class VerifyScreenTest(SessionFixture):
 
     def test_check_names_the_verify_of_each_task(self):
         write_spec(self.path, dict(self.spec_raw(), tasks=[
-            {"name": "passa", "argv": ["true"], "verify": ["test", "-f", "/etc/hostname"]}]))
+            told({"name": "passa", "argv": ["true"], "verify": ["test", "-f", "/etc/hostname"]})]))
         out = io.StringIO()
         with redirect_stdout(out), redirect_stderr(io.StringIO()):
             code = sessions.check(self.path)

@@ -3,12 +3,12 @@
 O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Pela decisão do arquiteto (`docs/architecture.md`),
 o desktop não roda Caddy: a entrada da rede é o Caddy do NAS, e a alternativa cai na VPS. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
 `radicale.` (Radicale), `syncthing.` (Syncthing), `vault.` (Vaultwarden), `languagetool.` e `adguard.` pelo próprio Caddy (`desktop-nas.caddy`,
-`caddy-sync --node nas`). O `map.` saiu: o mapa vira tela do painel. Os hosts de mídia vêm do catálogo extra (`extras/media/services.yaml`) pelo mesmo
+`caddy-sync --node nas`). O `map.` saiu: o mapa vira tela do Redemoinho. Os hosts de mídia vêm do catálogo extra (`extras/media/services.yaml`) pelo mesmo
 render, com `--extra-catalog`. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `ansible/files/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
 
-DNS (à mão, na Cloudflare, sem proxy): `*` A `<IP-tailnet>` (NAS); `apps` A `<IP-tailnet>`;
+DNS (à mão, no provedor, sem proxy): `*` A `<IP-tailnet>` (NAS); `apps` A `<IP-tailnet>`;
 `vpn` e `auth` com o IP público da VPS (`<IP-publico-VPS>`).
 
 Esta pasta é dona do que roda nesta máquina:
@@ -21,7 +21,7 @@ role `admin_user` migra a conta antiga do host_vars e grava o hostname/Tailscale
 - `tools/desktop/redemoinho-cli/deploy/desktop/render.py`: gera o Caddyfile do nó a partir do catálogo (`--node nas` gera `desktop-nas.caddy` só
   com os serviços desse nó), e faz o lint de portas.
 - `tools/desktop/redemoinho-cli/deploy/desktop/gates.py`: calcula o gate de IP de admin (`admin-ips.caddy`) a partir da tailnet.
-- `bin/caddy-env.sh`: grava `~/.config/caddy/.env` (0600) com o token da Cloudflare, lido do cofre.
+- `bin/caddy-env.sh`: grava `~/.config/caddy/.env` (0600) com o token do provedor de DNS, lido do cofre.
 - `bin/caddy-sync.sh`: a rodada completa (render, gates, validação, instalação, reload). `--node NOME` escolhe o
   nó (padrão `desktop`); o nó `nas` grava `desktop-nas.caddy`, que o compose sobe com `CADDY_CONFIG=desktop-nas.caddy`.
 - `bin/iommu-groups.sh`: lista os grupos IOMMU (`/sys/kernel/iommu_groups`) e os dispositivos de cada um, sem root,
@@ -30,10 +30,10 @@ role `admin_user` migra a conta antiga do host_vars e grava o hostname/Tailscale
   (`1106:3483`) no `vfio-pci`; não é aplicado sozinho (comando na seção "IOMMU e passthrough da VL805").
 - `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário. O unit é instalado no
   NAS com `--node nas` (drop-in `ansible/files/nas/`); o desktop não o usa.
-- `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (central do painel por mTLS e
+- `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (central do Redemoinho por mTLS e
   tópico de fora, em `notify-send`, sem SSH; seção abaixo).
 - `systemd/agent-heartbeat.{service,timer}`: agente de monitoramento do desktop; a cada 5 min publica heartbeat na
-  central (`apps/panel/agent/agent.py`, seção "Daemon de alertas").
+  central (`apps/redemoinho/agent/agent.py`, seção "Daemon de alertas").
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
 - `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
   cada década do ranking de música até 500 faixas com áudio; sai com 0 na meta ou em 3 rodadas vazias.
@@ -55,7 +55,7 @@ O container do Caddy (compose, Dockerfile) é de `services/nas/caddy/` e roda no
 **lê** o `services.yaml` daqui (um sentido: `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py` gera a policy, os
 grants, o `extra-records.json`, o `apps.json` e o `internal.caddy`). Nenhum script desta pasta importa nada de
 `ansible/files/vps/`: o único contato é ler `ansible/files/vps/people.yaml` como dado (grupos e tags), e o
-daemon de alertas não fala com a VPS (lê a central do painel no NAS e o tópico de fora; o backup, que fala por SSH, roda no NAS).
+daemon de alertas não fala com a VPS (lê a central do Redemoinho no NAS e o tópico de fora; o backup, que fala por SSH, roda no NAS).
 
 ## IOMMU e passthrough da VL805
 
@@ -93,7 +93,7 @@ Arquivos de `~/.config/caddy/` (fora do repo):
 
 | arquivo | conteúdo | quem grava |
 |---|---|---|
-| `.env` (0600) | `CLOUDFLARE_API_TOKEN=...` (DNS-01 do curinga) | `bin/caddy-env.sh` |
+| `.env` (0600) | `DNS_API_TOKEN=...` (DNS-01 do curinga) | `bin/caddy-env.sh` |
 | `site/desktop-nas.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `deploy/desktop/render.py`) |
 | `site/admin-ips.caddy` | `remote_ip` dos nós do grupo `admins` | `bin/caddy-sync.sh` (via `deploy/desktop/gates.py`) |
 
@@ -134,21 +134,23 @@ ao docker). Confirmar no NAS com `diag5_401_origem` (sem 401 nas chamadas `/api`
 
 Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):
 
-    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml build          # 1. imagem infra/caddy:2.11.9-cf0.2.4
-    bash ~/Repos/redemoinho/ansible/files/desktop/bin/caddy-env.sh                      # 2. grava ~/.config/caddy/.env (0600)
+    bash ~/Repos/redemoinho/ansible/files/desktop/bin/caddy-env.sh                      # 1. grava ~/.config/caddy/.env (0600)
+    docker compose --env-file ~/.config/caddy/site.env --env-file ~/.config/caddy/.env \
+      -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml build          # 2. imagem infra/caddy:2.11.9-dns01
     mkdir -p ~/.local/state/caddy ~/.local/share/caddy ~/.config/caddy/site
     systemctl --user link ~/Repos/redemoinho/ansible/files/desktop/systemd/caddy-sync.service \
       ~/Repos/redemoinho/ansible/files/desktop/systemd/caddy-sync.timer
     systemctl --user enable --now caddy-sync.timer                         # 3. timer: gates a cada 2 min
     systemctl --user start caddy-sync.service                              # 3b. primeira rodada já (gera desktop-nas.caddy)
-    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml up -d          # 4. sobe o Caddy
+    docker compose --env-file ~/.config/caddy/site.env --env-file ~/.config/caddy/.env \
+      -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml up -d          # 4. sobe o Caddy
 
-Sem a imagem (passo 1), a rodada do `caddy-sync.sh` falha na validação e não troca nada. Sem o
-`desktop-nas.caddy` no `site/` (passo 3b), o Caddy não sobe.
+O `site.env` (provedor e versão do módulo) é gravado pelo role `nas`. Sem a imagem (passo 2), a
+rodada do `caddy-sync.sh` falha na validação e não troca nada. Sem o `desktop-nas.caddy` no `site/` (passo 3b), o Caddy não sobe.
 
 Validação do Caddy (sem subir nada; é o que o `caddy-sync.sh` faz antes de trocar a config):
 
-    docker run --rm -e CLOUDFLARE_API_TOKEN=validar -v <pasta>:/etc/caddy:ro infra/caddy:2.11.9-cf0.2.4 \
+    docker run --rm -e DNS_PROVIDER=<provedor> -e DNS_API_TOKEN=validar -v <pasta>:/etc/caddy:ro infra/caddy:2.11.9-dns01 \
       caddy validate --config /etc/caddy/desktop-nas.caddy --adapter caddyfile
 
 O `desktop-nas.caddy` é gerado com `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py "$(mktemp -d)" --node nas`.
@@ -172,11 +174,11 @@ descrição, a restauração e o ensaio, ver `docs/services/backup.md`, seção 
 Monitoramento nunca depende de SSH (`sec-094`): nenhum daemon desta seção chama o cliente SSH nem usa chave SSH, e o
 freio `tests/test_ssh_usage.py` reprova se voltar a usar. O desenho tem três peças:
 
-- **Agente** (`apps/panel/agent/agent.py`, unit `agent-heartbeat.{service,timer}`): a cada 5 min publica heartbeat e
-  um estado curto (uptime, carga, uso do disco raiz e units com falha) em `POST /api/heartbeat` da API do painel, com
-  certificado próprio (CN `painel-agent-desktop`). NAS e VPS rodam o mesmo agente (units em
+- **Agente** (`apps/redemoinho/agent/agent.py`, unit `agent-heartbeat.{service,timer}`): a cada 5 min publica heartbeat e
+  um estado curto (uptime, carga, uso do disco raiz e units com falha) em `POST /api/heartbeat` da API do Redemoinho, com
+  certificado próprio (CN `redemoinho-agent-desktop`). NAS e VPS rodam o mesmo agente (units em
   `ansible/files/nas/systemd/` e `ansible/files/vps/cloud-init/units/`).
-- **Central** (API do painel no NAS, `docs/ansible/vps/host/panel.md`): guarda o último heartbeat de cada máquina e,
+- **Central** (API do Redemoinho no NAS, `docs/ansible/vps/host/api.md`): guarda o último heartbeat de cada máquina e,
   sem heartbeat há 15 min de uma máquina declarada, publica "Agente <máquina> sem sinal" no ntfy da casa; na volta,
   "Agente <máquina> voltou". O aviso volta ao histórico da central, que o celular e este daemon leem.
 - **Daemon** (`bin/alerts-daemon.py`, Python stdlib, unit `--user` `alerts-daemon.service`, `Restart=always`): lê a
@@ -199,12 +201,12 @@ Configuração (fora do repo, no usuário):
 
 | arquivo | conteúdo |
 |---|---|
-| `~/.config/alerts-daemon/url` | `https://painel.<dominio>` |
+| `~/.config/alerts-daemon/url` | `https://api.<dominio>` |
 | `~/.config/alerts-daemon/client.pem`, `client.key` (0600) | certificado de aparelho do desktop (CN `desktop-alertas`), só leitura |
-| `~/.config/redemoinho-agent/url` | `https://painel.<dominio>` |
-| `~/.config/redemoinho-agent/agent.pem`, `agent.key` (0600) | certificado de agente (CN `painel-agent-desktop`) |
+| `~/.config/redemoinho-agent/url` | `https://api.<dominio>` |
+| `~/.config/redemoinho-agent/agent.pem`, `agent.key` (0600) | certificado de agente (CN `redemoinho-agent-desktop`) |
 
-Os dois certificados saem da CA do painel no desktop, com a chave gerada aqui (o comando está em
+Os dois certificados saem da CA do Redemoinho no desktop, com a chave gerada aqui (o comando está em
 `docs/services/ntfy.md`, seção "Agentes e vigia central"). O token antigo `desktop` do ntfy não é mais usado: revogue
 (`ntfy user del desktop`) depois de o daemon novo estar no ar.
 
@@ -216,7 +218,7 @@ Instalar (usuário, sem root):
     systemctl --user enable --now alerts-daemon.service agent-heartbeat.timer
 
 Ver: `systemctl --user status alerts-daemon.service`, `journalctl --user -u alerts-daemon.service` e
-`python3 ~/Repos/redemoinho/apps/panel/agent/agent.py --dry-run` (mostra o estado, não envia).
+`python3 ~/Repos/redemoinho/apps/redemoinho/agent/agent.py --dry-run` (mostra o estado, não envia).
 
 Os checks do antigo `vps-monitor` (health, certificado, nó homedesktop, disco da VPS) saíram com o script; viram
 monitores do Uptime Kuma (`services/nas/uptime-kuma/`).

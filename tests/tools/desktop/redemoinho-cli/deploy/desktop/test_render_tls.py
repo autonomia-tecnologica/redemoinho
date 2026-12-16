@@ -24,7 +24,7 @@ def test_nas_caddy_tls_default_is_dns01_and_unknown_mode_is_refused(monkeypatch)
     data = render.load_catalog(REAL_CATALOG)
     assert data["tls_mode"] == "dns01"
     text = render.render_desktop_caddy(data, "nas")
-    assert "acme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}" in text
+    assert "acme_dns {$DNS_PROVIDER} {env.DNS_API_TOKEN}" in text
     assert "tls-server" not in text
     monkeypatch.setenv("CADDY_TLS", "acme")
     with pytest.raises(render.CatalogError, match="CADDY_TLS"):
@@ -33,20 +33,20 @@ def test_nas_caddy_tls_default_is_dns01_and_unknown_mode_is_refused(monkeypatch)
 
 def test_nas_caddy_tls_static_serves_the_file_certificate_on_every_site(monkeypatch, tmp_path):
     """`static` (só o lab): sem acme_dns nem token; todo site serve o certificado de /etc/caddy, e o
-    painel mantém o client_auth no mesmo bloco `tls`."""
+    Redemoinho mantém o client_auth no mesmo bloco `tls`."""
     monkeypatch.setenv("CADDY_TLS", "static")
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    assert "acme_dns" not in text and "CLOUDFLARE" not in text
+    assert "acme_dns" not in text and "DNS_API_TOKEN" not in text
     sites = [l for l in text.splitlines() if l.endswith(" {") and not l.startswith(("(", "\t", "{"))]
     static = "tls /etc/caddy/tls-server.crt /etc/caddy/tls-server.key"
     assert text.count(f"\n\t{static}") == len(sites)
-    block = text.split("painel.example.test {", 1)[1].split("\n}\n", 1)[0]
+    block = text.split("api.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert f"\t{static} {{\n\t\tclient_auth {{" in block
-    assert "trust_pool file /etc/caddy/painel-ca.pem" in block
+    assert "trust_pool file /etc/caddy/redemoinho-ca.pem" in block
     assert render.main([str(tmp_path), "--node", "nas"]) == 0
     files = (tmp_path / render.TLS_FILES_NAME).read_text(encoding="utf-8").split()
-    assert files == ["painel-ca.pem", "tls-server.crt", "tls-server.key"]
+    assert files == ["redemoinho-ca.pem", "tls-server.crt", "tls-server.key"]
 
 
 def test_nas_caddy_tls_static_is_refused_outside_the_test_domain(monkeypatch):

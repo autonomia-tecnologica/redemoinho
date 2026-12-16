@@ -7,5 +7,5 @@
 # aprovado: fonte padrão do catálogo pela decisão do arquiteto no ARCH.md (release v20.1 de mitre-attack/attack-stix-data, hash conferido); atualizar a versão é decisão dele.
 # Matriz Enterprise: táticas, técnicas, subtécnicas, mitigações e estratégias de detecção.
 enterprise-attack.json v20.1 https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/enterprise-attack.json sha256:539a843a7b53ed9749740b2123dddae3726b1a4831841c32aca740b011b910b5
-# Matriz Mobile: o mesmo para Android e iOS (o celular da casa e o app do painel).
+# Matriz Mobile: o mesmo para Android e iOS (o celular da casa e o aplicativo Redemoinho).
 mobile-attack.json v20.1 https://github.com/mitre-attack/attack-stix-data/releases/download/v20.1/mobile-attack.json sha256:632e2ec40848394f9873a7a3485fc32f92b861a4e7271f7e88e0cb02f11bb6af

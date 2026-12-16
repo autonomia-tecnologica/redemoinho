@@ -43,6 +43,9 @@
       "Read(~/.config/painel/**)",
       "Bash(*~/.config/painel/*)",
       "Bash(*$HOME/.config/painel/*)",
+      "Read(~/.config/redemoinho-api/**)",
+      "Bash(*~/.config/redemoinho-api/*)",
+      "Bash(*$HOME/.config/redemoinho-api/*)",
       "Read(~/.config/gh/**)",
       "Bash(*~/.config/gh/*)",
       "Bash(*$HOME/.config/gh/*)",
@@ -67,6 +70,7 @@
         "~/.ssh",
         "~/.config/sops/age",
         "~/.config/painel",
+        "~/.config/redemoinho-api",
         "~/.config/gh",
         "~/.config/sunshine/credentials"
       ],

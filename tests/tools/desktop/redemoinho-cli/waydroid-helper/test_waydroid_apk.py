@@ -19,7 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[5] / "tools" / "desktop" / "redemoinho-cli" / "waydroid-helper"
 SCRIPT = ROOT / "waydroid-apk.sh"
 PACKAGES = {
-    "painel": "stream.redemoinho.panel",
+    "redemoinho": "stream.redemoinho.app",
 }
 
 
@@ -50,7 +50,7 @@ elif args[:2] == ["app", "install"]:
 elif args[:1] == ["app"] and args[1:2] == ["list"]:
     record("app list")
     for package in (
-        "stream.redemoinho.panel",
+        "stream.redemoinho.app",
     ):
         print(package)
 elif args[:2] == ["app", "launch"]:
@@ -67,7 +67,7 @@ import pathlib
 import sys
 
 packages = {
-    "painel.apk": "stream.redemoinho.panel",
+    "redemoinho.apk": "stream.redemoinho.app",
 }
 args = sys.argv[1:]
 log = pathlib.Path(os.environ["FAKE_STATE"]) / "aapt2.log"
@@ -92,7 +92,7 @@ class WaydroidApkTest(unittest.TestCase):
         self.state.mkdir()
         self.apk_dir = self.root / "apps"
         self.apk_dir.mkdir()
-        for name in ("painel.apk",):
+        for name in ("redemoinho.apk",):
             (self.apk_dir / name).touch()
         self._write_tool("waydroid", FAKE_WAYDROID)
         self._write_tool("aapt2", FAKE_AAPT2)
@@ -144,22 +144,22 @@ class WaydroidApkTest(unittest.TestCase):
         self.assertIn("waydroid", result.stderr.lower())
 
     def test_stopped_session_is_started(self):
-        result = self._run("install", "--apk", str(self.apk_dir / "painel.apk"))
+        result = self._run("install", "--apk", str(self.apk_dir / "redemoinho.apk"))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         calls = self._calls()
         self.assertIn("session start", calls)
-        self.assertIn(f"app install {self.apk_dir / 'painel.apk'}", calls)
+        self.assertIn(f"app install {self.apk_dir / 'redemoinho.apk'}", calls)
         start = calls.index("session start")
-        install = calls.index(f"app install {self.apk_dir / 'painel.apk'}")
+        install = calls.index(f"app install {self.apk_dir / 'redemoinho.apk'}")
         self.assertLess(start, install)
         self.assertEqual((self.state / "session").read_text(encoding="utf-8").strip(), "RUNNING")
 
     def test_install_one_apk_uses_manifest_package(self):
         self._set_state("RUNNING")
-        result = self._run("install", "--apk", str(self.apk_dir / "painel.apk"))
+        result = self._run("install", "--apk", str(self.apk_dir / "redemoinho.apk"))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("stream.redemoinho.panel", result.stdout)
-        self.assertIn(f"app install {self.apk_dir / 'painel.apk'}", self._calls())
+        self.assertIn("stream.redemoinho.app", result.stdout)
+        self.assertIn(f"app install {self.apk_dir / 'redemoinho.apk'}", self._calls())
 
     def test_install_all(self):
         self._set_state("RUNNING")
@@ -168,29 +168,29 @@ class WaydroidApkTest(unittest.TestCase):
         installed = [line for line in self._calls() if line.startswith("app install ")]
         self.assertEqual(len(installed), 1, installed)
         for slug in PACKAGES:
-            self.assertIn(f"app install {self.apk_dir / 'painel.apk'}", installed)
+            self.assertIn(f"app install {self.apk_dir / 'redemoinho.apk'}", installed)
 
     def test_launch_by_slug(self):
         self._set_state("RUNNING")
-        result = self._run("launch", "painel")
+        result = self._run("launch", "redemoinho")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("app launch stream.redemoinho.panel", self._calls())
+        self.assertIn("app launch stream.redemoinho.app", self._calls())
 
     def test_list(self):
         self._set_state("RUNNING")
         result = self._run("list")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("app list", self._calls())
-        self.assertIn("stream.redemoinho.panel", result.stdout)
+        self.assertIn("stream.redemoinho.app", result.stdout)
 
     def test_install_falls_back_to_packages_json_without_aapt2(self):
         self._set_state("RUNNING")
         result = self._run(
-            "install", "--apk", str(self.apk_dir / "painel.apk"),
+            "install", "--apk", str(self.apk_dir / "redemoinho.apk"),
             aapt2=str(self.root / "sem-aapt2"),
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("stream.redemoinho.panel", result.stdout)
+        self.assertIn("stream.redemoinho.app", result.stdout)
 
     def test_command_test_installs_and_launches_all(self):
         self._set_state("RUNNING")
@@ -204,9 +204,9 @@ class WaydroidApkTest(unittest.TestCase):
         data = json.loads((ROOT / "packages.json").read_text(encoding="utf-8"))
         repo = ROOT.parents[3]
         manifest = re.compile(r'package="([^"]+)"')
-        path = repo / "apps" / "panel" / "android" / "AndroidManifest.xml"
+        path = repo / "apps" / "redemoinho" / "android" / "AndroidManifest.xml"
         text = path.read_text(encoding="utf-8")
-        self.assertEqual(data["painel"], manifest.search(text).group(1))
+        self.assertEqual(data["redemoinho"], manifest.search(text).group(1))
 
 
 if __name__ == "__main__":

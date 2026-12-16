@@ -43,8 +43,8 @@ jobs:
             dir: .
           - name: apps/shared
             dir: tests/apps/shared
-          - name: apps/panel/backend
-            dir: tests/apps/panel/backend
+          - name: apps/redemoinho/backend
+            dir: tests/apps/redemoinho/backend
           - name: brand/apps
             dir: tests/brand/apps
           - name: brand/desktop

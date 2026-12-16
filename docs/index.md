@@ -34,8 +34,8 @@ sem abrir arquivo por arquivo.
 
 ### Detalhe por assunto
 
-- **apps**: [`crossing`](apps/crossing.md), [`panel`](apps/panel.md),
-  [`panel-pki`](apps/panel-pki.md), [`panel-enrollment`](apps/panel-enrollment.md).
+- **apps**: [`crossing`](apps/crossing.md), [`redemoinho`](apps/redemoinho.md),
+  [`redemoinho-pki`](apps/redemoinho-pki.md), [`redemoinho-enrollment`](apps/redemoinho-enrollment.md).
 - **brand**: [`identity`](../brand/identity/readme.md), [`design`](brand/design.md),
   [`rules`](brand/rules.md), [`icons`](brand/icons.md), [`desktop`](brand/desktop/desktop.md),
   [`services`](brand/services.md), [`desktop/fuzz`](brand/desktop/fuzz.md).
@@ -49,7 +49,7 @@ sem abrir arquivo por arquivo.
   [`nas`](ansible/nas.md).
   - vps: [`host`](ansible/vps/host.md),
     [`host/apps`](ansible/vps/host/apps.md),
-    [`host/panel`](ansible/vps/host/panel.md),
+    [`host/api`](ansible/vps/host/api.md),
     [`scripts`](ansible/vps/scripts.md).
 - **tools**: [`waydroid-helper`](tools/waydroid-helper.md),
   [`atchi`](tools/atchi/atchi.md), [`redemoinho-cli`](tools/redemoinho-cli/redemoinho-cli.md),

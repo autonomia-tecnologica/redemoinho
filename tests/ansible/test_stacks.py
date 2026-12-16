@@ -73,6 +73,12 @@ class Catalog(unittest.TestCase):
         self.assertIn("MACHINE_CONFIG:", text)
         self.assertIn("stacks_src_dir }}/host", text)
 
+    def test_up_passes_the_dns_provider_of_the_instance(self):
+        text = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
+        self.assertIn('DNS_PROVIDER: "{{ vps_dns_provider }}"', text)
+        self.assertIn('DNS_MODULE_VERSION: "{{ vps_dns_module_version }}"', text)
+        self.assertIn("caddy/dns01_token", self.catalog()["caddy"]["requires"])
+
 
 if __name__ == "__main__":
     unittest.main()

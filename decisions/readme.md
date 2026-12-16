@@ -63,7 +63,8 @@ ou da parte de IA (o teste `tests/test_decisions.py` confere).
 
 ## Estado enxuto
 
-O estado ativo guarda só decisão. O que não é decisão (como foi feito, a lista que é código, a
+O estado ativo guarda só o que código ainda não garante e depende do julgamento da IA (um teste
+limita o tamanho). Regra que pode virar teste vira teste e sai daqui. O que não é decisão (como foi feito, a lista que é código, a
 descrição que é documentação), a duplicata e o que outra decisão tornou obsoleto vão para
 `archive/`; o plano futuro vai para o backlog. Nada sai sem rastro: o nó arquivado leva o campo `archived` com `reason`,
 `merged_into` (o id que o absorveu, quando é duplicata) e `reviewed` (a última revisão dele). O nó
