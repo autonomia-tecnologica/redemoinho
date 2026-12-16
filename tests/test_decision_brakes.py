@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-EM_DASH = "—"
+EM_DASH = "\u2014"
 TEXT_SUFFIXES = {".md", ".py", ".sh", ".json", ".yaml", ".yml", ".html", ".css", ".java"}
 # Só encolhe: arquivo que ainda tem travessão, com o motivo.
 DASH_EXCEPTIONS = {
