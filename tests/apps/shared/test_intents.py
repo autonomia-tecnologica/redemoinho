@@ -2,7 +2,7 @@
 
 Contrato: a activity principal de cada app mantém o `MAIN`/`LAUNCHER`, continua
 `exported` e ganha um segundo intent-filter `VIEW` + `DEFAULT` + `BROWSABLE` com
-`data scheme="redemoinho" host="<pasta>"`. O slug é o nome da pasta do app. O painel é o único
+`data scheme="redemoinho" host="<pasta>"`. O slug é o nome da pasta do app. O Redemoinho é o único
 app da suíte.
 
 Rodar da raiz da worktree (pasta `redemoinho/`):
@@ -21,7 +21,7 @@ APPS = ROOT / "apps"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 SCHEME = "redemoinho"
-SLUGS = ("panel",)
+SLUGS = ("redemoinho",)
 MANIFESTS = {slug: APPS / slug / "android" / "AndroidManifest.xml" for slug in SLUGS}
 
 ACTION_MAIN = "android.intent.action.MAIN"

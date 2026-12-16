@@ -1,0 +1,19 @@
+# API do Redemoinho no NAS (arch-135). Desligado por padrão: a instância liga com
+# `api_enabled: true` e declara os caminhos. O role instala o pacote, o compose,
+# a CA de revogação e o `upstream.env`; o Caddy do NAS termina o mTLS com o
+# certificado Let's Encrypt e fala com a API em loopback.
+api_enabled: false
+api_required_vars: [api_src_dir, api_root, api_port, api_bind]
+# Clone do repo público no NAS; o pacote da API é copiado daqui.
+api_src_dir: ""
+api_root: /srv/redemoinho-api
+api_bind: 127.0.0.1
+api_port: 8711
+api_image: infra/redemoinho-api:0.2.0
+api_docker_cmd: docker
+# Pacote preparado no desktop pelo `prepare-deploy.sh` (instance, fora do git).
+api_deploy_dir: "{{ playbook_dir }}/../../instance/api/deploy"
+# Site do Caddy do NAS (montado em /etc/caddy). O Caddyfile gerado referencia só
+# `redemoinho-ca.pem` (CA do client_auth); o certificado do servidor é o do Caddy.
+api_caddy_site: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/caddy/site"
+api_caddy_group: "1000"

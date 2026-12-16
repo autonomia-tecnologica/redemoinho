@@ -2,21 +2,21 @@
 
 Página estática que lista os nós, os serviços e as portas do Redemoinho a partir dos YAMLs do
 repositório. Sem estado em tempo real e sem JavaScript. O desenho isométrico com estado por nó
-(v2, com Kuma e Beszel) é a tela do painel descrita em
+(v2, com Kuma e Beszel) é a tela do Redemoinho descrita em
 [`docs/network/isometric.md`](../network/isometric.md); o protótipo fica em `services/nas/netmap/proto/`.
 
 O mapa não é app de usuário: ele saiu do catálogo de serviços e da rota `map.<dominio>` (item 475).
-A pessoa não reconhecia a página e não a abria, então o mapa vira uma tela do painel. O código
+A pessoa não reconhecia a página e não a abria, então o mapa vira uma tela do Redemoinho. O código
 continua aqui para essa tela e para gerar a página a partir do catálogo.
 
 - Sem rota no Caddy e sem entrada no `apps.json`: o `netmap` não está em
   `ansible/files/desktop/services.yaml`.
 - O stack pode continuar no NAS servindo `app/index.html` em `127.0.0.1:8094`, sem porta para fora
-  do loopback e sem Authelia, enquanto o painel consome a página ou o modelo.
+  do loopback e sem Authelia, enquanto o Redemoinho consome a página ou o modelo.
 - Fontes (somente leitura, por caminho, sem importar `ansible/`):
   - `ansible/files/desktop/services.yaml`: nós, IPs da tailnet, serviços, portas, exposição e login;
   - `ansible/files/vps/people.yaml`: `node_tags`, tags e grupos de cada nó;
-  - `ansible/files/vps/vps.yaml`: IP da VPS, apps e a API do painel.
+  - `ansible/files/vps/vps.yaml`: IP da VPS, apps e a API do Redemoinho.
 
 ## Arquivos
 
@@ -34,9 +34,9 @@ continua aqui para essa tela e para gerar a página a partir do catálogo.
 
     python3 services/nas/netmap/build.py            # regrava app/index.html
     python3 services/nas/netmap/build.py --check    # falha se a versão gerada divergir dos YAMLs
-    python3 services/nas/netmap/build.py --model docs/network/model.example.json --panel-out /tmp/netmap.json
+    python3 services/nas/netmap/build.py --model docs/network/model.example.json --api-out /tmp/netmap.json
 
-O `--model/--panel-out` gera o `netmap.json` que a API do painel lê em `GET /api/netmap`; a API
+O `--model/--api-out` gera o `netmap.json` que a API do Redemoinho lê em `GET /api/netmap`; a API
 deriva `shape`, posição e estado, e não precisa dos YAMLs.
 
 No NAS, o mapa lê o catálogo mesclado: passe `--extra-catalog <extras/media/services.yaml>` (pode
@@ -57,8 +57,8 @@ A validação cruza as três fontes antes de renderizar:
 - `people.yaml` não cita nó ausente do catálogo, todo nó com rota tem `node_tags` e toda tag usada
   existe em `tags`;
 - `authelia.upstream` aponta para o `vps_tailnet_ip` do `vps.yaml`;
-- app da VPS e API do painel não repetem nome nem host de serviço do catálogo;
-- `bind` do painel é o IP da VPS, e o login fora do padrão (`authelia`) diz o motivo no `note`.
+- app da VPS e API do Redemoinho não repetem nome nem host de serviço do catálogo;
+- `bind` do Redemoinho é o IP da VPS, e o login fora do padrão (`authelia`) diz o motivo no `note`.
 
 Alterou serviço, porta, nó ou tag? Rode `build.py` e regenere o `app/index.html` junto com o YAML.
 
@@ -81,7 +81,7 @@ registro DNS `map.` pode ser removido na Cloudflare.
 
 - A página mostra a topologia declarada nos YAMLs, não o que está no ar.
 - Sem checagem ao vivo, sem alerta e sem estado por nó.
-- A v2 (isométrico e estado via Kuma/Beszel) é item futuro e nasce como tela do painel.
+- A v2 (isométrico e estado via Kuma/Beszel) é item futuro e nasce como tela do Redemoinho.
 
 ## Variáveis no NAS
 

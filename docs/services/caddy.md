@@ -10,7 +10,7 @@ cada host é o `node` do `ansible/files/desktop/services.yaml`.
   `adguard.`) e, com `--extra-catalog`, os hosts do extras (`calibre.`, `jellyfin.`...) e do
   catálogo da instância (`visualizer.`).
 - `*.<dominio>` aponta para o NAS (`<IP-tailnet>`).
-- `vpn.`, `auth.` e `apps.` são da VPS; `painel.` é do NAS e o Caddy do NAS termina o mTLS de
+- `vpn.`, `auth.` e `apps.` são da VPS; `api.` é do NAS e o Caddy do NAS termina o mTLS de
   aparelho antes de falar com a API em loopback.
 
 Esta pasta guarda só a imagem e o compose. A config não mora aqui:

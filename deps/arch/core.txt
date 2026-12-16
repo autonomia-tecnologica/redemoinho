@@ -6,7 +6,7 @@
 python
 # Imagens: gerar e conferir ícones e prévias da marca (`brand/`) e dos apps.
 python-pillow
-# Criptografia do enrollment de aparelho (CSR, certificado X.509) e dos testes do painel.
+# Criptografia do enrollment de aparelho (CSR, certificado X.509) e dos testes do Redemoinho.
 python-cryptography
 # Executor de testes usado por parte das suítes (o resto usa unittest, da biblioteca padrão).
 python-pytest

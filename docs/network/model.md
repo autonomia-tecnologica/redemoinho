@@ -5,7 +5,7 @@
 Este documento desenha o modelo declarativo da rede do Redemoinho: entidades, relações e estado. Ele
 é a base de três consumidores:
 
-- o painel, que desenha a topologia em isométrico e responde ao clique;
+- o Redemoinho, que desenha a topologia em isométrico e responde ao clique;
 - a conferência, que compara o que foi declarado com o que foi medido e aponta nó órfão, relação não
   declarada, duplicidade e divergência de ACL;
 - a modelagem de ameaça determinística, que lê o estado declarativo e mede o que a definição aplicada
@@ -75,13 +75,13 @@ instância e entram por referência. O arquivo público descreve a forma; o valo
 | IP da LAN, gateway, DHCP e leases | não; parcialmente na instância | sim, no roteador | desconhecido ou inferido |
 | Wi-Fi e clientes associados | não | sim, no Deco | desconhecido |
 | TV | não | manual | desconhecido, com uso inferido pelo Jellyfin |
-| celular A17 | papel `mobile` e app do painel | sim, Tailscale e app | medido pela tailnet e pelo painel |
+| celular A17 | papel `mobile` e aplicativo Redemoinho | sim, Tailscale e app | medido pela tailnet e pelo Redemoinho |
 | impressora e nobreak | documentados e com valor na instância | sim, USB no NAS | medido por CUPS e NUT |
 | switch | citado no doc do NUT | manual | desconhecido |
 | KVM | desenhado no doc do NAS | não instalado | desconhecido |
 | VPS, containers e certificados | sim | sim, deploy | declarado e medido |
 | Uptime Kuma, Beszel e AdGuard | sim, stacks | sim | medido |
-| API do painel | sim, catálogo (`panel-api`, nó `nas`) e role `panel` | sim, container em loopback e Caddy do NAS | declarado; enrollment medido no aparelho |
+| API do Redemoinho | sim, catálogo (`api`, nó `nas`) e role `api` | sim, container em loopback e Caddy do NAS | declarado; enrollment medido no aparelho |
 
 ## Entidades
 
@@ -98,7 +98,7 @@ travar o desenho, o modelo usa dois níveis:
 Quando o dono decidir os tipos no item 355, a lista de `role` é fixada e vira validação. Até lá, o
 `role` é documental e não pode ser usado para gerar código que dependa do nome.
 
-O painel isométrico usa o enum de `type` de
+O mapa isométrico usa o enum de `type` de
 [`docs/network/isometric.md`](isometric.md) (`provider`, `modem`, `router`, `switch`, `ap`, `nas`,
 `desktop`, `vps`, `kvm`, `phone`, `printer`, `generic`). Enquanto o item 355 não fixa os papéis, a
 API deriva `type` de `role` por um mapa declarado: `server` + `id: nas` vira `nas`, `server` + `id:
@@ -137,7 +137,7 @@ ficam na instância.
 | `desktop` | workstation | lan e tailnet | admin | `ref:DESKTOP_LAN_IP`, `ref:TAILNET_IP_PC` | medido por Tailscale, Beszel e Kuma |
 | `nas` | server | lan e tailnet | admin | `ref:NAS_LAN_IP`, `ref:TAILNET_IP_NAS` | medido por Tailscale, Beszel, Kuma, AdGuard e Caddy |
 | `vps` | server | wan e tailnet | admin | `ref:VPS_PUBLIC_IP`, `ref:VPS_TAILNET_IP` | medido por Tailscale, Beszel, Caddy e Headscale |
-| `mobile-a17` | mobile | lan, celular e tailnet | admin | `ref:MOBILE_TAILNET_IP`, medido | medido por Headscale e pelo painel |
+| `mobile-a17` | mobile | lan, celular e tailnet | admin | `ref:MOBILE_TAILNET_IP`, medido | medido por Headscale e pelo Redemoinho |
 | `tv` | tv | lan | admin | `ref:TV_LAN_IP`, desconhecido | inferido pelo acesso ao Jellyfin; sem agente |
 | `printer` | printer | físico | admin | nenhum, USB | medido por CUPS |
 | `ups` | ups | físico e energia | admin | nenhum, USB | medido por NUT |
@@ -166,7 +166,7 @@ Serviços do catálogo núcleo, todos declarados em `ansible/files/desktop/servi
 | `syncthing` | nas | nenhum | 8384 | internal | app | GUI de sincronização |
 | `syncthing-sync` | nas | nenhum | 22000 | local | nenhum | protocolo de sincronização |
 | `languagetool` | nas | `languagetool` | 8081 | admin | none | corretor de texto |
-| `netmap` | nas | nenhum | 8094 | internal | nenhum | mapa em v1; vira tela do painel, sem rota |
+| `netmap` | nas | nenhum | 8094 | internal | nenhum | mapa em v1; vira tela do Redemoinho, sem rota |
 | `cups` | nas | nenhum | 631 | local | none | impressora por USB |
 | `nut` | nas | nenhum | 3493 | local | none | nobreak por USB |
 | `ssh` | desktop, nas e vps | nenhum | 22 | tailnet | chave | deploy e backup |
@@ -191,12 +191,12 @@ Serviços da VPS e serviços internos de apoio:
 | `authelia` | vps | `auth` | 9091 | tailnet | próprio | login e OIDC |
 | `headscale` | vps | `vpn` | 8080 local e 443 via Caddy | público e local | oidc | plano de controle da tailnet |
 | `apps-portal` | vps | `apps` | 8700 | guest | none | portal de aplicações |
-| `panel-api` | nas | `painel` | 8711 loopback e 443 no Caddy | guest | mtls | API nativa do painel; o Caddy do NAS termina o mTLS |
+| `api` | nas | `api` | 8711 loopback e 443 no Caddy | guest | mtls | API nativa do Redemoinho; o Caddy do NAS termina o mTLS |
 | `redis` | vps | nenhum | 6379 | loopback | senha | sessão do Authelia |
 
-O `panel-api` roda no NAS (registro `arch-135`), com a VPS só como alternativa de leitura. O Caddy
+O `api` roda no NAS (registro `arch-135`), com a VPS só como alternativa de leitura. O Caddy
 do NAS termina o mTLS de aparelho e a API recebe o certificado em loopback; o A de
-`painel.<dominio>` aponta para o NAS.
+`api.<dominio>` aponta para o NAS.
 
 ### O que é declarado, medido e desconhecido
 
@@ -205,7 +205,7 @@ do NAS termina o mTLS de aparelho e a API recebe o certificado em loopback; o A 
 | provedora, Huawei e Deco | caminho físico e papéis declarados pelo dono | ICMP, DNS, lease e UPnP, se a sonda alcançar | contrato, link, bridge ou NAT, firmware, portas de gerência, UPnP, TR-064, SNMP |
 | switch | existência citada no doc do NUT | link e ARP no máximo | modelo, gerenciamento, mapa de portas, VLAN |
 | desktop, NAS e VPS | papel, serviços, tailnet, firewall e deploy | Tailscale, Beszel, Kuma, Caddy, log e FS | estado interno de cada app, uso por pessoa, saúde física do disco |
-| celular A17 | papel `mobile`, app do painel e enrollment | nó na tailnet, certificado e acesso à API | associação Wi-Fi, bateria, apps de terceiro |
+| celular A17 | papel `mobile`, aplicativo Redemoinho e enrollment | nó na tailnet, certificado e acesso à API | associação Wi-Fi, bateria, apps de terceiro |
 | TV | existência e uso do Jellyfin | requisição ao Jellyfin e lease, quando houver | IP, modelo, firmware, Wi-Fi, telemetria |
 | impressora e nobreak | USB no NAS, fila CUPS e NUT | estado da fila, carga e bateria | vida útil e saúde do hardware |
 | KVM | desenho fora de banda e tailnet | nada | instalação, modelo, IP, firmware e se está no nobreak |
@@ -271,7 +271,7 @@ tailnet 100.64.0.0/10
   NAS      -> desktop e VPS  45876, agente Beszel
   guest    -> NAS e VPS  443
   admin    -> todos
-  mobile   -> NAS  443, mTLS do painel (o Caddy do NAS termina)
+  mobile   -> NAS  443, mTLS do Redemoinho (o Caddy do NAS termina)
 
 serviço
   cliente -> Caddy do nó  443
@@ -281,7 +281,7 @@ serviço
 ```
 
 O DNS `*.<dominio>` aponta para o NAS, e `vpn`, `auth` e `apps` apontam para a VPS. A
-`painel.<dominio>` também aponta para o NAS. A tailnet é o plano de controle; o tráfego de serviço
+`api.<dominio>` também aponta para o NAS. A tailnet é o plano de controle; o tráfego de serviço
 vai ponto a ponto entre o cliente e o nó dono, não passa pela VPS.
 
 ### Arestas declaradas
@@ -311,12 +311,12 @@ em `model.example.json`.
 | `r-desktop-nas-web` | desktop | nas | tailnet | TCP 443 | Authelia ou app | declarado |
 | `r-desktop-vps` | desktop | vps | tailnet | TCP 443, 9091 e 22 | Authelia, chave | declarado |
 | `r-nas-vps` | nas | vps | tailnet | TCP 443, 9091 e 22 | Authelia, chave forçada | declarado |
-| `r-mobile-panel` | mobile-a17 | caddy-nas | tailnet | TCP 443 | mTLS de aparelho | declarado |
+| `r-mobile-api` | mobile-a17 | caddy-nas | tailnet | TCP 443 | mTLS de aparelho | declarado |
 | `r-guest-proxy` | group:guest | caddy-nas e caddy-vps | tailnet | TCP 443 | Authelia ou app | declarado e testado pela ACL |
 | `r-admin-all` | group:admins | todos | tailnet | todas | Authelia e chave | declarado e testado pela ACL |
 | `r-caddy-nas-authelia` | caddy-nas | authelia | tailnet | TCP 9091 | sessão | declarado |
 | `r-caddy-nas-service` | caddy-nas | cada serviço com rota | loopback | TCP da porta do serviço | login do serviço | declarado |
-| `r-caddy-nas-panel` | caddy-nas | panel-api | loopback | TCP 8711 | certificado repassado (mTLS no Caddy) | declarado |
+| `r-caddy-nas-api` | caddy-nas | api | loopback | TCP 8711 | certificado repassado (mTLS no Caddy) | declarado |
 | `r-caddy-vps-authelia` | caddy-vps | authelia | loopback e tailnet | TCP 9091 | sessão | declarado |
 | `r-caddy-vps-apps` | caddy-vps | apps-portal | loopback | TCP 8700 | nenhuma | declarado |
 | `r-caddy-vps-headscale` | caddy-vps | headscale | loopback | TCP 8080 | oidc | declarado |
@@ -332,10 +332,10 @@ em `model.example.json`.
 | `r-lan-dns` | clientes da LAN | nas | lan | UDP e TCP 53 | nenhuma | declarado e medido |
 | `r-lan-cups` | clientes da LAN | nas | lan | TCP 631 | nenhuma | declarado e medido |
 | `r-wan-vps` | vps | provider | wan | TCP 443, UDP 3478 e 41641 | nenhuma | declarado |
-| `r-panel-data` | panel-api | beszel e ntfy | loopback | HTTP 8090 e 8093 | token | declarado e medido |
+| `r-api-data` | api | beszel e ntfy | loopback | HTTP 8090 e 8093 | token | declarado e medido |
 
-A aresta `r-panel-data` é local ao NAS: a API lê Beszel e ntfy em loopback, e a VPS não recebe
-grant para essas portas. O `panel-api` é o `panel-api` do catálogo, no nó `nas`, com o Caddy como
+A aresta `r-api-data` é local ao NAS: a API lê Beszel e ntfy em loopback, e a VPS não recebe
+grant para essas portas. O `api` é o `api` do catálogo, no nó `nas`, com o Caddy como
 entrada e o certificado como credencial.
 
 ### Fronteiras de confiança
@@ -348,7 +348,7 @@ entrada e o certificado como credencial.
 | tailnet para serviço | Caddy, forward_auth, gate de IP e ACL | Authelia, policy e firewall | grant e conexão real |
 | container para host | bind, volume, socket e rede | loopback, socket só leitura e firewall | porta publicada e volume |
 | usuário para root | sudo, polkit e unit | sudoers estreito, polkit e unit de usuário | arquivo aplicado |
-| mobile para painel | tailnet, mTLS, Keystore e revogação | certificado de aparelho e biometria | enrollment e revogação |
+| mobile para Redemoinho | tailnet, mTLS, Keystore e revogação | certificado de aparelho e biometria | enrollment e revogação |
 
 ## Esquema proposto
 
@@ -483,7 +483,7 @@ O valor de endereço no público é uma destas formas:
 
 O validador do repositório público recusa `value` de ativo que seja IPv4, IPv6, domínio ou MAC
 literal. Constante de protocolo, como `100.64.0.0/10` e `fd7a:115c:a1e0::/48` da tailnet, é
-permitida porque não é valor da casa. A resolução para o painel acontece na instância, nunca no
+permitida porque não é valor da casa. A resolução para o Redemoinho acontece na instância, nunca no
 arquivo versionado.
 
 ### Estado e evidência
@@ -499,7 +499,7 @@ arquivo versionado.
 - O arquivo declarativo não é reescrito pela sonda. A sonda grava um arquivo de evidência separado,
   e o render combina os dois em memória.
 
-O modelo guarda o estado bruto em `up`, `down`, `unknown` e `stale`. O painel não lê esse campo
+O modelo guarda o estado bruto em `up`, `down`, `unknown` e `stale`. O Redemoinho não lê esse campo
 direto: a API deriva os estados de tela `ok`, `warn`, `bad`, `unknown`, `off` e `maintenance` a partir do
 estado bruto, do `expected` da entidade e da idade da leitura, como em
 [`docs/network/isometric.md`](isometric.md). `stale` não vira `down`; vira `unknown` ou `warn`
@@ -508,7 +508,7 @@ propósito" e "está ruim" é do modelo e da API, nunca do app.
 
 ### Metadados de clique
 
-O `click` é o que o painel mostra ao abrir uma entidade ou aresta:
+O `click` é o que o Redemoinho mostra ao abrir uma entidade ou aresta:
 
 ```yaml
 click:
@@ -522,9 +522,9 @@ click:
     host: vault
 ```
 
-O `url_template` não carrega domínio real; o painel resolve `domain` pela instância. O `icon` aponta
+O `url_template` não carrega domínio real; o Redemoinho resolve `domain` pela instância. O `icon` aponta
 para o nome do ícone da marca ou do serviço. `threats` usa os ids da seção MITRE ATT&CK do
-`SECURITY.md`, para o painel ligar o nó ao modelo de ameaça.
+`SECURITY.md`, para o Redemoinho ligar o nó ao modelo de ameaça.
 
 ### Validação
 
@@ -564,7 +564,7 @@ O netmap atual já tem o essencial: `build.py` lê três caminhos, `load.py` val
    arestas do `topology.yaml`. O `model.py` atual não precisa perder `Node` e `Service`; ele ganha
    `Asset` e `Relation`.
 3. **Renderizador por consumidor.** O `render.py` v1 continua dono da página textual. O render
-   isométrico v2 consome o mesmo grafo, sem duplicar validação. O painel pode pedir o grafo em JSON
+   isométrico v2 consome o mesmo grafo, sem duplicar validação. O Redemoinho pode pedir o grafo em JSON
    por um comando `build.py --graph`, sem abrir socket nem servidor próprio.
 4. **Evidência separada.** Um módulo `netmap/evidence.py` lê o JSON das sondas (Tailscale, Headscale,
    Kuma, Beszel, AdGuard, `acl-probe.sh`, `nmap`, UPnP) e devolve estado com `last_seen`. O arquivo de
@@ -628,14 +628,14 @@ sonda ou pela pessoa antes de virarem código:
 | tipos e nomes de entidade ainda são decisão do dono | o `role` do modelo é provisório e não pode gerar código | item 355; não criar item novo |
 | não existe arquivo de topologia nem validador do modelo | o aceite do item 380 ainda não está implementado | item de implementação, depois da decisão de tipos e de local |
 | local do `topology.yaml` não cabe em `ansible/files/` | pode violar `layer-032` se for criado no lugar errado | decisão de arquitetura; candidato a item |
-| API do painel no NAS tem o caminho de dados no loopback | a aresta `r-panel-data` é local e coberta pelo container | aplicado pelo role `panel`; sem grant novo |
-| VPS não é mais o principal do painel | o `vps.yaml` não declara o painel e o deploy não copia a pasta | aplicação da pessoa no NAS |
+| API do Redemoinho no NAS tem o caminho de dados no loopback | a aresta `r-api-data` é local e coberta pelo container | aplicado pelo role `api`; sem grant novo |
+| VPS não é mais o principal do Redemoinho | o `vps.yaml` não declara o Redemoinho e o deploy não copia a pasta | aplicação da pessoa no NAS |
 | Huawei e Deco não expõem estado conhecido | `modem` e `router` ficam `unknown` e o threat model perde a borda física | sonda opt-in de ICMP, DNS, lease, UPnP e TR-064; candidato a item |
 | switch, TV, Wi-Fi e visitantes não têm inventário | o caminho físico fica incompleto | decisão de inventário e sonda de ARP/lease; candidato a item |
 | KVM não existe | o console fora de banda é só desenho | item de hardware do dono; não criar item de código |
 | valores de gateway, modem, TV e celular não estão na instância | o modelo não resolve todos os `ref:` | acrescentar valor na instância ou manter `null`; candidato a item pequeno |
-| ameaça MITRE ainda não é gerada a partir do modelo | o painel e o threat model não compartilham a mesma fonte | item de integração com `arch-137`; candidato |
-| o isométrico v2 ainda não consome o modelo | o painel continua sem estado por nó | item do painel; candidato |
+| ameaça MITRE ainda não é gerada a partir do modelo | o Redemoinho e o threat model não compartilham a mesma fonte | item de integração com `arch-137`; candidato |
+| o isométrico v2 ainda não consome o modelo | o Redemoinho continua sem estado por nó | item do Redemoinho; candidato |
 
 Nenhum item novo foi criado nesta fatia. O item 380 continua aberto e recebe o estado com os
 caminhos e o que ficou pendente.

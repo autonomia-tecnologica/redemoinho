@@ -86,7 +86,7 @@ sources:
     status: defined
     paths:
       - services/vps/edge/compose.yaml
-      - ansible/files/vps/host/panel/compose.yaml
+      - ansible/files/vps/host/api/compose.yaml
       - services/*/*/compose.yaml
       - ansible/files/nas/etc/docker/daemon.json
   - id: systemd-units
@@ -122,10 +122,10 @@ sources:
       - services/nas/backup/systemd/*
     note: o lado do B2 (bucket, retenção, escopo da chave) não é estado do repo
   - id: android-app
-    description: manifesto do app do painel (permissões, rede, exportação de componentes)
+    description: manifesto do aplicativo Redemoinho (permissões, rede, exportação de componentes)
     status: defined
     paths:
-      - apps/panel/android/AndroidManifest.xml
+      - apps/redemoinho/android/AndroidManifest.xml
   - id: supply-chain
     description: dependências declaradas e a CI (pacotes, pin do ATT&CK, workflow)
     status: defined

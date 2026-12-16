@@ -4,9 +4,9 @@
 Decisões sec-094 e sec-097: monitoramento nunca depende de SSH. Este daemon não chama o cliente SSH,
 não usa chave SSH nem agente SSH; o freio é `tests/test_ssh_usage.py`. Fontes:
 
-- Central: a API do painel no NAS (`GET /api/alerts`, atrás do Caddy com mTLS). O desktop usa um
-  certificado de aparelho próprio, só leitura, emitido pela CA do painel. Configuração em
-  `~/.config/alerts-daemon/`: `url` (https://painel.<dominio>), `client.pem`, `client.key` (0600) e,
+- Central: a API do Redemoinho no NAS (`GET /api/alerts`, atrás do Caddy com mTLS). O desktop usa um
+  certificado de aparelho próprio, só leitura, emitido pela CA do Redemoinho. Configuração em
+  `~/.config/alerts-daemon/`: `url` (https://api.<dominio>), `client.pem`, `client.key` (0600) e,
   opcional, `ca.pem`. A central reúne o ntfy da casa, inclusive o "sem sinal" e o "voltou" que o
   vigia central publica quando o agente de uma máquina para de mandar heartbeat.
 - Tópico de fora: `https://ntfy.sh/<tópico>/json`, com o tópico em `~/.config/alerts-app/public-topic`.
@@ -154,7 +154,7 @@ def load_central(directory: Path = CENTRAL_DIR) -> CentralConfig:
 def fetch_alerts(config: CentralConfig, timeout: float = TIMEOUT) -> tuple[str, object]:
     """(ok, {"alerts": [...], "bus": ok|stale|unknown}) | (auth, detalhe) | (unreachable, detalhe).
 
-    Mesma classificação do agente (apps/panel/agent/agent.py `post`); cópia declarada: o daemon é
+    Mesma classificação do agente (apps/redemoinho/agent/agent.py `post`); cópia declarada: o daemon é
     payload do desktop e não importa apps/.
     """
     request = urllib.request.Request(f"{config.url}/api/alerts?limit={ALERT_LIMIT}",

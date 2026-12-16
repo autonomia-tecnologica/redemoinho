@@ -37,7 +37,7 @@ DIFF_LINES = 60
 sys.path.insert(0, str(SCRIPT_DIR))
 
 from netmap.load import MapError, load_network  # noqa: E402
-from netmap.panel import write_panel  # noqa: E402
+from netmap.document import write_api  # noqa: E402
 from netmap.render import render_page  # noqa: E402
 
 
@@ -117,14 +117,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--people", type=Path)
     parser.add_argument("--vps", type=Path)
     parser.add_argument("--model", type=Path, help="modelo declarativo para gerar o netmap.json")
-    parser.add_argument("--panel-out", type=Path, help="destino do netmap.json do painel")
+    parser.add_argument("--api-out", type=Path, help="destino do netmap.json do Redemoinho")
     args = parser.parse_args(argv)
-    if args.model or args.panel_out:
-        if not args.model or not args.panel_out:
-            print("netmap: --model e --panel-out andam juntos", file=sys.stderr)
+    if args.model or args.api_out:
+        if not args.model or not args.api_out:
+            print("netmap: --model e --api-out andam juntos", file=sys.stderr)
             return 2
         try:
-            target = write_panel(args.model, args.panel_out)
+            target = write_api(args.model, args.api_out)
         except (OSError, ValueError) as exc:
             print(f"netmap: {exc}", file=sys.stderr)
             return 2

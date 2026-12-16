@@ -684,7 +684,7 @@
           "installed": true
         },
         {
-          "kind": "panel",
+          "kind": "api",
           "installed": true
         }
       ],
@@ -693,7 +693,7 @@
         "source": "none",
         "measured_by": [
           "headscale",
-          "panel"
+          "api"
         ],
         "last_seen": null,
         "ttl_seconds": 300
@@ -701,7 +701,7 @@
       "expected": "up",
       "evidence": {
         "declared": [
-          "docs/apps/panel.md"
+          "docs/apps/redemoinho.md"
         ],
         "measured": [],
         "inferred": [],
@@ -714,7 +714,7 @@
         "label": "Celular A17",
         "summary": "Aparelho que viaja",
         "docs": [
-          "docs/apps/panel.md"
+          "docs/apps/redemoinho.md"
         ],
         "icon": "mobile",
         "threats": [
@@ -1527,10 +1527,10 @@
       }
     },
     {
-      "id": "panel-api",
+      "id": "api",
       "kind": "service",
       "role": "app",
-      "name": "API do painel",
+      "name": "API do Redemoinho",
       "layer": [
         "service",
         "tailnet"
@@ -1538,7 +1538,7 @@
       "owner": "admin",
       "service": {
         "node": "vps",
-        "host": "painel",
+        "host": "api",
         "port": 8710,
         "exposure": "admin",
         "login": "mtls"
@@ -1547,7 +1547,7 @@
         "value": "unknown",
         "source": "none",
         "measured_by": [
-          "panel"
+          "api"
         ],
         "last_seen": null,
         "ttl_seconds": 120
@@ -1564,12 +1564,12 @@
         ]
       },
       "click": {
-        "label": "API do painel",
+        "label": "API do Redemoinho",
         "summary": "Status e alertas com mTLS",
         "docs": [
-          "docs/apps/panel.md"
+          "docs/apps/redemoinho.md"
         ],
-        "icon": "panel",
+        "icon": "api",
         "threats": [
           "E-20",
           "M-09",
@@ -3413,7 +3413,7 @@
       },
       "evidence": {
         "declared": [
-          "docs/apps/panel.md"
+          "docs/apps/redemoinho.md"
         ],
         "measured": [],
         "inferred": [],
@@ -3421,9 +3421,9 @@
       },
       "click": {
         "label": "A17 na tailnet",
-        "summary": "Cliente do painel",
+        "summary": "Cliente do Redemoinho",
         "docs": [
-          "docs/apps/panel.md"
+          "docs/apps/redemoinho.md"
         ],
         "threats": [
           "M-16"
@@ -3874,9 +3874,9 @@
       }
     },
     {
-      "id": "r-mobile-panel",
+      "id": "r-mobile-api",
       "from": "mobile-a17",
-      "to": "panel-api",
+      "to": "api",
       "layer": "overlay",
       "transport": "tunnel",
       "protocol": "tcp",
@@ -3887,7 +3887,7 @@
         "value": "unknown",
         "source": "none",
         "measured_by": [
-          "panel",
+          "api",
           "tailscale"
         ],
         "last_seen": null,
@@ -3907,7 +3907,7 @@
         "label": "A17 para API",
         "summary": "TLS com certificado de aparelho",
         "docs": [
-          "docs/apps/panel.md"
+          "docs/apps/redemoinho.md"
         ],
         "threats": [
           "M-09",
@@ -4108,7 +4108,7 @@
       },
       "click": {
         "label": "Caddy para AdGuard",
-        "summary": "Painel no loopback",
+        "summary": "API do Redemoinho no loopback",
         "docs": [
           "docs/services/adguard.md"
         ],
@@ -5120,8 +5120,8 @@
       }
     },
     {
-      "id": "r-panel-data",
-      "from": "panel-api",
+      "id": "r-api-data",
+      "from": "api",
       "to": "beszel",
       "layer": "service",
       "transport": "unknown",
@@ -5138,7 +5138,7 @@
       },
       "evidence": {
         "declared": [
-          "ansible/files/vps/host/panel/compose.yaml"
+          "ansible/files/vps/host/api/compose.yaml"
         ],
         "measured": [],
         "inferred": [],
@@ -5150,7 +5150,7 @@
         "label": "API para Beszel",
         "summary": "Caminho de dados em aberto",
         "docs": [
-          "docs/apps/panel.md"
+          "docs/apps/redemoinho.md"
         ],
         "threats": [
           "E-25",
@@ -5159,8 +5159,8 @@
       }
     },
     {
-      "id": "r-panel-ntfy",
-      "from": "panel-api",
+      "id": "r-api-ntfy",
+      "from": "api",
       "to": "ntfy",
       "layer": "service",
       "transport": "unknown",
@@ -5177,7 +5177,7 @@
       },
       "evidence": {
         "declared": [
-          "ansible/files/vps/host/panel/compose.yaml"
+          "ansible/files/vps/host/api/compose.yaml"
         ],
         "measured": [],
         "inferred": [],
@@ -5189,7 +5189,7 @@
         "label": "API para ntfy",
         "summary": "Histórico de alertas em aberto",
         "docs": [
-          "docs/apps/panel.md"
+          "docs/apps/redemoinho.md"
         ],
         "threats": [
           "E-25",

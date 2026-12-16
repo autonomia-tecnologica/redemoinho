@@ -106,7 +106,7 @@ SIZE_EXCEPTIONS = {
     "apps/brand-generator/desktop/make_icon_theme.py": 696,
     "tools/desktop/redemoinho-cli/deploy/desktop/render.py": 770,
     "tests/tools/desktop/redemoinho-cli/deploy/desktop/test_render.py": 638,
-    "apps/panel/android/src/stream/redemoinho/panel/MainActivity.java": 784,
+    "apps/redemoinho/android/src/stream/redemoinho/app/MainActivity.java": 784,
 }
 
 # `brand/` guarda só dado (config, imagem e markdown). Código executável mora em
@@ -505,8 +505,8 @@ class BrakeSelfTests(unittest.TestCase):
             base = Path(tmp)
             (base / "ansible" / "files" / "desktop" / "bin").mkdir(parents=True)
             (base / "ansible" / "files" / "desktop" / "bin" / "tool.sh").write_text("x\n", encoding="utf-8")
-            (base / "ansible" / "roles" / "panel" / "files").mkdir(parents=True)
-            (base / "ansible" / "roles" / "panel" / "files" / "prepare.sh").write_text("x\n", encoding="utf-8")
+            (base / "ansible" / "roles" / "api" / "files").mkdir(parents=True)
+            (base / "ansible" / "roles" / "api" / "files" / "prepare.sh").write_text("x\n", encoding="utf-8")
             self.assertEqual(ansible_code_problems(base, frozenset()), [])
 
     def test_non_host_folder_under_ansible_files_fails(self):

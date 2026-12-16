@@ -27,7 +27,7 @@ sys.path.insert(0, str(SHARED))
 import app_config  # noqa: E402
 
 REQUIRED = {
-    "panel": {
+    "redemoinho": {
         "api_url", "apps_url", "app_name", "icon_color", "icon_svg",
         "output", "sdk_dir", "build_tools", "platform", "keystore_dir",
     },

@@ -78,7 +78,7 @@ def test_real_catalog_exceptions_are_explicit_with_note():
         s["name"]: s for s in data["services"]
         if s["exposure"] not in ("local", "internal") and s["login"] != "authelia"
     }
-    assert set(exceptions) == {"vaultwarden", "languagetool", "panel-api"}
+    assert set(exceptions) == {"vaultwarden", "languagetool", "api"}
     for name, svc in exceptions.items():
         assert svc.get("note", "").strip(), name
 

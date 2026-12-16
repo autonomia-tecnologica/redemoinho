@@ -1,6 +1,6 @@
 # Dashboard isométrico da rede
 
-Este documento define o desenho da tela de rede do painel Android: o mapa em perspectiva
+Este documento define o desenho da tela de rede do aplicativo Redemoinho: o mapa em perspectiva
 isométrica visto do noroeste, com um nó por ativo, arestas entre eles e um painel de detalhe ao
 tocar. Ele complementa o mapa textual do `services/nas/netmap` (a v1 descrita em
 `docs/services/netmap.md`); a tela é a v2 e o mapa textual continua sendo a rota de leitura
@@ -9,13 +9,13 @@ servido por nenhuma rota.
 
 A fonte dos ativos, relações e evidência é o modelo declarativo de
 [`docs/network/model.md`](model.md) (item 380): ele define `kind`, `role`, `layer`,
-`transport`, `state` e `click`. Este documento não duplica esse modelo; ele define como o painel
+`transport`, `state` e `click`. Este documento não duplica esse modelo; ele define como o Redemoinho
 consome o grafo e o converte em desenho. Onde o modelo usa um nome e a tela usa outro, a conversão
 está explícita no contrato abaixo.
 
-A tela fala **somente** com a API do painel, por mTLS, como qualquer outra aba (`sec-067`,
+A tela fala **somente** com a API do Redemoinho, por mTLS, como qualquer outra aba (`sec-067`,
 `sec-067`). Ela não chama Beszel, Kuma, ntfy, AdGuard, Caddy nem o portal direto, e não recebe
-token nem endpoint de serviço. O painel não abre console, não faz VNC e não escreve no host
+token nem endpoint de serviço. O Redemoinho não abre console, não faz VNC e não escreve no host
 (`arch-167`).
 
 ## Projeção
@@ -265,7 +265,7 @@ medição.
 
 Hoje a API tem `GET /api/status` (NAS + serviços), `GET /api/alerts` e `GET /api/netmap` (o grafo
 desta tela). O `netmap.json` que alimenta o mapa é gerado no deploy a partir do modelo declarativo
-(`services/nas/netmap/build.py --model <modelo> --panel-out <netmap.json>`); a API deriva `shape`,
+(`services/nas/netmap/build.py --model <modelo> --api-out <netmap.json>`); a API deriva `shape`,
 posição e estado, e junta a leitura viva. O histórico de transições ainda não existe em SQLite:
 enquanto ele não existir, `since` começa `null` e só registra a mudança vista enquanto o processo
 está de pé. Beszel e o histórico do ntfy (Kuma) são as fontes vivas ligadas; AdGuard e Headscale
@@ -391,7 +391,7 @@ falha); senão é `ok`.
   segue a regra normal.
 - **"Não sei" contra "está ruim"**: `unknown` é falta de leitura (cinza tracejado, glifo `?`);
   `bad` é leitura recente dizendo que falhou (vermelho, glifo `×`). O `reason` e o `since` sempre
-  acompanham, e o painel mostra a última leitura conhecida com a idade dela.
+  acompanham, e o Redemoinho mostra a última leitura conhecida com a idade dela.
 - **Serviço parcial**: o nó fica `warn` mesmo com ping bom; o detalhe lista qual serviço caiu.
 - **Provedora**: é declarada, não monitorada como máquina; o estado dela é o da aresta WAN e das
   medições de internet. Sem medição, `unknown`; o rótulo diz "provedora".
@@ -431,8 +431,8 @@ falha); senão é `ok`.
 
 ## Renderização no APK
 
-O app é Java puro, sem Gradle e sem AndroidX, com build em `apps/panel/build.py` e testes de
-`javac`/`java` sem emulador (`tests/apps/panel/java/*Probe.java`). Três caminhos foram comparados:
+O app é Java puro, sem Gradle e sem AndroidX, com build em `apps/redemoinho/build.py` e testes de
+`javac`/`java` sem emulador (`tests/apps/redemoinho/java/*Probe.java`). Três caminhos foram comparados:
 
 | critério | Canvas nativo (View) | WebView + SVG/HTML local | imagem gerada no servidor |
 |---|---|---|---|

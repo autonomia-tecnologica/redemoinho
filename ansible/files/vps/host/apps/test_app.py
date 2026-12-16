@@ -140,13 +140,13 @@ def test_api_icon_falls_back_to_the_catalog_name_when_host_differs():
 
 def test_api_item_for_suite_app_keeps_the_deep_link_and_derives_the_icon():
     """Item 184: redemoinho://<slug>; o host do link é o próprio slug."""
-    painel = app.api_item({
-        "name": "painel", "href": "redemoinho://painel", "groups": ["admins"],
-        "label": "Painel", "description": "Painel da casa",
+    entry = app.api_item({
+        "name": "redemoinho", "href": "redemoinho://redemoinho", "groups": ["admins"],
+        "label": "Redemoinho", "description": "App da casa",
     })
-    assert painel == {
-        "name": "painel", "label": "Painel", "description": "Painel da casa",
-        "href": "redemoinho://painel", "icon": None,
+    assert entry == {
+        "name": "redemoinho", "label": "Redemoinho", "description": "App da casa",
+        "href": "redemoinho://redemoinho", "icon": None,
     }
     # App sem ícone no catálogo continua com o deep link e sem ícone.
     assert app.api_item({"name": "lauda", "href": "redemoinho://lauda"})["icon"] is None

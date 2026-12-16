@@ -109,9 +109,9 @@ senha: escuta só em `127.0.0.1` e não aparece o aviso.
 
 ## Pasta dist (/12/2026)
 
-Os APKs da suíte que vão ao celular: `painel.apk`, gerado
+Os APKs da suíte que vão ao celular: `redemoinho.apk`, gerado
 pelo `make apks`, mais o `redemoinho-iconpack.apk` copiado de `brand/dist/android/` no mesmo alvo.
-`apps.apk` e `alertas.apk` saíram do build e do `dist/` (o painel é o único app). Cada
+`apps.apk` e `alertas.apk` saíram do build e do `dist/` (o Redemoinho é o único app). Cada
 `build.py` grava em `dist/` na raiz do repo (saída relativa ao repo, não ao cwd).
 O folder id é `apps` (legado) nos dois nós, com rótulo **Dist**; o caminho do desktop é
 `~/Repos/redemoinho/dist` e o do NAS é `/data/dist`. Não troque o id: é ele que liga os nós. O

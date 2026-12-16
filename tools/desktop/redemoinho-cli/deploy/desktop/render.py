@@ -276,7 +276,7 @@ def _validate_services(services: list, data: dict, names: set[str], hosts: set[s
 
         if exposure == "internal":
             # Interno não tem rota no Caddy, nem forward_auth, nem grant: o serviço só é
-            # consumido no loopback do nó (pelo painel ou por outro serviço local).
+            # consumido no loopback do nó (pelo Redemoinho ou por outro serviço local).
             forbidden = (
                 "login", "host", "gate", "bypass_paths", "header_up", "basic_challenge",
                 "auth_strip_headers", "public_paths", "remote_user_map", "tls", "app",

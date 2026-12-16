@@ -60,13 +60,17 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - A IA não tem acesso solto: lê o repo, não lê o cofre e só publica a pedido, por `redemoinho publish`.
 - Freio é código: deny por padrão, falha fechada, allowlist que só encolhe.
 - Scan de segredo no commit e de PII no push; o achado diz onde, nunca o valor.
-- Monitoramento nunca depende de SSH: agente por máquina, central na API do painel e aviso pelo ntfy.
+- Monitoramento nunca depende de SSH: agente por máquina, central na API do Redemoinho e aviso pelo ntfy.
 - Toda ação com efeito mostra o que muda, o risco e como voltar; risco aceito fica registrado.
 
 ## Sessão de IA e harness
 
 - A forma padrão de estruturar ação e decisão é a **Fila** da sessão no `redemoinho backlog`: decisão,
   comando e diff vão para a Fila, sempre, nunca soltos no chat. O backlog é o banco de tarefas.
+- São da pessoa: segurança, estrutura de pastas, comandos da CLI, dependência externa, o irreversível,
+  gasto e publicação. O resto da arquitetura a IA decide, registra em uma linha e segue.
+- O que nasce novo nasce na instância e só vai a público quando a pessoa avisa; conserto do que ela já
+  usa do repo é feito no repo.
 - As regras são o conjunto de decisões em `redemoinho decisions`; consulte o estado completo antes
   de trabalhar.
 - O `HARNESS.md` não existe mais: o harness instalado guarda só `enforced.yaml` e `source.json`, sem
@@ -89,13 +93,17 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - Merge, deploy e acesso remoto são da pessoa; a pedido dela, a IA envia branch e abre PR com
   `redemoinho publish`.
 
-## Atchi
+## Aplicativo Redemoinho e Atchi
 
-- Proposta de assistente pessoal: um classificador escolhe entre ações pré-definidas, e o código executa.
-- Ainda não está pronto; é resquício do antigo AT, mantido para resolver depois.
+- Um aplicativo só no celular, o Redemoinho: gestão da rede e assistente pessoal.
+- O servidor dele é a API do Redemoinho, em `api.<dominio>`, a API principal da casa.
+- A navegação aceita área nova; não depende de uma barra fixa de abas.
+- O Atchi é o assistente dentro do aplicativo: um classificador escolhe entre ações pré-definidas e o
+  código executa. Sem LLM generativa.
 - Jev é o classificador padrão (risco aceito: a frase sai da rede); modelo local é teste posterior.
-- Módulo separado, usado pela CLI, por aplicativo (texto e voz) e pela web; transcrição no servidor próprio.
-- Sem LLM generativa por padrão.
+- Primeira versão, só por texto: lembrete, compromisso, aniversário e alarme que toca no aparelho.
+- Depois: voz com transcrição no servidor próprio, modo aprendizado, CLI e web.
+- Ainda não está pronto; o código em `tools/desktop/atchi/` é resquício do antigo AT.
 
 ## Operação
 
@@ -103,7 +111,7 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - Commit termina com `AI Generated`, sem coautoria de ferramenta.
 - Arquivo-fonte até 600 linhas; acima disso, quebre em módulos.
 - `make lint`, `make test` e `make check` são a validação; a CI roda a mesma sequência.
-- Decisão nova entra primeiro no JSONL; documento é atualizado depois.
+- Só vira decisão o que a pessoa disser que é regra; ela entra primeiro no JSONL e o documento depois.
 - Decisão nova ou alterada muda o JSONL no mesmo commit; pasta, dono ou dívida que não altera decisão fica no código, teste e doc.
 - O projeto é modelo de referência, não produto: não guarda código de transição suave e atualizar
   pode quebrar o uso.

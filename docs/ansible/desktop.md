@@ -3,7 +3,7 @@
 O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Pela decisão do arquiteto (`docs/architecture.md`),
 o desktop não roda Caddy: a entrada da rede é o Caddy do NAS, e a alternativa cai na VPS. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
 `radicale.` (Radicale), `syncthing.` (Syncthing), `vault.` (Vaultwarden), `languagetool.` e `adguard.` pelo próprio Caddy (`desktop-nas.caddy`,
-`caddy-sync --node nas`). O `map.` saiu: o mapa vira tela do painel. Os hosts de mídia vêm do catálogo extra (`extras/media/services.yaml`) pelo mesmo
+`caddy-sync --node nas`). O `map.` saiu: o mapa vira tela do Redemoinho. Os hosts de mídia vêm do catálogo extra (`extras/media/services.yaml`) pelo mesmo
 render, com `--extra-catalog`. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `ansible/files/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
@@ -30,10 +30,10 @@ role `admin_user` migra a conta antiga do host_vars e grava o hostname/Tailscale
   (`1106:3483`) no `vfio-pci`; não é aplicado sozinho (comando na seção "IOMMU e passthrough da VL805").
 - `systemd/caddy-sync.{service,timer}`: roda o `caddy-sync.sh` a cada 2 min, no usuário. O unit é instalado no
   NAS com `--node nas` (drop-in `ansible/files/nas/`); o desktop não o usa.
-- `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (central do painel por mTLS e
+- `bin/alerts-daemon.py` + `systemd/alerts-daemon.service`: daemon de alertas no usuário (central do Redemoinho por mTLS e
   tópico de fora, em `notify-send`, sem SSH; seção abaixo).
 - `systemd/agent-heartbeat.{service,timer}`: agente de monitoramento do desktop; a cada 5 min publica heartbeat na
-  central (`apps/panel/agent/agent.py`, seção "Daemon de alertas").
+  central (`apps/redemoinho/agent/agent.py`, seção "Daemon de alertas").
 - `systemd/backup-mount.service`: monta o HD de backup do NAS (`/mnt/Backup` lá) em `/mnt/Backup` aqui, por sshfs.
 - `systemd/spotdl-meta.service`: o `download-spotdl.py --meta 500` de `instance/tools/music/`, que completa
   cada década do ranking de música até 500 faixas com áudio; sai com 0 na meta ou em 3 rodadas vazias.
@@ -55,7 +55,7 @@ O container do Caddy (compose, Dockerfile) é de `services/nas/caddy/` e roda no
 **lê** o `services.yaml` daqui (um sentido: `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py` gera a policy, os
 grants, o `extra-records.json`, o `apps.json` e o `internal.caddy`). Nenhum script desta pasta importa nada de
 `ansible/files/vps/`: o único contato é ler `ansible/files/vps/people.yaml` como dado (grupos e tags), e o
-daemon de alertas não fala com a VPS (lê a central do painel no NAS e o tópico de fora; o backup, que fala por SSH, roda no NAS).
+daemon de alertas não fala com a VPS (lê a central do Redemoinho no NAS e o tópico de fora; o backup, que fala por SSH, roda no NAS).
 
 ## IOMMU e passthrough da VL805
 
@@ -172,11 +172,11 @@ descrição, a restauração e o ensaio, ver `docs/services/backup.md`, seção 
 Monitoramento nunca depende de SSH (`sec-094`): nenhum daemon desta seção chama o cliente SSH nem usa chave SSH, e o
 freio `tests/test_ssh_usage.py` reprova se voltar a usar. O desenho tem três peças:
 
-- **Agente** (`apps/panel/agent/agent.py`, unit `agent-heartbeat.{service,timer}`): a cada 5 min publica heartbeat e
-  um estado curto (uptime, carga, uso do disco raiz e units com falha) em `POST /api/heartbeat` da API do painel, com
-  certificado próprio (CN `painel-agent-desktop`). NAS e VPS rodam o mesmo agente (units em
+- **Agente** (`apps/redemoinho/agent/agent.py`, unit `agent-heartbeat.{service,timer}`): a cada 5 min publica heartbeat e
+  um estado curto (uptime, carga, uso do disco raiz e units com falha) em `POST /api/heartbeat` da API do Redemoinho, com
+  certificado próprio (CN `redemoinho-agent-desktop`). NAS e VPS rodam o mesmo agente (units em
   `ansible/files/nas/systemd/` e `ansible/files/vps/cloud-init/units/`).
-- **Central** (API do painel no NAS, `docs/ansible/vps/host/panel.md`): guarda o último heartbeat de cada máquina e,
+- **Central** (API do Redemoinho no NAS, `docs/ansible/vps/host/api.md`): guarda o último heartbeat de cada máquina e,
   sem heartbeat há 15 min de uma máquina declarada, publica "Agente <máquina> sem sinal" no ntfy da casa; na volta,
   "Agente <máquina> voltou". O aviso volta ao histórico da central, que o celular e este daemon leem.
 - **Daemon** (`bin/alerts-daemon.py`, Python stdlib, unit `--user` `alerts-daemon.service`, `Restart=always`): lê a
@@ -199,12 +199,12 @@ Configuração (fora do repo, no usuário):
 
 | arquivo | conteúdo |
 |---|---|
-| `~/.config/alerts-daemon/url` | `https://painel.<dominio>` |
+| `~/.config/alerts-daemon/url` | `https://api.<dominio>` |
 | `~/.config/alerts-daemon/client.pem`, `client.key` (0600) | certificado de aparelho do desktop (CN `desktop-alertas`), só leitura |
-| `~/.config/redemoinho-agent/url` | `https://painel.<dominio>` |
-| `~/.config/redemoinho-agent/agent.pem`, `agent.key` (0600) | certificado de agente (CN `painel-agent-desktop`) |
+| `~/.config/redemoinho-agent/url` | `https://api.<dominio>` |
+| `~/.config/redemoinho-agent/agent.pem`, `agent.key` (0600) | certificado de agente (CN `redemoinho-agent-desktop`) |
 
-Os dois certificados saem da CA do painel no desktop, com a chave gerada aqui (o comando está em
+Os dois certificados saem da CA do Redemoinho no desktop, com a chave gerada aqui (o comando está em
 `docs/services/ntfy.md`, seção "Agentes e vigia central"). O token antigo `desktop` do ntfy não é mais usado: revogue
 (`ntfy user del desktop`) depois de o daemon novo estar no ar.
 
@@ -216,7 +216,7 @@ Instalar (usuário, sem root):
     systemctl --user enable --now alerts-daemon.service agent-heartbeat.timer
 
 Ver: `systemctl --user status alerts-daemon.service`, `journalctl --user -u alerts-daemon.service` e
-`python3 ~/Repos/redemoinho/apps/panel/agent/agent.py --dry-run` (mostra o estado, não envia).
+`python3 ~/Repos/redemoinho/apps/redemoinho/agent/agent.py --dry-run` (mostra o estado, não envia).
 
 Os checks do antigo `vps-monitor` (health, certificado, nó homedesktop, disco da VPS) saíram com o script; viram
 monitores do Uptime Kuma (`services/nas/uptime-kuma/`).
@@ -375,7 +375,7 @@ console para o gamer, rode `sudo passwd gamer` depois.
 O script compara unit e wrapper com o repo: mudou um deles, ele volta no plano.
 Depois de instalar a mudança com a sessão ativa, `sudo systemctl restart
 gamer-session.service`. A config do Sunshine (`apps.json`, `sunshine.conf`) é
-instalada só na primeira vez; depois dela, quem manda é a home do gamer (o painel
+instalada só na primeira vez; depois dela, quem manda é a home do gamer (o Redemoinho
 web edita). A sessão sobe no boot; para economizar GPU, `sudo systemctl disable
 gamer-session.service` e `sudo systemctl start gamer-session.service` quando for
 jogar. Depois:

@@ -73,10 +73,10 @@
         nas_enabled: true
       tags: [always]
 
-    - name: API do painel no NAS (arch-135)
+    - name: API do Redemoinho no NAS (arch-135)
       ansible.builtin.include_role:
-        name: panel
-      tags: [panel]
+        name: api
+      tags: [api]
 
     - name: NUT do nobreak, desligado por padrao
       ansible.builtin.include_role:
