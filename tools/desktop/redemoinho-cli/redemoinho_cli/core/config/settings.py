@@ -10,7 +10,7 @@ from redemoinho_cli.base import paths
 from redemoinho_cli.base.i18n import t
 from redemoinho_cli.core.ai_env import render as ai_env_render
 from redemoinho_cli.core.ai_env import rules as ai_env
-from redemoinho_cli.core.config import profiles, store
+from redemoinho_cli.core.config import profiles, store, tool_memory
 
 BASE = Path(__file__).resolve().parents[3]   # CLI root
 
@@ -80,17 +80,23 @@ def _set_hook_command(settings, command):
     return settings
 
 
+def enforce_tool_memory(values, harness="claude"):
+    """Force the tool's own memory off on a settings dict (decision har-202); a profile cannot turn it on."""
+    values.update(tool_memory.memory_off(harness))
+    return values
+
+
 def security_base_settings():
-    """Gate settings plus the AI environment rules (`docs/harness/environment.json`), every tool's
-    exceptions and permissions in one place. A source that cannot be read stops the render: a half-applied
-    policy is worse than none."""
+    """Gate settings plus the AI environment rules (`docs/harness/environment.json` and
+    `instance/harness/environment.json`), every tool's exceptions and permissions in one place. A source
+    that cannot be read stops the render: a half-applied policy is worse than none."""
     settings = _gate_base_settings()
     try:
         rules = ai_env.effective_rules(ai_env.repo_root(), "claude")
         ai_env_render.merge_fragment(settings, ai_env_render.claude_fragment(rules))
     except ai_env.EnvError as error:
         raise store.SettingsError(str(error))
-    return settings
+    return enforce_tool_memory(settings, "claude")
 
 
 def _gate_base_settings():
@@ -187,6 +193,7 @@ def expected_profile_settings(name=None):
     if _has_settings_flag(profiles.profile_command(name)):
         return None
     settings = _merge_settings(security_base_settings(), profiles.profile_settings(name) or {})
+    enforce_tool_memory(settings, profiles.profile_harness(name))
     validate_settings(settings, name)
     return settings
 

@@ -25,6 +25,7 @@ BUILTIN_DENY = (
     "Bash(redemoinho harness approve:*)",
     "Bash(redemoinho harness reject:*)",
     "Edit(./docs/harness/environment.json)",
+    "Edit(./instance/harness/environment*.json)",
 )
 # Hosts of credentials that the sandbox hides: a sandboxed run of these fails with "not logged in".
 CREDENTIAL_GIT = ("push", "pull", "fetch", "clone", "ls-remote")

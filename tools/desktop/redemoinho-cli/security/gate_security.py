@@ -22,8 +22,17 @@ from gate_common import (
 
 _MUTATING = re.compile(
     r"(>|\btee\b|\bmv\b|\bcp\b|\brm\b|\bln\b|\bsed\s+(-\S*\s+)*-\S*i|\bchmod\b|\bchown\b|"
-    r"\btouch\b|\binstall\b|\bdd\b|\btruncate\b|\brsync\b|\bmkdir\b|\bgit\s+config\b|"
+    r"\btouch\b|\binstall\b|\bdd\b|\btruncate\b|\brsync\b|\bmkdir\b|\bunlink\b|"
+    r"\bgit\s+(?:config|checkout|restore|reset|apply)\b|"
     r"\bsystemctl\b|\bpython3?\b|\bperl\b|\bruby\b|\bnode\b)")
+
+# The rule sources are the person's: the session proposes through the CLI but never writes them.
+_ENVIRONMENT_FILE = re.compile(
+    r"(?:^|[\s'\"=(/<>|;&)\]])(?:\./)?docs/harness/environment\.json(?![\w.-])"
+    r"|(?:^|[\s'\"=(/<>|;&)\]])(?:\./)?instance/harness/environment[^/\s'\"`;|&()<>]*\.json(?![\w.-])")
+ENVIRONMENT_REASON = ("escrita nas fontes de regras do ambiente de IA negada: "
+                      "docs/harness/environment.json e instance/harness/environment*.json são da pessoa "
+                      "(`redemoinho harness approve`); a sessão propõe")
 
 
 # `git push` is already denied by permission; this only makes the denial name the approved way (har-187).
@@ -80,6 +89,8 @@ def security_check(data, directory):
             for pattern in brakes:
                 if _mention(command, pattern):
                     return f"escrita em {_base(pattern)} negada: é um freio do ambiente (F12); a pessoa altera fora da sessão"
+            if _ENVIRONMENT_FILE.search(command):
+                return ENVIRONMENT_REASON
         if _GIT_PUSH.search(command):
             return PUSH_REASON
         return None
@@ -98,6 +109,8 @@ def security_check(data, directory):
             for pattern in brakes:
                 if _inside(path, _abs(pattern)):
                     return f"escrita em {_base(pattern)} negada: é um freio do ambiente (F12)"
+            if _ENVIRONMENT_FILE.search(path.replace(os.sep, "/")):
+                return ENVIRONMENT_REASON
     return None
 
 
