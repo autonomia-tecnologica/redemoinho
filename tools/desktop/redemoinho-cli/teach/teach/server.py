@@ -352,40 +352,40 @@ class Shared:
         self.sway(f'focus output {self.cfg["window"]["work_output"]}')
         self.board_hidden = True
 
-    STUDY_TITLE = "guia de estudo"  # the title ends with this (see script.render_study_html)
+    ARTICLE_TITLE = "artigo"  # the title ends with this (see script.render_article_html)
 
-    def start_study(self) -> bool:
-        """Opens the lesson's study guide in its own window; False when there is none to show."""
-        if not self.cfg.get("window", {}).get("study_guide", True) or not self.lesson:
+    def start_article(self) -> bool:
+        """Opens the lesson's article in its own window; False when there is none to show."""
+        if not self.cfg.get("window", {}).get("article", True) or not self.lesson:
             return False
-        source = config.scripts_dir(self.cfg) / self.lesson / "study.md"
+        source = config.scripts_dir(self.cfg) / self.lesson / "texto.md"
         try:
             lesson = json.loads((source.parent / "lesson.json").read_text(encoding="utf-8"))
-            source = source.parent / str(lesson.get("study") or "study.md")
+            source = source.parent / str(lesson.get("article") or "texto.md")
         except (OSError, json.JSONDecodeError):
             lesson = None
         if not source.is_file():
             return False
         from teach import script
 
-        page = config.CACHE / "study-guide.html"
+        page = config.CACHE / "article.html"
         try:
             config.CACHE.mkdir(parents=True, exist_ok=True)
             page.write_text(
-                script.render_study_html(source.read_text(encoding="utf-8"), lesson),
+                script.render_article_html(source.read_text(encoding="utf-8"), lesson),
                 encoding="utf-8",
             )
         except (OSError, RuntimeError) as exc:
-            print(f"[teach-helper] guia de estudo: {exc}", flush=True)
+            print(f"[teach-helper] article: {exc}", flush=True)
             return False
-        profile = config.CACHE / "chromium-study"
+        profile = config.CACHE / "chromium-article"
         if chromium_running(profile):
             return True
         binary = shutil.which(self.cfg["board"].get("chromium", "chromium"))
         if not binary:
             return False
         profile.mkdir(parents=True, exist_ok=True)
-        with (config.CACHE / "study.log").open("ab") as out:
+        with (config.CACHE / "article.log").open("ab") as out:
             subprocess.Popen(
                 [
                     binary,
@@ -402,9 +402,9 @@ class Shared:
             )
         return True
 
-    def place_windows(self, study: bool = False) -> None:
-        """Board alone on the work monitor; OBS on the result monitor, with the study guide beside
-        it (OBS on the left, the guide on the right) when there is one."""
+    def place_windows(self, article: bool = False) -> None:
+        """Board alone on the work monitor; OBS on the result monitor, with the article beside
+        it (OBS on the left, the article on the right) when there is one."""
         if not shutil.which("swaymsg"):
             return
         work = self.cfg["window"]["work_output"]
@@ -412,12 +412,12 @@ class Shared:
         time.sleep(1.0)
         obs = '[app_id="com.obsproject.Studio"]'
         self.sway(f"{obs} move container to output {result}")
-        if study:
+        if article:
             self.sway(f"{obs} fullscreen disable")
-            time.sleep(0.5)  # the guide window needs a moment to exist
-            guide = f'[title=".*{self.STUDY_TITLE}$"]'
-            self.sway(f"{guide} move container to output {result}")
-            self.sway(f"{guide} fullscreen disable")
+            time.sleep(0.5)  # the article window needs a moment to exist
+            window = f'[title=".*{self.ARTICLE_TITLE}$"]'
+            self.sway(f"{window} move container to output {result}")
+            self.sway(f"{window} fullscreen disable")
         else:
             self.sway(f"{obs} fullscreen enable")
         self.sway(f'[title="{self.cfg["board"]["title"]}"] move container to output {work}')
@@ -460,7 +460,7 @@ class Shared:
             except ObsError as exc:
                 print(f"[teach-helper] program scene in OBS: {exc}", flush=True)
             self.start_board()
-            self.place_windows(study=self.start_study())
+            self.place_windows(article=self.start_article())
             self.mode = "draw"
             self.transition += 1
             self.version += 1
@@ -495,7 +495,7 @@ class Shared:
                     self.board_proc.kill()
                 self.board_proc = None
             close_chromium(config.expand(self.cfg["board"]["user_data_dir"]))
-            close_chromium(config.CACHE / "chromium-study")
+            close_chromium(config.CACHE / "chromium-article")
             if self.obs_owned and self.obs_proc is not None:
                 self.obs_proc.terminate()
                 try:

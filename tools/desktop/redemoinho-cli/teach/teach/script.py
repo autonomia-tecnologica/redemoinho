@@ -26,7 +26,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from teach.script_style import CSS, STUDY_CSS
+from teach.script_style import ARTICLE_CSS, CSS
 from teach import config
 from teach import media as media_pool
 
@@ -332,13 +332,13 @@ def render_html(blocks: list[dict], lesson: dict | None) -> str:
     )
 
 
-def study_path(path: Path) -> Path:
+def article_path(path: Path) -> Path:
     lesson = load_lesson(path) or {}
-    return path.parent / str(lesson.get("study") or "study.md")
+    return path.parent / str(lesson.get("article") or "texto.md")
 
 
-def render_study_html(text: str, lesson: dict | None) -> str:
-    """The study guide, same look as the roteiro, no page limit."""
+def render_article_html(text: str, lesson: dict | None) -> str:
+    """The article, same look as the roteiro, no page limit."""
     try:
         import markdown
 
@@ -346,27 +346,26 @@ def render_study_html(text: str, lesson: dict | None) -> str:
     except ImportError:
         pandoc = shutil.which("pandoc")
         if not pandoc:
-            raise RuntimeError("precisa do módulo python `markdown` ou do `pandoc` para o guia")
+            raise RuntimeError("precisa do módulo python `markdown` ou do `pandoc` para o artigo")
         body = subprocess.run(
             [pandoc, "-f", "gfm", "-t", "html"], input=text, capture_output=True, text=True, check=True
         ).stdout
-    body = body.replace("<strong>[confirmar", '<strong class="todo">[confirmar')
-    title = html.escape((lesson or {}).get("title", "Guia de estudo"))
-    css = (CSS + STUDY_CSS).replace("@FONT@", FONT.as_uri())
+    title = html.escape((lesson or {}).get("title", "Aula"))
+    css = (CSS + ARTICLE_CSS).replace("@FONT@", FONT.as_uri())
     return (
         '<!doctype html><html lang="pt-BR"><meta charset="utf-8">'
-        f"<title>{title}: guia de estudo</title><style>{css}</style><body>{body}</body></html>"
+        f"<title>{title}: artigo</title><style>{css}</style><body>{body}</body></html>"
     )
 
 
-def _print_study(path: Path) -> int:
-    source = study_path(path)
+def _print_article(path: Path) -> int:
+    source = article_path(path)
     if not source.is_file():
-        print(f"guia de estudo não encontrado: {source}", file=sys.stderr)
+        print(f"artigo não encontrado: {source}", file=sys.stderr)
         return 1
     html_path = source.with_suffix(".print.html")
     html_path.write_text(
-        render_study_html(source.read_text(encoding="utf-8"), load_lesson(path)), encoding="utf-8"
+        render_article_html(source.read_text(encoding="utf-8"), load_lesson(path)), encoding="utf-8"
     )
     return _chromium_pdf(html_path, source.with_suffix(".pdf"), limit=None)
 
@@ -408,9 +407,9 @@ def _chromium_pdf(html_path: Path, pdf_path: Path, limit: int | None) -> int:
     return 0
 
 
-def _print_pdf(path: Path, study: bool = False) -> int:
-    if study:
-        return _print_study(path)
+def _print_pdf(path: Path, article: bool = False) -> int:
+    if article:
+        return _print_article(path)
     errors, warnings, stats = check_text(path)
     print_report(path, errors, warnings, stats)
     if errors:
@@ -426,7 +425,7 @@ def _print_pdf(path: Path, study: bool = False) -> int:
 
 def create_lesson(title: str, description: str = "", slug: str = "") -> tuple[Path, Path]:
     """`teach new`: a folder with a lesson.json (name and description) and nothing else.
-    The roteiro and the study guide are added later, only if the video needs them."""
+    The roteiro and the article are added later, only if the video needs them."""
     title = title.strip()
     if not title:
         raise RuntimeError("a lesson precisa de um título")
@@ -489,7 +488,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
 
 def cmd_print(args: argparse.Namespace) -> int:
-    return _print_pdf(resolve_path(args.path), getattr(args, "study", False))
+    return _print_pdf(resolve_path(args.path), getattr(args, "article", False))
 
 
 def open_in_default_browser(path: Path) -> bool:
@@ -518,11 +517,11 @@ def open_in_default_browser(path: Path) -> bool:
 
 def cmd_open(args: argparse.Namespace) -> int:
     path = resolve_path(args.path)
-    study = getattr(args, "study", False)
-    result = _print_pdf(path, study)
+    article = getattr(args, "article", False)
+    result = _print_pdf(path, article)
     if result != 0:
         return result
-    pdf_path = (study_path(path) if study else path).with_suffix(".pdf")
+    pdf_path = (article_path(path) if article else path).with_suffix(".pdf")
     if open_in_default_browser(pdf_path):
         print(f"aberto: {pdf_path}")
     else:

@@ -62,9 +62,9 @@ então a mudança de repositório é mover a pasta e apontá-la no `commands.jso
 ## Monitores e janelas
 
 O `start` põe a lousa em tela cheia no monitor de trabalho (`window.work_output`, DP-2). No monitor do
-resultado (`window.result_output`, DP-1), o OBS fica à esquerda e, **se a lesson tem `study.md`**, o guia
-de estudo abre à direita, lado a lado. Sem guia, o OBS ocupa a tela toda. `window.study_guide: false` no
-`config.json` desliga o guia. A câmera não aparece na lousa: ela é uma fonte do OBS, e o dispositivo de
+resultado (`window.result_output`, DP-1), o OBS fica à esquerda e, **se a lesson tem `texto.md`**, o
+artigo abre à direita, lado a lado. Sem artigo, o OBS ocupa a tela toda. `window.article: false` no
+`config.json` desliga o artigo. A câmera não aparece na lousa: ela é uma fonte do OBS, e o dispositivo de
 vídeo não pode ser aberto por dois programas ao mesmo tempo.
 
 ## Conferir o áudio de uma gravação
@@ -84,10 +84,10 @@ redemoinho teach start Introdução
 
 Uma lesson é só uma pasta em `scripts/` com um `lesson.json`: o título e uma descrição que nasce
 vazia. A CLI não gera texto; a descrição pode ser preenchida depois (`-d` na criação, ou pela sessão
-de IA a partir do que foi dito no vídeo), e nada depende dela. **Roteiro e guia
-de estudo são opcionais**: para um vídeo livre, como uma introdução, nada mais é preciso, e as
-gravações já têm pasta própria. Se o vídeo pedir pontos para lembrar, `redemoinho teach script new
-introducao` acrescenta o `script.md` depois; o guia de estudo pode vir depois do vídeo.
+de IA a partir do que foi dito no vídeo), e nada depende dela. **Roteiro e artigo são opcionais**:
+para um vídeo livre, como uma introdução, nada mais é preciso, e as gravações já têm pasta própria.
+Se o vídeo pedir pontos para lembrar, `redemoinho teach script new introducao` acrescenta o
+`script.md` depois.
 
 ## Começar
 
@@ -208,7 +208,7 @@ com a data e a hora no nome (`AAAA-MM-DD HH-MM-SS.mp4`), um por gravação.
 `Ctrl+Shift+Enter` pausa a gravação, não a aula; use quando precisar resolver
 algo sem gravar.
 
-Para fechar a lousa, o guia de estudo e o OBS que a ferramenta abriu:
+Para fechar a lousa, o artigo e o OBS que a ferramenta abriu:
 
 ```sh
 redemoinho teach stop
@@ -220,8 +220,7 @@ O harness completo está em `teach/script/harness.md`. O roteiro é um markdown 
 bonito, em sans serif (até 2 páginas). Só bloco (`x`) e tópico (`x.x`) levam número. Cada bullet é
 uma frase técnica, com uma frase `ELI5:` opcional logo abaixo (só em aula complexa); datas e pessoas entram na frase técnica. Mídias aparecem só
 numa caixa `> Mídias:` no fim do tópico, para lembrar que existem, sem dizer quando mostrar. O
-roteiro manda e o guia de estudo (`study.md`, técnico e completo) o segue, com os mesmos
-nomes de tópico, sem numeração casada.
+artigo da aula é o `texto.md`, em prosa.
 
 ```md
 # 1. Bloco
@@ -235,7 +234,7 @@ nomes de tópico, sem numeração casada.
 Comandos:
 
 ```sh
-redemoinho teach script print --study scripts/minha-aula/script.md   # guia de estudo em PDF
+redemoinho teach script print --article scripts/minha-aula/script.md   # artigo em PDF
 redemoinho teach script new minha-aula
 redemoinho teach script check scripts/minha-aula/script.md
 redemoinho teach script print scripts/minha-aula/script.md

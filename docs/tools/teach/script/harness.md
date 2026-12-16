@@ -6,8 +6,8 @@ modelo de texto para copiar. É o contrato do que serve e do que não serve.
 ## A regra que manda em todas
 
 O roteiro é um **markdown curto**, impresso como uma folha A4 **bonita, em fonte sem serifa** (até
-2 páginas), para a pessoa focar no conteúdo. Ele não mostra o que fazer em cena e não é o guia de
-estudo: é o lembrete do que ele estudou **e de como quer contar**.
+2 páginas), para a pessoa focar no conteúdo. Ele não mostra o que fazer em cena e não é o artigo:
+é o lembrete do que ele estudou **e de como quer contar**.
 
 Estrutura (só `x` e `x.x` levam número):
 
@@ -206,31 +206,15 @@ animação ficam em `anim/` dentro da pasta da lesson, na instância, e são ser
 O `lesson.json` declara o stage e lista `anim:<id>` em `assets`. Animação é determinística, usa
 seed e aceita `?t=` para congelar frame, com z-fight conferido por frame.
 
-## Guia de estudo e roteiro
+## Artigo
 
-Cada lesson tem um `study.md` ao lado do roteiro (`"study"` no `lesson.json`). **Quem manda é o
-roteiro; o guia o segue.** A cadeia é:
-
-1. **O roteiro** (`script.md`) define o que vai no vídeo e o tom: cada ponto é uma frase técnica
-   curta e uma frase ELI5 (público leigo: uma imagem e uma frase por conceito, sem fórmula).
-2. **O guia de estudo** (`study.md`) explica, com rigor, cada ponto do roteiro. É o que a pessoa lê
-   **antes** de gravar. É para ele, técnico e completo, sem limite de páginas.
-
-O guia **não é casado pau a pau** com o roteiro: usa os mesmos blocos e os mesmos nomes de tópico, na
-mesma ordem, **sem numeração**. O roteiro nunca tem mais do que o guia sustenta; o guia pode ter mais
-(o que a pessoa precisa saber para não errar), e isso fica numa seção final **Fora do roteiro**, que
-ele pode apagar. Regras do guia:
-
-- Cada tópico do roteiro tem uma seção no guia, com o mesmo nome.
-- Datas e pessoas moram **dentro do tópico** a que pertencem, como no roteiro; não há tabela solta.
-- Número, data e nome conferidos (conta rodada ou fonte); o que não deu para conferir leva **[confirmar]**.
-- Nada de pesquisa só para enfeitar: ponto sem fonte conferida fica com a ideia, sem citar origem.
-- No fim, o guia lista o que o roteiro cobre e ele não consegue sustentar, para a pessoa decidir.
+Cada lesson pode ter um `texto.md` ao lado do roteiro (outro nome em `"article"` no `lesson.json`): o
+artigo da aula, em prosa. É ele que o `start` abre ao lado do OBS.
 
 ## Publicação e impressão
 
 Cada lesson se publica em **markdown e PDF**: `script.md` e `script.pdf` (roteiro, até 2 páginas) e
-`study.md` e `study.pdf` (guia de estudo, sem limite), com o mesmo visual (sans serif, roxo do
+`texto.md` e `texto.pdf` (artigo, sem limite), com o mesmo visual (sans serif, roxo do
 Autonomia). Para impressora preto e branco, as cores são escuras (texto e linhas em roxo escuro,
 cinza equivalente de 40% ou menos); fundos claros são só enfeite e as caixas se distinguem pela borda
 (contínua para mídias, tracejada para lembretes) e pelo rótulo, nunca só pela cor.
@@ -244,9 +228,8 @@ redemoinho teach script open
 
 O `check` confere o formato do roteiro (acima). O `open` gera o PDF (chromium) e abre; `print` só gera.
 
-## Roteiro e guia são opcionais
+## Roteiro e artigo são opcionais
 
 Uma lesson nasce com `redemoinho teach new "<título>"` e só precisa do `lesson.json`; a descrição nasce vazia e é opcional (a CLI não gera texto).
-As regras deste documento (formato do roteiro, 2 páginas, guia que segue o roteiro) valem **quando
-existe um `script.md`**; um vídeo livre não é obrigado a ter roteiro nem guia. O guia de estudo
-também pode ser escrito depois do vídeo, a partir do que foi dito.
+As regras deste documento (formato do roteiro, 2 páginas) valem **quando existe um `script.md`**;
+um vídeo livre não é obrigado a ter roteiro nem artigo.

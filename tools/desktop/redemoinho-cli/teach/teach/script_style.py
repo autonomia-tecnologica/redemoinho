@@ -1,4 +1,4 @@
-"""Print styles of the roteiro and the study guide (A4, sans serif, safe in black and white)."""
+"""Print styles of the roteiro and the article (A4, sans serif, safe in black and white)."""
 
 CSS = """
 @font-face { font-family: "Quicksand"; src: url("@FONT@"); font-weight: 300 700; }
@@ -46,7 +46,7 @@ code { font: 8.4pt "JetBrains Mono", "DejaVu Sans Mono", monospace; background: 
   border: .7pt solid #6d28d9; padding: 0 4pt; border-radius: 4pt; }
 """
 
-STUDY_CSS = """
+ARTICLE_CSS = """
 @page { size: A4; margin: 15mm 16mm 16mm; }
 html { font-size: 10pt; line-height: 1.45; }
 h1 { font: 700 21pt/1.15 "Quicksand", sans-serif; color: #2e1065; margin: 0 0 4pt;
@@ -65,7 +65,6 @@ blockquote { margin: 8pt 0 10pt; padding: 6pt 10pt; border-left: 3pt solid #6d28
   border-left-width: 3pt; border-radius: 5pt; background: #f5f3ff; break-inside: avoid; }
 blockquote p { margin: 0; }
 a { color: #4c1d95; text-decoration: underline; }
-strong.todo { color: #7c2d12; border: .7pt dashed #7c2d12; padding: 0 3pt; border-radius: 3pt; }
 pre { background: #f6f4fc; border: .9pt solid #6d28d9; border-radius: 5pt; padding: 6pt 8pt;
   font: 8.3pt/1.4 "JetBrains Mono", "DejaVu Sans Mono", monospace; white-space: pre-wrap;
   break-inside: avoid; margin: 4pt 0 7pt; }
