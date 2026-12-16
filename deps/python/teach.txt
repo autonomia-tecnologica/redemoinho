@@ -1,0 +1,6 @@
+# Transcrição de legendas do `redemoinho teach` (`tools/desktop/redemoinho-cli/teach/post/subtitles.py`).
+# Pacote de pip, não do Arch: faster-whisper não está no repositório oficial.
+# Instale num ambiente isolado, sem root, e aponte `whisper_python` no config.json:
+#   python3 -m venv ~/.local/share/redemoinho/teach-env && ~/.local/share/redemoinho/teach-env/bin/pip install -r deps/python/teach.txt
+# Transcrição de áudio local com faster-whisper (MIT).
+faster-whisper==1.2.1
