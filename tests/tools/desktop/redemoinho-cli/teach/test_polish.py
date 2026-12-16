@@ -1,3 +1,5 @@
+import json
+import xml.etree.ElementTree as ET
 import importlib.util
 from pathlib import Path
 
@@ -51,3 +53,15 @@ def test_projeto_aponta_para_a_gravacao_e_corta_os_trechos(monkeypatch):
     assert "kdenlive:audio_track" in xml  # a trilha de áudio é declarada como áudio
     assert '<track hide="video" producer="playlist1"/>' in xml
     assert "vidstab" not in xml and "loudnorm" not in xml  # projeto não carrega filtro
+
+
+def test_projeto_agrupa_video_e_audio_e_a_vinheta_sai_inteira(monkeypatch):
+    monkeypatch.setattr(polish, "duration_of", lambda path: 4.0 if "vin" in str(path) else 10.0)
+    xml = polish.project_xml("/v/take.mp4", [(1.0, 2.0), (3.0, 3.5)], "/v/vin.mp4", 1920, 1080, 60, 1)
+    root = ET.fromstring(xml)
+    # MLT counts the length in project frames: 4 s at 60 fps, or the Morse of the vignette is cut
+    chain = next(c for c in root.iter("chain") if c.get("id") == "vignette")
+    assert chain.get("out") == "239" and chain.find("property[@name='length']").text == "240"
+    text = next(p.text for p in root.iter("property") if p.get("name", "").endswith(".groups"))
+    pairs = [[leaf["data"] for leaf in group["children"]] for group in json.loads(text)]
+    assert pairs == [["0:0:-1", "1:0:-1"], ["0:240:-1", "1:240:-1"], ["0:300:-1", "1:300:-1"]]
