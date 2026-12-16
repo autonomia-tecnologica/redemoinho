@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-c
 REPO = ROOT.parent.parent.parent
 sys.path.insert(0, str(ROOT))
 from redemoinho_cli.features.backlog import model as sessions  # noqa: E402
+from redemoinho_cli.features.backlog import queue  # noqa: E402
 from redemoinho_cli.features.backlog import runner as core  # noqa: E402
 
 DEMO = {
@@ -44,6 +45,33 @@ ALTERNATIVES = {
               {"name": "para_github", "description": "vai para o GitHub", "argv": ["true"],
                "needs": "destino=github", "label": "Envia ao GitHub"}],
 }
+
+
+PARTS = {"done": "Mudou o arquivo.", "see": "Abra o arquivo.", "consequence": "Só você sabe se serve."}
+
+
+def told(item):
+    """The queue item with the three parts that a new entry needs (`--check`)."""
+    return {**PARTS, **item}
+
+
+def entry_of(state, which):
+    """The queue entry with the id `which`, as the screen lists it."""
+    return next(e for e in queue.entries(state) if e["id"] == which)
+
+
+def plain(sections):
+    """The words of the sections of `tui/text.py`, one row per line."""
+    lines = []
+    for section in sections:
+        lines.append("".join(part[0] for part in section.title))
+        lines += [" ".join(filter(None, [label, "".join(part[0] for part in parts)])) for label, parts in section.rows]
+    return "\n".join(lines)
+
+
+def screen_lines(app):
+    """What the person sees: one string per line of the terminal."""
+    return [strip.text for strip in app.screen._compositor.render_strips()]
 
 
 def write_spec(path, spec):

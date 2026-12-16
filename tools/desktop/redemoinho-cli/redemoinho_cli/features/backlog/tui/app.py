@@ -28,6 +28,7 @@ from textual.widgets import Input, Label, ListItem, ListView, Static, TabbedCont
 from redemoinho_cli.features.backlog import view
 from redemoinho_cli.features.backlog import model as sessions
 from redemoinho_cli.features.backlog.tui import screens as session_ui
+from redemoinho_cli.features.backlog.tui.diff import DiffScreen
 from redemoinho_cli.base.i18n import t
 
 POLL_SECONDS = 1.0
@@ -405,13 +406,13 @@ class BacklogApp(App):
             self.busy = False
 
     def show_diff(self, path, key):
-        """A review's diff in the pager, with the screen suspended; nothing is written or run but git reads."""
-        self.busy = True
-        try:
-            with self.suspend():
-                sessions.show_diff(path, key)
-        finally:
-            self.busy = False
+        """A review's diff in one continuous screen; nothing is written or run but git reads."""
+        found = sessions.read_review(path, key)
+        if found is None:
+            self.notify(t("sessions.problem.unreadable"), severity="error")
+            return
+        review, raw = found
+        self.push_screen(DiffScreen(review["question"], raw, review["paths"], self.st))
 
 
 def run(spaces, start=None, hours=view.STALE_HOURS, show_all=False):

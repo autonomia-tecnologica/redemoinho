@@ -8,6 +8,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from session_fixtures import (  # noqa: E402
     sessions,
+    screen_lines,
     session_app,
     open_session,
     ALTERNATIVES,
@@ -110,9 +111,10 @@ class FollowScreenTest(GatedFixture):
                 self.assertIn("Falhou: eco", head)
                 await pilot.press("tab")                           # open the queue: the decision is locked
                 await pilot.pause(0.3)
-                text = str(app.screen.query_one("#queue-list").children[1].query_one("Static").render())
-                self.assertIn("travada: eco falhou", text)          # it comes after the command it waits for
-                await pilot.press("down", "enter")
+                await pilot.press("down")                          # it comes after the command it waits for
+                await pilot.pause(0.2)
+                self.assertIn("travada: eco falhou", "\n".join(screen_lines(app)))
+                await pilot.press("enter")
                 await pilot.pause(0.2)
                 self.assertEqual(type(app.screen).__name__, "DetailScreen")   # refused to open
 
@@ -192,11 +194,12 @@ class DiscardedTest(SessionFixture):
                 await pilot.pause(0.3)
                 await pilot.press("tab")                              # summary -> queue
                 await pilot.pause(0.3)
-                items = [str(c.query_one("Static").render()) for c in app.screen.query_one("#queue-list").children]
-                self.assertEqual(len(items), 1)                       # the answered decision moved to Done
-                self.assertTrue(any("Envia ao NAS" in i for i in items), items)
+                items = [line for line in screen_lines(app) if line.strip()]
+                self.assertTrue(any("Envia ao NAS" in i and "▶ agora" in i for i in items), items)
+                self.assertFalse(any("Comando  Envia ao GitHub" in i for i in items), items)
+                self.assertEqual([e["id"] if e else None for e in app.screen.rows],
+                                 [None, "para_nas", None, "destino"])           # answered: last, in its own group
                 done = [str(c.query_one("Static").render()) for c in app.screen.query_one("#done-list").children]
-                self.assertTrue(any("Decisão · feito na fila" in d for d in done), done)
-                self.assertFalse(any(i.split("\n")[1].startswith("Envia ao GitHub") for i in items), items)
+                self.assertEqual(len(done), 1)
 
         asyncio.run(drive())

@@ -21,13 +21,16 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   atividade) e as tarefas em duas abas, Refinadas e Não refinadas (itens do backlog por
   prioridade e pilar, com tipo, tamanho, quem está com o item e o que o bloqueia); e a sessão ou o
   detalhe da tarefa. Com um repo só, ou com `--repo`,
-  a tela começa no menu do repo. Dentro da sessão, a primeira aba é Resumo (o que rolou, o que decidir, o que
-  falta rodar, falhas, o próximo item da fila, e "Tudo concluído com sucesso" quando fecha), depois Fila
-  e Feito. Cada item da fila mostra a posição, o tipo (decisão, comando, revisão), o estado (pronto,
-  esperando, feito, falhou), por que está ali, o que vem antes e o que ele destrava; o primeiro item
-  pronto leva `▶ próximo`. Ali ela decide, avalia e roda; Enter num comando abre a saída salva da última
-  execução (stdout e stderr), `i` mostra a descrição e as relações, e `r` roda, depois de confirmar; a
-  sessão nunca executa. A tela se atualiza sozinha enquanto está aberta; quando uma tarefa falha,
+  a tela começa no menu do repo. Dentro da sessão, a primeira aba é Resumo: primeiro o que precisa da
+  pessoa, com a conta e a ordem de leitura, depois o que já foi feito. Depois vêm Fila e Feito.
+- A Fila é uma lista com uma linha por item (posição, tipo, pergunta curta e estado), em três grupos:
+  o que precisa da pessoa, o que espera outro item e o que já foi respondido ou rodado. O item em que ela
+  pode agir leva `▶ agora`; os outros abrem depois dele. O item escolhido aparece inteiro ao lado da lista
+  (embaixo dela no terminal estreito), sempre na mesma ordem: a pergunta, "O que foi feito", "Como ver",
+  "Por que sua opinião importa", a resposta recomendada e as opções. O que é apoio (posição, ligações,
+  fundamento, comando inteiro, caminhos e referência) fica no fim, em "Detalhes". Enter responde ou roda,
+  depois de confirmar; `d` mostra o diff de uma revisão; PgDn e PgUp rolam o texto. A sessão nunca
+  executa. A tela se atualiza sozinha enquanto está aberta; quando uma tarefa falha,
   avisa qual em vermelho e marca a sessão no menu, sem tirar a pessoa da tela em que está.
 - Toda decisão com risco de segurança vira `decision(..., risk="seguranca")`, com a consequência e a
   recomendação: a tela as destaca, e a sessão as põe cedo na fila, salvo quando dependem de um
@@ -97,18 +100,23 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
     {"kind": "review", "key": "diff_role", "question": "O role novo está como você quer?",
      "paths": ["ansible/roles/exemplo/"], "recommended": "aprovar", "risk": "seguranca",
      "basis": "ARCH.md: o trecho que sustenta a recomendação.",
-     "consequence": "O que muda e o risco.", "why": "o resto depende do que você aprovar"},
+     "done": "O que a sessão mudou.", "see": "Por onde começar a ler.",
+     "consequence": "O risco que só você aceita.", "why": "o resto depende do que você aprovar"},
     {"kind": "command", "name": "tarefa", "label": "Roda a tarefa",
      "description": "o que faz, em linguagem simples", "argv": ["comando", "idempotente"],
-     "cwd": "~/Repos/repo"},
+     "done": "O que já está pronto.", "see": "Onde olhar o resultado.",
+     "consequence": "Por que é você que roda.", "cwd": "~/Repos/repo"},
     {"kind": "decision", "key": "revisao", "question": "O resultado do scan está limpo?",
      "options": ["revisei, pode seguir", "parar"], "recommended": "revisei, pode seguir",
      "basis": "ARCH.md: o trecho que sustenta a recomendação.",
+     "done": "O que foi feito até aqui.", "see": "Onde olhar.",
      "risk": "seguranca", "consequence": "O que muda e o risco, em até duas linhas.",
      "after": ["tarefa"]},
     {"kind": "command", "name": "aplica", "label": "Aplica a mudança", "description": "pede senha",
+     "done": "...", "see": "...", "consequence": "...",
      "argv": ["comando", "admin"], "admin": true, "needs": "revisao=revisei, pode seguir"},
     {"kind": "command", "name": "apagar", "label": "Apaga o original", "description": "irreversível",
+     "done": "...", "see": "...", "consequence": "...",
      "argv": ["comando", "destrutivo"], "danger": true, "needs": "diff_role=aprovar"}
   ]
 }
@@ -119,6 +127,13 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 - `queue[]`: a fila, na ordem que a sessão recomenda. Todo item tem `kind` (`decision`, `command` ou
   `review`) e pode ter `why` (por que está nesta posição, em uma frase). Os ids (`key` de decisão e
   revisão, `name` de comando) são únicos na fila inteira.
+- Todo item diz três coisas à pessoa, em linguagem simples e curta: `done` (o que foi feito), `see` (como
+  ver o resultado) e `consequence` (por que a opinião dela importa). `redemoinho backlog --check` recusa
+  item sem uma das três, salvo o que já foi respondido ou rodado. Arquivo antigo, sem elas, ainda abre na
+  tela, que diz "A sessão não disse.".
+- Tamanho máximo, também conferido pelo `--check`, em caracteres: `question` e `label` 90, `done` 280,
+  `see` 200, `consequence` 300, `why` 120, `description` 200, cada opção 100, `summary` 400 no total e
+  cada `done[].text` 200. O que passa disso vai para o fundamento (`basis`) ou para um documento.
 - Ordem: a tela mantém a ordem escrita e só move um item para depois do que ele espera (`requires`,
   `needs`, `after`); ciclo entre qualquer uma das três ligações recusa o arquivo. `redemoinho backlog
   --check` mostra a ordem final; a sessão confere se é a que ela queria.
@@ -137,14 +152,16 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
   `HEAD~1..HEAD`; sem ele, compara o que não foi commitado com o `HEAD`, mais os arquivos novos), `cwd`
   (opcional; padrão: a raiz do checkout), `recommended`, `basis`, `risk`, `consequence`, `after`. As opções são
   fixas: `aprovar` e `pedir mudança`; a resposta vai para `decisoes` como a de uma decisão, e
-  um comando espera a aprovação com `"needs": "<key>=aprovar"`. Na tela, `d` mostra o diff no pager. O
+  um comando espera a aprovação com `"needs": "<key>=aprovar"`. Na tela, `d` mostra o diff
+  inteiro em uma tela contínua, separado por arquivo, na ordem de `paths`; arquivo `.jsonl` aparece
+  registro por registro, com o texto antigo e o novo. O
   diff é montado pelo código da tela a partir de `paths` e `ref` (git só de leitura, sem diff externo,
   textconv nem fsmonitor); o arquivo nunca traz o comando do diff. Só vale revisão de diff relevante
   (segurança, arquitetura, o que muda a máquina ou o que a pessoa pediu para ver), não de toda mudança.
 - `command`: `name` (id estável, `a-z0-9_`), `label` (texto da tela, verbo primeiro, curto),
   `description`, `argv` (lista, sem shell; para pipe ou `&&`, `["sh","-c","..."]`), `cwd`, `admin`,
   `tolerate_failure`, `requires` (lista de tarefas: a tarefa só roda depois de todas darem ok, e a tela
-  a mostra depois delas com "roda depois de" e "libera"; ciclo recusa o arquivo; declare sempre que uma
+  a mostra depois delas com "vem depois de" e "destrava"; ciclo recusa o arquivo; declare sempre que uma
   tarefa depende do efeito de outra), `needs` (`"key=valor"`, trava até a decisão ter aquela resposta; resposta
   diferente descarta a tarefa da tela; vale também para revisão), `danger`.
   `verify` (lista argv, sem shell): checagem só de leitura que roda depois de a tarefa sair com 0, na
