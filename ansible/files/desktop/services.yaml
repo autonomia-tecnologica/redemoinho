@@ -10,7 +10,7 @@
 # Nada da demanda fica fixo no código; mudou um serviço, muda aqui e roda o render.
 #
 # Cada serviço tem host próprio sob `domain` (app.<dominio>, vault.<dominio>...).
-# Não há rota por path. DNS (à mão na Cloudflare, e extra-records na tailnet):
+# Não há rota por path. DNS (à mão no provedor, e extra-records na tailnet):
 # `*.<dominio>` aponta para o nó dono, o NAS (`nodes.nas`); `apps.` e vpn./auth. são da VPS.
 #
 # Serviços que não são da rede núcleo (mídia...) moram em `redemoinho-extras`, em `extras/media/`,

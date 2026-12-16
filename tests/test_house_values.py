@@ -54,6 +54,17 @@ class HouseValues(unittest.TestCase):
         assert house_values.house_value_problems(tmp_path, ["public.txt"], {}) == []
 
 
+    def test_dns_provider_is_caught_outside_the_allowed_folders(self):
+        allowed = "tools/desktop/threat-model/state.yaml"
+        for name in (allowed, "compose.yaml"):
+            path = self.tmp_path / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("id: provedorx-dns\n", encoding="utf-8")
+        problems = house_values.house_value_problems(
+            self.tmp_path, [allowed, "compose.yaml"], {"DNS_PROVIDER": "provedorx"})
+        assert len(problems) == 1 and problems[0].startswith("compose.yaml:1")
+
+
     def test_without_instance_nothing_is_compared(self):
         tmp_path = self.tmp_path
         (tmp_path / "public.txt").write_text("alice\n", encoding="utf-8")

@@ -19,8 +19,9 @@ Esta pasta guarda só a imagem e o compose. A config não mora aqui:
   gate de IP; `files-ips.caddy` saiu). Gerados por `ansible/files/desktop/bin/caddy-sync.sh` a partir de
   `ansible/files/desktop/services.yaml` (render) e do `tailscale status` + grupos de `people.yaml` (gates).
   Não editar à mão.
-- `~/.config/caddy/.env` (0600): `CLOUDFLARE_API_TOKEN`, o token DNS-01 do curinga. Gravado por
-  `ansible/files/desktop/bin/caddy-env.sh` a partir do cofre sops. Nunca no repo, nunca em argv.
+- `~/.config/caddy/.env` (0600): `DNS_API_TOKEN`, o token DNS-01 do curinga. Gravado por
+  `ansible/files/desktop/bin/caddy-env.sh` a partir do cofre sops (a chave é a
+  `DNS_TOKEN_VAULT_KEY` da instância). Nunca no repo, nunca em argv.
 - `~/.config/caddy/internal-auth.env` (0600, opcional): senhas internas que o Caddy injeta no serviço,
   como um token de serviço interno. O ntfy e o Syncthing saíram do Caddy no 401.
 - `~/.local/share/caddy` → `/data` (certificados).
@@ -39,17 +40,32 @@ Esta pasta guarda só a imagem e o compose. A config não mora aqui:
 ## Imagem
 
 `Dockerfile` (cópia de `ansible/files/vps/host/caddy/Dockerfile`, que continua na VPS): Caddy 2.11.9
-com `caddy-dns/cloudflare v0.2.4`. Tag: `infra/caddy:2.11.9-cf0.2.4` (fixa, sem `latest`).
+com o módulo `caddy-dns` do provedor de DNS. Tag: `infra/caddy:2.11.9-dns01` (fixa, sem `latest`).
 
-    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml build
+O provedor é valor da instância (arch-049), na seção `values` de `instance/redemoinho.yaml`. Sem valor, o
+build, o compose, o `caddy-sync.sh` ou o deploy param dizendo qual chave falta:
+
+| chave | o que é | exemplo |
+|---|---|---|
+| `DNS_PROVIDER` | nome do módulo em `github.com/caddy-dns/<nome>`; também é o nome no `acme_dns` | `exemplo` |
+| `DNS_MODULE_VERSION` | versão exata do módulo | `v1.2.3` |
+| `DNS_TOKEN_VAULT_KEY` | nome da chave do token no cofre (o nome, nunca o valor) | `dns01_token` |
+
+O provedor precisa aceitar um token único (`acme_dns <provedor> <token>`). Trocar de provedor é mudar as
+chaves, rodar o `caddy-env.sh` e o deploy do NAS e da VPS: o `up` refaz a imagem.
+
+    docker compose --env-file ~/.config/caddy/site.env --env-file ~/.config/caddy/.env \
+      -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml build
 
 ## Operação
 
 Primeiro uso, subida e a ordem completa estão em `docs/ansible/files/nas.md`.
 Resumo do dia a dia:
 
-    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml up -d      # sobe
-    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml logs -f    # logs
+    docker compose --env-file ~/.config/caddy/site.env --env-file ~/.config/caddy/.env \
+      -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml up -d      # sobe
+    docker compose --env-file ~/.config/caddy/site.env --env-file ~/.config/caddy/.env \
+      -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml logs -f    # logs
     systemctl --user status caddy-sync.timer                           # gates a cada 2 min
 
 A rodada `caddy-sync.sh` valida com a imagem antes de trocar qualquer arquivo e só recarrega o
@@ -58,4 +74,5 @@ Caddy (`caddy reload`, sem reiniciar o container) quando algum arquivo mudou.
 ## Checagem sem subir nada
 
     python3 -I ~/Repos/redemoinho/tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint
-    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml config -q
+    docker compose --env-file ~/.config/caddy/site.env --env-file ~/.config/caddy/.env \
+      -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml config -q

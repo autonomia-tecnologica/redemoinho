@@ -3,11 +3,18 @@
 # network_mode host: escuta só no IP da tailnet do nó (bind do Caddyfile gerado por render.py).
 # Nada daqui vai para o repo: a config vem de
 # ~/.config/caddy/site (bin/caddy-sync.sh) e o token de ~/.config/caddy/.env (bin/caddy-env.sh).
-# Imagem: infra/caddy:2.11.9-cf0.2.4 (Dockerfile ao lado: Caddy 2.11.9 + caddy-dns/cloudflare v0.2.4).
+# Imagem: infra/caddy:2.11.9-dns01 (Dockerfile ao lado: Caddy 2.11.9 + caddy-dns/$DNS_PROVIDER na versão
+# $DNS_MODULE_VERSION, os dois do site.env que o role `nas` grava a partir da instância).
 services:
   caddy:
-    build: .
-    image: infra/caddy:2.11.9-cf0.2.4
+    build:
+      context: .
+      args:
+        DNS_PROVIDER: ${DNS_PROVIDER:?DNS_PROVIDER precisa vir de instance/redemoinho.yaml}
+        DNS_MODULE_VERSION: ${DNS_MODULE_VERSION:?DNS_MODULE_VERSION precisa vir de instance/redemoinho.yaml}
+    image: infra/caddy:2.11.9-dns01
+    # A tag não diz o provedor: todo `up` refaz o build (com cache), e trocar o valor troca a imagem.
+    pull_policy: build
     container_name: caddy
     restart: unless-stopped
     network_mode: host
@@ -21,6 +28,10 @@ services:
     # `admin` (gid 1000 no NAS) lê sem root. Sem `group_add`: ele
     # daria grupo suplementar, e o arquivo criado continuaria com grupo root.
     user: "0:1000"
+    environment:
+      DNS_PROVIDER: ${DNS_PROVIDER}
+      # Do .env do caddy-env.sh: sem o token o `up` para aqui, com o container antigo ainda no ar.
+      DNS_API_TOKEN: ${DNS_API_TOKEN:?rode ansible/files/desktop/bin/caddy-env.sh}
     env_file:
       - ${HOME}/.config/caddy/.env
       # Senhas internas Caddy -> serviço, geradas no próprio nó,

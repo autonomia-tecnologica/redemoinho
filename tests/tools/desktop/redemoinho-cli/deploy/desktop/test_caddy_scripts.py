@@ -33,6 +33,7 @@ PEOPLE = textwrap.dedent("""
 # Privado (valor da instância): quem é admin e quem é guest.
 INSTANCE = textwrap.dedent("""
     values:
+      DNS_TOKEN_VAULT_KEY: chave_de_teste
       VPS_ADMIN_USERS: [Fulano]
       VPS_GUEST_USERS: [joao]
 """)
@@ -45,7 +46,7 @@ def _stub(bindir: Path, name: str, body: str) -> None:
 
 
 def _env(bindir: Path, **extra: str) -> dict[str, str]:
-    env = dict(os.environ)
+    env = dict(os.environ, DNS_PROVIDER="exemplo")
     env["PATH"] = f"{bindir}{os.pathsep}{os.environ['PATH']}"
     env.update(extra)
     return env
@@ -67,10 +68,13 @@ printf '%s' "${{SOPS_STUB_VALUE-{FAKE_TOKEN}}}"
     return bindir, argv_log
 
 
-def _run_env(bindir: Path, dest: Path, **extra: str) -> subprocess.CompletedProcess:
+def _run_env(bindir: Path, dest: Path, instance: str = INSTANCE, **extra: str) -> subprocess.CompletedProcess:
+    config = bindir.parent / "redemoinho.yaml"
+    config.write_text(instance, encoding="utf-8")
     return subprocess.run(
         ["bash", str(ENV_SCRIPT)],
-        env=_env(bindir, CADDY_ENV_FILE=str(dest), VAULT_FILE=str(dest.parent / "vault.yaml"), **extra),
+        env=_env(bindir, CADDY_ENV_FILE=str(dest), VAULT_FILE=str(dest.parent / "vault.yaml"),
+                 INSTANCE_CONFIG=str(config), **extra),
         capture_output=True, text=True, check=False,
     )
 
@@ -80,12 +84,21 @@ def test_env_writes_token_0600_without_argv_leak(tmp_path, sops_bin):
     dest = tmp_path / "home" / ".config" / "caddy" / ".env"
     proc = _run_env(bindir, dest)
     assert proc.returncode == 0, proc.stderr
-    assert dest.read_text(encoding="utf-8") == f"CLOUDFLARE_API_TOKEN={FAKE_TOKEN}\n"
+    assert dest.read_text(encoding="utf-8") == f"DNS_API_TOKEN={FAKE_TOKEN}\n"
     assert stat.S_IMODE(dest.stat().st_mode) == 0o600
     # o token nunca aparece em argv (nem do sops, nem do python) nem na saída do script
     assert FAKE_TOKEN not in argv_log.read_text(encoding="utf-8")
     assert FAKE_TOKEN not in proc.stdout + proc.stderr
-    assert "cloudflare_dns01_token" in argv_log.read_text(encoding="utf-8")
+    assert '["chave_de_teste"]' in argv_log.read_text(encoding="utf-8")
+
+
+def test_env_without_vault_key_name_fails_before_the_vault(tmp_path, sops_bin):
+    bindir, argv_log = sops_bin
+    dest = tmp_path / ".env"
+    proc = _run_env(bindir, dest, instance="values: {}\n")
+    assert proc.returncode == 1
+    assert "DNS_TOKEN_VAULT_KEY" in proc.stderr
+    assert not dest.exists() and not argv_log.exists()
 
 
 def test_env_script_text_has_no_token_value():
@@ -95,19 +108,19 @@ def test_env_script_text_has_no_token_value():
 def test_env_replaces_existing_file_and_leaves_no_temp(tmp_path, sops_bin):
     bindir, _ = sops_bin
     dest = tmp_path / ".env"
-    dest.write_text("CLOUDFLARE_API_TOKEN=antigo\n", encoding="utf-8")
+    dest.write_text("DNS_API_TOKEN=antigo\n", encoding="utf-8")
     assert _run_env(bindir, dest).returncode == 0
-    assert dest.read_text(encoding="utf-8") == f"CLOUDFLARE_API_TOKEN={FAKE_TOKEN}\n"
+    assert dest.read_text(encoding="utf-8") == f"DNS_API_TOKEN={FAKE_TOKEN}\n"
     assert not [p for p in tmp_path.iterdir() if p.name.startswith(".env.")]
 
 
 def test_env_failure_keeps_old_file_and_writes_nothing_new(tmp_path, sops_bin):
     bindir, _ = sops_bin
     dest = tmp_path / ".env"
-    dest.write_text("CLOUDFLARE_API_TOKEN=antigo\n", encoding="utf-8")
+    dest.write_text("DNS_API_TOKEN=antigo\n", encoding="utf-8")
     proc = _run_env(bindir, dest, SOPS_STUB_MODE="fail")
     assert proc.returncode != 0
-    assert dest.read_text(encoding="utf-8") == "CLOUDFLARE_API_TOKEN=antigo\n"
+    assert dest.read_text(encoding="utf-8") == "DNS_API_TOKEN=antigo\n"
     assert not [p for p in tmp_path.iterdir() if p.name.startswith(".env.")]
 
 
@@ -256,6 +269,16 @@ def test_sync_reads_house_env_file(sync_env, tmp_path):
     text = (sync_env["site"] / "desktop-nas.caddy").read_text(encoding="utf-8")
     assert "bind 192.0.2.19" in text
     assert "casa.example" in text
+
+
+def test_sync_validates_with_the_instance_provider_and_stops_without_it(sync_env):
+    sync_env["status"].write_text(json.dumps(status_doc()), encoding="utf-8")
+    proc = _run_sync(sync_env, "nas", DNS_PROVIDER="")
+    assert proc.returncode != 0
+    assert "DNS_PROVIDER" in proc.stderr
+    assert not (sync_env["site"] / "desktop-nas.caddy").exists()
+    assert _run_sync(sync_env, "nas").returncode == 0
+    assert "-e DNS_PROVIDER=exemplo -e DNS_API_TOKEN=" in sync_env["docker_log"].read_text(encoding="utf-8")
 
 
 def test_sync_unknown_option_is_refused(sync_env):

@@ -49,10 +49,11 @@ HEADER_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
 # Nome de arquivo TLS montado em /etc/caddy (sem caminho, sem `..`).
 TLS_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 TLS_FILES_NAME = "tls-files.txt"
-# Variável de ambiente do token DNS-01 no desktop (vem de ~/.config/caddy/.env).
-CLOUDFLARE_ENV = "CLOUDFLARE_API_TOKEN"
+# DNS-01: o Caddy troca DNS_PROVIDER (valor da instância, pelo compose) ao ler o arquivo, e lê o
+# token (~/.config/caddy/.env) ao emitir. Nem o provedor nem o token passam por este script.
+ACME_DNS = "acme_dns {$DNS_PROVIDER} {env.DNS_API_TOKEN}"
 # Ponto de troca do TLS do Caddy de nó, lido de CADDY_TLS (caddy.env do deploy):
-# `dns01` (padrão, produção) emite o curinga por DNS-01 da Cloudflare; `static` serve o certificado
+# `dns01` (padrão, produção) emite o curinga por DNS-01; `static` serve o certificado
 # de arquivo em /etc/caddy (só o redemoinho lab, com a CA interna do estado do lab, e só com domínio
 # `.test`: produção nunca usa).
 TLS_MODES = ("dns01", "static")
@@ -588,7 +589,7 @@ def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
     """Caddyfile de um nó (desktop.caddy é o do desktop, legado; o NAS usa --node nas; container, network_mode host).
 
     Escuta só no IP da tailnet do nó (padrão: desktop). Certificado curinga por DNS-01, com o token
-    em CLOUDFLARE_API_TOKEN (ambiente do container). Ao lado, no nó: admin-ips.caddy e
+    em DNS_API_TOKEN (ambiente do container). Ao lado, no nó: admin-ips.caddy e
     """
     node = node or catalog["desktop_pc"]
     bind = catalog["nodes"][node]
@@ -598,9 +599,9 @@ def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
         global_tls: list[str] = []
         wildcard_tls = [f"\ttls{static}"]
     else:
-        issuer = ["# Espera no desktop: CLOUDFLARE_API_TOKEN no ambiente; admin-ips.caddy na mesma",
+        issuer = ["# Espera no ambiente: DNS_PROVIDER e DNS_API_TOKEN; admin-ips.caddy na mesma",
                   "# pasta (remote_ip)."]
-        global_tls = [f"\tacme_dns cloudflare {{env.{CLOUDFLARE_ENV}}}"]
+        global_tls = [f"\t{ACME_DNS}"]
         wildcard_tls = []
     out = [
         "# Gerado por tools/desktop/redemoinho-cli/deploy/desktop/render.py a partir de services.yaml.",

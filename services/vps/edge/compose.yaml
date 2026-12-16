@@ -17,7 +17,7 @@ name: host
 #   $VPN_ROOT/caddy/            montada em /etc/caddy (Caddyfile copiado do repo + internal.caddy)
 #   $VPN_ROOT/caddy-data/       certificados do Caddy
 #   /etc/infra/secrets/         (SECRETS_ROOT, dono root, 0700; ver ansible/files/vps/cloud-init/bootstrap.sh)
-#     caddy/     cloudflare_dns01_token                   -> /run/secrets
+#     caddy/     dns01_token                              -> /run/secrets
 #     authelia/  authelia_* e headscale_oidc_client_secret_digest -> /secrets
 #     headscale/ headscale_oidc_client_secret                       -> /secrets
 #     beszel/    agent.env (BESZEL_KEY, gravado pelo deploy.sh)   -> env_file do beszel-agent
@@ -32,12 +32,17 @@ name: host
 
 services:
   caddy:
-    build: ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/caddy
-    image: infra/caddy:2.11.9-cf0.2.4
+    build:
+      context: ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/caddy
+      args:
+        DNS_PROVIDER: ${DNS_PROVIDER:?DNS_PROVIDER precisa vir do ambiente privado}
+        DNS_MODULE_VERSION: ${DNS_MODULE_VERSION:?DNS_MODULE_VERSION precisa vir do ambiente privado}
+    image: infra/caddy:2.11.9-dns01
     container_name: caddy
     restart: unless-stopped
     network_mode: host
     environment:
+      DNS_PROVIDER: ${DNS_PROVIDER}
       VPN_DOMAIN: ${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
       VPS_TAILNET_IP: ${VPS_TAILNET_IP:?VPS_TAILNET_IP precisa vir do ambiente privado}
     volumes:

@@ -80,6 +80,7 @@
       DESKTOP_TAILNET_IP={{ nas_values.TAILNET_IP_PC }}
       NAS_TAILNET_IP={{ nas_values.TAILNET_IP_NAS }}
       VPS_TAILNET_IP={{ nas_values.VPS_TAILNET_IP }}
+      DNS_PROVIDER={{ nas_values.DNS_PROVIDER }}
       {% if nas_caddy_tls != 'dns01' %}
       CADDY_TLS={{ nas_caddy_tls }}
       {% endif %}

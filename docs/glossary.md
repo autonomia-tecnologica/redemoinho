@@ -33,7 +33,6 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [Choke point](#choke-point)
 - [Claude Code](#claude-code)
 - [Cloud-init](#cloud-init)
-- [Cloudflare](#cloudflare)
 - [Comando administrativo](#comando-administrativo)
 - [CUPS](#cups)
 - [deploy](#deploy)
@@ -79,6 +78,7 @@ das máquinas. Os verbetes são curtos de propósito; o link "Aprofundar" leva a
 - [Playbook](#playbook)
 - [Preflight](#preflight)
 - [Princípio de Kerckhoffs](#princípio-de-kerckhoffs)
+- [Provedor de DNS](#provedor-de-dns)
 - [pytest e unittest](#pytest-e-unittest)
 - [Python](#python)
 - [Quatro pilares](#quatro-pilares)
@@ -266,7 +266,8 @@ Aprofundar: [`../SECURITY.md`](../SECURITY.md), seção "A proteção está na c
 ### Quatro pilares
 
 A ordem permanente de prioridade do trabalho, definida no `MANIFESTO.md` (item 6): segurança,
-arquitetura, harness e documentação, nessa ordem. Item do backlog que toca um deles é `P0` e vem antes; o resto vem depois.
+arquitetura, harness e documentação, nessa ordem. Dentro da mesma
+prioridade, o item do pilar mais alto vem antes.
 
 Aprofundar: [`harness/rules/backlog.md`](harness/rules/backlog.md).
 
@@ -321,11 +322,11 @@ na instância.
 
 Aprofundar: [`ansible/vps.md`](ansible/vps.md).
 
-### Cloudflare
+### Provedor de DNS
 
-Serviço de DNS (o que transforma um nome, como `*.dominio`, em endereço IP). Os registros são cadastrados
-à mão no painel da Cloudflare, sem proxy, e apontam para o IP da tailnet do NAS ou para o IP público da
-VPS, conforme o caso.
+Serviço de DNS (o que transforma um nome, como `*.dominio`, em endereço IP). Qual é o provedor é valor da
+instância (`DNS_PROVIDER`). Os registros são cadastrados à mão no painel dele, sem proxy, e apontam para
+o IP da tailnet do NAS ou para o IP público da VPS, conforme o caso.
 
 Aprofundar: [`ansible/desktop.md`](ansible/desktop.md).
 

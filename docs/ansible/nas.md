@@ -107,7 +107,7 @@ systemctl --user start caddy-sync.service   # como o dono do Caddy; o timer tamb
 
 O DNS `api.<dominio>` resolve pelo A do `extra-records.json` para o IP da tailnet do NAS
 (`NAS_TAILNET_IP` na instância). O curinga `*.<dominio>` já aponta para o NAS; se existir um A
-explícito de `api` na Cloudflare apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP`
+explícito de `api` no provedor de DNS apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP`
 na instância, o render não inventa valor: o registro fica como passo da pessoa.
 
 ## Aplicar no NAS
@@ -598,7 +598,7 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/de
 - `/srv/redemoinho-api/etc/upstream.env` (`root`, `0440`): URLs do Beszel e do ntfy da API do Redemoinho. Os tokens de leitura são provisionados pelo deploy/instância quando os usuários de leitura existirem (itens 402/403); vazio deixa a fonte `unknown` e nunca é preenchimento manual. Gerado em `instance/api/deploy/` e copiado pelo role `api`; nunca no repo.
 - `/etc/nas-backup/rclone.conf` (`root`, `0600`): chave B2 `nas-backup` e senha do crypt. Origem:
   `docs/services/backup.md`, seção Credencial.
-- `~admin/.config/caddy/.env` (`0600`): token da Cloudflare. Fora do repo (`Biblioteca/Tecnologia/README.md`).
+- `~admin/.config/caddy/.env` (`0600`): token do provedor de DNS (`DNS_API_TOKEN`). Fora do repo (`Biblioteca/Tecnologia/README.md`).
 - `~admin/.config/caddy/internal-auth.env` (`0600`): no NAS, sem as credenciais do ntfy e do Syncthing (401); o arquivo só existe se outro serviço local precisar de uma senha interna.
 - `~admin/.config/ntfy/alerts-test.token` (`0600`, dir `0700`): token só de escrita do publicador de teste no ntfy. Ver `docs/services/ntfy.md`.
 - `~admin/.config/ntfy/public-topic` (`0600`): tópico público do ntfy.sh, cópia do desktop (`~/.config/alerts-app/public-topic`); o vigia `watch-vps` lê. Copiado à mão, nunca impresso.
