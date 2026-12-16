@@ -19,7 +19,7 @@
 #
 # Aviso de energia (só standalone, onde há ntfy local): com --ntfy-token-stdin o upsmon passa a chamar
 # bin/nut-notify.sh a cada evento (caiu, voltou, bateria baixa...), que publica em `alerts` no ntfy do
-# NAS; o alerts-daemon do desktop e o Redemoinho de Alertas leem esse tópico. O token (só escrita em
+# NAS; o alerts-daemon do desktop e a aba Alertas do Redemoinho leem esse tópico. O token (só escrita em
 # alerts*) vem de bin/ntfy-token.sh pelo pipe e fica em /etc/nut/ntfy.token (0640 root:nut).
 #
 # Segredo: as senhas nascem aqui, na máquina, e ficam só em /etc/nut. A do cliente viaja pela entrada

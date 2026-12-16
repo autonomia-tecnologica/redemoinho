@@ -47,9 +47,9 @@ em loopback; no modo direto (teste/local) o serviço fala TLS na porta `8710`.
   `stale` e nunca vira `resolved`. `level` e `at` continuam na resposta para o cliente
   antigo: `level` deriva da severidade (`critical` = `max`, `warning` = `high`, `info` =
   `default`) e `at` é o `since` em ISO-8601 UTC, com `Z`.
-- `services` traz o próprio `redemoinho` (`up`, o estado do portal desta API) e os sistemas
+- `services` traz o próprio `api` (`up`, o estado do portal desta API) e os sistemas
   do Beszel, menos o NAS, que tem campo próprio. Beszel fora do ar não derruba a API:
-  `nas` vira `down`, a lista fica só com o `redemoinho` e o histórico continua sendo servido.
+  `nas` vira `down`, a lista fica só com o `api` e o histórico continua sendo servido.
 - O histórico é persistido no SQLite a cada leitura e por um coletor de 60 s
   (`REDEMOINHO_API_POLL_SECONDS`). O cache de 24 h do ntfy pode vencer: a API já tem o alerta.
 - `POST /api/enroll` recebe `{"csr":"PEM","nonce":"...","device":"..."}`. O nonce tem
@@ -158,7 +158,7 @@ antes de recarregar. O certificado do servidor é o curinga Let's Encrypt do Cad
 
 O DNS `api.<dominio>` aponta para o IP da tailnet do NAS, gerado no
 `extra-records.json` a partir de `nodes.nas` (`NAS_TAILNET_IP` na instância). O
-curinga `*.<dominio>` já aponta para o NAS; se existir um A explícito de `redemoinho`
+curinga `*.<dominio>` já aponta para o NAS; se existir um A explícito de `api`
 na Cloudflare apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP` na
 instância, o render não inventa valor: o registro fica como passo da pessoa.
 
