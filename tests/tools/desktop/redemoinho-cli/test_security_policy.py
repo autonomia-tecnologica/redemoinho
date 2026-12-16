@@ -180,6 +180,45 @@ class RealRulesHookTest(unittest.TestCase):
             self.assertFalse(self.run_gate(home, dict(pre, tool_name="Read",
                              tool_input={"file_path": str(home / "repo/x")})))
 
+    def test_environment_rule_sources_are_denied_to_writes_and_bash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            (root / "docs" / "harness").mkdir(parents=True)
+            (root / "instance" / "harness").mkdir(parents=True)
+            pre = {"hook_event_name": "PreToolUse", "session_id": "s", "cwd": str(root)}
+            protected = ("docs/harness/environment.json", "instance/harness/environment.json",
+                         "instance/harness/environment-pending.json")
+            for relative in protected:
+                path = root / relative
+                for tool in ("Write", "Edit"):
+                    with self.subTest(tool=tool, path=relative):
+                        self.assertTrue(self.run_gate(root, dict(
+                            pre, tool_name=tool, tool_input={"file_path": str(path)})))
+                with self.subTest(tool="Write-relative", path=relative):
+                    self.assertTrue(self.run_gate(root, dict(
+                        pre, tool_name="Write", tool_input={"file_path": relative})))
+            commands = (
+                "echo x > docs/harness/environment.json",
+                "echo x>docs/harness/environment.json",
+                "printf x | tee instance/harness/environment.json",
+                "sed -i 's/a/b/' instance/harness/environment-pending.json",
+                "cp /tmp/x docs/harness/environment.json",
+                "mv x instance/harness/environment.json",
+                "rm -f instance/harness/environment.json",
+                "git checkout -- docs/harness/environment.json",
+                f"python3 -c \"open('{root}/docs/harness/environment.json','w').write('x')\"",
+            )
+            for command in commands:
+                with self.subTest(command=command):
+                    self.assertTrue(self.run_gate(root, dict(
+                        pre, tool_name="Bash", tool_input={"command": command})))
+            self.assertFalse(self.run_gate(root, dict(
+                pre, tool_name="Read", tool_input={"file_path": str(root / protected[0])})))
+            self.assertFalse(self.run_gate(root, dict(
+                pre, tool_name="Bash", tool_input={"command": "cat docs/harness/environment.json"})))
+            self.assertFalse(self.run_gate(root, dict(
+                pre, tool_name="Write", tool_input={"file_path": str(root / "docs/harness/other.json")})))
+
 
 @unittest.skipUnless(shutil.which("gitleaks") and shutil.which("git"), "gitleaks/git ausente")
 class PreCommitTest(unittest.TestCase):

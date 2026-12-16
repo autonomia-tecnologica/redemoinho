@@ -1,9 +1,12 @@
 """AI environment rules (redemoinho_cli/core/ai_env/): the single source, its schema, proposals and the renderers."""
 import io
+import json
+import os
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[4]
 CLI = REPO / "tools" / "desktop" / "redemoinho-cli"
@@ -88,6 +91,90 @@ class FlowTest(unittest.TestCase):
         self.assertEqual(rules[0]["approved"]["by"], "person")
         self.assertEqual(ai_env.pending_rules(self.root), [])
         self.assertTrue((self.root / "instance/harness/generated/claude.json").is_file())
+
+
+class InstanceSourceTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.repo_document = {"schema": 1, "rules": [rule(approved=APPROVED)]}
+        ai_env.save(ai_env.source_path(self.root), self.repo_document)
+
+    def write_instance(self, *rules):
+        ai_env.save(ai_env.instance_source_path(self.root),
+                    {"schema": 1, "rules": list(rules)})
+
+    def test_instance_rules_sum_with_the_repo_source_without_overriding_it(self):
+        extra = rule(id="instance-tool", pattern="instance-tool *", approved=APPROVED)
+        self.write_instance(extra)
+        repo_before = ai_env.source_path(self.root).read_bytes()
+
+        rules = ai_env.effective_rules(self.root)
+        self.assertEqual([r["id"] for r in rules], ["ffmpeg", "instance-tool"])
+        fragment = ai_env_render.claude_fragment(rules)
+        self.assertEqual(fragment["sandbox"]["excludedCommands"], ["ffmpeg *", "instance-tool *"])
+
+        out = io.StringIO()
+        self.assertEqual(ai_env_cmd.cmd_render(self.root, [], out), 0)
+        generated = json.loads((self.root / "instance/harness/generated/claude.json").read_text(encoding="utf-8"))
+        self.assertIn("instance-tool *", generated["sandbox"]["excludedCommands"])
+        self.assertIn("ffmpeg *", generated["sandbox"]["excludedCommands"])
+        self.assertEqual(ai_env.source_path(self.root).read_bytes(), repo_before)
+
+    def test_duplicate_id_across_sources_is_refused(self):
+        self.write_instance(rule(id="ffmpeg", pattern="other *", approved=APPROVED))
+        with self.assertRaises(ai_env.EnvError):
+            ai_env.effective_rules(self.root)
+
+    def write_instance_raw(self, *rules):
+        path = ai_env.instance_source_path(self.root)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"schema": 1, "rules": list(rules)}), encoding="utf-8")
+
+    def test_instance_rule_requires_person_approval(self):
+        self.write_instance_raw(rule(id="instance-no-approval", pattern="unapproved *"))
+        with self.assertRaises(ai_env.EnvError):
+            ai_env.effective_rules(self.root)
+        self.write_instance_raw(rule(id="instance-agent-approval", pattern="agent *",
+                                     approved={**APPROVED, "by": "agent"}))
+        with self.assertRaises(ai_env.EnvError):
+            ai_env.effective_rules(self.root)
+
+    def test_approve_instance_writes_only_the_instance_source(self):
+        ai_env.propose(self.root, rule(id="instance-approved", pattern="instance-approved *"))
+        repo_before = ai_env.source_path(self.root).read_bytes()
+        out = io.StringIO()
+        self.assertEqual(ai_env_cmd.cmd_approve(self.root, ["instance-approved", "--instance"], out,
+                                                interactive=False), 3)
+        self.assertFalse(ai_env.instance_source_path(self.root).exists())
+        self.assertEqual(ai_env_cmd.cmd_approve(self.root, ["instance-approved", "--instance"], out,
+                                                interactive=True, reader=lambda _: "instance-approved"), 0)
+        self.assertEqual(ai_env.source_path(self.root).read_bytes(), repo_before)
+        instance = ai_env.load(ai_env.instance_source_path(self.root))
+        self.assertEqual(instance["rules"][0]["id"], "instance-approved")
+        self.assertEqual(instance["rules"][0]["approved"]["by"], "person")
+        self.assertEqual(ai_env.pending_rules(self.root), [])
+        self.assertIn("instance/harness/environment.json", out.getvalue())
+        self.assertEqual([r["id"] for r in ai_env.effective_rules(self.root)],
+                         ["ffmpeg", "instance-approved"])
+
+
+class SettingsIntegrationTest(unittest.TestCase):
+    def test_security_base_settings_carries_instance_excludes(self):
+        from redemoinho_cli.core.config import settings
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ai_env.save(ai_env.source_path(root), {"schema": 1, "rules": [rule(approved=APPROVED)]})
+            ai_env.save(ai_env.instance_source_path(root), {
+                "schema": 1,
+                "rules": [rule(id="instance-tool", pattern="instance-tool *", approved=APPROVED)]})
+            with mock.patch.dict(os.environ, {"REDEMOINHO_ROOT": str(root)}), \
+                    mock.patch.object(settings, "_gate_base_settings",
+                                      return_value={"permissions": {"deny": []}}):
+                base = settings.security_base_settings()
+        self.assertEqual(base["sandbox"]["excludedCommands"], ["ffmpeg *", "instance-tool *"])
+        self.assertIn("Edit(./instance/harness/environment*.json)", base["permissions"]["deny"])
 
 
 class RenderTest(unittest.TestCase):

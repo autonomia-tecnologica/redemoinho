@@ -9,6 +9,7 @@ from pathlib import Path
 from redemoinho_cli.base import paths
 from redemoinho_cli.base.i18n import t
 from redemoinho_cli.core.config import settings as core_settings
+from redemoinho_cli.core.config import tool_memory
 from redemoinho_cli.features.harness import common
 
 
@@ -111,6 +112,7 @@ def _merge_global_policy(config, base):
         if not isinstance(target, dict):
             target = config["sandbox"] = {}
         _merge_sandbox(target, sandbox)
+    config.update(tool_memory.memory_off("claude"))
     return json.dumps(config, sort_keys=True) != before
 
 
