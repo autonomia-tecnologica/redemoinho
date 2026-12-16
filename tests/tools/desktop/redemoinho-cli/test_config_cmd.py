@@ -122,9 +122,9 @@ class CliTests(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def run_cli(self, *args):
-        return subprocess.run([sys.executable, str(REDEMOINHO), "harness", *(args or ("config",))], env=self.env,
-                              capture_output=True, text=True, timeout=120)
+    def run_cli(self, *args, env=None):
+        return subprocess.run([sys.executable, str(REDEMOINHO), "harness", *(args or ("config",))],
+                              env=env or self.env, capture_output=True, text=True, timeout=120)
 
     def run_doctor(self):
         return subprocess.run([sys.executable, str(REDEMOINHO), "doctor"], env=self.env, capture_output=True, text=True,
@@ -260,6 +260,38 @@ class CliTests(unittest.TestCase):
 
         again = self.run_cli("update", "--dry-run")
         self.assertIn(t("config.hooks.none"), again.stdout)
+
+    def test_update_applies_instance_environment_excludes_and_leaves_settings_local_alone(self):
+        checkout = Path(self._tmp.name) / "checkout"
+        approved = {"by": "person", "at": "2026-12-16", "via": "approve"}
+        repo_rule = {"id": "ffmpeg", "kind": "sandbox_exclude", "pattern": "ffmpeg *",
+                     "category": "media", "owner": "teach", "reason": "placa", "decisions": ["sec-098"],
+                     "approved": approved}
+        instance_rule = {"id": "instance-tool", "kind": "sandbox_exclude", "pattern": "instance-tool *",
+                         "category": "lab", "owner": "lab", "reason": "dispositivo da instancia",
+                         "decisions": ["sec-098"], "approved": approved}
+        for path, rules in ((checkout / "docs/harness/environment.json", [repo_rule]),
+                            (checkout / "instance/harness/environment.json", [instance_rule])):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({"schema": 1, "rules": rules}), encoding="utf-8")
+        home_local = self.home / ".claude" / "settings.local.json"
+        repo_local = checkout / ".claude" / "settings.local.json"
+        home_local.parent.mkdir(parents=True, exist_ok=True)
+        repo_local.parent.mkdir(parents=True, exist_ok=True)
+        home_local.write_text("nao mexer\n", encoding="utf-8")
+        repo_local.write_text("nao mexer\n", encoding="utf-8")
+
+        env = dict(self.env, REDEMOINHO_ROOT=str(checkout))
+        applied = self.run_cli("update", env=env)
+        self.assertEqual(applied.returncode, 0, applied.stdout + applied.stderr)
+
+        claude = json.loads((self.home / ".claude" / "settings.json").read_text(encoding="utf-8"))
+        self.assertEqual(claude["sandbox"]["excludedCommands"], ["ffmpeg *", "instance-tool *"])
+        generated = json.loads(
+            (Path(self.env["WS_STATE"]) / "settings" / "claude.json").read_text(encoding="utf-8"))
+        self.assertEqual(generated["sandbox"]["excludedCommands"], ["ffmpeg *", "instance-tool *"])
+        self.assertEqual(home_local.read_text(encoding="utf-8"), "nao mexer\n")
+        self.assertEqual(repo_local.read_text(encoding="utf-8"), "nao mexer\n")
 
     def test_update_links_the_cli(self):
         bin_dir = self.home / ".local" / "bin"

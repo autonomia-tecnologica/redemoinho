@@ -1,8 +1,10 @@
 """`redemoinho harness list | propose | approve | reject | render | explain`: the AI environment rules.
 
-The source is `docs/harness/environment.json` (see `core.ai_env.rules`). Reading and proposing are open to the
-session; `approve` and `reject` need an interactive terminal and a typed confirmation, so only the
-person can grant. Approving writes the source and regenerates the tools' fragments.
+The sources are `docs/harness/environment.json` and the instance file `instance/harness/environment.json`
+(see `core.ai_env.rules`). Reading and proposing are open to the session; `approve` and `reject` need an
+interactive terminal and a typed confirmation, so only the person can grant. Approving writes the chosen
+source, `docs/harness/environment.json` or, with `--instance`, `instance/harness/environment.json`, and
+regenerates the tools' fragments.
 """
 import argparse
 import json
@@ -123,20 +125,23 @@ def _require_person(interactive, out):
 
 def cmd_approve(root, args, out, reader=input, interactive=None, apply=None):
     interactive = (sys.stdin.isatty() and sys.stdout.isatty()) if interactive is None else interactive
-    if len(args) != 1:
+    instance = "--instance" in args
+    positional = [arg for arg in args if arg != "--instance"]
+    if len(positional) != 1:
         print(t("aienv.usage", program=PROGRAM), file=sys.stderr)
         return 2
     if not _require_person(interactive, out):
         return 3
-    rule = ai_env.find_pending(root, args[0])
+    rule = ai_env.find_pending(root, positional[0])
     _show(rule, deny_entries(root), out)
     answer = reader(t("aienv.approve.prompt", id=rule["id"]))
     if answer.strip() != rule["id"]:
         print(t("aienv.approve.cancelled"), file=out)
         return 1
-    ai_env.approve(root, rule["id"], date.today().isoformat())
+    ai_env.approve(root, rule["id"], date.today().isoformat(), instance=instance)
     write_generated(root, out)
-    print(t("aienv.approve.done", id=rule["id"]), file=out)
+    destination = (ai_env.INSTANCE_SOURCE_RELATIVE if instance else ai_env.SOURCE_RELATIVE).as_posix()
+    print(t("aienv.approve.done", id=rule["id"], path=destination), file=out)
     print(t("aienv.approve.restart", program=PROGRAM), file=out)
     if apply is not None and reader(t("aienv.approve.apply_prompt", program=PROGRAM)).strip().lower() in ("s", "sim"):
         return apply()

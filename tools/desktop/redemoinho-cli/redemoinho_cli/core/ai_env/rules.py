@@ -1,10 +1,12 @@
 """Single source of the AI environment rules: what runs outside the sandbox, which credential paths a
 sandboxed command may read, and which commands are allowed or denied.
 
-The approved rules live in one versioned file, `docs/harness/environment.json`. Nothing in this module
-decides what a tool's own settings look like: `ai_env_render` turns the rules into each tool's
-configuration. A proposal never touches the source: it waits in `instance/harness/` until the person
-approves it in an interactive terminal (`ai_env_cmd`).
+The approved rules live in the versioned source `docs/harness/environment.json` and, optionally, in
+`instance/harness/environment.json`, which has the same schema and is summed with the repo source for
+that instance. Ids are unique across both files and the instance file never changes the repo rules.
+Nothing in this module decides what a tool's own settings look like: `ai_env_render` turns the rules
+into each tool's configuration. A proposal never touches either source: it waits in
+`instance/harness/` until the person approves it in an interactive terminal (`ai_env_cmd`).
 
 Rule shape (all keys required unless noted):
   id          slug, unique
@@ -45,6 +47,7 @@ COMPOUND = (";", "|", "&", "<", ">", "`", "$(", "\n")
 TOO_BROAD_PATHS = frozenset({"~", "/", "/home", "/etc", "/usr", "/var", "/root"})
 
 SOURCE_RELATIVE = Path("docs") / "harness" / "environment.json"
+INSTANCE_SOURCE_RELATIVE = Path("instance") / "harness" / "environment.json"
 PENDING_RELATIVE = Path("instance") / "harness" / "environment-pending.json"
 
 
@@ -59,6 +62,10 @@ def repo_root():
 
 def source_path(root):
     return Path(root) / SOURCE_RELATIVE
+
+
+def instance_source_path(root):
+    return Path(root) / INSTANCE_SOURCE_RELATIVE
 
 
 def pending_path(root):
@@ -200,8 +207,17 @@ def save(path, document, approved=True):
 
 
 def effective_rules(root, tool=None):
-    """Approved rules of the source, optionally the ones that apply to `tool`."""
-    rules = load(source_path(root))["rules"]
+    """Approved rules of the repo source and the instance source, optionally the ones for `tool`.
+
+    Both files are validated with `approved=True`; a missing instance file is an empty document and an
+    id repeated across the two sources is refused instead of silently overriding a repo rule."""
+    rules, seen = [], set()
+    for path in (source_path(root), instance_source_path(root)):
+        for rule in load(path)["rules"]:
+            if rule["id"] in seen:
+                raise EnvError(t("aienv.err.duplicate", id=rule["id"]))
+            seen.add(rule["id"])
+            rules.append(rule)
     return [rule for rule in rules if tool is None or tool in (rule.get("tools") or [tool])]
 
 
@@ -239,14 +255,18 @@ def reject(root, ident):
     save(pending_path(root), document, approved=False)
 
 
-def approve(root, ident, today):
-    """Move a proposal into the source as approved by the person. The caller has already confirmed."""
+def approve(root, ident, today, instance=False):
+    """Move a proposal into the repo source or the instance source, as approved by the person.
+
+    The caller has already confirmed. Both sources share the id namespace, so a rule from one never
+    overrides a rule of the other."""
     rule = dict(find_pending(root, ident))
     rule["approved"] = {"by": "person", "at": today, "via": "approve"}
-    source = load(source_path(root))
-    if any(r["id"] == ident for r in source["rules"]):
+    if any(r["id"] == ident for r in effective_rules(root)):
         raise EnvError(t("aienv.err.id_taken", id=ident))
+    path = instance_source_path(root) if instance else source_path(root)
+    source = load(path)
     source["rules"].append(rule)
-    save(source_path(root), source)
+    save(path, source)
     reject(root, ident)
     return rule
