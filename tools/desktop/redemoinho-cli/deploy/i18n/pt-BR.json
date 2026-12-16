@@ -12,5 +12,6 @@
   "deploy.invalid_house_value": "valor da casa inválido em {path}: {key} precisa ser {expected} (o valor não é exibido)",
   "deploy.broken_conf": "não consegui ler {path}: confira o formato com `redemoinho vars list` (nada foi aplicado)",
   "deploy.extra_vars_write_failed": "não consegui gravar o arquivo temporário de variáveis do Ansible (nada foi aplicado)",
-  "deploy.plan_error": "plano de deploy inválido: {message} (nada foi aplicado)"
+  "deploy.plan_error": "plano de deploy inválido: {message} (nada foi aplicado)",
+  "deploy.invalid_services_enabled": "SERVICES_ENABLED em {path} precisa ser uma lista de nomes de serviço (nada foi aplicado)"
 }

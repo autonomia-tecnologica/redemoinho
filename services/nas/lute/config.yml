@@ -1,0 +1,10 @@
+# Lute do NAS (services/nas/lute/). Montado em /etc/lute/config.yml dentro do container.
+# Escuta em 0.0.0.0 só DENTRO do container; o compose publica 127.0.0.1:5001 no NAS, então só o
+# Caddy do próprio NAS chega até aqui (nenhuma porta na LAN ou na tailnet).
+# A interface web não tem login próprio: o Caddy do NAS faz forward_auth no Authelia da VPS e o
+# serviço fica atrás do gate de IP admin (exposure admin no catálogo).
+ENV: prod
+DBNAME: lute.db
+DATAPATH: /lute_data
+BACKUP_PATH: /lute_backup
+IS_DOCKER: true

@@ -208,12 +208,16 @@ def run(ctx, host, check, tags, login_user=None, ask_become=True):
     # into the instance.
     instance = api.house_values.instance_root()
     try:
+        # Opt-in dos serviços: a instância liga pelo `SERVICES_ENABLED` do redemoinho.yaml; o
+        # manifesto do host (stacks) e os catálogos de render são filtrados por essa lista.
+        enabled = plan.services_enabled(instance)
         catalog_paths = plan.catalogs(root, instance)
-        if host == "vps" and catalog_paths:
+        render_args = [arg for path in catalog_paths for arg in ("--extra-catalog", str(path))]
+        render_args += [arg for name in (enabled or [""]) for arg in ("--enabled", name)]
+        if host == "vps":
             extra = extra or {}
-            extra["stacks_render_args"] = [
-                arg for path in catalog_paths for arg in ("--extra-catalog", str(path))
-            ]
+            extra["stacks_render_args"] = render_args
+            extra["vps_services_enabled"] = list(enabled)
         icon_paths = plan.icon_dirs(root, instance)
         if host == "vps" and icon_paths:
             extra = extra or {}
@@ -222,10 +226,21 @@ def run(ctx, host, check, tags, login_user=None, ask_become=True):
             manifest_path = instance / "hosts" / host / "deploy.yaml"
             merged, _ = plan.merge_host(root, instance, host, manifest_path)
             if merged is not None:
+                cat = plan.catalog(root)
+                disabled = plan.disabled_services(merged, enabled, cat)
+                merged = plan.filter_stacks(merged, enabled, cat)
                 plan_file = plan.write_manifest(merged)
                 extra = extra or {}
                 extra["nas_manifest_file"] = str(plan_file)
+                extra["nas_services_enabled"] = list(enabled)
+                extra["nas_services_disabled"] = [
+                    {"name": str(e.get("name")), "file": str(e.get("file")), "project": str(e.get("project") or e.get("name"))}
+                    for e in disabled if isinstance(e, dict) and e.get("name")
+                ]
     except plan.PlanError as error:
+        if error.code:
+            warn(ctx, error.code, **error.fields)
+            return 1
         warn(ctx, "deploy.plan_error", message=str(error))
         return 1
     except OSError:

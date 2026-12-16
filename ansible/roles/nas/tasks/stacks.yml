@@ -9,3 +9,15 @@
     loop_var: s
     label: "{{ s.name }}"
   when: s.up | default(true)
+
+# Opt-in dos servicos: o que o catalogo declara e a instancia nao liga (`nas_services_disabled`,
+# vindo do deploy) para o container e nao apaga o volume de dados; apagar dado e decisao a parte.
+- name: Servicos desligados
+  ansible.builtin.include_tasks:
+    file: stack_down.yml
+    apply:
+      tags: [stacks]
+  loop: "{{ nas_services_disabled | default([]) }}"
+  loop_control:
+    loop_var: s
+    label: "{{ s.name }}"
