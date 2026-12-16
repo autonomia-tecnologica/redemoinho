@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[5] / "tools" / "desktop" / "redemoinho-cli"
 REDEMOINHO = ROOT / "redemoinho"
 EXTENSION = ROOT / "deploy"
@@ -34,6 +36,7 @@ values:
       label: Demo
       description: App de teste
       groups: [admins]
+  SERVICES_ENABLED: [radicale, lute]
 """
 
 GIT = """#!/usr/bin/env bash
@@ -426,7 +429,9 @@ class DeployCommandTest(unittest.TestCase):
         values = self.extra_vars()
         self.assertEqual(values["stacks_render_args"], [
             "--extra-catalog", str(self.checkout / "extras/media/services.yaml"),
+            "--enabled", "radicale", "--enabled", "lute",
         ])
+        self.assertEqual(values["vps_services_enabled"], ["radicale", "lute"])
         self.assertEqual(values["vps_extra_icons"], [
             str(self.checkout / "extras/media/icons"),
         ])
@@ -459,7 +464,95 @@ class DeployCommandTest(unittest.TestCase):
 
     def test_vps_without_extension_has_no_render_args(self):
         self.deploy("vps")
-        self.assertNotIn("stacks_render_args", self.extra_vars())
+        # sem extensão não há catálogo extra; os serviços ligados da instância entram sempre
+        values = self.extra_vars()
+        self.assertEqual(values["stacks_render_args"], ["--enabled", "radicale", "--enabled", "lute"])
+        self.assertEqual(values["vps_services_enabled"], ["radicale", "lute"])
+
+
+    def test_nas_filters_the_stack_of_an_unlinked_service_and_asks_to_take_it_down(self):
+        """O stack do catálogo que a instância não liga sai do manifesto e vai na lista de baixar."""
+        conf = self.checkout / "instance/redemoinho.yaml"
+        conf.write_text(HOUSE_CONF.replace("SERVICES_ENABLED: [radicale, lute]",
+                                           "SERVICES_ENABLED: [radicale]"), encoding="utf-8")
+        catalog = self.checkout / "ansible/files/desktop/services.yaml"
+        catalog.parent.mkdir(parents=True, exist_ok=True)
+        catalog.write_text(
+            "services:\n"
+            "  - name: radicale\n"
+            "    compose: services/nas/radicale/compose.yaml\n"
+            "  - name: lute\n"
+            "    compose: services/nas/lute/compose.yaml\n",
+            encoding="utf-8",
+        )
+        manifest = self.checkout / "instance/hosts/nas/deploy.yaml"
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(
+            "version: 1\n"
+            "ssh: nas\n"
+            "repos:\n"
+            "  - name: core\n"
+            "    local: .\n"
+            "    path: /srv/redemoinho\n"
+            "stacks:\n"
+            "  - name: radicale\n"
+            "    repo: core\n"
+            "    file: services/nas/radicale/compose.yaml\n"
+            "    project: radicale\n"
+            "  - name: lute\n"
+            "    repo: core\n"
+            "    file: services/nas/lute/compose.yaml\n"
+            "    project: lute\n"
+            "  - name: media\n"
+            "    repo: core\n"
+            "    file: media/compose.yaml\n"
+            "    project: media\n",
+            encoding="utf-8",
+        )
+        result = self.deploy("nas")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        values = self.extra_vars()
+        self.assertEqual(values["nas_services_enabled"], ["radicale"])
+        self.assertEqual(values["nas_services_disabled"], [
+            {"name": "lute", "file": "services/nas/lute/compose.yaml", "project": "lute"},
+        ])
+        merged = yaml.safe_load((self.log / "nas_manifest").read_text(encoding="utf-8"))
+        files = [s["file"] for s in merged["stacks"]]
+        self.assertIn("services/nas/radicale/compose.yaml", files)
+        self.assertNotIn("services/nas/lute/compose.yaml", files)
+        self.assertIn("media/compose.yaml", files)  # stack fora do catálogo fica
+
+    def test_nas_without_services_enabled_disables_every_catalog_service(self):
+        conf = self.checkout / "instance/redemoinho.yaml"
+        conf.write_text(HOUSE_CONF.replace("  SERVICES_ENABLED: [radicale, lute]\n", ""),
+                        encoding="utf-8")
+        catalog = self.checkout / "ansible/files/desktop/services.yaml"
+        catalog.parent.mkdir(parents=True, exist_ok=True)
+        catalog.write_text("services:\n  - name: lute\n    compose: services/nas/lute/compose.yaml\n",
+                           encoding="utf-8")
+        manifest = self.checkout / "instance/hosts/nas/deploy.yaml"
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(
+            "version: 1\n"
+            "repos:\n"
+            "  - name: core\n"
+            "    local: .\n"
+            "    path: /srv/redemoinho\n"
+            "stacks:\n"
+            "  - name: lute\n"
+            "    repo: core\n"
+            "    file: services/nas/lute/compose.yaml\n"
+            "    project: lute\n",
+            encoding="utf-8",
+        )
+        result = self.deploy("nas")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        values = self.extra_vars()
+        self.assertEqual(values["nas_services_enabled"], [])
+        self.assertEqual(values["nas_services_disabled"][0]["name"], "lute")
+        merged = yaml.safe_load((self.log / "nas_manifest").read_text(encoding="utf-8"))
+        self.assertEqual(merged["stacks"], [])
+
 
 
 class DeployRegistryTest(unittest.TestCase):

@@ -15,6 +15,7 @@ ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-vaultwarden.
 ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-syncthing.sh
 ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-git.sh
 ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-vps.sh
+ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-lute.sh
 ExecStart=/usr/bin/bash /usr/local/lib/redemoinho/backup/bin/backup-b2.sh
 #: scripts só da cópia root:root instalada pelo deploy (hosts/nas/deploy.yaml, `files`).
 #: heartbeat no Uptime Kuma só se tudo acima passou (o "-" ignora falha do push: sem o Kuma,

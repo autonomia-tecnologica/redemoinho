@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[5] / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "desktop"))
 
 import render  # noqa: E402
-from catalog_fixtures import MINIMAL, REAL_CATALOG, write_catalog  # noqa: E402
+from catalog_fixtures import REAL_ENABLED, MINIMAL, REAL_CATALOG, write_catalog  # noqa: E402
 
 # Serviço plantado: admin, authelia, com o campo e com um header_up que vai ao app (o hub precisa dele).
 HUB = """  - name: hub
@@ -106,7 +106,7 @@ def test_multiple_headers_emit_one_line_each(tmp_path):
 
 def test_real_catalog_has_no_declared_auth_strip():
     """No catálogo núcleo nenhum serviço declara o campo; ele vive no catálogo extra (mídia)."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     text = render.render_desktop_caddy(data, "nas")
     assert "header_up -" not in text
 

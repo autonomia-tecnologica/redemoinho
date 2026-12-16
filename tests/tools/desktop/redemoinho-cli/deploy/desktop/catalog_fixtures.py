@@ -15,6 +15,9 @@ DEPLOY = ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy"
 SCRIPTS = DEPLOY / "desktop"
 DESKTOP_PC = ROOT / "ansible" / "files" / "desktop"
 REAL_CATALOG = DESKTOP_PC / "services.yaml"
+# Nomes do catálogo real: todo serviço declarado, que é o que a instância liga (`SERVICES_ENABLED`).
+REAL_ENABLED = ("vaultwarden", "adguard", "uptime-kuma", "metrics", "ntfy", "radicale",
+                "syncthing", "syncthing-sync", "languagetool", "lute", "api")
 
 MINIMAL = """
 domain: example.test
