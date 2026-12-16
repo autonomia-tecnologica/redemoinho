@@ -778,6 +778,8 @@
   "publish.warn.log": "aviso: não consegui gravar o resultado no log.",
   "publish.error.api": "a API do GitHub recusou: {error}",
   "publish.error.unexpected": "falha inesperada ({kind}).",
+  "publish.refuse.pr_attribution": "a descrição do PR precisa terminar com a linha '{attribution}' (passe --body-file); nada foi enviado",
+  "publish.refuse.pr_trace": "título ou descrição do PR com coautoria ou rastro de ferramenta; tire e deixe só a última linha '{attribution}'; nada foi enviado",
   "publish.refuse.usage": "uso inválido: {error} (veja redemoinho publish --help)",
   "publish.refuse.forbidden": "{option}: publish não tem push forçado, tag, apagar branch, merge nem escolha de refspec.",
   "publish.refuse.no_repo": "esta pasta não é um repositório git com árvore de trabalho.",

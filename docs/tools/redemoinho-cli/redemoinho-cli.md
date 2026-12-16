@@ -84,6 +84,9 @@ ficam como estão.
 
 ## Publicar
 
+PR novo segue a regra do commit: a descrição (`--body-file`) termina com a linha `AI Generated` e nem
+ela nem o título levam coautoria ou rastro de ferramenta; fora disso o publish recusa antes do push.
+
 `redemoinho publish` age no repo git da pasta atual e existe para a sessão de IA usar a credencial da
 pessoa sem recebê-la (arch-053, sec-200). Envia a branch atual ao `origin`; no GitHub abre o PR contra a
 principal (ou mostra o que já existe). Não faz commit: mudanças pendentes viram aviso com a lista.
