@@ -15,7 +15,7 @@
 # Uso (como root, pela unit nas-backup.service):  backup-vaultwarden.sh
 set -euo pipefail
 
-DATA="${APPS_ROOT:?defina APPS_ROOT em ~/.config/backup/.env}/vaultwarden"
+DATA="${APPS_ROOT:?defina APPS_ROOT em /etc/redemoinho/backup.env}/vaultwarden"
 HD=/mnt/Backup
 OUT="$HD/Vaultwarden"
 KEEP=30

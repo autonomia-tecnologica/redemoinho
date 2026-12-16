@@ -14,7 +14,7 @@ DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 HD=/mnt/Backup
 OUT="$HD/Lute"
 KEEP=30
-APPS="${APPS_ROOT:?defina APPS_ROOT em ~/.config/backup/.env}"
+APPS="${APPS_ROOT:?defina APPS_ROOT em /etc/redemoinho/backup.env}"
 
 mountpoint -q "$HD" && [[ -d "$HD/Media" ]] || { echo "ERRO: HD de backup não montado em $HD (sem Media/); nada foi gravado." >&2; exit 1; }
 

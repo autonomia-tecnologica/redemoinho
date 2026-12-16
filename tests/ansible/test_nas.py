@@ -165,23 +165,20 @@ class NasRole(unittest.TestCase):
         self.assertEqual((out / "lib" / "run.sh").read_text(), "mexido\n")
         self.assertEqual(changed(self.ok()), 0)
 
-    def test_stack_env_comes_from_unified_values_and_never_overwrites_the_host_env(self):
+    def test_stack_env_is_overwritten_from_the_repo_and_the_old_one_is_kept_aside(self):
+        config = self.lab.tmp / "home" / ".config" / "web"
+        config.mkdir(parents=True)
+        (config / ".env").write_text("WEB_DOMAIN=local\nSECRET=x\n")
         self.ok()
-        env = self.lab.tmp / "home" / ".config" / "web" / "site.env"
+        env = config / "site.env"
         self.assertEqual(env.read_text(), "WEB_DOMAIN=app.example.test\n")
         self.assertEqual(env.stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("SECRET", (config / ".env").read_text())
+        self.assertEqual((config / ".env").stat().st_mode & 0o777, 0o600)
+        kept = [p.read_text() for p in config.glob(".env.*~")]
+        self.assertEqual(kept, ["WEB_DOMAIN=local\nSECRET=x\n"])
         log = (self.lab.tmp / "docker.log").read_text()
-        self.assertIn(f"--env-file {env}", log)
-        # O .env que ja existe (pode guardar segredo) nao e sobrescrito; ele entra depois do
-        # site.env e vence no mesmo nome.
-        host_env = self.lab.tmp / "home" / ".config" / "web" / ".env"
-        host_env.write_text("WEB_DOMAIN=local\nSECRET=x\n")
-        self.lab.publish("instance", "redemoinho.yaml", "values:\n  WEB_DOMAIN: novo.example.test\n")
-        self.ok()
-        self.assertIn("SECRET=x", host_env.read_text())
-        self.assertEqual(env.read_text(), "WEB_DOMAIN=novo.example.test\n")
-        log = (self.lab.tmp / "docker.log").read_text()
-        self.assertIn(f"--env-file {host_env}", log)
+        self.assertIn(f"--env-file {env} --env-file {config / '.env'}", log)
 
     def test_caddy_tls_swap_point_writes_only_in_static_mode(self):
         """Ponto de troca do TLS: `dns01` (producao) deixa o caddy.env igual; so o lab escreve CADDY_TLS=static.

@@ -12,7 +12,7 @@
 # Uso:  backup-git.sh [--dry-run]
 set -euo pipefail
 
-SRC="${APPS_ROOT:?defina APPS_ROOT em ~/.config/backup/.env}/git"
+SRC="${APPS_ROOT:?defina APPS_ROOT em /etc/redemoinho/backup.env}/git"
 DST=/mnt/Backup/Git
 
 DRYRUN=()

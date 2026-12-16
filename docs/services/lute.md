@@ -21,16 +21,6 @@ próximo texto é de fora (a ferramenta `learn`).
 - Backup: `services/nas/backup/bin/backup-lute.sh` (unit `nas-backup`) faz o tar diário de
   `$APPS_ROOT/lute` para `/mnt/Backup/Lute` e entra no envio ao B2.
 
-## Antes da primeira subida (no NAS, uma vez)
-
-O container roda como `953:944` e não cria a própria pasta de dados; sem isto o Docker a cria como
-root e o Lute não grava.
-
-```sh
-sudo install -d -m 0750 -o 953 -g 944 /CAMINHO/DO/DISCO-DE-MIDIA/Apps/lute \
-  /CAMINHO/DO/DISCO-DE-MIDIA/Apps/lute/backups
-```
-
 ## Subir / atualizar (no NAS)
 
 ```sh
@@ -44,7 +34,6 @@ docker compose -f /srv/redemoinho/services/nas/lute/compose.yaml up -d --build
 
 - Backup do NAS: o tar do Lute e o envio ao S3 são de `services/nas/backup/` (unit `nas-backup`). Lista e estado: `docs/services/backup.md`.
 
-## Variáveis no NAS
+## Variáveis e dados no NAS
 
-O Lute usa `APPS_ROOT` (como o Radicale); o `.env` do host fica em `~/.config/lute/.env` e o
-role `nas` gera `site.env` a partir de `instance/redemoinho.yaml`. Ver `env.example` ao lado.
+O deploy gera o `.env` e cria `$APPS_ROOT/lute` e `lute/backups` com dono `953:944`.
