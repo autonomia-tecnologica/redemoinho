@@ -8,7 +8,7 @@ render, com `--extra-catalog`. O nó de cada host é o `node` do `services.yaml`
 A VPS (`<IP-tailnet>`, `ansible/files/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
 launcher). O tráfego de serviço não passa pela VPS: vai ponto a ponto entre o aparelho e o nó dono do host.
 
-DNS (à mão, na Cloudflare, sem proxy): `*` A `<IP-tailnet>` (NAS); `apps` A `<IP-tailnet>`;
+DNS (à mão, no provedor, sem proxy): `*` A `<IP-tailnet>` (NAS); `apps` A `<IP-tailnet>`;
 `vpn` e `auth` com o IP público da VPS (`<IP-publico-VPS>`).
 
 Esta pasta é dona do que roda nesta máquina:
@@ -21,7 +21,7 @@ role `admin_user` migra a conta antiga do host_vars e grava o hostname/Tailscale
 - `tools/desktop/redemoinho-cli/deploy/desktop/render.py`: gera o Caddyfile do nó a partir do catálogo (`--node nas` gera `desktop-nas.caddy` só
   com os serviços desse nó), e faz o lint de portas.
 - `tools/desktop/redemoinho-cli/deploy/desktop/gates.py`: calcula o gate de IP de admin (`admin-ips.caddy`) a partir da tailnet.
-- `bin/caddy-env.sh`: grava `~/.config/caddy/.env` (0600) com o token da Cloudflare, lido do cofre.
+- `bin/caddy-env.sh`: grava `~/.config/caddy/.env` (0600) com o token do provedor de DNS, lido do cofre.
 - `bin/caddy-sync.sh`: a rodada completa (render, gates, validação, instalação, reload). `--node NOME` escolhe o
   nó (padrão `desktop`); o nó `nas` grava `desktop-nas.caddy`, que o compose sobe com `CADDY_CONFIG=desktop-nas.caddy`.
 - `bin/iommu-groups.sh`: lista os grupos IOMMU (`/sys/kernel/iommu_groups`) e os dispositivos de cada um, sem root,
@@ -93,7 +93,7 @@ Arquivos de `~/.config/caddy/` (fora do repo):
 
 | arquivo | conteúdo | quem grava |
 |---|---|---|
-| `.env` (0600) | `CLOUDFLARE_API_TOKEN=...` (DNS-01 do curinga) | `bin/caddy-env.sh` |
+| `.env` (0600) | `DNS_API_TOKEN=...` (DNS-01 do curinga) | `bin/caddy-env.sh` |
 | `site/desktop-nas.caddy` | config do Caddy (montada em `/etc/caddy`) | `bin/caddy-sync.sh` (via `deploy/desktop/render.py`) |
 | `site/admin-ips.caddy` | `remote_ip` dos nós do grupo `admins` | `bin/caddy-sync.sh` (via `deploy/desktop/gates.py`) |
 
@@ -134,21 +134,23 @@ ao docker). Confirmar no NAS com `diag5_401_origem` (sem 401 nas chamadas `/api`
 
 Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):
 
-    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml build          # 1. imagem infra/caddy:2.11.9-cf0.2.4
-    bash ~/Repos/redemoinho/ansible/files/desktop/bin/caddy-env.sh                      # 2. grava ~/.config/caddy/.env (0600)
+    bash ~/Repos/redemoinho/ansible/files/desktop/bin/caddy-env.sh                      # 1. grava ~/.config/caddy/.env (0600)
+    docker compose --env-file ~/.config/caddy/site.env --env-file ~/.config/caddy/.env \
+      -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml build          # 2. imagem infra/caddy:2.11.9-dns01
     mkdir -p ~/.local/state/caddy ~/.local/share/caddy ~/.config/caddy/site
     systemctl --user link ~/Repos/redemoinho/ansible/files/desktop/systemd/caddy-sync.service \
       ~/Repos/redemoinho/ansible/files/desktop/systemd/caddy-sync.timer
     systemctl --user enable --now caddy-sync.timer                         # 3. timer: gates a cada 2 min
     systemctl --user start caddy-sync.service                              # 3b. primeira rodada já (gera desktop-nas.caddy)
-    docker compose -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml up -d          # 4. sobe o Caddy
+    docker compose --env-file ~/.config/caddy/site.env --env-file ~/.config/caddy/.env \
+      -f ~/Repos/redemoinho/services/nas/caddy/compose.yaml up -d          # 4. sobe o Caddy
 
-Sem a imagem (passo 1), a rodada do `caddy-sync.sh` falha na validação e não troca nada. Sem o
-`desktop-nas.caddy` no `site/` (passo 3b), o Caddy não sobe.
+O `site.env` (provedor e versão do módulo) é gravado pelo role `nas`. Sem a imagem (passo 2), a
+rodada do `caddy-sync.sh` falha na validação e não troca nada. Sem o `desktop-nas.caddy` no `site/` (passo 3b), o Caddy não sobe.
 
 Validação do Caddy (sem subir nada; é o que o `caddy-sync.sh` faz antes de trocar a config):
 
-    docker run --rm -e CLOUDFLARE_API_TOKEN=validar -v <pasta>:/etc/caddy:ro infra/caddy:2.11.9-cf0.2.4 \
+    docker run --rm -e DNS_PROVIDER=<provedor> -e DNS_API_TOKEN=validar -v <pasta>:/etc/caddy:ro infra/caddy:2.11.9-dns01 \
       caddy validate --config /etc/caddy/desktop-nas.caddy --adapter caddyfile
 
 O `desktop-nas.caddy` é gerado com `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py "$(mktemp -d)" --node nas`.

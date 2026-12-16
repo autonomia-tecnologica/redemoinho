@@ -1,7 +1,7 @@
 # Configuração da VPS (dono: ansible/files/vps/). O que roda na própria VPS e o IP dela na tailnet.
 # Serviços do desktop estão em ansible/files/desktop/services.yaml (este render só LÊ aquele).
 #
-# vps_tailnet_ip: A de `apps.<dominio>` (à mão na Cloudflare) e extra-record do apps. O Authelia
+# vps_tailnet_ip: A de `apps.<dominio>` (à mão no provedor de DNS) e extra-record do apps. O Authelia
 #   (`authelia.upstream` no catálogo do desktop) tem de estar neste IP: o render confere.
 # apps: apps que rodam na VPS (container em host/apps), atendidas pelo Caddy da VPS
 #   (internal.caddy). Não têm grant de porta. audience é derivado: admin vê tudo; guest

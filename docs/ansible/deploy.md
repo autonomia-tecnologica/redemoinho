@@ -64,6 +64,9 @@ Syncthing) não entra em `admin_user_paths` e não é chownado.
   | `VPS_PUBLIC_IP` | `vps_public_ip` |
   | `TAILNET_IP_PC` | `vps_desktop_tailnet_ip` |
   | `TAILNET_IP_NAS` | `vps_nas_tailnet_ip` |
+  | `DNS_PROVIDER` | `vps_dns_provider` |
+  | `DNS_MODULE_VERSION` | `vps_dns_module_version` |
+  | `DNS_TOKEN_VAULT_KEY` | `vps_dns_token_vault_key` |
   | `VPS_ADMIN_USERS` | `vps_admin_users` |
   | `VPS_GUEST_USERS` | `vps_guest_users` |
   | `VPS_SUITE_APPS` | `vps_suite_apps` |

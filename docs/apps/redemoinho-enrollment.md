@@ -185,7 +185,7 @@ Depende da pessoa:
    `instance/api/deploy/upstream.env`.
 3. Aplicar `redemoinho deploy nas --tags api` e iniciar o `caddy-sync.service`.
 4. Corrigir o A de `api.<dominio>` para o IP da tailnet do NAS, se houver um A explícito na
-   Cloudflare apontando para a VPS.
+   provedor de DNS apontando para a VPS.
 5. Rodar a conferência acima, fazer o enrollment no aparelho e aprovar com o admin.
 
 No app, depois desta fatia:

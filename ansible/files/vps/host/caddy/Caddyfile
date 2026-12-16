@@ -6,7 +6,7 @@
 #
 # Ponto de troca do TLS: tls.caddy (na mesma pasta) define os snippets tls_global e tls_site. O
 # role vps_host copia para lá um dos arquivos de host/caddy/tls/, conforme vps_host_caddy_tls:
-# - dns01 (padrão, produção): DNS-01 pela Cloudflare, token em arquivo montado, nunca no repo. Usado
+# - dns01 (padrão, produção): DNS-01 no provedor $DNS_PROVIDER, token em arquivo montado, nunca no repo. Usado
 #   pelo certificado de `apps.`, cujo nome aponta para o IP da tailnet (o HTTP-01 não alcança esse IP).
 # - static (redemoinho lab): certificado estático da CA interna do lab, sem ACME.
 import tls.caddy

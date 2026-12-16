@@ -75,7 +75,7 @@ O clone de produção é `/srv/redemoinho` (Syncthing). O stack está declarado 
 
 O catálogo não tem mais a entrada `netmap`, então o `render.py` do Caddy do NAS não gera
 `map.<dominio>`. Depois do deploy, o `caddy-sync --node nas` aplica o Caddyfile sem essa rota; o
-registro DNS `map.` pode ser removido na Cloudflare.
+registro DNS `map.` pode ser removido no provedor de DNS.
 
 ## Limites (v1)
 

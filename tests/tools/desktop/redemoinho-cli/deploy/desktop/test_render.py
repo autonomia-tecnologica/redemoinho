@@ -327,7 +327,7 @@ def test_desktop_caddy_binds_every_site_to_tailnet_ip(catalog):
 
 def test_desktop_caddy_global_dns01_uses_env_token_not_secret_in_repo(catalog):
     text = render.render_desktop_caddy(catalog)
-    assert "acme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}" in text
+    assert "acme_dns {$DNS_PROVIDER} {env.DNS_API_TOKEN}" in text
     assert "dns01_token" not in text
 
 

@@ -159,7 +159,7 @@ antes de recarregar. O certificado do servidor é o curinga Let's Encrypt do Cad
 O DNS `api.<dominio>` aponta para o IP da tailnet do NAS, gerado no
 `extra-records.json` a partir de `nodes.nas` (`NAS_TAILNET_IP` na instância). O
 curinga `*.<dominio>` já aponta para o NAS; se existir um A explícito de `api`
-na Cloudflare apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP` na
+no provedor de DNS apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP` na
 instância, o render não inventa valor: o registro fica como passo da pessoa.
 
 Conferir, do desktop e do celular:

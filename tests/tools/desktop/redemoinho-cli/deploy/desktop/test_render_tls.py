@@ -24,7 +24,7 @@ def test_nas_caddy_tls_default_is_dns01_and_unknown_mode_is_refused(monkeypatch)
     data = render.load_catalog(REAL_CATALOG)
     assert data["tls_mode"] == "dns01"
     text = render.render_desktop_caddy(data, "nas")
-    assert "acme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}" in text
+    assert "acme_dns {$DNS_PROVIDER} {env.DNS_API_TOKEN}" in text
     assert "tls-server" not in text
     monkeypatch.setenv("CADDY_TLS", "acme")
     with pytest.raises(render.CatalogError, match="CADDY_TLS"):
@@ -37,7 +37,7 @@ def test_nas_caddy_tls_static_serves_the_file_certificate_on_every_site(monkeypa
     monkeypatch.setenv("CADDY_TLS", "static")
     data = render.load_catalog(REAL_CATALOG)
     text = render.render_desktop_caddy(data, "nas")
-    assert "acme_dns" not in text and "CLOUDFLARE" not in text
+    assert "acme_dns" not in text and "DNS_API_TOKEN" not in text
     sites = [l for l in text.splitlines() if l.endswith(" {") and not l.startswith(("(", "\t", "{"))]
     static = "tls /etc/caddy/tls-server.crt /etc/caddy/tls-server.key"
     assert text.count(f"\n\t{static}") == len(sites)
