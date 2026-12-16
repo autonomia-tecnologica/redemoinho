@@ -11,7 +11,7 @@
 - O áudio recebe corte de graves, compressão leve e loudnorm em duas passadas (-14 LUFS,
   pico -1,5 dBTP).
 - --preview gera um vídeo pequeno e rápido, com o áudio na qualidade final.
-- --project gera só o projeto do Kdenlive (.kdenlive): os trechos já cortados e a vinheta,
+- --project gera só o projeto do Kdenlive (.kdenlive): os trechos já cortados (vídeo e áudio agrupados) e a vinheta,
   apontando para a gravação original, sem filtro e sem renderizar nada.
 """
 import argparse
@@ -100,12 +100,6 @@ def project_xml(src, segs, vignette, width, height, fps_num, fps_den, title=""):
         return f"{int(seconds // 3600):02d}:{int(seconds % 3600 // 60):02d}:{seconds % 60:06.3f}"
 
     vig_frames = frames(duration_of(vignette)) if vignette else 0
-    # O comprimento da mídia é no fps dela (a vinheta é 30 fps); o recorte da timeline é no fps
-    # do projeto. Declarar 240 quadros num clipe de 120 derrubava o Kdenlive ao fechar.
-    vig_media = 0
-    if vignette:
-        _, _, vnum, vden = video_profile(vignette)
-        vig_media = int(round(duration_of(vignette) * vnum / vden))
     total = vig_frames + sum(frames(b) - frames(a) for a, b in segs)
     take_frames = frames(duration_of(src))
     uid = str(uuid.uuid4())
@@ -114,10 +108,17 @@ def project_xml(src, segs, vignette, width, height, fps_num, fps_den, title=""):
         entries.append(f'    <entry producer="vignette" in="0" out="{vig_frames - 1}"/>')
     entries += [f'    <entry producer="take" in="{frames(a)}" out="{frames(b) - 1}"/>' for a, b in segs]
     body = "\n".join(entries)
+    # video and audio of each piece move together: cutting or extracting one takes the other
+    lengths = ([vig_frames] if vignette else []) + [frames(b) - frames(a) for a, b in segs]
+    groups, at = [], 0
+    for length in lengths:
+        leaves = [{"data": f"{track}:{at}:-1", "leaf": "clip", "type": "Leaf"} for track in (0, 1)]
+        groups.append({"type": "AVSplit", "children": leaves})
+        at += length
     vignette_clip = ""
     if vignette:
-        vignette_clip = f'''  <chain id="vignette" out="{vig_media - 1}">
-    <property name="length">{vig_media}</property>
+        vignette_clip = f'''  <chain id="vignette" out="{vig_frames - 1}">
+    <property name="length">{vig_frames}</property>
     <property name="eof">pause</property>
     <property name="resource">{escape(str(vignette))}</property>
     <property name="mlt_service">avformat</property>
@@ -195,6 +196,7 @@ def project_xml(src, segs, vignette, width, height, fps_num, fps_den, title=""):
     <property name="kdenlive:sequenceproperties.videoTarget">0</property>
     <property name="kdenlive:sequenceproperties.zonein">0</property>
     <property name="kdenlive:sequenceproperties.zoneout">{total - 1}</property>
+    <property name="kdenlive:sequenceproperties.groups">{escape(json.dumps(groups))}</property>
     <property name="kdenlive:producer_type">17</property>
     <property name="kdenlive:clip_type">0</property>
     <property name="kdenlive:folderid">-1</property>
@@ -300,7 +302,7 @@ def main():
     if a.project:
         width, height, num, den = video_profile(a.entrada)
         Path(a.saida).write_text(
-            project_xml(a.entrada, segs, None, width, height, num, den,
+            project_xml(a.entrada, segs, a.vignette if vig else None, width, height, num, den,
                         title=Path(a.saida).stem),
             encoding="utf-8")
         print(a.saida)
