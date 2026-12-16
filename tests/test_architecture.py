@@ -7,8 +7,8 @@ o detalhe que saiu da raiz não sumir. Só `unittest` e stdlib: sem
 dependência nova.
 
 , também é o freio de tamanho de arquivo: arquivo-fonte
-(`.py`, `.sh`, `.bash`, `.js`, `.mjs`) com mais de 600 linhas reprova, e a saída
-é quebrar em módulos, não acrescentar exceção. Os 7 arquivos que já passavam do
+(`.py`, `.sh`, `.bash`, `.js`, `.mjs`, `.java`, `.kt`) com mais de 600 linhas reprova, e a saída
+é quebrar em módulos, não acrescentar exceção. Os arquivos que já passavam do
 limite antes do freio ficam em `SIZE_EXCEPTIONS` com o teto congelado de hoje;
 cada exceção só pode encolher, e entrada obsoleta (arquivo sumiu ou já cabe em
 600) reprova para sair no mesmo commit., arquivo sob pasta
@@ -97,7 +97,7 @@ ROOT_IGNORED_PARTS = {"backlog"}
 
 # Freio de tamanho: limite por arquivo-fonte, acima disso quebra em módulo.
 SIZE_LIMIT = 600
-SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs"}
+SOURCE_SUFFIXES = {".py", ".sh", ".bash", ".js", ".mjs", ".java", ".kt"}
 
 # Teto congelado dos arquivos que já passavam do limite antes do freio.
 # Só encolhe: entrada que já cabe em SIZE_LIMIT ou cujo arquivo sumiu reprova.
@@ -106,6 +106,7 @@ SIZE_EXCEPTIONS = {
     "apps/brand-generator/desktop/make_icon_theme.py": 696,
     "tools/desktop/redemoinho-cli/deploy/desktop/render.py": 770,
     "tests/tools/desktop/redemoinho-cli/deploy/desktop/test_render.py": 638,
+    "apps/panel/android/src/stream/redemoinho/panel/MainActivity.java": 784,
 }
 
 # `brand/` guarda só dado (config, imagem e markdown). Código executável mora em
@@ -530,6 +531,16 @@ class BrakeSelfTests(unittest.TestCase):
             problems = size_problems(base, {})
             self.assertTrue(problems)
             self.assertIn("big.py", problems[0])
+
+    def test_java_and_kotlin_count_toward_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            for name in ("Big.java", "Big.kt"):
+                (base / name).write_text("x\n" * (SIZE_LIMIT + 1), encoding="utf-8")
+            problems = size_problems(base, {})
+            self.assertEqual(len(problems), 2, "\n".join(problems))
+            self.assertTrue(any("Big.java" in problem for problem in problems))
+            self.assertTrue(any("Big.kt" in problem for problem in problems))
 
     def test_large_file_under_hidden_code_dir_fails(self):
         # `.local` e `.config` são código: o ponto no nome não esconde o arquivo.
