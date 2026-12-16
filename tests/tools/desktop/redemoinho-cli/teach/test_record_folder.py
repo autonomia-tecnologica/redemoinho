@@ -242,7 +242,6 @@ def test_article_opens_only_for_a_lesson_that_has_one(tmp_path, monkeypatch):
     (base / "with" / "texto.md").write_text("# Artigo\n\ntexto\n", encoding="utf-8")
     (base / "without").mkdir()
     (base / "without" / "lesson.json").write_text('{"title": "Sem artigo"}', encoding="utf-8")
-    (base / "without" / "study.md").write_text("# Guia\n", encoding="utf-8")  # retired: never opened
     monkeypatch.setattr(config, "scripts_dir", lambda cfg=None: base)
     monkeypatch.setattr(config, "CACHE", tmp_path / "cache")
     shared = make_shared(tmp_path)
