@@ -47,7 +47,7 @@
         "script": {
           "[ação]": "harness (padrão), new, check, print ou open",
           "[caminho]": "aula ou arquivo do roteiro",
-          "--study": "imprime ou abre o guia de estudo (study.md)"
+          "--article": "imprime ou abre o artigo (texto.md)"
         },
         "polish": {
           "<aula>": "aula, pelo título ou pela pasta (obrigatória)",

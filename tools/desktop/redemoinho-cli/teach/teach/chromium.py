@@ -9,7 +9,7 @@ from pathlib import Path
 
 
 def chromium_pids(profile: Path, proc: Path = Path("/proc")) -> list[int]:
-    """Chromium processes of exactly this profile: `.../chromium` is not `.../chromium-study`."""
+    """Chromium processes of exactly this profile: `.../chromium` is not `.../chromium-article`."""
     needle = re.compile(re.escape(f"--user-data-dir={profile}") + r"(?=[\0 ]|$)")
     pids = []
     for entry in proc.iterdir():

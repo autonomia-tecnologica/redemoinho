@@ -450,7 +450,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["harness", "new", "check", "print", "open"],
     )
     p.add_argument("path", nargs="?")
-    p.add_argument("--study", action="store_true")
+    p.add_argument("--article", action="store_true")
 
     p = sub.add_parser("polish")
     p.add_argument("lesson", nargs="?", metavar="aula")
