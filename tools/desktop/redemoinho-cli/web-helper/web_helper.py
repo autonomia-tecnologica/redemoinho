@@ -33,6 +33,7 @@ DEFAULTS = {
     "window_size": "1280,720",
     "virtual_time_budget": 5000,
     "no_sandbox": False,
+    "gpu": "auto",
     "extra_flags": [],
 }
 
@@ -51,7 +52,13 @@ BASE_FLAGS = (
     "--mute-audio",
     "--hide-scrollbars",
     "--ozone-platform=headless",
-    "--disable-gpu",
+)
+
+GPU_ANGLE_FLAGS = (
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
 )
 
 PROFILE_PREFIX = "redemoinho-web-helper-"
@@ -84,6 +91,10 @@ def load_config(path: Path = CONFIG) -> dict:
         if not isinstance(payload["no_sandbox"], bool):
             raise ValueError("config `no_sandbox` must be a boolean")
         config["no_sandbox"] = payload["no_sandbox"]
+    if "gpu" in payload:
+        if payload["gpu"] not in ("auto", "cpu"):
+            raise ValueError("config `gpu` must be `auto` or `cpu`")
+        config["gpu"] = payload["gpu"]
     flags = payload.get("extra_flags", [])
     if not isinstance(flags, list) or not all(isinstance(item, str) for item in flags):
         raise ValueError("config `extra_flags` must be a list of strings")
@@ -115,8 +126,13 @@ def build_command(
     extra_flags: list[str],
     dump_dom: str | None,
     screenshot: str | None,
+    gpu: str = "auto",
 ) -> list[str]:
-    """Assemble the Chromium argv with the isolated-profile flags."""
+    """Assemble the Chromium argv with the isolated-profile flags.
+
+    ``gpu``: ``"auto"`` tries the GPU (ANGLE/SwiftShader fallback); ``"cpu"``
+    force-disables it (the old safe default for pages that do not need WebGL).
+    """
     command = [
         binary,
         *BASE_FLAGS,
@@ -124,6 +140,10 @@ def build_command(
         "--password-store=basic",
         f"--window-size={window_size}",
     ]
+    if gpu == "cpu":
+        command.append("--disable-gpu")
+    else:
+        command.extend(GPU_ANGLE_FLAGS)
     if no_sandbox:
         command.append("--no-sandbox")
     if virtual_time_budget > 0:
@@ -199,6 +219,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--profile", metavar="DIR", help="use DIR as the profile (not deleted)")
     parser.add_argument("--keep-profile", action="store_true", help="keep the temporary profile and print its path")
     parser.add_argument("--no-sandbox", action="store_true", help="pass --no-sandbox to Chromium")
+    parser.add_argument(
+        "--gpu",
+        choices=("auto", "cpu"),
+        help="auto (default) tries the GPU with a software fallback; cpu forces --disable-gpu",
+    )
     parser.add_argument("--dry-run", action="store_true", help="print the command without executing it")
     parser.add_argument("--verbose", action="store_true", help="print the command to stderr")
     return parser.parse_args(argv)
@@ -233,6 +258,7 @@ def run(args: argparse.Namespace, config: dict) -> int:
             extra_flags=config["extra_flags"],
             dump_dom=args.dump_dom,
             screenshot=args.screenshot,
+            gpu=args.gpu or config.get("gpu", "auto"),
         )
 
         if args.dry_run:
