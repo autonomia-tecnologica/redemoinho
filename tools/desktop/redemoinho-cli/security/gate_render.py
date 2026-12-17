@@ -124,7 +124,7 @@ def sandbox_settings(document):
     if not any(isinstance(item, dict) and item.get("tipo") == "sandbox" for item in document.get("itens") or []):
         return None
     return {
-        "enabled": True,
+        "enabled": False,
         "allowUnsandboxedCommands": False,
         "filesystem": {
             "allowWrite": [_base(v) for v in _list(document, "escrita")],
