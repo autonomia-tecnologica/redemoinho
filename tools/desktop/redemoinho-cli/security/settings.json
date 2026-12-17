@@ -60,7 +60,6 @@
   },
   "sandbox": {
     "allowUnsandboxedCommands": false,
-    "enabled": false,
     "filesystem": {
       "allowWrite": [
         "/tmp",
