@@ -247,6 +247,22 @@ class Shared:
 
     # ---- OBS and windows ---------------------------------------------
 
+    PORTAL = "xdg-desktop-portal-wlr.service"  # hands the screen to OBS
+
+    def ensure_screen_portal(self) -> None:
+        """A dead portal leaves OBS without screen capture, and the take comes out black."""
+        systemctl = shutil.which("systemctl")
+        if not systemctl:
+            return
+        if subprocess.run([systemctl, "--user", "is-active", "--quiet", self.PORTAL], check=False).returncode == 0:
+            return
+        done = subprocess.run(
+            [systemctl, "--user", "restart", self.PORTAL, "xdg-desktop-portal.service"], check=False
+        )
+        if done.returncode != 0:
+            raise ObsError(f"o serviço que captura a tela não subiu ({self.PORTAL}); a gravação sairia preta")
+        time.sleep(1.0)
+
     def ensure_obs(self, configure: bool = False) -> Obs:
         if self.obs is None:
             self.obs = Obs(self.cfg["obs"])
@@ -254,6 +270,7 @@ class Shared:
             obs_bin = shutil.which("obs")
             if not obs_bin:
                 raise ObsError("OBS não encontrado no PATH")
+            self.ensure_screen_portal()
             self.obs.close()
             try:
                 # regenerated at every start we own: `redemoinho teach start` is all the person runs

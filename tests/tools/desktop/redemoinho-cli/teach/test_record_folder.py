@@ -348,3 +348,18 @@ def test_sway_shortcut_commands_reach_the_server(argv, expected, monkeypatch, tm
     monkeypatch.setattr(cli, "api", lambda path, payload=None: calls.append((path, payload)) or {})
     assert cli.main(FakeContext(tmp_path), argv) == 0
     assert calls == [expected]
+
+
+def test_dead_screen_portal_is_restarted_before_obs(tmp_path):
+    shared = make_shared(tmp_path)
+    calls = []
+
+    def run(command, **_):
+        calls.append(command[2])
+        return mock.Mock(returncode=3 if command[2] == "is-active" else 0)
+
+    with mock.patch.object(server.shutil, "which", return_value="/usr/bin/systemctl"), mock.patch.object(
+        server.subprocess, "run", side_effect=run
+    ), mock.patch.object(server.time, "sleep"):
+        shared.ensure_screen_portal()
+    assert calls == ["is-active", "restart"]
