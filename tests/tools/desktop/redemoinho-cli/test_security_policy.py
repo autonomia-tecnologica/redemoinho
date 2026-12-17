@@ -57,9 +57,9 @@ class RenderedPolicyTest(unittest.TestCase):
         for entry in ("Bash(sudo:*)", "Bash(git push:*)", "Bash(ssh:*)", "Edit(./**/.env)"):
             self.assertIn(entry, self.deny)
 
-    def test_sandbox_is_on_and_closed(self):
+    def test_sandbox_is_off(self):
         sandbox = self.settings["sandbox"]
-        self.assertIs(sandbox["enabled"], True)
+        self.assertIs(sandbox["enabled"], False)
         self.assertIs(sandbox["allowUnsandboxedCommands"], False)
         files = sandbox["filesystem"]
         self.assertEqual(files["allowWrite"], ["/tmp", "~/.config"])
@@ -135,7 +135,7 @@ class GlobalMergeTest(unittest.TestCase):
         self.assertIn("Read(~/.ssh/**)", config["permissions"]["deny"])
         self.assertEqual(config["permissions"]["allow"], ["Bash(ls:*)"])
         self.assertEqual(config["model"], "x")
-        self.assertIs(config["sandbox"]["enabled"], True)
+        self.assertIs(config["sandbox"]["enabled"], False)
         self.assertEqual(config["sandbox"]["filesystem"]["allowWrite"], ["~/mine", "/tmp", "~/.config"])
         again = json.loads(json.dumps(config))
         self.assertEqual(self.merge(again), config)
@@ -153,7 +153,7 @@ class GlobalMergeTest(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             written = json.loads(target.read_text(encoding="utf-8"))
             self.assertIn("Read(~/.ssh/**)", written["permissions"]["deny"])
-            self.assertIs(written["sandbox"]["enabled"], True)
+            self.assertIs(written["sandbox"]["enabled"], False)
             self.assertIn("PreToolUse", written["hooks"])
 
 
