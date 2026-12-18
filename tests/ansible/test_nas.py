@@ -240,6 +240,8 @@ class NasRole(unittest.TestCase):
         self.assertIn("web", output)
         self.assertIn("cannot assign requested address", output, "o fim do log (o motivo) tem de vir no erro")
         self.assertNotIn("\x1b[2K", output)
+        self.assertIn("Permissoes:", output)
+        self.assertIn("Docker (seguranca):", output)
 
     def test_caddy_dirs_and_log_get_group_write_for_the_container(self):
         manifest = yaml.safe_load(self.lab.manifest.read_text())
