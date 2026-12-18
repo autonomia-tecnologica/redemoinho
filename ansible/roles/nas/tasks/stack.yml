@@ -36,6 +36,7 @@
     group: "{{ nas_caddy_gid }}"
     mode: "2775"
   become: "{{ nas_values_become | bool }}"
+  register: nas_home_dirs_res
   loop: "{{ nas_home_dirs[s.name] | default([]) }}"
 
 - name: "{{ s.name }}: arvore do HOME que o container escreve e dele (dono e grupo, recursivo)"
@@ -46,6 +47,7 @@
     owner: "{{ item.owner }}"
     group: "{{ nas_caddy_gid }}"
   become: "{{ nas_values_become | bool }}"
+  register: nas_home_trees_res
   loop: "{{ nas_home_trees[s.name] | default([]) }}"
   loop_control:
     label: "{{ item.path }}"
@@ -67,10 +69,19 @@
     group: "{{ nas_caddy_gid }}"
     mode: "{{ item.item.mode }}"
   become: "{{ nas_values_become | bool }}"
+  register: nas_home_files_res
   loop: "{{ nas_home_files_stat.results }}"
   loop_control:
     label: "{{ item.item.path }}"
   when: item.stat.exists | default(false)
+
+# O container que ja subiu com a permissao antiga nao tenta de novo sozinho (o Caddy fica `healthy` sem ter
+# carregado o certificado): quando o deploy muda dono ou modo do que ele usa, a stack reinicia.
+- name: "{{ s.name }}: permissao do HOME mudou"
+  ansible.builtin.set_fact:
+    nas_home_perms_changed: >-
+      {{ (nas_home_dirs_res.results | default([]) + nas_home_trees_res.results | default([]) + nas_home_files_res.results | default([]))
+         | selectattr('changed', 'defined') | selectattr('changed') | list | length > 0 }}
 
 # A chave publica do hub do Beszel se deriva da privada que o hub guarda nos dados.
 - name: "{{ s.name }}: chave publica do hub"
@@ -197,6 +208,13 @@
 
 # `up -d` e idempotente: o compose so recria o que mudou. Em `--check` nao roda; o aviso abaixo
 # mostra o que esta fora do ar.
+- name: "{{ s.name }}: reinicia o que ja estava de pe com a permissao antiga"
+  ansible.builtin.command:
+    argv: "{{ nas_compose + ['restart'] }}"
+  changed_when: true
+  failed_when: false
+  when: not ansible_check_mode and nas_home_perms_changed | bool
+
 # `up -d --wait` e o proprio Compose esperando cada servico ficar rodando (ou saudavel, se tem healthcheck) e
 # saindo com erro se nao ficar dentro do prazo. E idempotente: so recria o que mudou.
 - name: "{{ s.name }}: up -d --wait"
