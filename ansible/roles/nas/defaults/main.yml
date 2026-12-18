@@ -60,6 +60,11 @@ nas_data_dirs:
 nas_caddy_gid: 1000
 nas_home_dirs:
   caddy: [.local/share/caddy, .local/state/caddy]
+# Arvore que o container escreve inteira (certificados, locks, ACME): pertence ao root do container, com o
+# grupo do admin. Arquivo de dono diferente (ex.: ficou do admin com 0600) o Caddy nao le nem grava.
+nas_home_trees:
+  caddy:
+    - { path: .local/share/caddy, owner: root }
 nas_home_files:
   caddy:
     - { path: .local/state/caddy/access.log, owner: root, mode: "0640" }

@@ -251,12 +251,19 @@ class NasRole(unittest.TestCase):
         log.write_text("")
         log.chmod(0o660)
         import getpass
-        files = {"nas_home_files": {"caddy": [{"path": ".local/state/caddy/access.log",
+        cert = self.lab.tmp / "home" / ".local" / "share" / "caddy" / "caddy" / "last_clean.json"
+        cert.parent.mkdir(parents=True)
+        cert.write_text("{}")
+        cert.chmod(0o600)
+        files = {"nas_home_trees": {"caddy": [{"path": ".local/share/caddy", "owner": getpass.getuser()}]},
+                 "nas_home_files": {"caddy": [{"path": ".local/state/caddy/access.log",
                                                "owner": getpass.getuser(), "mode": "0640"}]}}
         self.ok("-e", f"nas_caddy_gid={os.getgid()}", "-e", json.dumps(files))
         for rel in (".local/share/caddy", ".local/state/caddy"):
             mode = (self.lab.tmp / "home" / rel).stat().st_mode
             self.assertTrue(mode & stat.S_IWGRP and mode & stat.S_ISGID, rel)
+        self.assertEqual(cert.stat().st_gid, os.getgid())
+        self.assertEqual(cert.stat().st_mode & 0o777, 0o600, "a arvore muda dono e grupo, nao o modo")
         # 0640: e o modo que o Caddy pede ao abrir; mais permissivo o faria falhar no chmod (sem FOWNER).
         self.assertEqual(log.stat().st_mode & 0o777, 0o640)
 
