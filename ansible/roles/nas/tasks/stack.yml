@@ -38,6 +38,18 @@
   become: "{{ nas_values_become | bool }}"
   loop: "{{ nas_home_dirs[s.name] | default([]) }}"
 
+- name: "{{ s.name }}: arvore do HOME que o container escreve e dele (dono e grupo, recursivo)"
+  ansible.builtin.file:
+    path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/{{ item.path }}"
+    state: directory
+    recurse: true
+    owner: "{{ item.owner }}"
+    group: "{{ nas_caddy_gid }}"
+  become: "{{ nas_values_become | bool }}"
+  loop: "{{ nas_home_trees[s.name] | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
+
 - name: "{{ s.name }}: arquivos do HOME que o container escreve existem?"
   ansible.builtin.stat:
     path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/{{ item.path }}"
