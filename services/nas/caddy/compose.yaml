@@ -39,6 +39,14 @@ services:
       # Opcional (`required: false`): o arquivo só existe no nó que tem senha interna.
       - path: ${HOME}/.config/caddy/internal-auth.env
         required: false
+    # Saudavel so quando a config carregou e o servidor responde (API de admin do Caddy, so no loopback do
+    # container em network_mode host). Sem isto o `up -d --wait` aceita um container em laco de reinicio.
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
     # CADDY_CONFIG: o Caddyfile do nó (desktop-nas.caddy no NAS, ver caddy-sync.sh --node).
     command: caddy run --config /etc/caddy/${CADDY_CONFIG:-desktop-nas.caddy} --adapter caddyfile
     volumes:
