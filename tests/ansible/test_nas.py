@@ -258,7 +258,13 @@ class NasRole(unittest.TestCase):
         files = {"nas_home_trees": {"caddy": [{"path": ".local/share/caddy", "owner": getpass.getuser()}]},
                  "nas_home_files": {"caddy": [{"path": ".local/state/caddy/access.log",
                                                "owner": getpass.getuser(), "mode": "0640"}]}}
-        self.ok("-e", f"nas_caddy_gid={os.getgid()}", "-e", json.dumps(files))
+        args = ("-e", f"nas_caddy_gid={os.getgid()}", "-e", json.dumps(files))
+        self.ok(*args)
+        docker_log = self.lab.tmp / "docker.log"
+        self.assertIn(" restart", docker_log.read_text(), "mudou a permissao: o container que ja estava de pe reinicia")
+        docker_log.write_text("")
+        self.ok(*args)
+        self.assertNotIn(" restart", docker_log.read_text(), "nada mudou: nao reinicia a toa")
         for rel in (".local/share/caddy", ".local/state/caddy"):
             mode = (self.lab.tmp / "home" / rel).stat().st_mode
             self.assertTrue(mode & stat.S_IWGRP and mode & stat.S_ISGID, rel)
