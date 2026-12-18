@@ -27,6 +27,7 @@ case "$*" in
   *" ps --services"*) [ -f "$FAKE_DOCKER_UP" ] && [ -z "$FAKE_DOCKER_STUCK" ] && echo web ;;
   *" config --format json"*) echo '{"services": {}}' ;;
   *"-p bad "*" up -d"*) echo "boom: pull access denied" >&2; exit 1 ;;
+  *" logs "*) echo "caddy  | Error: loading config: file not found" ;;
   *" up -d"*) [ -f "$FAKE_DOCKER_UP" ] || { touch "$FAKE_DOCKER_UP"; echo "Container web Started" >&2; } ;;
 esac
 exit 0
@@ -237,6 +238,7 @@ class NasRole(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, output)
         self.assertIn("fora do ar depois do up -d", output)
         self.assertIn("web", output)
+        self.assertIn("loading config: file not found", output, "o motivo (log) tem de vir no erro")
 
     def test_all_stacks_up_is_a_clean_deploy(self):
         self.ok()

@@ -179,18 +179,29 @@
   failed_when: false
   when: not ansible_check_mode and nas_stack_declared.stdout_lines | length > 0
 
+- name: "{{ s.name }}: servicos que nao subiram"
+  ansible.builtin.set_fact:
+    nas_stack_gone: >-
+      {{ nas_stack_declared.stdout_lines | difference(nas_stack_after.stdout_lines) | difference(nas_stack_exited.stdout_lines)
+         if (not ansible_check_mode and nas_stack_declared.stdout_lines | length > 0) else [] }}
+
+# O motivo vai no proprio erro do deploy: ninguem precisa entrar no servidor para descobrir por que caiu.
+- name: "{{ s.name }}: ultimas linhas do log de quem nao subiu"
+  ansible.builtin.command:
+    argv: "{{ nas_compose + ['logs', '--no-color', '--tail', '15'] + nas_stack_gone }}"
+  register: nas_stack_gone_logs
+  changed_when: false
+  failed_when: false
+  when: nas_stack_gone | length > 0
+
 - name: "{{ s.name }}: tudo de pe"
   ansible.builtin.assert:
-    that: >-
-      nas_stack_declared.stdout_lines
-      | difference(nas_stack_after.stdout_lines)
-      | difference(nas_stack_exited.stdout_lines) | length == 0
+    that: nas_stack_gone | length == 0
     fail_msg: >-
-      {{ s.name }}: fora do ar depois do up -d:
-      {{ nas_stack_declared.stdout_lines | difference(nas_stack_after.stdout_lines) | difference(nas_stack_exited.stdout_lines) | join(', ') }}
-      (`docker compose -p {{ s.project }} logs` mostra o motivo)
+      {{ s.name }}: fora do ar depois do up -d: {{ nas_stack_gone | join(', ') }}.
+      Ultimas linhas do log: {{ ((nas_stack_gone_logs.stdout | default('')) ~ (nas_stack_gone_logs.stderr | default(''))) | trim | replace('\n', ' | ') }}
     quiet: true
-  when: not ansible_check_mode and nas_stack_declared.stdout_lines | length > 0
+  when: nas_stack_gone | length > 0
 
 - name: "{{ s.name }}: fora do ar (check)"
   ansible.builtin.debug:
