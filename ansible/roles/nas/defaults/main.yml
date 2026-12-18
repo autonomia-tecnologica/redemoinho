@@ -52,3 +52,7 @@ nas_data_dirs:
   lute:
     - { path: lute, uid: 953, gid: 944 }
     - { path: lute/backups, uid: 953, gid: 944 }
+
+# Espera depois do `up -d` para o servico assentar antes de contar como fora do ar.
+nas_stack_settle_retries: 6
+nas_stack_settle_delay: 5

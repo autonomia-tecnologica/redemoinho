@@ -91,6 +91,17 @@
         stacks_override_args: >-
           {% set out = [] %}{% for f in stacks_compose_overrides %}{% set _ = out.extend(['-f', f]) %}{% endfor %}{{ out }}
 
+    - name: Ambiente do compose
+      ansible.builtin.set_fact:
+        stacks_compose_environment:
+          # O compose da borda monta a config da maquina (caddy, headscale, apps, redis) daqui.
+          MACHINE_CONFIG: "{{ stacks_src_dir }}/host"
+          # Valores da casa que o compose interpola; nem todo .env de stack os traz.
+          VPN_DOMAIN: "{{ vps_domain }}"
+          DNS_PROVIDER: "{{ vps_dns_provider }}"
+          DNS_MODULE_VERSION: "{{ vps_dns_module_version }}"
+          VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
+
     - name: Compose up, na ordem declarada
       ansible.builtin.command:
         argv: >-
@@ -102,17 +113,12 @@
              + (['--build'] if stacks_catalog[item].build | default(false) else [])
              + (['--force-recreate'] if stacks_catalog[item].force_recreate | default(false) else [])
              + stacks_catalog[item].services }}
-      environment:
-        # O compose da borda monta a config da maquina (caddy, headscale, apps, redis) daqui.
-        MACHINE_CONFIG: "{{ stacks_src_dir }}/host"
-        # Valores da casa que o compose interpola; nem todo .env de stack os traz.
-        VPN_DOMAIN: "{{ vps_domain }}"
-        DNS_PROVIDER: "{{ vps_dns_provider }}"
-        DNS_MODULE_VERSION: "{{ vps_dns_module_version }}"
-        VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
+      environment: "{{ stacks_compose_environment }}"
       loop: "{{ stacks_selected }}"
       register: stacks_up
       changed_when: (stacks_up.stderr ~ stacks_up.stdout) is search('Created|Recreated|Started|Built')
+      # Uma stack que falha nao impede as outras nem o reinicio por config; o fim do role falha uma vez, listando todas.
+      ignore_errors: true
       when: not ansible_check_mode
 
     - name: Reinicio por mudanca de config (Authelia e Headscale leem a config so na subida)
@@ -131,3 +137,80 @@
       when: stacks_config_restart_script | length > 0 and not ansible_check_mode
       changed_when: false
       tags: [restart]
+
+    # Fim honesto: o deploy so termina sem erro quando cada stack subiu e seus servicos estao rodando.
+    # Servico de uma execucao so (saiu) conta como ok; reinicio em loop nao.
+    - name: Servicos declarados de cada stack
+      ansible.builtin.command:
+        argv: >-
+          {{ [stacks_docker_cmd, 'compose',
+              '--env-file', stacks_env_root ~ '/' ~ item ~ '/.env',
+              '-f', stacks_src_dir ~ '/' ~ stacks_catalog[item].compose]
+             + stacks_override_args + ['config', '--services'] }}
+      environment: "{{ stacks_compose_environment }}"
+      loop: "{{ stacks_selected }}"
+      register: stacks_declared
+      changed_when: false
+      failed_when: false
+      when: not ansible_check_mode
+
+    - name: Servicos rodando depois do up
+      ansible.builtin.command:
+        argv: >-
+          {{ [stacks_docker_cmd, 'compose',
+              '--env-file', stacks_env_root ~ '/' ~ item.item ~ '/.env',
+              '-f', stacks_src_dir ~ '/' ~ stacks_catalog[item.item].compose]
+             + stacks_override_args + ['ps', '--services', '--status', 'running'] }}
+      environment: "{{ stacks_compose_environment }}"
+      loop: "{{ stacks_declared.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      register: stacks_running
+      changed_when: false
+      failed_when: false
+      until: >-
+        (stacks_catalog[item.item].services | default([]) | length > 0
+         and stacks_catalog[item.item].services | difference(stacks_running.stdout_lines | default([])) | length == 0)
+        or (stacks_catalog[item.item].services | default([]) | length == 0
+            and item.stdout_lines | default([]) | difference(stacks_running.stdout_lines | default([])) | length == 0)
+      retries: "{{ stacks_settle_retries }}"
+      delay: "{{ stacks_settle_delay }}"
+      when: not ansible_check_mode and item.rc | default(1) == 0
+
+    - name: Servicos que sairam
+      ansible.builtin.command:
+        argv: >-
+          {{ [stacks_docker_cmd, 'compose',
+              '--env-file', stacks_env_root ~ '/' ~ item ~ '/.env',
+              '-f', stacks_src_dir ~ '/' ~ stacks_catalog[item].compose]
+             + stacks_override_args + ['ps', '--services', '--status', 'exited'] }}
+      environment: "{{ stacks_compose_environment }}"
+      loop: "{{ stacks_selected }}"
+      register: stacks_exited
+      changed_when: false
+      failed_when: false
+      when: not ansible_check_mode
+
+    - name: Stacks que nao ficaram de pe
+      ansible.builtin.set_fact:
+        stacks_not_up: >-
+          {% set out = [] %}{% for s in stacks_selected %}
+          {%- set up = stacks_up.results | selectattr('item', 'equalto', s) | first -%}
+          {%- set decl = stacks_declared.results | selectattr('item', 'equalto', s) | first -%}
+          {%- set run = stacks_running.results | selectattr('item.item', 'equalto', s) | list -%}
+          {%- set exi = stacks_exited.results | selectattr('item', 'equalto', s) | first -%}
+          {%- set want = stacks_catalog[s].services | default([]) if (stacks_catalog[s].services | default([]) | length > 0) else decl.stdout_lines | default([]) -%}
+          {%- set have = (run[0].stdout_lines | default([])) if run | length > 0 else [] -%}
+          {%- set gone = want | difference(have) | difference(exi.stdout_lines | default([])) -%}
+          {%- if up.failed | default(false) %}{% set _ = out.append(s ~ ': o up -d falhou') %}
+          {%- elif gone | length > 0 %}{% set _ = out.append(s ~ ': fora do ar: ' ~ gone | join(', ')) %}{% endif -%}
+          {% endfor %}{{ out }}
+      when: not ansible_check_mode
+
+    - name: Falha unica com todas as stacks que nao subiram
+      ansible.builtin.fail:
+        msg: >-
+          {{ stacks_not_up | length }} stack(s) nao ficaram de pe; as demais foram aplicadas:
+          {{ stacks_not_up | join('; ') }}
+      when: not ansible_check_mode and stacks_not_up | length > 0
+

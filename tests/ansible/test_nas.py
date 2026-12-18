@@ -23,8 +23,10 @@ FAKE_DOCKER = """#!/bin/sh
 echo "$@" >> "$FAKE_DOCKER_LOG"
 case "$*" in
   *" config --services"*) echo web ;;
-  *" ps --services"*) [ -f "$FAKE_DOCKER_UP" ] && echo web ;;
+  *"--status exited"*) ;;
+  *" ps --services"*) [ -f "$FAKE_DOCKER_UP" ] && [ -z "$FAKE_DOCKER_STUCK" ] && echo web ;;
   *" config --format json"*) echo '{"services": {}}' ;;
+  *"-p bad "*" up -d"*) echo "boom: pull access denied" >&2; exit 1 ;;
   *" up -d"*) [ -f "$FAKE_DOCKER_UP" ] || { touch "$FAKE_DOCKER_UP"; echo "Container web Started" >&2; } ;;
 esac
 exit 0
@@ -100,13 +102,13 @@ class Lab:
         }
         self.manifest.write_text(yaml.safe_dump(manifest))
 
-    def run(self, *extra: str) -> subprocess.CompletedProcess[str]:
+    def run(self, *extra: str, env_extra: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         home = self.tmp / "home"
         home.mkdir(exist_ok=True)
         env = dict(os.environ, HOME=str(home), ANSIBLE_HOME=str(self.tmp / "ah"),
                    ANSIBLE_LOCAL_TEMP=str(self.tmp / "ah" / "tmp"), ANSIBLE_CONFIG=str(ANSIBLE / "ansible.cfg"), ANSIBLE_REMOTE_TEMP=str(self.tmp / "ah" / "remote"),
                    ANSIBLE_ROLES_PATH=str(ROLES), ANSIBLE_NOCOLOR="1",
-                   FAKE_DOCKER_LOG=str(self.tmp / "docker.log"), FAKE_DOCKER_UP=str(self.tmp / "docker.up"))
+                   FAKE_DOCKER_LOG=str(self.tmp / "docker.log"), FAKE_DOCKER_UP=str(self.tmp / "docker.up"), **(env_extra or {}))
         return subprocess.run([*_command(), "-i", str(self.tmp / "inventory.yml"), str(PLAYBOOK),
                                "--skip-tags", "system,sudoers,packages", *extra],
                               cwd=self.tmp, env=env, capture_output=True, text=True, check=False, timeout=240)
@@ -210,6 +212,34 @@ class NasRole(unittest.TestCase):
         for domain in ("example.com", "test.example.com", "lab.test.example.com", ""):
             self.assertFalse(allowed(nas_caddy_tls="static", nas_values={"DOMAIN": domain}), domain)
         self.assertFalse(allowed(nas_caddy_tls="static", nas_values={}))
+
+    def add_bad_stack_first(self) -> None:
+        manifest = yaml.safe_load(self.lab.manifest.read_text())
+        manifest["stacks"].insert(0, {"name": "bad", "repo": "core", "file": "services/web/compose.yaml",
+                                       "project": "bad"})
+        self.lab.manifest.write_text(yaml.safe_dump(manifest))
+
+    def test_a_failing_stack_does_not_stop_the_others_and_the_deploy_fails_naming_it(self):
+        self.add_bad_stack_first()
+        result = self.lab.run()
+        output = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertIn("nao ficaram de pe", output)
+        self.assertIn("bad", output)
+        log = (self.lab.tmp / "docker.log").read_text()
+        self.assertIn("-p web", log)
+        self.assertTrue((self.lab.tmp / "docker.up").exists(), "a stack web deveria ter subido apos a falha da bad")
+
+    def test_service_that_does_not_stay_up_fails_the_deploy_with_its_name(self):
+        result = self.lab.run("-e", "nas_stack_settle_retries=1", "-e", "nas_stack_settle_delay=0",
+                              env_extra={"FAKE_DOCKER_STUCK": "1"})
+        output = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertIn("fora do ar depois do up -d", output)
+        self.assertIn("web", output)
+
+    def test_all_stacks_up_is_a_clean_deploy(self):
+        self.ok()
 
     def test_check_diff_writes_nothing(self):
         self.ok()
