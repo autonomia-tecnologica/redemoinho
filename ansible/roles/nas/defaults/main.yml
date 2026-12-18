@@ -53,6 +53,14 @@ nas_data_dirs:
     - { path: lute, uid: 953, gid: 944 }
     - { path: lute/backups, uid: 953, gid: 944 }
 
+# Pastas e arquivos sob o HOME que o container escreve. O Caddy roda `user: "0:1000"` com `cap_drop: ALL`
+# (services/nas/caddy/compose.yaml): sem CAP_DAC_OVERRIDE, so escreve onde o grupo 1000 tem g+w.
+nas_caddy_gid: 1000
+nas_home_dirs:
+  caddy: [.local/share/caddy, .local/state/caddy]
+nas_home_files:
+  caddy: [.local/state/caddy/access.log]
+
 # Espera depois do `up -d` para o servico assentar antes de contar como fora do ar.
 nas_stack_settle_retries: 6
 nas_stack_settle_delay: 5

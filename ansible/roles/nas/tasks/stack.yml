@@ -27,6 +27,36 @@
   become: "{{ nas_values_become | bool }}"
   loop: "{{ nas_data_dirs[s.name] | default([]) }}"
 
+# O container escreve sob o HOME como root sem DAC_OVERRIDE e grupo `nas_caddy_gid`: pasta e log precisam de
+# g+w para esse grupo, senao o Caddy cai com `permission denied` em access.log. O repo e o estado, entao o deploy garante.
+- name: "{{ s.name }}: pastas do HOME que o container escreve"
+  ansible.builtin.file:
+    path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/{{ item }}"
+    state: directory
+    group: "{{ nas_caddy_gid }}"
+    mode: "2775"
+  become: "{{ nas_values_become | bool }}"
+  loop: "{{ nas_home_dirs[s.name] | default([]) }}"
+
+- name: "{{ s.name }}: arquivos do HOME que o container escreve existem?"
+  ansible.builtin.stat:
+    path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/{{ item }}"
+  register: nas_home_files_stat
+  become: "{{ nas_values_become | bool }}"
+  loop: "{{ nas_home_files[s.name] | default([]) }}"
+
+- name: "{{ s.name }}: arquivos do HOME com escrita para o grupo do container"
+  ansible.builtin.file:
+    path: "{{ item.item | regex_replace('^', (nas_home | default(ansible_facts['user_dir'], true)) ~ '/') }}"
+    state: file
+    group: "{{ nas_caddy_gid }}"
+    mode: "0660"
+  become: "{{ nas_values_become | bool }}"
+  loop: "{{ nas_home_files_stat.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists | default(false)
+
 # A chave publica do hub do Beszel se deriva da privada que o hub guarda nos dados.
 - name: "{{ s.name }}: chave publica do hub"
   ansible.builtin.command:
