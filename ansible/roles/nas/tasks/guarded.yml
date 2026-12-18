@@ -10,4 +10,4 @@
       ansible.builtin.set_fact:
         nas_stack_failures: >-
           {{ nas_stack_failures + [{'name': s.name,
-             'msg': (ansible_failed_result.msg | default('falhou') | string | truncate(400))}] }}
+             'msg': (ansible_failed_result.msg | default('falhou') | string | truncate(3000))}] }}
