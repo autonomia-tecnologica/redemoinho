@@ -54,12 +54,15 @@ nas_data_dirs:
     - { path: lute/backups, uid: 953, gid: 944 }
 
 # Pastas e arquivos sob o HOME que o container escreve. O Caddy roda `user: "0:1000"` com `cap_drop: ALL`
-# (services/nas/caddy/compose.yaml): sem CAP_DAC_OVERRIDE, so escreve onde o grupo 1000 tem g+w.
+# (services/nas/caddy/compose.yaml): sem DAC_OVERRIDE nem FOWNER, ele so escreve onde o grupo 1000 tem g+w
+# (pasta) e so faz chmod no que e dele. O access.log e do root do container, com leitura para o grupo
+# (o admin le sem sudo): o modo 0640 e o que o Caddy pede ao abrir, entao nada precisa mudar.
 nas_caddy_gid: 1000
 nas_home_dirs:
   caddy: [.local/share/caddy, .local/state/caddy]
 nas_home_files:
-  caddy: [.local/state/caddy/access.log]
+  caddy:
+    - { path: .local/state/caddy/access.log, owner: root, mode: "0640" }
 
 # Prazo do `up -d --wait` (o Docker espera ate ~60s entre as tentativas de um container em laco).
 nas_stack_wait_timeout: 120

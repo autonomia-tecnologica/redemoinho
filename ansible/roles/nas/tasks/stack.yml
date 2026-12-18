@@ -40,21 +40,24 @@
 
 - name: "{{ s.name }}: arquivos do HOME que o container escreve existem?"
   ansible.builtin.stat:
-    path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/{{ item }}"
+    path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/{{ item.path }}"
   register: nas_home_files_stat
   become: "{{ nas_values_become | bool }}"
   loop: "{{ nas_home_files[s.name] | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
 
-- name: "{{ s.name }}: arquivos do HOME com escrita para o grupo do container"
+- name: "{{ s.name }}: dono, grupo e modo dos arquivos do HOME que o container escreve"
   ansible.builtin.file:
-    path: "{{ item.item | regex_replace('^', (nas_home | default(ansible_facts['user_dir'], true)) ~ '/') }}"
+    path: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/{{ item.item.path }}"
     state: file
+    owner: "{{ item.item.owner }}"
     group: "{{ nas_caddy_gid }}"
-    mode: "0660"
+    mode: "{{ item.item.mode }}"
   become: "{{ nas_values_become | bool }}"
   loop: "{{ nas_home_files_stat.results }}"
   loop_control:
-    label: "{{ item.item }}"
+    label: "{{ item.item.path }}"
   when: item.stat.exists | default(false)
 
 # A chave publica do hub do Beszel se deriva da privada que o hub guarda nos dados.
