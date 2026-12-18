@@ -241,6 +241,21 @@ class NasRole(unittest.TestCase):
         self.assertIn("cannot assign requested address", output, "o fim do log (o motivo) tem de vir no erro")
         self.assertNotIn("\x1b[2K", output)
 
+    def test_caddy_dirs_and_log_get_group_write_for_the_container(self):
+        manifest = yaml.safe_load(self.lab.manifest.read_text())
+        manifest["stacks"].append({"name": "caddy", "repo": "core", "file": "services/web/compose.yaml",
+                                   "project": "caddy"})
+        self.lab.manifest.write_text(yaml.safe_dump(manifest))
+        log = self.lab.tmp / "home" / ".local" / "state" / "caddy" / "access.log"
+        log.parent.mkdir(parents=True)
+        log.write_text("")
+        log.chmod(0o640)
+        self.ok("-e", f"nas_caddy_gid={os.getgid()}")
+        for rel in (".local/share/caddy", ".local/state/caddy"):
+            mode = (self.lab.tmp / "home" / rel).stat().st_mode
+            self.assertTrue(mode & stat.S_IWGRP and mode & stat.S_ISGID, rel)
+        self.assertEqual(log.stat().st_mode & 0o777, 0o660)
+
     def test_all_stacks_up_is_a_clean_deploy(self):
         self.ok()
 
