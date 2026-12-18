@@ -199,7 +199,7 @@
     that: nas_stack_gone | length == 0
     fail_msg: >-
       {{ s.name }}: fora do ar depois do up -d: {{ nas_stack_gone | join(', ') }}.
-      Ultimas linhas do log: {{ ((nas_stack_gone_logs.stdout | default('')) ~ (nas_stack_gone_logs.stderr | default(''))) | trim | replace('\n', ' | ') }}
+      Ultimas linhas do log: {{ ((nas_stack_gone_logs.stdout | default('')) ~ (nas_stack_gone_logs.stderr | default(''))) | regex_replace('\x1b\[[0-9;]*[A-Za-z]', '') | trim | replace('\n', ' | ') }}
     quiet: true
   when: nas_stack_gone | length > 0
 
