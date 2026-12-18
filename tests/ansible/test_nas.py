@@ -4,6 +4,7 @@ O host recebe o artefato da arvore de trabalho do desktop, nunca um clone. Pula 
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -248,12 +249,16 @@ class NasRole(unittest.TestCase):
         log = self.lab.tmp / "home" / ".local" / "state" / "caddy" / "access.log"
         log.parent.mkdir(parents=True)
         log.write_text("")
-        log.chmod(0o640)
-        self.ok("-e", f"nas_caddy_gid={os.getgid()}")
+        log.chmod(0o660)
+        import getpass
+        files = {"nas_home_files": {"caddy": [{"path": ".local/state/caddy/access.log",
+                                               "owner": getpass.getuser(), "mode": "0640"}]}}
+        self.ok("-e", f"nas_caddy_gid={os.getgid()}", "-e", json.dumps(files))
         for rel in (".local/share/caddy", ".local/state/caddy"):
             mode = (self.lab.tmp / "home" / rel).stat().st_mode
             self.assertTrue(mode & stat.S_IWGRP and mode & stat.S_ISGID, rel)
-        self.assertEqual(log.stat().st_mode & 0o777, 0o660)
+        # 0640: e o modo que o Caddy pede ao abrir; mais permissivo o faria falhar no chmod (sem FOWNER).
+        self.assertEqual(log.stat().st_mode & 0o777, 0o640)
 
     def test_all_stacks_up_is_a_clean_deploy(self):
         self.ok()
