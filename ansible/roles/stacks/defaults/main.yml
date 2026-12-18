@@ -53,3 +53,7 @@ stacks_render_required_environment: []
 stacks_render_outputs: []
 # Script de reinicio por mudanca de config (na maquina); vazio = pula.
 stacks_config_restart_script: ""
+
+# Espera depois do `up -d` para o servico assentar antes de contar como fora do ar.
+stacks_settle_retries: 6
+stacks_settle_delay: 5

@@ -158,6 +158,40 @@
   register: nas_stack_up
   changed_when: (nas_stack_up.stderr ~ nas_stack_up.stdout) is search('(Started|Recreated|Created|Building|Built|Pulled)')
 
+# Conferencia depois do `up -d`: servico que cai em loop ou nao sobe falha o deploy com o nome dele.
+# Servico de uma execucao so (saiu) conta como ok; reinicio em loop nao.
+- name: "{{ s.name }}: servicos rodando depois do up -d"
+  ansible.builtin.command:
+    argv: "{{ nas_compose + ['ps', '--services', '--status', 'running'] }}"
+  register: nas_stack_after
+  changed_when: false
+  until: nas_stack_declared.stdout_lines | difference(nas_stack_after.stdout_lines) | length == 0
+  retries: "{{ nas_stack_settle_retries }}"
+  delay: "{{ nas_stack_settle_delay }}"
+  failed_when: false
+  when: not ansible_check_mode and nas_stack_declared.stdout_lines | length > 0
+
+- name: "{{ s.name }}: servicos que cairam"
+  ansible.builtin.command:
+    argv: "{{ nas_compose + ['ps', '--services', '--status', 'exited'] }}"
+  register: nas_stack_exited
+  changed_when: false
+  failed_when: false
+  when: not ansible_check_mode and nas_stack_declared.stdout_lines | length > 0
+
+- name: "{{ s.name }}: tudo de pe"
+  ansible.builtin.assert:
+    that: >-
+      nas_stack_declared.stdout_lines
+      | difference(nas_stack_after.stdout_lines)
+      | difference(nas_stack_exited.stdout_lines) | length == 0
+    fail_msg: >-
+      {{ s.name }}: fora do ar depois do up -d:
+      {{ nas_stack_declared.stdout_lines | difference(nas_stack_after.stdout_lines) | difference(nas_stack_exited.stdout_lines) | join(', ') }}
+      (`docker compose -p {{ s.project }} logs` mostra o motivo)
+    quiet: true
+  when: not ansible_check_mode and nas_stack_declared.stdout_lines | length > 0
+
 - name: "{{ s.name }}: fora do ar (check)"
   ansible.builtin.debug:
     msg: "{{ s.name }}: {{ nas_stack_down | join(', ') }} fora do ar; o apply faz o `up -d`"

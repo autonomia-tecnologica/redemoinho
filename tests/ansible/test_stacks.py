@@ -17,6 +17,26 @@ import test_ansible as base
 ROLE = base.ROLES / "stacks"
 
 
+class ConvergeOrFail(unittest.TestCase):
+    """O deploy tenta todas as stacks e so termina sem erro quando o estado do repo esta de pe."""
+
+    def _tasks(self):
+        main = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))
+        return [task for entry in main for task in entry.get("block", [])]
+
+    def test_a_failing_up_does_not_stop_the_other_stacks_or_the_restart(self):
+        up = next(t for t in self._tasks() if t.get("name") == "Compose up, na ordem declarada")
+        self.assertIs(up.get("ignore_errors"), True)
+
+    def test_the_run_ends_failing_once_and_names_every_stack_not_up(self):
+        names = [t.get("name") for t in self._tasks()]
+        final = names.index("Falha unica com todas as stacks que nao subiram")
+        self.assertGreater(final, names.index("Reinicio por mudanca de config (Authelia e Headscale leem a config so na subida)"))
+        task = self._tasks()[final]
+        self.assertIn("stacks_not_up", task["ansible.builtin.fail"]["msg"])
+        self.assertEqual(final, len(names) - 1)
+
+
 class RestartConfig(unittest.TestCase):
     def _restart_task(self):
         main = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))

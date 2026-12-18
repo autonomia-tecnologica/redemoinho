@@ -1,23 +1,41 @@
 # Stacks Compose (secao `stacks`). `up: false` so declara (o backup roda pela unit, nao por `up`).
+# Cada stack falha isolada (`guarded.yml`): uma que quebra nao impede as outras de subir. O estado do repo
+# so conta como aplicado quando nenhuma falhou (tarefa final), e a falha lista todas, com o motivo.
+- name: Falhas das stacks (zera)
+  ansible.builtin.set_fact:
+    nas_stack_failures: []
+
 - name: Cada stack
   ansible.builtin.include_tasks:
-    file: stack.yml
+    file: guarded.yml
     apply:
       tags: [stacks]
   loop: "{{ nas_m.stacks | default([]) }}"
   loop_control:
     loop_var: s
     label: "{{ s.name }}"
+  vars:
+    nas_guard_target: stack.yml
   when: s.up | default(true)
 
 # Opt-in dos servicos: o que o catalogo declara e a instancia nao liga (`nas_services_disabled`,
 # vindo do deploy) para o container e nao apaga o volume de dados; apagar dado e decisao a parte.
 - name: Servicos desligados
   ansible.builtin.include_tasks:
-    file: stack_down.yml
+    file: guarded.yml
     apply:
       tags: [stacks]
   loop: "{{ nas_services_disabled | default([]) }}"
   loop_control:
     loop_var: s
     label: "{{ s.name }}"
+  vars:
+    nas_guard_target: stack_down.yml
+
+# Fim honesto: deploy que termina sem erro quer dizer que todas as stacks do repo estao de pe.
+- name: Stacks que nao ficaram de pe
+  ansible.builtin.fail:
+    msg: >-
+      {{ nas_stack_failures | length }} stack(s) nao ficaram de pe; as demais foram aplicadas.
+      {% for f in nas_stack_failures %}[{{ f.name }}: {{ f.msg }}] {% endfor %}
+  when: nas_stack_failures | length > 0
