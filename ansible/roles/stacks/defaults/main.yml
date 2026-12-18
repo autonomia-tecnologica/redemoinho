@@ -54,6 +54,5 @@ stacks_render_outputs: []
 # Script de reinicio por mudanca de config (na maquina); vazio = pula.
 stacks_config_restart_script: ""
 
-# Espera depois do `up -d` para o servico assentar antes de contar como fora do ar.
-stacks_settle_retries: 6
-stacks_settle_delay: 5
+# Prazo do `up -d --wait` (o Docker espera ate ~60s entre as tentativas de um container em laco).
+stacks_wait_timeout: 120
