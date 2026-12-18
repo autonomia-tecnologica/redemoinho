@@ -182,79 +182,32 @@
 
 # `up -d` e idempotente: o compose so recria o que mudou. Em `--check` nao roda; o aviso abaixo
 # mostra o que esta fora do ar.
-- name: "{{ s.name }}: up -d"
+# `up -d --wait` e o proprio Compose esperando cada servico ficar rodando (ou saudavel, se tem healthcheck) e
+# saindo com erro se nao ficar dentro do prazo. E idempotente: so recria o que mudou.
+- name: "{{ s.name }}: up -d --wait"
   ansible.builtin.command:
-    argv: "{{ nas_compose + ['up', '-d'] + (['--build'] if (s.build | default(false)) else []) }}"
+    argv: "{{ nas_compose + ['up', '-d', '--wait', '--wait-timeout', nas_stack_wait_timeout | string] + (['--build'] if (s.build | default(false)) else []) }}"
   register: nas_stack_up
   changed_when: (nas_stack_up.stderr ~ nas_stack_up.stdout) is search('(Started|Recreated|Created|Building|Built|Pulled)')
-
-# Conferencia depois do `up -d`: servico que cai em loop ou nao sobe falha o deploy com o nome dele.
-# Servico de uma execucao so (saiu) conta como ok; reinicio em loop nao.
-- name: "{{ s.name }}: servicos rodando depois do up -d"
-  ansible.builtin.command:
-    argv: "{{ nas_compose + ['ps', '--services', '--status', 'running'] }}"
-  register: nas_stack_after
-  changed_when: false
-  until: nas_stack_declared.stdout_lines | difference(nas_stack_after.stdout_lines) | length == 0
-  retries: "{{ nas_stack_settle_retries }}"
-  delay: "{{ nas_stack_settle_delay }}"
   failed_when: false
-  when: not ansible_check_mode and nas_stack_declared.stdout_lines | length > 0
+  when: not ansible_check_mode
 
-- name: "{{ s.name }}: servicos que cairam"
+# Se nao subiu, o motivo vai no proprio erro: ninguem precisa entrar no servidor para descobrir.
+- name: "{{ s.name }}: ultimas linhas do log"
   ansible.builtin.command:
-    argv: "{{ nas_compose + ['ps', '--services', '--status', 'exited'] }}"
-  register: nas_stack_exited
+    argv: "{{ nas_compose + ['logs', '--no-color', '--tail', '8'] }}"
+  register: nas_stack_logs
   changed_when: false
   failed_when: false
-  when: not ansible_check_mode and nas_stack_declared.stdout_lines | length > 0
+  when: not ansible_check_mode and nas_stack_up.rc != 0
 
-- name: "{{ s.name }}: servicos que nao subiram"
-  ansible.builtin.set_fact:
-    nas_stack_gone: >-
-      {{ nas_stack_declared.stdout_lines | difference(nas_stack_after.stdout_lines) | difference(nas_stack_exited.stdout_lines)
-         if (not ansible_check_mode and nas_stack_declared.stdout_lines | length > 0) else [] }}
-
-# O motivo vai no proprio erro do deploy: ninguem precisa entrar no servidor para descobrir por que caiu.
-- name: "{{ s.name }}: ultimas linhas do log de quem nao subiu"
-  ansible.builtin.command:
-    argv: "{{ nas_compose + ['logs', '--no-color', '--tail', '15'] + nas_stack_gone }}"
-  register: nas_stack_gone_logs
-  changed_when: false
-  failed_when: false
-  when: nas_stack_gone | length > 0
-
-# Fatos do servidor que explicam "permission denied": dono, grupo e modo das pastas e arquivos que o container
-# escreve (e do HOME acima delas) e as opcoes de seguranca do Docker (userns remapeia o uid 0 do container).
-- name: "{{ s.name }}: permissoes no servidor (diagnostico)"
-  ansible.builtin.command:
-    argv: >-
-      {{ ['stat', '-c', '%U:%G %a %n']
-         + ([nas_home | default(ansible_facts['user_dir'], true)] + ((nas_home_dirs[s.name] | default([])) + (nas_home_files[s.name] | default([])))
-            | map('regex_replace', '^(?!/)', (nas_home | default(ansible_facts['user_dir'], true)) ~ '/') | list) }}
-  register: nas_stack_perms
-  changed_when: false
-  failed_when: false
-  when: nas_stack_gone | length > 0
-
-- name: "{{ s.name }}: seguranca do Docker (diagnostico)"
-  ansible.builtin.command:
-    argv: ["{{ nas_docker_cmd }}", info, --format, "{% raw %}{{.SecurityOptions}}{% endraw %}"]
-  register: nas_stack_docker_sec
-  changed_when: false
-  failed_when: false
-  when: nas_stack_gone | length > 0
-
-- name: "{{ s.name }}: tudo de pe"
-  ansible.builtin.assert:
-    that: nas_stack_gone | length == 0
-    fail_msg: >-
-      {{ s.name }}: fora do ar depois do up -d: {{ nas_stack_gone | join(', ') }}.
-      Permissoes: {{ (nas_stack_perms.stdout | default('')) | trim | replace('\n', ' ; ') }}.
-      Docker (seguranca): {{ (nas_stack_docker_sec.stdout | default('?')) | trim }}.
-      Ultimas linhas do log: {{ ((nas_stack_gone_logs.stdout | default('')) ~ (nas_stack_gone_logs.stderr | default(''))) | regex_replace('\x1b\[[0-9;]*[A-Za-z]', '') | trim | replace('\n', ' | ') }}
-    quiet: true
-  when: nas_stack_gone | length > 0
+- name: "{{ s.name }}: de pe"
+  ansible.builtin.fail:
+    msg: >-
+      {{ s.name }}: o `up -d --wait` falhou:
+      {{ (nas_stack_up.stderr | default('')) | regex_replace('\x1b\[[0-9;]*[A-Za-z]', '') | trim | replace('\n', ' | ') }}.
+      Log: {{ ((nas_stack_logs.stdout | default('')) ~ (nas_stack_logs.stderr | default(''))) | regex_replace('\x1b\[[0-9;]*[A-Za-z]', '') | trim | replace('\n', ' | ') }}
+  when: not ansible_check_mode and nas_stack_up.rc != 0
 
 - name: "{{ s.name }}: fora do ar (check)"
   ansible.builtin.debug:

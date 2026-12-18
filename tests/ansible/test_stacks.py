@@ -33,7 +33,7 @@ class ConvergeOrFail(unittest.TestCase):
         final = names.index("Falha unica com todas as stacks que nao subiram")
         self.assertGreater(final, names.index("Reinicio por mudanca de config (Authelia e Headscale leem a config so na subida)"))
         task = self._tasks()[final]
-        self.assertIn("stacks_not_up", task["ansible.builtin.fail"]["msg"])
+        self.assertIn("stacks_up.results", task["ansible.builtin.fail"]["msg"])
         self.assertEqual(final, len(names) - 1)
 
 

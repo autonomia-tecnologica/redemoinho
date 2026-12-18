@@ -61,6 +61,5 @@ nas_home_dirs:
 nas_home_files:
   caddy: [.local/state/caddy/access.log]
 
-# Espera depois do `up -d` para o servico assentar antes de contar como fora do ar.
-nas_stack_settle_retries: 6
-nas_stack_settle_delay: 5
+# Prazo do `up -d --wait` (o Docker espera ate ~60s entre as tentativas de um container em laco).
+nas_stack_wait_timeout: 120

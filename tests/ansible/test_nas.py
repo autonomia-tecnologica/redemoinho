@@ -23,12 +23,12 @@ FAKE_DOCKER = """#!/bin/sh
 echo "$@" >> "$FAKE_DOCKER_LOG"
 case "$*" in
   *" config --services"*) echo web ;;
-  *"--status exited"*) ;;
   *" ps --services"*) [ -f "$FAKE_DOCKER_UP" ] && [ -z "$FAKE_DOCKER_STUCK" ] && echo web ;;
   *" config --format json"*) echo '{"services": {}}' ;;
   *"-p bad "*" up -d"*) echo "boom: pull access denied" >&2; exit 1 ;;
   *" logs "*) printf "\\033[2Kcaddy  | {\\"msg\\":\\"loading initial config: loading new config: listen tcp 100.64.0.6:443: bind: cannot assign requested address\\"}\\n" ;;
-  *" up -d"*) [ -f "$FAKE_DOCKER_UP" ] || { touch "$FAKE_DOCKER_UP"; echo "Container web Started" >&2; } ;;
+  *" up -d"*) [ -n "$FAKE_DOCKER_STUCK" ] && { echo "container web-1 is restarting" >&2; exit 1; }
+    [ -f "$FAKE_DOCKER_UP" ] || { touch "$FAKE_DOCKER_UP"; echo "Container web Started" >&2; } ;;
 esac
 exit 0
 """
@@ -232,16 +232,13 @@ class NasRole(unittest.TestCase):
         self.assertTrue((self.lab.tmp / "docker.up").exists(), "a stack web deveria ter subido apos a falha da bad")
 
     def test_service_that_does_not_stay_up_fails_the_deploy_with_its_name(self):
-        result = self.lab.run("-e", "nas_stack_settle_retries=1", "-e", "nas_stack_settle_delay=0",
-                              env_extra={"FAKE_DOCKER_STUCK": "1"})
+        result = self.lab.run(env_extra={"FAKE_DOCKER_STUCK": "1"})
         output = result.stdout + result.stderr
         self.assertNotEqual(result.returncode, 0, output)
-        self.assertIn("fora do ar depois do up -d", output)
-        self.assertIn("web", output)
+        self.assertIn("up -d --wait", output)
+        self.assertIn("web-1 is restarting", output)
         self.assertIn("cannot assign requested address", output, "o fim do log (o motivo) tem de vir no erro")
         self.assertNotIn("\x1b[2K", output)
-        self.assertIn("Permissoes:", output)
-        self.assertIn("Docker (seguranca):", output)
 
     def test_caddy_dirs_and_log_get_group_write_for_the_container(self):
         manifest = yaml.safe_load(self.lab.manifest.read_text())
