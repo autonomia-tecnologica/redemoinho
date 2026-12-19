@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import signal
 import shutil
 import subprocess
 import threading
@@ -21,6 +20,7 @@ from teach import lesson
 from teach import media as media_pool
 from teach.director import Director
 from teach.notifications import Notifications
+from teach.watch import watch_board
 from teach.web import Handler
 from teach.obs_client import Obs, ObsError, port_open, wait_port
 
@@ -568,31 +568,6 @@ class Shared:
         return {"ok": True, "action": action}
 
 
-def _watch_board(shared: "Shared") -> None:
-    """Closing the board window ends the session: closes the OBS we started and exits.
-
-    OBS is only an add-on of the board, so the person never needs a separate `stop`.
-    """
-    profile = config.expand(shared.cfg["board"]["user_data_dir"])
-    seen = False
-    while True:
-        time.sleep(1.0)
-        if not shared.started:
-            seen = False
-            continue
-        if chromium_running(profile):
-            seen = True
-            continue
-        if seen:
-            print("[teach-helper] lousa fechada; encerrando OBS e servidor", flush=True)
-            try:
-                shared.stop_runtime()
-            finally:
-                config.clear_state()
-                os.kill(os.getpid(), signal.SIGTERM)
-            return
-
-
 def serve() -> None:
     cfg = config.load()
     config.ensure_dirs(cfg)
@@ -603,7 +578,7 @@ def serve() -> None:
     config.write_state(
         {"pid": os.getpid(), "port": shared.port, "started": time.time()}
     )
-    threading.Thread(target=_watch_board, args=(shared,), daemon=True).start()
+    threading.Thread(target=watch_board, args=(shared,), daemon=True).start()
     shared.director.start()
     try:
         httpd.serve_forever()
