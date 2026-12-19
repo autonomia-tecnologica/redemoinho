@@ -378,6 +378,8 @@ o intérprete que tem o faster-whisper.
 5. Publique e registre a linha em `instance/teach/publications.jsonl` (aula, YouTube, vídeo, legenda,
    thumb).
 
+No render final, thumb, título, descrição, tags e legenda saem em paralelo (`har-211`).
+
 O vídeo fica fora da instância (`~/Videos/.../renders/`); projeto, legenda, thumb e texto de
 publicação ficam na aula, em `instance/teach/lessons/<aula>/`. O backup dos vídeos ainda não foi
 decidido; o YouTube não é o arquivo.
