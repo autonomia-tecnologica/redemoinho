@@ -6,7 +6,7 @@ peças da câmera (vinheta, animações e cartões não passam por ele). Não me
 ## Fonte da verdade
 
 `tools/desktop/redemoinho-cli/teach/assets/grade-preset.json`: os números do painel Lumetri do Premiere que a
-pessoa ajustou em cima do render de 18/12/2026 (gravação com luz baixa e câmera fixa):
+pessoa ajustou em cima do render (gravação com luz baixa e câmera fixa):
 
 | Básico | Valor | Criação | Valor |
 |---|---|---|---|
@@ -23,7 +23,7 @@ pessoa ajustou em cima do render de 18/12/2026 (gravação com luz baixa e câme
 ## Como vira ffmpeg (`post/grade.py`)
 
 A primeira versão traduzia os sliders à mão e **não ficou parecida**: o Lumetri não publica a conta. Por isso o
-preset agora é **medido**, não traduzido: comparei 15 quadros do render sem ajuste (`renders/2026-12-18 final.mp4`)
+preset agora é **medido**, não traduzido: comparei 15 quadros do render sem ajuste (`final.mp4` da pasta de renders)
 com os mesmos instantes da exportação do Premiere (`~/Downloads/vídeo rafa_IA e segurança.mp4`, mesma duração,
 982,6 s) e tirei a mediana do valor de saída para cada valor de entrada, em R, G e B separados. O resultado são
 as curvas do campo `curvas` do JSON.

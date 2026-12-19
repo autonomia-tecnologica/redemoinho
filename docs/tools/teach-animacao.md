@@ -154,10 +154,10 @@ Fatos conferidos nesta aula (para refazer ou atualizar):
 
 | Cartão | Texto | Fonte aberta |
 |---|---|---|
-| Nuvem | AWS, Microsoft e Google somam 65% do mercado **global** de nuvem; existem nuvens brasileiras (Locaweb) | Canalys, 2º tri/2025, via Convergência Digital (16/09/2025). **Fatia no Brasil não encontrada** |
+| Nuvem | AWS, Microsoft e Google somam 65% do mercado **global** de nuvem; existem nuvens brasileiras (Locaweb) | Canalys, 2º tri/2025, via Convergência Digital. **Fatia no Brasil não encontrada** |
 | 1943 | Neurônio artificial de McCulloch e Pitts, 1943; perceptron que aprende, fim dos anos 1950 (Rosenblatt) | histórias de redes neurais (várias); a data do perceptron varia (1957, 1958, 1962), por isso "fim dos anos 1950" |
 | Errata | Com a máquina desligada nada roda; a pergunta é por que o Claude Code precisa de internet | a própria fala (sem dado externo) |
-| Pesquisa | Cerca de metade dos adultos dos EUA não usa chatbots; 90% dos desenvolvedores profissionais usam agentes de código toda semana no trabalho | Pew Research, 17/06/2026; JetBrains, mai–jul/2026. **Não existe pesquisa da população geral sobre agentes**: os dois dados medem públicos diferentes |
+| Pesquisa | Cerca de metade dos adultos dos EUA não usa chatbots; 90% dos desenvolvedores profissionais usam agentes de código toda semana no trabalho | Pew Research, jun/2026; JetBrains, mai–jul/2026. **Não existe pesquisa da população geral sobre agentes**: os dois dados medem públicos diferentes |
 | DeepSeek | `ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic`, chave em `ANTHROPIC_AUTH_TOKEN` | documentação oficial da DeepSeek (Anthropic API e Claude Code). Nome de modelo muda entre versões: não aparece na tela |
 
 Ilustração com dados inventados é proibida. Quando a cena precisa de proporção sem dado real (preço por

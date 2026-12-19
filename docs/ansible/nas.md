@@ -62,7 +62,7 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
   últimas linhas do log, e no fim o deploy falha uma vez listando todas as stacks. `redemoinho deploy nas`
   sem erro quer dizer: o estado do repo está de pé. O mesmo vale para a VPS (role `stacks`).
 - **Caddy:** o container roda `0:1000` sem capacidades; o role garante `~/.local/{share,state}/caddy` com
-  grupo 1000 e `2775` o `access.log` como `root:1000 0640` e toda a árvore `~/.local/share/caddy` (certificados, locks) como `root:1000`, o dono que o contêiner precisa (antes era precondição manual).
+  grupo 1000 e `2775` o `access.log` como `root:1000 0640` e toda a árvore `~/.local/share/caddy` (certificados, locks) como `root:1000`, o dono que o contêiner precisa.
   Com o artefato, mostra o sha256 que publicaria, os diffs das cópias e os stacks fora do ar.
   Segunda rodada sem mudança dá `changed=0` (testado).
 - **NUT (nobreak) desligado:** `nas_nut_enabled: false` por padrão e a tag `nut` não leva `never`; o opt-in é
