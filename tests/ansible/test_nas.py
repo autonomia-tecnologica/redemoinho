@@ -169,6 +169,28 @@ class NasRole(unittest.TestCase):
         log = (self.lab.tmp / "docker.log").read_text()
         self.assertIn(f"--env-file {host_env}", log)
 
+    def test_caddy_tls_swap_point_writes_only_in_static_mode(self):
+        """arch-301: `dns01` (producao) deixa o caddy.env igual; so o lab escreve CADDY_TLS=static.
+
+        A tarefa grava como root (dono root:root), entao o teste renderiza o `content` da tarefa com
+        o Jinja do Ansible (trim_blocks) em vez de rodar o play."""
+        import jinja2
+
+        tasks = yaml.safe_load((ROLES / "nas" / "tasks" / "values_files.yml").read_text())
+        task = [t for t in tasks if t["name"] == "Valores do Caddy do NAS (caddy.env)"][0]
+        template = jinja2.Environment(trim_blocks=True).from_string(task["ansible.builtin.copy"]["content"])
+        values = {"DOMAIN": "example.test", "TAILNET_IP_PC": "192.0.2.8",
+                  "TAILNET_IP_NAS": "192.0.2.5", "VPS_TAILNET_IP": "192.0.2.6"}
+        default = yaml.safe_load((ROLES / "nas" / "defaults" / "main.yml").read_text())["nas_caddy_tls"]
+        self.assertEqual(default, "dns01")
+        prod = template.render(nas_values=values, nas_caddy_tls=default)
+        self.assertNotIn("CADDY_TLS", prod)
+        self.assertTrue(prod.endswith("VPS_TAILNET_IP=192.0.2.6\n"), prod)
+        lab = template.render(nas_values=values, nas_caddy_tls="static")
+        self.assertEqual(lab, prod + "CADDY_TLS=static\n")
+        guard = [t for t in tasks if t["name"] == "Modo de TLS do Caddy do NAS"][0]
+        self.assertIn("['dns01', 'static']", guard["ansible.builtin.assert"]["that"])
+
     def test_second_run_changes_nothing(self):
         self.ok()
         second = self.ok()

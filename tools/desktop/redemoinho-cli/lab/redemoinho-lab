@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""`redemoinho lab`: laboratório E2E descartável da rede Redemoinho em VMs, sem root no host.
+
+  redemoinho lab plan [--only N,..] [--accel auto|kvm|tcg]   topologia, recursos, imagens e ações
+  redemoinho lab up [--only N,..] [--accel auto|kvm|tcg]     baixa/confere imagens, gera estado, sobe hub e VMs
+  redemoinho lab status [--json]                              VMs, IPs, portas de gerência e saúde
+  redemoinho lab ssh [--mgmt] <nó> [comando...]               SSH pela tailnet do lab (controlador) ou pela gerência
+  redemoinho lab logs <nó|hub> [--lines N]                    serial do nó ou log do hub
+  redemoinho lab apply [vps|nas|desktop]                      bootstrap, roles e borda (tailnet, ssh_lock) pelo deploy real
+  redemoinho lab test borda|casa|desktop|celular              casos da borda (C4 a C10), da casa (C8, C11, C13, C14, painel),
+                                                              do desktop (Sway, dotfiles, tema) ou do celular (Waydroid, C12 a C14)
+  redemoinho lab screenshot desktop|celular                   PNG da sessão Sway headless ou do Android em screenshots/
+  redemoinho lab down [--timeout S] [--force]                 desliga VMs e hub, preserva os discos
+  redemoinho lab destroy [--yes] [--keep-images]              apaga todo o estado
+
+Estado em $XDG_DATA_HOME/redemoinho-lab (0700). Desenho: docs/tools/redemoinho-lab.md.
+"""
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+# Run with `python3 -I` too: the modules live next to this file, never in the working directory.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import lab_apply  # noqa: E402
+import lab_commands  # noqa: E402
+import lab_android  # noqa: E402
+import lab_controller  # noqa: E402
+import lab_desktop  # noqa: E402
+import lab_edge  # noqa: E402
+import lab_house  # noqa: E402
+import lab_images  # noqa: E402
+import lab_instance  # noqa: E402
+import lab_pki  # noqa: E402
+import lab_qemu  # noqa: E402
+import lab_seed  # noqa: E402
+import lab_ssh  # noqa: E402
+import lab_state  # noqa: E402
+import lab_topology  # noqa: E402
+
+PROG = "redemoinho lab"
+
+
+def _only(value):
+    names = [part.strip() for part in value.split(",") if part.strip()]
+    if not names:
+        raise argparse.ArgumentTypeError("--only precisa de ao menos um nó")
+    return names
+
+
+def parser():
+    p = argparse.ArgumentParser(prog=PROG, description="Laboratório E2E em VMs, sem root.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    for name, text in (("plan", "mostra o plano sem escrever"), ("up", "sobe o lab")):
+        s = sub.add_parser(name, help=text)
+        s.add_argument("--only", type=_only, help="nós separados por vírgula (padrão: todos)")
+        s.add_argument("--accel", default="auto", choices=lab_qemu.ACCELS)
+    s = sub.add_parser("status", help="mostra VMs, portas e saúde")
+    s.add_argument("--json", action="store_true")
+    s = sub.add_parser("down", help="desliga VMs e hub, preserva os discos")
+    s.add_argument("--timeout", type=float, default=60.0, help="segundos de espera do ACPI")
+    s.add_argument("--force", action="store_true", help="quit direto, sem ACPI")
+    s = sub.add_parser("destroy", help="apaga todo o estado do lab")
+    s.add_argument("--yes", action="store_true", help="confirma sem perguntar")
+    s.add_argument("--keep-images", action="store_true", help="mantém as imagens base baixadas")
+    s = sub.add_parser("ssh", help="SSH pela tailnet do lab ou pela gerência")
+    s.add_argument("--mgmt", action="store_true", help="força a gerência em 127.0.0.1")
+    s.add_argument("node")
+    s.add_argument("command", nargs=argparse.REMAINDER)
+    s = sub.add_parser("logs", help="serial do nó ou log do hub")
+    s.add_argument("node")
+    s.add_argument("--lines", type=int, default=80)
+    s = sub.add_parser("apply", help="bootstrap, roles e borda pelo redemoinho deploy")
+    s.add_argument("node", nargs="?", help="vps, nas ou desktop (padrão: os três, nessa ordem)")
+    s = sub.add_parser("tailscale", help="tailscale do controlador (sempre o socket do lab)")
+    s.add_argument("args", nargs=argparse.REMAINDER)
+    s = sub.add_parser("test", help="cenários headless com evidência")
+    s.add_argument("scenario", choices=["borda", "casa", "desktop", "celular"])
+    s = sub.add_parser("screenshot", help="PNG da sessão Sway headless ou do Android do Waydroid")
+    s.add_argument("target", choices=["desktop", "celular"])
+    # Internal: the hub process that `up` starts detached.
+    s = sub.add_parser("hub", help=argparse.SUPPRESS)
+    s.add_argument("--sock", required=True)
+    s.add_argument("--allow-mac", action="append", default=[])
+    # Internal: the guest relay of the edge (one per guest connection, started by QEMU's guestfwd)
+    # and the controller's CONNECT proxy (started detached by the controller).
+    s = sub.add_parser("relay", help=argparse.SUPPRESS)
+    s.add_argument("port", type=int)
+    s = sub.add_parser("proxy", help=argparse.SUPPRESS)
+    s.add_argument("--port", type=int, required=True)
+    s.add_argument("--edge", type=int, required=True)
+    s.add_argument("--domain", required=True)
+    s.add_argument("--state", required=True)
+    return p
+
+
+def run_hub(args):
+    import lab_hub
+
+    for mac in args.allow_mac:
+        if not lab_topology.MAC.match(mac):
+            raise lab_commands.LabError(f"MAC inválido: {mac!r}")
+    sock = Path(args.sock)
+    if not sock.is_absolute():
+        raise lab_commands.LabError("--sock precisa ser absoluto")
+    return lab_hub.Hub(sock, args.allow_mac).serve()
+
+
+def run_proxy(args):
+    import lab_relay
+
+    state = Path(args.state)
+    if not state.is_absolute() or not (state / lab_state.MARKER).is_file():
+        raise lab_commands.LabError("--state precisa ser o estado do lab")
+    if not lab_topology.DOMAIN.match(args.domain):
+        raise lab_commands.LabError(f"domínio inválido: {args.domain!r}")
+    routes = lab_relay.proxy_routes(args.domain, lab_topology.EDGE_PUBLIC_IP, args.edge)
+    return lab_relay.serve_proxy(args.port, routes, state / "logs" / "proxy.log")
+
+
+def main(argv=None):
+    args = parser().parse_args(argv)
+    errors = (lab_commands.LabError, lab_topology.TopologyError, lab_state.StateError,
+              lab_images.ImageError, lab_seed.SeedError, lab_qemu.QemuError,
+              lab_instance.InstanceError, lab_apply.ApplyError, lab_ssh.SshError,
+              lab_controller.ControllerError, lab_edge.EdgeError, lab_pki.PkiError,
+              lab_house.HouseError, lab_desktop.DesktopError, lab_android.AndroidError)
+    try:
+        if args.cmd == "hub":
+            return run_hub(args)
+        if args.cmd == "relay":
+            import lab_relay
+
+            return lab_relay.relay(args.port)
+        if args.cmd == "proxy":
+            return run_proxy(args)
+        topology = lab_topology.load()
+        paths = lab_state.Paths.from_env()
+        if args.cmd == "plan":
+            return lab_commands.plan(topology, paths, args.only, args.accel)
+        if args.cmd == "up":
+            return lab_commands.up(topology, paths, args.only, args.accel)
+        if args.cmd == "status":
+            return lab_commands.status(topology, paths, args.json)
+        if args.cmd == "down":
+            return lab_commands.down(topology, paths, args.timeout, args.force)
+        if args.cmd == "destroy":
+            return lab_commands.destroy(topology, paths, args.yes, args.keep_images)
+        if args.cmd == "ssh":
+            command = args.command[1:] if args.command[:1] == ["--"] else args.command
+            return lab_commands.ssh(topology, paths, args.node, command, args.mgmt)
+        if args.cmd == "apply":
+            return lab_apply.apply(topology, paths, args.node)
+        if args.cmd == "tailscale":
+            rest = args.args[1:] if args.args[:1] == ["--"] else args.args
+            for started in lab_controller.start(topology, paths):
+                print(f"controlador: {started}", file=sys.stderr)
+            return subprocess.call(lab_controller.cli(paths, *rest))
+        if args.cmd == "test":
+            if args.scenario in ("desktop", "celular"):
+                import lab_test_desktop
+
+                return lab_test_desktop.run(topology, paths, args.scenario)
+            import lab_test
+
+            return lab_test.run(topology, paths, args.scenario)
+        if args.cmd == "screenshot":
+            out = lab_desktop.screenshot(topology, paths, args.target)
+            width, height = lab_desktop.png_size(out)
+            print(f"{out} ({width}x{height})")
+            return 0
+        if args.cmd == "logs":
+            return lab_commands.logs(topology, paths, args.node, max(1, args.lines))
+    except errors as exc:
+        print(f"{PROG}: erro: {exc}", file=sys.stderr)
+        return 1
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -31,3 +31,7 @@ nas_user: ""
 # Vazio = o manifesto nao usa o template correspondente; o role falha alto se usar e faltar.
 nas_apps_root: ""
 nas_media_mount: ""
+# Ponto de troca do TLS do Caddy do NAS (arch-301): `dns01` e a producao (curinga por DNS-01 da
+# Cloudflare); `static` serve o certificado de arquivo em ~/.config/caddy/site e existe so para o
+# redemoinho lab, com a CA interna do estado do lab. Producao nunca usa `static`.
+nas_caddy_tls: dns01

@@ -145,7 +145,7 @@ itens:
     regra: "A sessão roda dentro do sandbox do SO, com escrita limitada e rede por allowlist"
     texto: HARNESS.md
     tipo: sandbox
-    acao: "ligar `sandbox` no settings: escrita no repo e em listas.escrita, negada em listas.freios, leitura negada em listas.segredos, rede só para listas.rede, sem escape de comando fora do sandbox"
+    acao: "ligar `sandbox` no settings: escrita no repo e em listas.escrita, negada em listas.freios, leitura negada em listas.segredos, rede só para listas.rede, sem escape pedido pelo agente; só os comandos de listas.fora_do_sandbox rodam fora (a pessoa os lista)"
     falha: "fechar"
     aplicacao: "pendente: bloco `sandbox` gerado; vale no settings global só com `redemoinho harness update` (exige bubblewrap)"
 
@@ -195,6 +195,10 @@ listas:
   escrita:
     - "/tmp"
     - "~/.config"
+  # Comandos que a pessoa libera fora do sandbox: o lab E2E precisa de KVM, AF_UNIX e rede entre VMs.
+  # O agente não pede escape (allowUnsandboxedCommands é false); só estes padrões rodam fora.
+  fora_do_sandbox:
+    - "redemoinho lab *"
   # Rede por allowlist de domínio.
   rede:
     - "github.com"

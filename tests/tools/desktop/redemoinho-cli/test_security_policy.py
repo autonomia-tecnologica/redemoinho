@@ -69,6 +69,15 @@ class RenderedPolicyTest(unittest.TestCase):
         self.assertIn("github.com", domains)
         self.assertNotIn("*", domains)
 
+    def test_only_the_lab_runs_outside_the_sandbox(self):
+        self.assertEqual(self.settings["sandbox"]["excludedCommands"], ["redemoinho lab *"])
+
+    def test_without_the_list_there_is_no_excluded_commands(self):
+        document = {"itens": [{"id": "F13", "tipo": "sandbox"}],
+                    "listas": {"escrita": ["/tmp"], "freios": ["~/x"], "segredos": ["~/y"],
+                              "rede": ["github.com"]}}
+        self.assertNotIn("excludedCommands", gate.sandbox_settings(document))
+
     def test_security_tools_reach_the_hook(self):
         matcher = self.settings["hooks"]["PreToolUse"][0]["matcher"].split("|")
         for tool in ("Read", "Glob", "Grep", "Bash", "Write", "Edit", "NotebookEdit",
