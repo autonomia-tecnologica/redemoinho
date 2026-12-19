@@ -73,14 +73,27 @@ class PullRequestTest(PublishCase):
         self.use_github()
 
     def test_creates_the_pull_against_the_default_branch(self):
-        (self.work / "body.md").write_text("the body\n")
+        (self.work / "body.md").write_text("the body\nAI Generated\n")
         code, out, err = self.publish("--title", "My title", "--body-file", "body.md")
         self.assertEqual(code, 0, err)
         self.assertEqual(self.api.created, [{"title": "My title", "head": "feature", "base": "main",
-                                             "body": "the body\n"}])
+                                             "body": "the body\nAI Generated\n"}])
         self.assertIn("https://github.com/acme/demo/pull/7", out)
         self.assertEqual(self.log()[-1]["result"], "pushed, pr created")
         self.assertNotIn("proteção", err)
+
+    def test_new_pull_needs_the_attribution_last_line(self):
+        self.use_github()
+        for text in (None, "Text\n", "AI Generated\nmore\n"):
+            self.assert_refused("pr_attribution", body=text)
+        self.assertEqual(self.api.created, [])
+
+    def test_new_pull_refuses_tool_traces(self):
+        self.use_github()
+        for text in ("🤖 Generated with [Tool](https://example.test)\n\nAI Generated\n",
+                     "Co-Authored-By: Bot <bot@example.test>\nAI Generated\n"):
+            self.assert_refused("pr_trace", body=text)
+        self.assertEqual(self.api.created, [])
 
     def test_title_defaults_to_the_last_subject(self):
         self.publish()
