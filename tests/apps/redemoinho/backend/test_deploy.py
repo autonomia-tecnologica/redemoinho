@@ -79,7 +79,7 @@ def test_vps_deploy_no_longer_stages_the_api():
 def test_role_installs_package_certs_and_caddy_tls():
     tasks = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
     assert "api_src_dir" in tasks
-    assert "api_deploy_dir" in tasks
+    assert "api_ca_dir" in tasks
     assert "redemoinho-ca.pem" in tasks
     assert "{src: server.pem" not in tasks
     assert "{src: server.key" not in tasks
@@ -88,9 +88,9 @@ def test_role_installs_package_certs_and_caddy_tls():
 
 def test_deploy_folder_has_only_role_files():
     files = {path.name for path in (ROLE / "files").iterdir() if path.is_file()}
-    assert files == {"Dockerfile", "prepare-deploy.sh", "dockerignore"}
+    assert files == {"Dockerfile", "dockerignore"}
     templates = {path.name for path in (ROLE / "templates").iterdir() if path.is_file()}
-    assert templates == {"compose.yaml.j2"}
+    assert templates == {"compose.yaml.j2", "upstream.env.j2"}
     for path in ROLE.rglob("*"):
         if path.is_file() and "files" not in path.parts and path.suffix in (".pem", ".key"):
             raise AssertionError(f"segredo no role: {path}")

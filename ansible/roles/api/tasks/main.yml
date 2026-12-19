@@ -58,39 +58,66 @@
         dest: "{{ api_root }}/compose.yaml"
         mode: "0644"
 
-    - name: "api: pacote de deploy preparado no desktop"
+    - name: "api: CA no desktop"
       ansible.builtin.stat:
-        path: "{{ api_deploy_dir }}/{{ item }}"
-      loop: [ca.pem, revoked.txt, upstream.env, netmap.json]
-      register: api_deploy_files
+        path: "{{ api_ca_dir }}/ca.pem"
+      register: api_ca
       delegate_to: localhost
       become: false
       run_once: true
 
-    - name: "api: pacote completo"
+    - name: "api: a CA existe"
       ansible.builtin.assert:
         that:
-          - item.stat.exists
+          - api_ca.stat.exists
         fail_msg: >-
-          Falta {{ item.item }} em {{ api_deploy_dir }}. Rode
-          ansible/roles/api/files/prepare-deploy.sh no desktop.
+          Falta a CA em {{ api_ca_dir }}. Ela é criada uma única vez, com passphrase:
+          python3 apps/redemoinho/backend/admin.py init
         quiet: true
-      loop: "{{ api_deploy_files.results }}"
-      loop_control:
-        label: "{{ item.item }}"
       run_once: true
 
-    - name: "api: CA e revogacao"
+    - name: "api: netmap.json sai do modelo do repo"
+      ansible.builtin.tempfile:
+        suffix: .netmap.json
+      register: api_netmap
+      delegate_to: localhost
+      become: false
+      run_once: true
+      check_mode: false
+      changed_when: false
+
+    - name: "api: gera o netmap.json"
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - -I
+          - "{{ api_netmap_build }}"
+          - --model
+          - "{{ api_netmap_model }}"
+          - --api-out
+          - "{{ api_netmap.path }}"
+      delegate_to: localhost
+      become: false
+      run_once: true
+      check_mode: false
+      changed_when: false
+
+    - name: "api: CA"
       become: true
       ansible.builtin.copy:
-        src: "{{ api_deploy_dir }}/{{ item.src }}"
-        dest: "{{ api_root }}/certs/{{ item.dest }}"
-        mode: "{{ item.mode }}"
-      loop:
-        - {src: ca.pem, dest: ca.pem, mode: "0444"}
-        - {src: revoked.txt, dest: revoked.txt, mode: "0444"}
-      loop_control:
-        label: "{{ item.dest }}"
+        src: "{{ api_ca_dir }}/ca.pem"
+        dest: "{{ api_root }}/certs/ca.pem"
+        mode: "0444"
+      no_log: true
+
+    - name: "api: revogacao"
+      become: true
+      ansible.builtin.copy:
+        content: >-
+          {{ lookup('ansible.builtin.file', api_ca_dir ~ '/revoked.txt', errors='ignore')
+             | default('# séries revogadas, uma por linha (hexadecimal)', true) }}
+        dest: "{{ api_root }}/certs/revoked.txt"
+        mode: "0444"
       no_log: true
 
     - name: "api: certificado de servidor antigo sai do container"
@@ -102,8 +129,8 @@
 
     - name: "api: upstream.env (Beszel e ntfy no loopback)"
       become: true
-      ansible.builtin.copy:
-        src: "{{ api_deploy_dir }}/upstream.env"
+      ansible.builtin.template:
+        src: upstream.env.j2
         dest: "{{ api_root }}/etc/upstream.env"
         mode: "0440"
       no_log: true
@@ -111,7 +138,7 @@
     - name: "api: mapa estatico do dashboard"
       become: true
       ansible.builtin.copy:
-        src: "{{ api_deploy_dir }}/netmap.json"
+        src: "{{ api_netmap.path }}"
         dest: "{{ api_root }}/data/netmap.json"
         owner: "10002"
         group: "10002"
@@ -128,7 +155,7 @@
 
     - name: "api: CA do client_auth que o Caddyfile do NAS referencia"
       ansible.builtin.copy:
-        src: "{{ api_deploy_dir }}/ca.pem"
+        src: "{{ api_ca_dir }}/ca.pem"
         dest: "{{ api_caddy_site }}/redemoinho-ca.pem"
         owner: "{{ ansible_facts['user_id'] | default('nas') }}"
         group: "{{ api_caddy_group }}"
