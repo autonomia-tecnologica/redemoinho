@@ -10,8 +10,8 @@ Este documento diz o que a CLI protege, o que não protege hoje e o que é só a
 
 - **A ferramenta de sessão executa.** O Claude Code lê arquivos, escreve, roda comandos e usa
   ferramentas com as permissões da sua conta. A CLI não é dono desse processo nem da retomada.
-- **A CLI `redemoinho` organiza.** Lê e grava a config em `~/.config/ai-workspace`, gera as settings por
-  perfil em `$WS_STATE/settings`, instala a política em `~/.local/share/ai-workspace/harness` e registra os
+- **A CLI `redemoinho` organiza.** Lê e grava a config em `~/.config/forced-harness`, gera as settings por
+  perfil em `$WS_STATE/settings`, instala a política em `~/.local/share/forced-harness/harness` e registra os
   hooks do Claude Code. Nada impede o agente de escrever nesse plano de controle: não há política de
   capacidades.
 - **A política deste repositório define a regra.** `docs/harness/enforced.yaml` guarda os bloqueios
@@ -101,5 +101,5 @@ pausado e é outra categoria de trabalho.
 
 ## Falha aberta conhecida: a LLM gerencia a config
 
-Nada impede a LLM de editar `~/.config/ai-workspace/config.yaml`, inclusive `profiles` e `decisions`. A
+Nada impede a LLM de editar `~/.config/forced-harness/config.yaml`, inclusive `profiles` e `decisions`. A
 config não é uma barreira contra ela; trate-a como alterável pela LLM. Não há modelagem de ameaças no repo.

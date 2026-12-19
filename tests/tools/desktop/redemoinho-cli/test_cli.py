@@ -65,7 +65,7 @@ class CliTest(unittest.TestCase):
         result = self.run_cli()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("redemoinho", result.stdout)
-        self.assertFalse((self.home / ".config" / "ai-workspace").exists(),
+        self.assertFalse((self.home / ".config" / "forced-harness").exists(),
                          "no arguments must not create or migrate anything")
 
     def test_version_comes_from_the_checkout(self):

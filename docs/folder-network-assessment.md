@@ -76,7 +76,7 @@ Removidos (13), conferidos no código e nos commits:
 | 328 | `.zshrc` fora do público (`e61b9f11`), snippet `dotfiles/shell/redemoinho.zsh`, `~/.zshrc` já aponta para a instância |
 | 329 | só `arch-base.txt` no público; o snapshot grava na instância |
 | 330 | manifesto público só com `input-method` e afins; o pessoal está na instância |
-| 303 | CLI única entregue (`tools/desktop/redemoinho-cli`); o resto (nome das pastas `ai-workspace`) virou o 347 |
+| 303 | CLI única entregue (`tools/desktop/redemoinho-cli`); o resto (nome das pastas `forced-harness`) virou o 347 |
 | 331 | a pasta do desktop virou `ansible/files/desktop`; nenhum nome de arquivo ou projeto com o nome do usuário |
 | 289 | `qt6ct` instalado (`pacman -Q`) |
 | 193 | VM vitrine entregue (`1c8c8b9a`, `tools/desktop-vm`) |
@@ -88,7 +88,7 @@ VPS, a refinar), 336 (o que o `deploy.yaml` declara e o Ansible não aplica), 33
 desktop no Ansible), 338 (um lugar só para os valores, a refinar), 339 (`redemoinho set`/`secret`, a
 refinar), 340 (barra do Sway que pisca), 341 (Ctrl+Alt+setas como corredor, a refinar), 342 (tema,
 ícones e fontes no playbook), 343 (pastas antigas na instância), 344 (`.zshrc` solto),
-345 (firmware, a refinar), 346 (lugar do MANIFESTO, a refinar), 347 (pastas `ai-workspace`, a
+345 (firmware, a refinar), 346 (lugar do MANIFESTO, a refinar), 347 (pastas `forced-harness`, a
 refinar), 348 (deploy pendente da VPS, ex-175/184/291).
 
 Reescritos: 326 virou o guarda-chuva "desktop 100% em playbook"; 324 ficou só com o que falta no NAS.

@@ -57,7 +57,7 @@ redemoinho crossing settings                 # gravar a placa e arranjar as tela
 journalctl --user -u crossing.service -f     # o que o serviço está fazendo
 ```
 
-A configuração fica em `~/.config/ai-workspace/ext/crossing.json`, por máquina. A base de tela mora em
+A configuração fica em `~/.config/forced-harness/ext/crossing.json`, por máquina. A base de tela mora em
 `redemoinho_cli/ui/web/`; o app declara a sua em `ui.json`. O binário do CircuitPython, declarado em
 `deps/pins/circuitpython.txt`, é gravado à mão uma vez por placa.
 
