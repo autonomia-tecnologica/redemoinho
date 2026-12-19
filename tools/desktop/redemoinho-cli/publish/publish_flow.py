@@ -6,6 +6,7 @@ delete or merge. Exit codes: 0 done, 1 refused or failed, 2 usage, 3 checks inco
 """
 import argparse
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -21,6 +22,9 @@ FORBIDDEN = ("-f", "-d", "--force", "--force-with-lease", "--force-if-includes",
 BODY_LIMIT = 65536
 POLL_SECONDS = 15
 NO_CHECKS_SECONDS = 120
+# Same rule as the commit hook: no co-author or tool trace, and the last line is the attribution.
+ATTRIBUTION = "AI Generated"
+TRACE = re.compile(r"^\s*co-authored-by:|generated with|noreply@anthropic\.com|🤖", re.I | re.M)
 
 
 class _Parser(argparse.ArgumentParser):
@@ -64,6 +68,15 @@ def read_body(context, source, raw):
     if len(data) > BODY_LIMIT:
         raise Refusal("body_size", limit=BODY_LIMIT)
     return data.decode("utf-8", errors="replace")
+
+
+def check_attribution(title, body):
+    """A new pull request follows the commit rule; it is refused before anything is pushed."""
+    if TRACE.search(f"{title}\n{body}"):
+        raise Refusal("pr_trace", attribution=ATTRIBUTION)
+    lines = [line.strip() for line in body.splitlines() if line.strip()]
+    if not lines or lines[-1] != ATTRIBUTION:
+        raise Refusal("pr_attribution", attribution=ATTRIBUTION)
 
 
 def scan(context, sandbox, env, revisions, texts):
@@ -158,6 +171,8 @@ class Publisher:
 
                 wants_pull = api is not None and not is_main
                 pull = github.open_pull(api, remote, source.branch, base) if wants_pull else None
+                if wants_pull and not pull:
+                    check_attribution(title, body)
                 if options.dry_run:
                     count = sandbox.git("rev-list", "--count", *revisions).stdout.strip()
                     self.say("dry.push", branch=source.branch, commit=source.sha[:12],
