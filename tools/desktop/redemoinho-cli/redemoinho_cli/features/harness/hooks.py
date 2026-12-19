@@ -116,6 +116,8 @@ def _merge_global_policy(config, base):
     Deny and allow are unions (nothing the person has is removed). `sandbox` booleans are set to the gate's
     value; its lists are unions. True when `config` changed."""
     before = json.dumps(config, sort_keys=True)
+    _drop_legacy_entries(config.get("permissions"))
+    _drop_legacy_entries(config.get("sandbox"))
     for kind in ("deny", "allow"):
         wanted = (base.get("permissions") or {}).get(kind)
         if isinstance(wanted, list) and wanted:

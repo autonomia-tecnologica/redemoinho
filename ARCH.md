@@ -49,6 +49,8 @@ arquivo não é fonte de regra; é o resumo do que importa e o índice do resto.
 - O resto pede ao dono; não cria um segundo lugar que produz o mesmo efeito.
 - Antes de implementar, rode o grep do efeito e diga qual é o dono.
 - Se importar o dono custa caro, conserte o dono, não copie.
+- Vale para a IA: pergunta à pessoa, ação com credencial e pedido sem caminho têm dono (Fila, ferramenta
+  do projeto e `redemoinho triagem`). Detalhe em `docs/harness/choke-point.md`.
 
 ## Segurança
 

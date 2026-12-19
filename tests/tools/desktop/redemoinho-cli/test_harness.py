@@ -380,7 +380,9 @@ class HarnessTest(unittest.TestCase):
         settings = json.loads(target.read_text(encoding="utf-8"))
 
         hooks = settings["hooks"]
-        self.assertEqual(set(hooks), {"PreToolUse"})
+        self.assertEqual(set(hooks), {"PreToolUse", "SessionStart", "UserPromptSubmit"})
+        for event in ("SessionStart", "UserPromptSubmit"):    # forced harness context (har-209)
+            self.assertEqual(hooks[event][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
         self.assertEqual(hooks["PreToolUse"][0]["matcher"],
                          "Read|Glob|Grep|Bash|Write|Edit|NotebookEdit|Task|Agent")
         self.assertEqual(hooks["PreToolUse"][0]["hooks"][0]["command"], PRODUCTION_COMMAND)

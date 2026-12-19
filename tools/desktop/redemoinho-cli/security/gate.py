@@ -9,6 +9,9 @@ error, invalid input or missing session id exits 0 with no decision (fail open).
 (PreToolUse on Read, Bash, Glob, Grep, Write, Edit, NotebookEdit: item F11/F12 lists) fails CLOSED:
 unreadable rules, an internal error or unparseable stdin deny the call. Events handled:
 
+- SessionStart and UserPromptSubmit (`gate_context.py`): put the role of the AI, `AGENTS.md` and the
+  harness decisions in the session, and a triage reminder in each prompt. The session does not choose
+  to read them; fails open but says so when the decisions cannot be loaded.
 - PreToolUse (security, every file tool and Bash): denies a read of `listas.segredos`, a write to
   `listas.freios` and a Bash command that mentions them (best effort; the sandbox is the OS-level
   enforcement). Runs before everything else, also for subagents, and does not need a session id.
@@ -68,6 +71,7 @@ _dispatch = _load("gate_dispatch")
 _security = _load("gate_security")
 _ask = _load("gate_ask")
 _render = _load("gate_render")
+_context = _load("gate_context")
 
 # --- re-exports: the gate keeps the flat API it had before the split ----------------------------
 YamlError = _common.YamlError
@@ -140,6 +144,9 @@ def handle_hook(data, directory):
     if not isinstance(data, dict):
         return
     event = data.get("hook_event_name")
+    if event in ("SessionStart", "UserPromptSubmit"):
+        _context.handle_context(data, _emit)
+        return
     if event == "PreToolUse":
         tool = data.get("tool_name")
         if not isinstance(tool, str):
