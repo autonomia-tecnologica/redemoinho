@@ -13,17 +13,18 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from teach import config
-from teach.chromium import chromium_pids, chromium_running, close_chromium
+from teach.chromium import chromium_pids, chromium_running, close_chromium  # noqa: F401
 from teach import install
 from teach import layout as obs_layout
 from teach import lesson
 from teach import media as media_pool
+from teach import scene as scene_table
+from teach.board_app import BoardProcess
 from teach.director import Director
+from teach.log import log as _log
 from teach.notifications import Notifications
-from teach.watch import watch_board
 from teach.web import Handler
 from teach.obs_client import Obs, ObsError, port_open, wait_port
-
 
 
 class Shared:
@@ -38,14 +39,15 @@ class Shared:
         self.obs: Obs | None = None
         self.obs_proc: subprocess.Popen | None = None
         self.obs_owned = False
-        self.board_proc: subprocess.Popen | None = None
+        self.board = BoardProcess(cfg)
         self.notifications = Notifications()
         self.started = False
-        self.board_hidden = False  # the board is away from its monitor (desktop, Ctrl+5)
         self.lesson = ""  # slug of the lesson being recorded
         self.port = 0
         self.media_index = 0
         self.transition = 0
+        self.recover = 0  # bumped when the board must reload itself
+        self.board_seen = 0.0  # monotonic time of the last board ack
         self.director = Director(self, cond=self.cond)
         self._load_media_state()
 
@@ -53,9 +55,10 @@ class Shared:
 
     def apply_target(self, kind: str, media: str, clear_ink: bool) -> int | None:
         """Under the closed curtain: set what the board paints. Cheap, no I/O."""
+        spec = scene_table.get(kind)
         with self.lock:
             changed = False
-            mode = "media" if kind == "media" else "draw"
+            mode = spec.board
             if mode != self.mode:
                 self.mode = mode
                 changed = True
@@ -71,14 +74,26 @@ class Shared:
             self.cond.notify_all()
             return self.version
 
+    def recover_board(self) -> None:
+        """Ask the board page to reload and, if its process is gone, start it again.
+
+        Called by the director thread while it holds the condition lock, so it only bumps
+        the token (the page reloads on its next poll) and leaves the process check to a
+        helper thread.
+        """
+        with self.lock:
+            self.recover += 1
+            self.cond.notify_all()
+        threading.Thread(target=self.board.restart_if_dead, daemon=True).start()
+
     def ensure_program(self) -> None:
         if self.ensure_obs().ensure_program(obs_layout.PROGRAM):
-            print("[teach-helper] OBS was not on the Program scene; put it back", flush=True)
+            _log("OBS was not on the Program scene; put it back")
 
-    def set_camera(self, layout: str) -> None:
+    def set_camera(self, layout: str, ink: bool | None = None) -> None:
         """Only the camera and ink layers change (full, corner, off or desktop); the "Lousa", which is
         the screen capture, is never hidden."""
-        self.ensure_obs().set_camera_layout(layout)
+        self.ensure_obs().set_camera_layout(layout, ink=ink)
 
     # ---- vignette (Ctrl+4) -------------------------------------------
 
@@ -133,6 +148,13 @@ class Shared:
             items = self.pool_items()
             program, curtain = self.director.snapshot()
             program["media"] = self.media if program["kind"] == "media" else ""
+            try:
+                spec = scene_table.get(program["kind"]).as_dict()
+            except ValueError:
+                spec = {}
+            age = (
+                (time.monotonic() - self.board_seen) * 1000 if self.board_seen else None
+            )
             return {
                 "lesson": self.lesson,
                 "mode": self.mode,
@@ -142,9 +164,12 @@ class Shared:
                 "media_total": len(items),
                 "version": self.version,
                 "transition": self.transition,
+                "recover": self.recover,
                 "drawing": program["kind"] == "draw",
                 "pool": str(config.pool_dir(self.cfg)),
                 "program": program,
+                "scene": spec,
+                "board_age_ms": age,
                 "curtain": curtain,
             }
 
@@ -165,9 +190,11 @@ class Shared:
     def ack(self, data: dict) -> dict:
         client = data.get("client")
         if client == "board":
+            with self.lock:
+                self.board_seen = time.monotonic()
             self.director.ack_board(int(data["version"]))
         elif client == "debug":
-            print(f"[teach-helper] curtain page: {str(data.get('msg', ''))[:300]}", flush=True)
+            _log(f"curtain page: {str(data.get('msg', ''))[:300]}")
         elif client == "curtain":
             state = str(data.get("state", ""))
             if state not in {"closed", "open"}:
@@ -275,9 +302,9 @@ class Shared:
             try:
                 # regenerated at every start we own: `redemoinho teach start` is all the person runs
                 for path in install.install_collection():
-                    print(f"[teach-helper] OBS: instalado {path}", flush=True)
+                    _log(f"OBS: instalado {path}")
             except Exception as exc:
-                print(f"[teach-helper] OBS: coleção não instalada: {exc}", flush=True)
+                _log(f"OBS: coleção não instalada: {exc}")
             log = config.CACHE / "obs.log"
             log.parent.mkdir(parents=True, exist_ok=True)
             with log.open("ab") as out:
@@ -305,40 +332,8 @@ class Shared:
                 self.obs.set_collection(self.cfg["obs"]["collection"])
                 self.obs.set_profile(self.cfg["obs"]["profile"])
             except ObsError as exc:
-                print(f"[teach-helper] coleção/perfil do OBS: {exc}", flush=True)
+                _log(f"coleção/perfil do OBS: {exc}")
         return self.obs
-
-    def start_board(self) -> None:
-        profile = config.expand(self.cfg["board"]["user_data_dir"])
-        if self.board_proc is not None and self.board_proc.poll() is None:
-            return
-        close_chromium(profile)  # a leftover board points to an old server
-        profile.mkdir(parents=True, exist_ok=True)
-        log = config.CACHE / "board.log"
-        log.parent.mkdir(parents=True, exist_ok=True)
-        url = f"http://127.0.0.1:{self.port}/"
-        binary = shutil.which(self.cfg["board"].get("chromium", "chromium"))
-        if not binary:
-            raise RuntimeError("Chromium não encontrado no PATH")
-        with log.open("ab") as out:
-            self.board_proc = subprocess.Popen(
-                [
-                    binary,
-                    f"--app={url}",
-                    "--kiosk",
-                    f"--user-data-dir={profile}",
-                    "--no-first-run",
-                    "--no-default-browser-check",
-                    "--password-store=basic",
-                    "--ozone-platform-hint=auto",
-                    "--autoplay-policy=no-user-gesture-required",
-                    "--hide-scrollbars",
-                    "--disable-session-crashed-bubble",
-                ],
-                stdout=out,
-                stderr=subprocess.STDOUT,
-                start_new_session=True,
-            )
 
     def sway(self, command: str) -> None:
         if shutil.which("swaymsg"):
@@ -350,11 +345,11 @@ class Shared:
 
     def focus_board(self) -> None:
         title = self.cfg["board"]["title"]
-        if self.board_hidden:
+        if self.board.hidden:
             # back to its monitor before `focus`, which would otherwise switch to BOARD_AWAY
             work = self.cfg["window"]["work_output"]
             self.sway(f'[title="{title}"] move container to output {work}')
-            self.board_hidden = False
+            self.board.hidden = False
         self.sway(f'[title="{title}"] fullscreen enable')
         self.sway(f'[title="{title}"] focus')
 
@@ -367,7 +362,7 @@ class Shared:
         self.sway(f'[title="{title}"] fullscreen disable')
         self.sway(f'[title="{title}"] move container to workspace {self.BOARD_AWAY}')
         self.sway(f'focus output {self.cfg["window"]["work_output"]}')
-        self.board_hidden = True
+        self.board.hidden = True
 
     ARTICLE_TITLE = "artigo"  # the title ends with this (see script.render_article_html)
 
@@ -393,7 +388,7 @@ class Shared:
                 encoding="utf-8",
             )
         except (OSError, RuntimeError) as exc:
-            print(f"[teach-helper] article: {exc}", flush=True)
+            _log(f"artigo: {exc}")
             return False
         profile = config.CACHE / "chromium-article"
         if chromium_running(profile):
@@ -446,7 +441,7 @@ class Shared:
         try:
             self.ensure_obs().set_record_dir(str(folder))
         except ObsError as exc:
-            print(f"[teach-helper] pasta de gravação no OBS: {exc}", flush=True)
+            _log(f"pasta de gravação no OBS: {exc}")
 
     def start_runtime(self, lesson: str | None = None) -> dict:
         with self.lock:
@@ -455,7 +450,7 @@ class Shared:
                 config.set_active_lesson(slug)
                 self.lesson = slug
             if self.started:
-                self.start_board()  # reopens a board that was closed by hand
+                self.board.start(self.port)  # reopens a board that was closed by hand
                 self.apply_record_dir()
                 return self.state()
             config.ensure_dirs(self.cfg)
@@ -475,14 +470,14 @@ class Shared:
                                             {"ShowCursor": obs_layout.POINTER[obs_layout.SCREEN]})
                 self.obs.set_input_volume(obs_layout.MIC_SOURCE, obs_layout.MIC_VOLUME)
             except ObsError as exc:
-                print(f"[teach-helper] program scene in OBS: {exc}", flush=True)
-            self.start_board()
+                _log(f"program scene in OBS: {exc}")
+            self.board.start(self.port)
             self.place_windows(article=self.start_article())
             self.mode = "draw"
             self.transition += 1
             self.version += 1
             self.director.reset("camera")
-            self.board_hidden = False  # place_windows just put it on its monitor
+            self.board.hidden = False  # place_windows just put it on its monitor
             self.director.start()
             self.started = True
             return self.state()
@@ -504,14 +499,7 @@ class Shared:
             if self.obs is not None:
                 self.finish_recording()
                 self.obs.close()
-            if self.board_proc is not None:
-                self.board_proc.terminate()
-                try:
-                    self.board_proc.wait(timeout=3)
-                except subprocess.TimeoutExpired:
-                    self.board_proc.kill()
-                self.board_proc = None
-            close_chromium(config.expand(self.cfg["board"]["user_data_dir"]))
+            self.board.stop()
             close_chromium(config.CACHE / "chromium-article")
             if self.obs_owned and self.obs_proc is not None:
                 self.obs_proc.terminate()
@@ -578,7 +566,7 @@ def serve() -> None:
     config.write_state(
         {"pid": os.getpid(), "port": shared.port, "started": time.time()}
     )
-    threading.Thread(target=watch_board, args=(shared,), daemon=True).start()
+    threading.Thread(target=shared.board.watch, args=(shared,), daemon=True).start()
     shared.director.start()
     try:
         httpd.serve_forever()
