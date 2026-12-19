@@ -41,7 +41,7 @@
             path: "{{ vps_host_secrets_root }}/{{ item }}"
             state: directory
             mode: "0700"
-          loop: [authelia, headscale, redis]
+          loop: "{{ (['authelia', 'headscale', 'redis'] + (vps_host_oidc_pairs | map(attribute='src') | map('dirname') | list)) | unique }}"
         - name: Senha do Redis da sessao (gerada so se faltar; valor nao exibido)
           ansible.builtin.shell:
             cmd: umask 077 && openssl rand -hex 32 > {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_raw) | quote }}
