@@ -150,7 +150,10 @@ class PublishCase(unittest.TestCase):
         values.update(changes)
         return Context(**values)
 
-    def publish(self, *argv, **changes):
+    def publish(self, *argv, body="AI Generated\n", **changes):
+        if body is not None and not {"--body-file", "--checks"} & set(argv):
+            (self.tmp / "default-body.md").write_text(body, encoding="utf-8")
+            argv = (*argv, "--body-file", str(self.tmp / "default-body.md"))
         context = self.context(**changes)
         code = main(list(argv), context)
         return code, context.out.getvalue(), context.err.getvalue()
