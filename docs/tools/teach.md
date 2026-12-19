@@ -34,7 +34,10 @@ vivo: vivem na edição.
 1. Coloque as mídias do motor de mídias em `~/Videos/teach-helper/pool/`.
    Vale `.mp4`, `.webm`, `.mov`, `.m4v`, `.png`, `.jpg`, `.jpeg`, `.webp`,
    `.gif` e `.svg`. A ordem é alfabética.
-2. Rode `redemoinho teach doctor` e confira câmera, OBS WebSocket e atalhos.
+2. Rode `redemoinho teach doctor` e confira câmera, OBS WebSocket e atalhos. Com o OBS aberto,
+   o `doctor` também pergunta à fonte da câmera se ela está entregando quadros: dispositivo em
+   `/dev/video*` que não entrega nada é o caso de HDMI desligado ou USB travada, não de OBS
+   fechado.
 3. No OBS, escolha o Fifine em `Configurações > Áudio > Mic/Aux`.
    O `Desktop Audio` já vem mutado e fora de todas as trilhas: a aula grava só o microfone.
    Se a captura HDMI estiver conectada, escolha o dispositivo em
@@ -127,6 +130,19 @@ Se preferir, abra pelo menu do desktop: **Teach Helper**.
 | `Ctrl+4` | vinheta, sozinha, com o morse; ao fim volta sozinha para a câmera |
 | `Ctrl+5` | desktop: a tela inteira do monitor da lousa, sem câmera |
 | `Ctrl+6` | pausa escura |
+
+## Logs e recuperação
+
+Quando algo trava, o primeiro lugar é `~/.cache/teach-helper/server.log`: cada transição vira
+uma linha com data, hora, cena de origem e destino, tempos e `FALLBACK` quando algo não
+respondeu. `obs.log` guarda a câmera e a captura de tela (procure `select timed out`), `board.log`
+é o Chromium da lousa e `article.log` é o artigo.
+
+O board não pode congelar a aula. Toda pintura tem prazo e a fila guarda só o estado mais novo.
+Se o board não confirma a versão em 700 ms, o servidor manda a página recarregar; se ela não
+volta em 2 s, a curtain abre na câmera cheia (cena segura, sem lousa) e a linha do log marca
+`board offline`. A próxima tecla tenta o board de novo. Apertar a mesma tecla quando o board
+ficou para trás também força a recuperação. Veja `docs/tools/teach/script/transitions.md`.
 
 ## Desktop
 
@@ -371,7 +387,10 @@ decidido; o YouTube não é o arquivo.
 - `redemoinho-extension.json`: declaração do comando para a CLI (subcomandos, ajuda, atalhos e o
   autocomplete das lessons); a ajuda e o completion são desenhados pela CLI a partir dele.
 - `teach/command.py`: entrada `teach.command:main` e os subcomandos.
+- `teach/scene.py`: a tabela única de cena (câmera, tinta, lousa, curtain, janela e ack).
 - `teach/server.py`: estado e OBS; `teach/web.py`: servidor HTTP local.
+- `teach/board_app.py`: processo da lousa (Chromium) e o vigia que encerra a sessão quando a janela some.
+- `teach/log.py`: o formato de linha com data e hora dos arquivos em `~/.cache/teach-helper/`.
 - `teach/config.py`: caminhos e `config.json`; `teach/lesson.py`: `lesson.json` ativo.
 - `teach/media.py`: motor de mídias (tipos de slide, ordem, URLs; animações `anim:*`).
 - `teach/obs_client.py`: cliente da WebSocket do OBS.
@@ -379,7 +398,7 @@ decidido; o YouTube não é o arquivo.
   `teach/install.py`: instala coleção e perfil (backup `.bak.<data>`) ao iniciar o OBS.
 - `teach/script.py` e `teach/script_style.py`: harness e checagem da A4 numerada.
 - `teach/ui.py`: linhas do terminal (ok, aviso, erro) com as cores da CLI.
-- `board/`: lousa (`board.js`, `draw.js` tinta, mídia e animações; nunca desenha a vinheta nem a pausa).
+- `board/`: lousa (`board.js`, `queue.js` fila de pintura, `draw.js` tinta, mídia e animações; nunca desenha a vinheta nem a pausa).
 - `board/curtain.html|js|css` e `curtain-core.js`: a curtain (fonte de navegador transparente que fecha, deixa trocar tudo por baixo e abre; pausa e vinheta vivem nela, com o morse). Fases em `curtain-core.js` (puro), testes em `board/test/` (`node --test board/test/*.test.js`).
 - `board/anim/`: motor do palco 3D (`stage.html`, `stage.js`, `stage3d.js`, `director.js`, `gltf.js`, `lib.js` e `engine/core/loop.js`), sem animação de lesson.
 - `board/anim/vendor/`: Three.js 0.187.0 e GLTFLoader locais, sem CDN.
