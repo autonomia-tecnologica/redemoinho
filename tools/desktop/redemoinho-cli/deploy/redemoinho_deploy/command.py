@@ -13,7 +13,7 @@ The VPS house values (domain, IPs, users and suite apps) are read from `instance
 and passed as `-e @<temporary file>`; the instance host_vars keeps only structure. The temporary
 file is 0600, lives outside the repository and is removed after the playbook.
 
-Config (`~/.config/ai-workspace/config.yaml`), all optional:
+Config (`~/.config/forced-harness/config.yaml`), all optional:
 
     deploy:
       root: instance            # where the instance data lives, relative to the checkout

@@ -82,7 +82,7 @@
   "installer.manage.true": "sim",
   "installer.manage.false": "não",
   "installer.harness_managed.question": "O redemoinho também gerencia a política de segurança (enforced.yaml) e o freio?",
-  "installer.harness_managed.skipped": "Política não gerenciada (harness_managed: false): nada foi copiado para ~/.local/share/ai-workspace/harness.",
+  "installer.harness_managed.skipped": "Política não gerenciada (harness_managed: false): nada foi copiado para ~/.local/share/forced-harness/harness.",
   "installer.providers.question": "Quais provedores incluir? Marque pelo número ou nome; vazio = nenhum.\n{options}",
   "installer.providers.invalid": "provedor inválido: {option} (use o número de 1 a {count} ou o nome exato)",
   "installer.providers.none": "nenhum",

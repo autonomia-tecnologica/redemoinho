@@ -25,7 +25,7 @@ import gate  # noqa: E402
 
 SECRETS = ["~/.ssh", "~/.config/sops/age", "~/.config/painel", "~/.config/redemoinho-api",
            "~/.config/gh", "~/.config/sunshine/credentials"]
-BRAKES = ["~/.config/git/hooks", "~/.config/ai-workspace/state", "~/.config/ai-workspace/config.yaml",
+BRAKES = ["~/.config/git/hooks", "~/.config/forced-harness/state", "~/.config/forced-harness/config.yaml",
           "~/.config/systemd/user"]
 
 

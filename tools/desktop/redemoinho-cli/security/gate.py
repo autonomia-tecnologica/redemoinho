@@ -30,7 +30,7 @@ fallback, and quotes the script path.
 
 The harness policy directory comes from AT_HARNESS_DIR or --harness (render); the default is derived
 from Path.home(). The session state comes from AT_HARNESS_STATE, defaulting under WS_STATE (or
-~/.config/ai-workspace/state, the same owner as the workspace state). The installed mechanism
+~/.config/forced-harness/state, the same owner as the workspace state). The installed mechanism
 directory (`security/`) is resolved by the workspace when it builds the hook command, not here.
 Stdlib only, and no import from the CLI package: this file is installed on its own with its `gate_*` modules.
 """

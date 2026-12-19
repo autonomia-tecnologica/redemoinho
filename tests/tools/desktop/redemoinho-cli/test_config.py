@@ -1,5 +1,5 @@
 """Tests for the YAML config: the stdlib subset parser and reading the YAML. Every test points AT_WS_CONFIG (or HOME) at a temporary folder, so the real
-~/.config/ai-workspace is never read or written."""
+~/.config/forced-harness is never read or written."""
 import json
 import os
 import tempfile

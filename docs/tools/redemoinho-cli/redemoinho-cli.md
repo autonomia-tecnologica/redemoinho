@@ -1,6 +1,6 @@
 # redemoinho-cli
 
-completion. Não existem `workspace`, `ai-workspace` nem scripts `redemoinho-*`. O despacho é uma
+completion. Não existem `workspace`, `forced-harness` nem scripts `redemoinho-*`. O despacho é uma
 allowlist: o nome do subcomando nunca vira busca no `PATH`, glob ou descoberta de arquivos, e só
 existe o que está escrito em `commands.json`. Contrato descritivo: [`architecture.md`](../../architecture.md); decisões canônicas no JSONL;
 política de segurança: [`SECURITY.md`](../../../SECURITY.md).
@@ -40,7 +40,7 @@ redemoinho atchi ...               # comando externo da allowlist
 ```
 
 `harness update` também aponta `~/.local/bin/redemoinho` para este checkout e remove os comandos antigos
-(`workspace`, `ai-workspace`, `herdr-workspace` e os `redemoinho-*` de tema, menu, modo e
+(`workspace`, `forced-harness`, `herdr-workspace` e os `redemoinho-*` de tema, menu, modo e
 status line) quando são links. Sem alias de compatibilidade.
 
 mesclado por `redemoinho theme`.
