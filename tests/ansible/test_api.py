@@ -63,11 +63,14 @@ class ApiRole(unittest.TestCase):
         names = [task.get("name", "") for task in plays[1]["tasks"]]
         self.assertTrue(any("api" in name.lower() for name in names), names)
 
-    def test_prepare_script_is_the_nas_package(self):
-        script = (ROLES / "api" / "files" / "prepare-deploy.sh").read_text(encoding="utf-8")
-        self.assertIn("instance/api/deploy", script)
-        self.assertIn("127.0.0.1:8090", script)
-        self.assertIn("127.0.0.1:8093", script)
+    def test_deploy_builds_the_package_itself(self):
+        env = (ROLES / "api" / "templates" / "upstream.env.j2").read_text(encoding="utf-8")
+        self.assertIn("127.0.0.1:8090", env)
+        self.assertIn("127.0.0.1:8093", env)
+        tasks = (ROLES / "api" / "tasks" / "main.yml").read_text(encoding="utf-8")
+        self.assertIn("api_netmap_build", tasks)
+        self.assertNotIn("ca.key", tasks)
+        self.assertNotIn("prepare-deploy", tasks)
 
 
 if __name__ == "__main__":

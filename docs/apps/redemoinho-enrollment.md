@@ -181,8 +181,8 @@ Depende da pessoa:
 
 1. Ajustar o `api_url` do app em `instance/apps/redemoinho/config.json` para `https://api.<dominio>`
    (sem `:8710`) e gerar o APK de novo.
-2. Rodar `ansible/roles/api/files/prepare-deploy.sh` no desktop e preencher os tokens do
-   `instance/api/deploy/upstream.env`.
+2. Criar a CA no desktop, uma única vez (`admin.py init` e `admin.py admin`); tokens de leitura
+   vão em `api_upstream_secrets` na instância.
 3. Aplicar `redemoinho deploy nas --tags api` e iniciar o `caddy-sync.service`.
 4. Corrigir o A de `api.<dominio>` para o IP da tailnet do NAS, se houver um A explícito na
    provedor de DNS apontando para a VPS.
