@@ -1,0 +1,10 @@
+# TLS da VPS por certificado estático (redemoinho lab): o certificado e a chave da CA interna do
+# lab, entregues pelo role secrets em /srv/vpn/caddy/tls/ (montado em /etc/caddy). Sem ACME e sem
+# conta externa. Copiado pelo role vps_host para /etc/caddy/tls.caddy quando vps_host_caddy_tls
+# é static.
+(tls_global) {
+}
+
+(tls_site) {
+	tls /etc/caddy/tls/server.crt /etc/caddy/tls/server.key
+}

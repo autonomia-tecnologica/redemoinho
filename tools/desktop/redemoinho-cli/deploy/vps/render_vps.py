@@ -331,6 +331,8 @@ def render_vps_caddy(catalog: dict) -> str:
     ]
     for app in sorted(catalog["apps"], key=lambda a: a["host"]):
         out.append(f"{_fqdn(catalog, app['host'])} {{")
+        # TLS do ponto de troca (tls.caddy, definido no Caddyfile antes deste import).
+        out.append("\timport tls_site")
         out.append("\timport accesslog")
         out.append("\thandle {")
         out.append(f"\t\treverse_proxy 127.0.0.1:{app['port']} {{")

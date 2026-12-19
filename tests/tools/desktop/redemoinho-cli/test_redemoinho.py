@@ -255,7 +255,7 @@ class RealCommandsTest(unittest.TestCase):
         self.assertEqual(set(data["commands"]), {"harness", "install", "hooks", "doctor", "backlog",
                                                  "decisions", "deploy", "vars", "set", "get",
                                                  "unset", "theme", "claude-statusline", "completion", "atchi",
-                                                 "3d", "vm", "emulation", "web-helper",
+                                                 "3d", "vm", "lab", "emulation", "web-helper",
                                                  "waydroid-helper", "pii-scan", "secrets"})
 
     def test_real_paths_and_cwd_stay_inside_repo(self) -> None:

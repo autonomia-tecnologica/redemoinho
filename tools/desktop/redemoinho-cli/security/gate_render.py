@@ -126,7 +126,7 @@ def sandbox_settings(document):
     """`sandbox` block of the settings from the item `tipo: sandbox` and the lists; None without the item."""
     if not any(isinstance(item, dict) and item.get("tipo") == "sandbox" for item in document.get("itens") or []):
         return None
-    return {
+    block = {
         "enabled": True,
         "allowUnsandboxedCommands": False,
         "filesystem": {
@@ -136,6 +136,12 @@ def sandbox_settings(document):
         },
         "network": {"allowedDomains": list(_list(document, "rede"))},
     }
+    # Optional list: the few commands the person allows outside the sandbox (the lab needs KVM and
+    # AF_UNIX). `allowUnsandboxedCommands` stays false: the agent cannot ask for an escape.
+    outside = (document.get("listas") or {}).get("fora_do_sandbox") or []
+    if outside:
+        block["excludedCommands"] = [str(entry) for entry in outside]
+    return block
 
 
 def hook_command():

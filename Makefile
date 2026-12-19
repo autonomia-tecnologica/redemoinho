@@ -49,6 +49,7 @@ SUITES := \
 	tools/desktop/redemoinho-cli \
 	tools/desktop/redemoinho-cli/deploy \
 	tools/desktop/redemoinho-cli/vm \
+	tools/desktop/redemoinho-cli/lab \
 	tools/desktop/redemoinho-cli/emulation \
 	tools/desktop/redemoinho-cli/3d \
 	tools/desktop/redemoinho-cli/web-helper \
@@ -78,6 +79,7 @@ SUITE_ansible := tests/ansible
 SUITE_tools/desktop/redemoinho-cli/deploy := tests/tools/desktop/redemoinho-cli/deploy
 SUITE_tools/desktop/redemoinho-cli := tests/tools/desktop/redemoinho-cli
 SUITE_tools/desktop/redemoinho-cli/vm := tests/tools/desktop/redemoinho-cli/vm
+SUITE_tools/desktop/redemoinho-cli/lab := tests/tools/desktop/redemoinho-cli/lab
 SUITE_tools/desktop/redemoinho-cli/emulation := tests/tools/desktop/redemoinho-cli/emulation
 SUITE_tools/desktop/redemoinho-cli/3d := tests/tools/desktop/redemoinho-cli/3d
 SUITE_tools/desktop/redemoinho-cli/web-helper := tests/tools/desktop/redemoinho-cli/web-helper

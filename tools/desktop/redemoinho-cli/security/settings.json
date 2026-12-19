@@ -89,6 +89,9 @@
   "sandbox": {
     "allowUnsandboxedCommands": false,
     "enabled": true,
+    "excludedCommands": [
+      "redemoinho lab *"
+    ],
     "filesystem": {
       "allowWrite": [
         "/tmp",

@@ -182,6 +182,21 @@
         "list": "lista as VMs",
         "path": "mostra ou grava a pasta base das VMs"
       }
+    },
+    "lab": {
+      "description": "Laboratório E2E descartável da rede em VMs QEMU, sem root no host",
+      "path": "tools/desktop/redemoinho-cli/lab/redemoinho-lab",
+      "subcommands": {
+        "plan": "mostra topologia, recursos, imagens e ações, sem escrever",
+        "up": "baixa e confere imagens, gera o estado e sobe hub e VMs",
+        "status": "mostra VMs, IPs, portas de gerência e saúde",
+        "ssh": "SSH no nó: pela tailnet do lab quando já tem IP, senão pela gerência (--mgmt força a gerência)",
+        "logs": "serial do nó ou log do hub",
+        "apply": "bootstrap, roles e borda (Headscale, Authelia, Caddy, tailnet, ssh_lock) pelo redemoinho deploy, com a instância sintética do lab",
+        "test": "roda um cenário E2E com evidência por caso (borda: C4 a C10; casa: C8, C11, C13, C14 e o painel)",
+        "down": "desliga VMs e hub, preserva os discos",
+        "destroy": "apaga todo o estado do lab"
+      }
     }
   }
 }

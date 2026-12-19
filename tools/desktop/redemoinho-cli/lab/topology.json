@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "domain": "lab.test",
+  "user": "admin",
+  "lan": {
+    "cidr": "10.77.0.0/24"
+  },
+  "nodes": {
+    "vps": {
+      "image": "debian-13",
+      "mem_mb": 1024,
+      "cpus": 2,
+      "disk_gb": 20,
+      "role": "Headscale, Authelia e Caddy; nó da tailnet",
+      "inet_mac": "52:54:00:4c:00:01",
+      "lan": null
+    },
+    "nas": {
+      "image": "debian-13",
+      "mem_mb": 2048,
+      "cpus": 2,
+      "disk_gb": 30,
+      "role": "Caddy, AdGuard, API do painel e serviços",
+      "inet_mac": "52:54:00:4c:00:02",
+      "lan": {
+        "mac": "52:54:00:4c:01:02",
+        "ifname": "enp3s0",
+        "ip": "10.77.0.10"
+      }
+    },
+    "desktop": {
+      "image": "arch",
+      "mem_mb": 4096,
+      "cpus": 4,
+      "disk_gb": 30,
+      "role": "Sway, dotfiles, tema e Waydroid (o celular)",
+      "inet_mac": "52:54:00:4c:00:03",
+      "lan": {
+        "mac": "52:54:00:4c:01:03",
+        "ifname": "lan0",
+        "ip": "10.77.0.20"
+      }
+    }
+  }
+}
