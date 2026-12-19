@@ -8,7 +8,7 @@
 - Não mexe na velocidade nem corta no meio de frase: só pausas acima de --pause-min viram
   --pause-keep. Estalo de boca e respiração contam como som e ficam.
 - A estabilização é padrão (--no-stabilize desliga).
-- O áudio recebe corte de graves, compressão leve e loudnorm em duas passadas (-14 LUFS,
+- O áudio recebe equalização de voz (grave, presença), de-esser, compressão e loudnorm em duas passadas (-14 LUFS,
   pico -1,5 dBTP).
 - --preview gera um vídeo pequeno e rápido, com o áudio na qualidade final.
 - --project gera só o projeto do Kdenlive (.kdenlive): os trechos já cortados (vídeo e áudio agrupados) e a vinheta,
@@ -464,6 +464,12 @@ def project_xml(src, segs, vignette, width, height, fps_num, fps_den, title="", 
 '''
 
 
+# voz gravada longe do microfone: corpo nos graves, menos "caixa" (330 Hz), presença e ar
+VOICE = ("highpass=f=70,bass=g=3.5:f=120:w=0.7,equalizer=f=330:t=q:w=1:g=-4,"
+         "equalizer=f=3500:t=q:w=0.9:g=4.5,treble=g=3:f=8000:w=0.7,deesser=i=0.3,"
+         "acompressor=threshold=-24dB:ratio=3:attack=10:release=200:makeup=1,")
+
+
 def graph(segs, stabilize, trf, loudnorm, video=True, vignette=False, size=None):
     n = len(segs)
     v = "[0:v]"
@@ -483,7 +489,7 @@ def graph(segs, stabilize, trf, loudnorm, video=True, vignette=False, size=None)
         parts.append("".join(f"[tv{i}][ta{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[cv][ca]")
     else:
         parts.append("".join(f"[ta{i}]" for i in range(n)) + f"concat=n={n}:v=0:a=1[ca]")
-    chain = "highpass=f=80,acompressor=threshold=-24dB:ratio=2.5:attack=15:release=250:makeup=1," + loudnorm
+    chain = VOICE + loudnorm
     if vignette and video:
         w, h = size or (1920, 1080)
         parts.append(f"[ca]{chain},aformat=sample_rates=48000:channel_layouts=stereo[na]")
