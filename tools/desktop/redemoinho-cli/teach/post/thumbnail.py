@@ -62,10 +62,9 @@ body{{position:relative;background:{COR['base']}}}
 .panel{{position:absolute;{side}:0;top:0;width:{PANEL_W}px;height:{PH}px;box-sizing:border-box;
  background:linear-gradient(180deg,#3b0f75,#4c1d95);border-{other}:3px solid #c4b5fd}}
 .logo{{position:absolute;left:40px;top:44px;width:300px}}
-.bar{{position:absolute;left:40px;top:300px;width:65px;height:6px;border-radius:3px;background:#c4b5fd}}
 .title{{position:absolute;left:40px;top:336px;width:{PANEL_W - 64}px;text-transform:uppercase;
  font:600 58px/1.14 Quicksand,sans-serif;color:{COR['texto']}}}
-</style>{img}<div class=panel><img class=logo src="{logo}"><div class=bar></div>
+</style>{img}<div class=panel><img class=logo src="{logo}">
 <div class=title>{html.escape(title).replace("|", "<br>")}</div></div>"""
     with tempfile.TemporaryDirectory() as tmp:
         chromium_shot(page, out, tmp, PW, PH)

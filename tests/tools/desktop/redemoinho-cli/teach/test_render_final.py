@@ -81,18 +81,15 @@ class GradePresetTest(unittest.TestCase):
         import grade
         self.grade = grade
 
-    def test_curvas_medidas_sao_validas(self):
-        curves = self.grade.load()["curvas"]
-        for channel in "rgb":
-            pts = curves[channel]
-            xs = [x for x, _ in pts]
-            self.assertEqual(xs, sorted(set(xs)), "x estritamente crescente (exigência do ffmpeg)")
-            ys = [y for _, y in pts]
-            self.assertEqual(ys, sorted(ys), "curva crescente")
-            self.assertEqual(pts[-1], [1.0, 1.0])
+    def test_lut_medida_e_valida(self):
+        lines = [l for l in self.grade.lut_path().read_text(encoding="utf-8").splitlines() if not l.startswith("#")]
+        size = int(lines[0].removeprefix("LUT_3D_SIZE "))
+        values = [float(v) for line in lines[1:] for v in line.split()]
+        self.assertEqual(len(values), 3 * size ** 3)
+        self.assertTrue(all(0 <= v <= 1 for v in values))
 
     def test_cadeia_tem_os_filtros_do_preset(self):
         chain = self.grade.filter_chain()
-        for part in ("format=gbrp", "curves=r=", "g='", "b='", "interp=pchip", "unsharp"):
+        for part in ("format=gbrp16le", "lut3d=", "interp=tetrahedral", "d=error_diffusion", "unsharp"):
             self.assertIn(part, chain)
         self.assertTrue(chain.endswith(","))
