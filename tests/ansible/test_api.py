@@ -48,7 +48,7 @@ class ApiRole(unittest.TestCase):
     def test_package_and_tls_come_from_the_prepared_package(self):
         text = (ROLES / "api" / "tasks" / "main.yml").read_text(encoding="utf-8")
         self.assertIn("api_src_dir", text)
-        self.assertIn("api_deploy_dir", text)
+        self.assertIn("api_ca_dir", text)
         self.assertIn("redemoinho-ca.pem", text)
         self.assertNotIn("{src: server.pem", text)
         self.assertNotIn("{src: server.key", text)
