@@ -30,7 +30,7 @@ arquivo muda de dono, a linha correspondente muda junto.
   `settings.json` versionado quando não existe.
 - Os hooks são registrados por `redemoinho hooks install`; a política instalada é levada por
   `redemoinho harness update`. O freio instalado fica em
-  `~/.local/share/ai-workspace/security/` e a política em `~/.local/share/ai-workspace/harness/`
+  `~/.local/share/forced-harness/security/` e a política em `~/.local/share/forced-harness/harness/`
   (`enforced.yaml` e `source.json`).
 
 ## Limites declarados

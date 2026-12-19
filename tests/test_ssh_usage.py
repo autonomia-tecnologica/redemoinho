@@ -53,6 +53,8 @@ INVENTORY: dict[str, tuple[str, str]] = {
     "ansible/roles/bootstrap/tasks/main.yml": ("sshd", "chave autorizada no bootstrap"),
     "ansible/roles/desktop_firewall/defaults/main.yml": ("deploy", "aviso sobre conferir o firewall por SSH"),
     "ansible/roles/desktop_services/tasks/main.yml": ("other", "comentário: unit de montagem por SSH"),
+    "ansible/roles/nas/tasks/stack.yml": (
+        "other", "ssh-keygen -y deriva a chave pública do hub do Beszel; não abre conexão"),
     "ansible/roles/ssh_lock/defaults/main.yml": ("sshd", "nome do serviço sshd"),
     "ansible/roles/vps_host/tasks/main.yml": ("sshd", "chave autorizada do admin na VPS"),
     "deps/arch/lab.txt": ("deploy", LAB),

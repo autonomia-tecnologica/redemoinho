@@ -23,6 +23,7 @@ VALUES = {
     "VPS_SUITE_APPS": [
         {"name": "demo", "label": "Demo", "description": "App de teste", "groups": ["admins"]},
     ],
+    "SERVICES_ENABLED": ["radicale", "lute"],
 }
 
 
@@ -47,6 +48,21 @@ class MappingTest(unittest.TestCase):
         values["VPS_ADMIN_USERS"] = '["alice", "dave"]'
         self.assertEqual(deploy_vars.extra_vars(values)["vps_admin_users"], ["alice", "dave"])
 
+    def test_services_enabled_is_optional_and_accepts_an_empty_list(self):
+        values = {k: v for k, v in VALUES.items() if k != "SERVICES_ENABLED"}
+        extra = deploy_vars.extra_vars(values)
+        self.assertEqual(extra["services_enabled"], [])
+        self.assertEqual(extra["nas_services_enabled"], [])
+        self.assertEqual(extra["vps_services_enabled"], [])
+        extra = deploy_vars.extra_vars(dict(VALUES, SERVICES_ENABLED=[]))
+        self.assertEqual(extra["services_enabled"], [])
+        extra = deploy_vars.extra_vars(dict(VALUES))
+        self.assertEqual(extra["services_enabled"], ["radicale", "lute"])
+        with self.assertRaises(deploy_vars.InvalidHouseValue):
+            deploy_vars.extra_vars(dict(VALUES, SERVICES_ENABLED={"x": 1}))
+        with self.assertRaises(deploy_vars.InvalidHouseValue):
+            deploy_vars.extra_vars(dict(VALUES, SERVICES_ENABLED=[""])) 
+
     def test_empty_guest_and_apps_are_valid(self):
         values = dict(VALUES, VPS_GUEST_USERS=[], VPS_SUITE_APPS=[])
         extra = deploy_vars.extra_vars(values)
@@ -55,6 +71,8 @@ class MappingTest(unittest.TestCase):
 
     def test_missing_key_names_only_the_key(self):
         for key in VALUES:
+            if key == "SERVICES_ENABLED":
+                continue  # opcional: ausente = nenhum serviço ligado
             values = {k: v for k, v in VALUES.items() if k != key}
             with self.subTest(key), self.assertRaises(deploy_vars.MissingHouseValue) as caught:
                 deploy_vars.extra_vars(values)

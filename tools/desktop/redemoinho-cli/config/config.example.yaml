@@ -1,4 +1,4 @@
-# Config do workspace. Copie para ~/.config/ai-workspace/config.yaml (ou rode `redemoinho harness install`).
+# Config do workspace. Copie para ~/.config/forced-harness/config.yaml (ou rode `redemoinho harness install`).
 # Só estrutura, sem dado pessoal. Caminhos aceitam ~. AT_WS_CONFIG troca o caminho do arquivo.
 # Sintaxe: o subconjunto de YAML de redemoinho_cli/base/yaml_min.py (mapas, listas, escalares, comentários com #).
 # `redemoinho harness update` compara este arquivo com o seu e acrescenta o que falta (`--dry-run` só mostra)
@@ -6,14 +6,14 @@
 
 # Arquivo de decisões da pessoa (pessoal, fora de qualquer repo; não versionado). Uma linha por decisão
 # que vale além do item: ver as decisões em `decisions/data/`.
-decisions: ~/.config/ai-workspace/decisions.md
+decisions: ~/.config/forced-harness/decisions.md
 
 # O workspace gerencia as opções do agente (settings gerada e hooks).
 # `manage: false` deixa o agente como está: nenhuma settings é gerada, nenhum hook é registrado e o
 # `claude` sobe puro (sem --settings nem ENABLE_TOOL_SEARCH).
 manage: true
 
-# O workspace gerencia a política de segurança instalada em ~/.local/share/ai-workspace/harness.
+# O workspace gerencia a política de segurança instalada em ~/.local/share/forced-harness/harness.
 # A pasta guarda só `enforced.yaml` e `source.json`, que o freio lê. Com `harness_managed: false`,
 # nada é copiado. Sem a chave, o padrão é true.
 harness_managed: true

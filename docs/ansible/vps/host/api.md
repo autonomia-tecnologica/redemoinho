@@ -103,7 +103,7 @@ O diagnóstico do caminho completo, com a conferência de DNS, porta, TLS e apro
 | `ansible/roles/api/` | role do NAS: pacote, compose, certificados, `upstream.env` e TLS do Caddy |
 | `ansible/roles/api/files/Dockerfile` | `python:3.13.5-slim-bookworm`, `cryptography` pinado, usuário 10002 |
 | `ansible/roles/api/templates/compose.yaml.j2` | container em loopback, `read_only`, `cap_drop: ALL`, `REDEMOINHO_API_TRUST_PROXY=1` |
-| `ansible/roles/api/files/prepare-deploy.sh` | gera os certificados com `admin.py`, monta o `upstream.env` e o pacote |
+| `ansible/roles/api/templates/upstream.env.j2` | `upstream.env`, gerado a cada deploy |
 | `ansible/files/vps/host/api/` | alternativa histórica da VPS; não é mais copiada pelo deploy |
 | `apps/redemoinho/backend/api.py` | entrada do processo da API |
 | `apps/redemoinho/backend/http_api.py` | servidor, rotas, autorização, limites e os dois modos (TLS direto e proxy) |
@@ -129,19 +129,11 @@ Dados e segredos no NAS ficam fora do repo:
 
 ## Deploy no NAS (aplicação da pessoa)
 
-Pré-requisitos no desktop: a CA já criada (`apps/redemoinho/backend/admin.py init`),
-um certificado de admin (CN `redemoinho-admin`) e um certificado de servidor assinado
-pela mesma CA, com SAN `api.<dominio>` e `serverAuth`. O preparador gera os dois
-e deixa o pacote em `instance/api/deploy/`:
-
-```sh
-ansible/roles/api/files/prepare-deploy.sh
-```
-
-Ele grava `ca.pem`, `revoked.txt` e o modelo de
-`upstream.env`. O `upstream.env` aponta para os serviços no loopback do NAS
-(`REDEMOINHO_API_BESZEL_URL=http://127.0.0.1:8090` e
-`REDEMOINHO_API_NTFY_URL=http://127.0.0.1:8093`); preencha só os tokens, fora do chat.
+Pré-requisito no desktop, uma única vez: a CA criada (`apps/redemoinho/backend/admin.py init`)
+e, para aprovar aparelhos, o certificado de admin (`admin.py admin`). O deploy copia da pasta
+da CA só `ca.pem` e `revoked.txt`, e gera `upstream.env` (Beszel e ntfy no loopback do NAS;
+tokens em `api_upstream_secrets`) e `netmap.json`. Editar o `upstream.env` no NAS não vale: o
+próximo deploy sobrescreve.
 
 No NAS, o role `api` instala `/srv/redemoinho-api/` e sobe o container em
 `127.0.0.1:8711` (proxy mode). O Caddy do NAS atende `api.<dominio>` na

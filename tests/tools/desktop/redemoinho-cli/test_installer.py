@@ -119,7 +119,7 @@ class InstallerTest(unittest.TestCase):
         return launch_support.run_launch(self.env(**overrides), name)
 
     def config(self):
-        path = self.home / ".config" / "ai-workspace" / "config.yaml"
+        path = self.home / ".config" / "forced-harness" / "config.yaml"
         return yaml_min.loads(path.read_text(encoding="utf-8")), path
 
     def remove(self, stdin="s\n", **overrides):
@@ -129,13 +129,13 @@ class InstallerTest(unittest.TestCase):
         link = self.home / ".local" / "bin" / "redemoinho"
         self.assertTrue(link.is_symlink(), "the CLI symlink must exist")
         self.assertEqual(Path(os.readlink(link)), ROOT / "redemoinho")
-        self.assertTrue((self.home / ".config" / "ai-workspace" / "config.yaml").is_file())
-        harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
+        self.assertTrue((self.home / ".config" / "forced-harness" / "config.yaml").is_file())
+        harness = self.home / ".local" / "share" / "forced-harness" / "harness"
         for name in ("enforced.yaml", "source.json"):
             self.assertTrue((harness / name).is_file(), f"missing policy file: {name}")
         for name in ("harness.py", "policy.yaml", "settings.json"):
             self.assertFalse((harness / name).exists(), f"mechanism must not live in harness/: {name}")
-        security = self.home / ".local" / "share" / "ai-workspace" / "security"
+        security = self.home / ".local" / "share" / "forced-harness" / "security"
         for name in ("gate.py", "settings.json", "paths.py", "yaml_min.py", "i18n/pt-BR.json"):
             self.assertTrue((security / name).is_file(), f"missing security file: {name}")
         for name in ("policy.yaml", "policy.py", "privileged.py"):
@@ -152,7 +152,7 @@ class InstallerTest(unittest.TestCase):
         self.assertTrue(bash_completion.is_file())
         self.assertIn("completion zsh --body", zsh_completion.read_text(encoding="utf-8"))
         self.assertIn("completion bash --body", bash_completion.read_text(encoding="utf-8"))
-        self.assertFalse((self.home / ".local" / "share" / "ai-workspace" / "completions").exists())
+        self.assertFalse((self.home / ".local" / "share" / "forced-harness" / "completions").exists())
         claude = self.home / ".claude" / "settings.json"
         self.assertTrue(claude.is_file(), "the Claude Code hooks must be registered")
         text = claude.read_text(encoding="utf-8")
@@ -262,7 +262,7 @@ class InstallerTest(unittest.TestCase):
         result = self.install(AT_WS_CONFIG=str(custom))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertTrue(custom.is_file())
-        self.assertFalse((self.home / ".config" / "ai-workspace" / "config.yaml").exists())
+        self.assertFalse((self.home / ".config" / "forced-harness" / "config.yaml").exists())
         removed = self.remove(AT_WS_CONFIG=str(custom))
         self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
         self.assertFalse(custom.exists())
@@ -339,7 +339,7 @@ class InstallerTest(unittest.TestCase):
     def test_install_records_source_json_for_the_policy(self):
         installed = self.install()
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
+        harness = self.home / ".local" / "share" / "forced-harness" / "harness"
         record = json.loads((harness / "source.json").read_text(encoding="utf-8"))
         self.assertEqual(record["source"], str(self.source.resolve()))
         self.assertIsNone(record["commit"])
@@ -365,7 +365,7 @@ class InstallerTest(unittest.TestCase):
         path = str(Path(git).parent) + os.pathsep + self.env()["PATH"]
         installed = self.install(PATH=path)
         self.assertEqual(installed.returncode, 0, installed.stdout + installed.stderr)
-        harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
+        harness = self.home / ".local" / "share" / "forced-harness" / "harness"
         record = json.loads((harness / "source.json").read_text(encoding="utf-8"))
         self.assertEqual(record["commit"], head)
 
@@ -395,7 +395,7 @@ class InstallerTest(unittest.TestCase):
         self.assertIs(cfg["harness_managed"], True)
         self.assertEqual(cfg["profiles"], {"claude": "claude"})
         self.assertEqual(cfg["agent"], "claude")
-        harness = self.home / ".local" / "share" / "ai-workspace" / "harness"
+        harness = self.home / ".local" / "share" / "forced-harness" / "harness"
         self.assertTrue((harness / "enforced.yaml").is_file())
         self.assertFalse((self.home / ".claude" / "CLAUDE.md").exists())
         self.assertFalse((self.home / ".claude" / "settings.json").exists(),

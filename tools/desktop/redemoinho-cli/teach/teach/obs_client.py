@@ -15,6 +15,7 @@ from websockets.sync.client import connect
 
 from teach import config
 from teach import layout as obs_layout
+from teach.log import log as _log
 
 OBS_WS_CONFIG = Path.home() / ".config" / "obs-studio" / "plugin_config" / "obs-websocket" / "config.json"
 
@@ -151,6 +152,21 @@ class Obs:
     def scene(self, name: str) -> None:
         self.request("SetCurrentProgramScene", {"sceneName": name})
 
+    def source_active(self, name: str) -> bool | None:
+        """Whether the source is producing frames; None when the OBS version cannot tell.
+
+        `GetSourceActive` reports `videoActive` (frames) and `videoShowing` (on screen).
+        A v4l2 card that stopped delivering frames keeps the device open but reports
+        `videoActive: false`; that is the camera stall this tool must surface."""
+        try:
+            data = self.request("GetSourceActive", {"sourceName": name})
+        except ObsError:
+            return None
+        for key in ("videoActive", "outputActive"):
+            if key in data:
+                return bool(data[key])
+        return None
+
     def record(self, action: str) -> dict:
         mapping = {
             "start": "StartRecord",
@@ -244,22 +260,27 @@ class Obs:
             },
         )
 
-    def set_camera_layout(self, layout: str, scene: str = obs_layout.PROGRAM) -> None:
+    def set_camera_layout(
+        self, layout: str, scene: str = obs_layout.PROGRAM, ink: bool | None = None
+    ) -> None:
         """Camera item of Program: "full" frame, "corner" (medium, lower right) or "off"; "desktop"
-        is off without the ink layer."""
+        is off without the ink layer. The scene table owns `ink`; the default only keeps the old
+        callers (start and doctor) working."""
         width, height = obs_layout.CANVAS
+        if ink is None:
+            # The board is captured as a whole and the Ink layer lays everything on it that is
+            # not black over the camera. With the camera full, the board only carries the
+            # "CÂMERA" label, so the layer is off there, and off on the desktop (no color key
+            # over it); elsewhere it is the drawing.
+            ink = layout in ("off", "corner")
         if layout in ("off", "corner", "full", "desktop"):
             try:
                 self.set_item_enabled(scene, obs_layout.DESKTOP, layout == "desktop")
             except ObsError as exc:  # collection installed before this capture existed
-                print(f"[teach-helper] sem captura com ponteiro ({exc}); rode `redemoinho install`",
-                      flush=True)
+                _log(f"sem captura com ponteiro ({exc}); rode `redemoinho install`")
         item_id = self.item_id(scene, obs_layout.CAMERA_SCENE)
-        # The board is captured as a whole and the Ink layer lays everything on it that is not black
-        # over the camera. With the camera full, the board only carries the "CÂMERA" label, so the
-        # layer is off there, and off on the desktop (no color key over it); elsewhere it is the drawing.
         if layout in ("off", "corner", "full", "desktop"):
-            self.set_item_enabled(scene, obs_layout.INK_SCENE, layout in ("off", "corner"))
+            self.set_item_enabled(scene, obs_layout.INK_SCENE, ink)
         if layout in ("off", "desktop"):
             self.set_item_enabled(scene, obs_layout.CAMERA_SCENE, False)
             return

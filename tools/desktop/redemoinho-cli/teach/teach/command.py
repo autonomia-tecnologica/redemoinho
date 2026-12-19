@@ -247,6 +247,28 @@ def check_layout(cfg: dict, problems: list[str], t) -> str | None:
     return None
 
 
+def check_camera(cfg: dict, problems: list[str], t) -> None:
+    """The device can exist and still not deliver frames (HDMI off, USB stall). OBS knows."""
+    from teach import layout
+    from teach.obs_client import Obs, ObsError, port_open
+
+    obs_cfg = cfg["obs"]
+    if not port_open(obs_cfg["host"], int(obs_cfg["port"])):
+        return
+    try:
+        obs = Obs(obs_cfg)
+    except ObsError:
+        return
+    try:
+        active = obs.source_active(layout.CAMERA_SOURCE)
+    except ObsError:
+        active = None
+    finally:
+        obs.close()
+    if active is False:
+        problems.append(t("doctor.camera_stalled", source=layout.CAMERA_SOURCE))
+
+
 def cmd_doctor(ctx, _args: argparse.Namespace) -> int:
     t = ctx.t
     cfg = config.load()
@@ -287,6 +309,7 @@ def cmd_doctor(ctx, _args: argparse.Namespace) -> int:
     layout_note = check_layout(cfg, problems, t)
     if layout_note:
         warnings.append(layout_note)
+    check_camera(cfg, problems, t)
 
     ctx.out.heading(t("doctor.title"))
     for item in problems:
@@ -373,6 +396,50 @@ def cmd_polish(ctx, args: argparse.Namespace) -> int:
     return code
 
 
+def cmd_editar(ctx, args: argparse.Namespace) -> int:
+    """Um pedido de edição: entrega o projeto do Kdenlive e solta o whisper em paralelo."""
+    slug = config.resolve_lesson(args.lesson)
+    folder = config.record_dir(slug)
+    takes = sorted((p for p in folder.glob("*.mp4") if not p.stem.endswith((" editado", " preview"))),
+                   key=lambda p: p.stat().st_mtime)
+    if not takes:
+        ctx.out.error(ctx.t("polish.no_takes", folder=folder))
+        return 1
+    take = max(takes, key=lambda p: p.stat().st_size)
+    out_dir = config.output_dir() / slug / "edicao"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    project = out_dir / f"{slug}-previa.kdenlive"
+    words = config.CACHE / "subtitles" / f"{slug}.words.json"
+    words.parent.mkdir(parents=True, exist_ok=True)
+    polish = [sys.executable, "-I", str(ROOT / "post" / "polish.py"), str(take), str(project),
+              "--project", "--pause-min", "1.0", "--pause-keep", "0.5", "--words", str(words)]
+    cuts = config.scripts_dir() / slug / "cortes.json"  # repetições marcadas na revisão da aula
+    if cuts.is_file():
+        polish += ["--cuts", str(cuts)]
+    whisper = [sys.executable, "-I", str(ROOT / "post" / "subtitles.py"), "transcribe", str(take),
+               str(words), "--python", config.whisper_python(),
+               "--model", str(config.whisper_model())]
+    if args.project_only:
+        if not words.is_file():
+            ctx.out.say(ctx.t("subtitles.running", video=take.name, out=words.name))
+            if subprocess.run(whisper, check=False).returncode:
+                return 1
+        code = subprocess.run(polish, check=False).returncode
+        if code == 0:
+            ctx.out.say(ctx.t("polish.done", out=project))
+        return code
+    ctx.out.say(ctx.t("polish.running", take=take.name, out=project.name))
+    ctx.out.say(ctx.t("subtitles.running", video=take.name, out=words.name))
+    # o corte usa as palavras: o projeto só sai depois que o whisper escreve a transcrição
+    code = subprocess.run(whisper, check=False).returncode
+    if code:
+        return code
+    code = subprocess.run(polish, check=False).returncode
+    if code == 0:
+        ctx.out.ok(ctx.t("polish.done", out=project))
+    return code
+
+
 def cmd_subtitles(ctx, args: argparse.Namespace) -> int:
     """Transcribes the latest render into a pt-BR SRT (faster-whisper) and checks it."""
     module = str(ROOT / "post" / "subtitles.py")
@@ -390,7 +457,8 @@ def cmd_subtitles(ctx, args: argparse.Namespace) -> int:
             return 1
         video = renders[-1]
     out = Path(args.out) if args.out else config.scripts_dir() / slug / f"{slug}.pt-BR.srt"
-    words = config.CACHE / "subtitles" / f"{slug}.words.json"
+    # as palavras do render ficam à parte das do take (`editar`): os tempos são outros
+    words = config.CACHE / "subtitles" / f"{slug}.render.words.json"
     cmd = [sys.executable, "-I", module, "make", str(video), str(out),
            "--words", str(words),
            "--python", args.python or config.whisper_python(),
@@ -450,7 +518,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["harness", "new", "check", "print", "open"],
     )
     p.add_argument("path", nargs="?")
-    p.add_argument("--study", action="store_true")
+    p.add_argument("--article", action="store_true")
 
     p = sub.add_parser("polish")
     p.add_argument("lesson", nargs="?", metavar="aula")
@@ -461,6 +529,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-stabilize", action="store_true")
     p.add_argument("--no-vignette", action="store_true")
     p.set_defaults(func=cmd_polish)
+
+    p = sub.add_parser("editar")
+    p.add_argument("lesson", nargs="?", metavar="aula")
+    p.add_argument("--project-only", action="store_true")
+    p.set_defaults(func=cmd_editar)
 
     p = sub.add_parser("subtitles")
     p.add_argument("lesson", nargs="?", metavar="aula")

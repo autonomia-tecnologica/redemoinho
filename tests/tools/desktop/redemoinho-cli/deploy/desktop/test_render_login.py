@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[5] / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "desktop"))
 
 import render  # noqa: E402
-from catalog_fixtures import MINIMAL, REAL_CATALOG, write_catalog  # noqa: E402
+from catalog_fixtures import REAL_ENABLED, MINIMAL, REAL_CATALOG, write_catalog  # noqa: E402
 
 
 # ---------------------------------------------------------------- login padrão
@@ -73,7 +73,7 @@ def test_real_catalog_has_no_explicit_authelia_login():
 
 def test_real_catalog_exceptions_are_explicit_with_note():
     """Item 270: toda exceção ao padrão tem `note` com o motivo."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     exceptions = {
         s["name"]: s for s in data["services"]
         if s["exposure"] not in ("local", "internal") and s["login"] != "authelia"
@@ -85,6 +85,6 @@ def test_real_catalog_exceptions_are_explicit_with_note():
 
 def test_real_catalog_every_route_has_resolved_login():
     """Item 270: rota sempre tem um login resolvido (o default conta)."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     for svc in render.desktop_services(data):
         assert svc["login"] in render.LOGINS, svc["name"]

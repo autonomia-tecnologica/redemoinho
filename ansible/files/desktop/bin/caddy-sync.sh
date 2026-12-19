@@ -74,6 +74,12 @@ fi
 stage="$(mktemp -d)"
 trap 'rm -rf "$stage"' EXIT
 
+# Serviços ligados (SERVICES_ENABLED em instance/redemoinho.yaml): o render só gera rota do que a
+# instância ligou; sem a chave na lista, nenhum serviço fica ligado; arquivo ilegível como YAML para o sync.
+if [[ -z "${REDEMOINHO_SERVICES_ENABLED+x}" && -n "$config" && -r "$config" ]]; then
+  enabled_json="$(python3 -I -c 'import json,sys,yaml; v=(yaml.safe_load(open(sys.argv[1])) or {}).get("values") or {}; print(json.dumps(v.get("SERVICES_ENABLED") or []))' "$config")"
+  export REDEMOINHO_SERVICES_ENABLED="$enabled_json"
+fi
 cfg="$(basename "$(python3 -I "$deploy/render.py" "$stage" --node "$node" ${extra_args[@]+"${extra_args[@]}"})")"
 # Arquivos TLS que o Caddyfile referencia em /etc/caddy (cert/chave do servidor e CA
 # do client_auth do Redemoinho). Eles moram no site, instalados pelo role `api`, e

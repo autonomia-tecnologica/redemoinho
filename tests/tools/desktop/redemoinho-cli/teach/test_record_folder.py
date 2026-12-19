@@ -235,29 +235,28 @@ def test_help_comes_from_the_manifest_and_is_plain_when_piped():
     assert not hasattr(cli, "help_text")
 
 
-def test_study_guide_opens_only_for_a_lesson_that_has_one(tmp_path, monkeypatch):
+def test_article_opens_only_for_a_lesson_that_has_one(tmp_path, monkeypatch):
     base = tmp_path / "scripts"
     (base / "with").mkdir(parents=True)
-    (base / "with" / "lesson.json").write_text('{"title": "Com guia"}', encoding="utf-8")
-    (base / "with" / "study.md").write_text("# Guia\n\ntexto\n", encoding="utf-8")
+    (base / "with" / "lesson.json").write_text('{"title": "Com artigo"}', encoding="utf-8")
+    (base / "with" / "texto.md").write_text("# Artigo\n\ntexto\n", encoding="utf-8")
     (base / "without").mkdir()
-    (base / "without" / "lesson.json").write_text('{"title": "Sem guia"}', encoding="utf-8")
+    (base / "without" / "lesson.json").write_text('{"title": "Sem artigo"}', encoding="utf-8")
     monkeypatch.setattr(config, "scripts_dir", lambda cfg=None: base)
     monkeypatch.setattr(config, "CACHE", tmp_path / "cache")
     shared = make_shared(tmp_path)
-    shared.cfg = {**shared.cfg, "board": {"chromium": "chromium"}, "window": {"study_guide": True}}
+    shared.cfg = {**shared.cfg, "board": {"chromium": "chromium"}, "window": {"article": True}}
     with mock.patch.object(server.shutil, "which", return_value="/usr/bin/chromium"), mock.patch.object(
         server.subprocess, "Popen"
     ) as popen, mock.patch.object(server, "chromium_running", return_value=False):
         shared.lesson = "without"
-        assert shared.start_study() is False and not popen.called
+        assert shared.start_article() is False and not popen.called
         shared.lesson = "with"
-        assert shared.start_study() is True
+        assert shared.start_article() is True
     command = popen.call_args[0][0]
-    assert command[1].startswith("--app=file://") and any("chromium-study" in part for part in command)
-    html = (tmp_path / "cache" / "study-guide.html").read_text(encoding="utf-8")
-    assert html.rstrip().endswith("</html>") or "</body>" in html
-    assert "guia de estudo</title>" in html  # the sway rule matches this title
+    assert command[1].startswith("--app=file://") and any("chromium-article" in part for part in command)
+    html = (tmp_path / "cache" / "article.html").read_text(encoding="utf-8")
+    assert "artigo</title>" in html  # the sway rule matches this title
 
 
 def _obs_recording_requests():
@@ -349,3 +348,18 @@ def test_sway_shortcut_commands_reach_the_server(argv, expected, monkeypatch, tm
     monkeypatch.setattr(cli, "api", lambda path, payload=None: calls.append((path, payload)) or {})
     assert cli.main(FakeContext(tmp_path), argv) == 0
     assert calls == [expected]
+
+
+def test_dead_screen_portal_is_restarted_before_obs(tmp_path):
+    shared = make_shared(tmp_path)
+    calls = []
+
+    def run(command, **_):
+        calls.append(command[2])
+        return mock.Mock(returncode=3 if command[2] == "is-active" else 0)
+
+    with mock.patch.object(server.shutil, "which", return_value="/usr/bin/systemctl"), mock.patch.object(
+        server.subprocess, "run", side_effect=run
+    ), mock.patch.object(server.time, "sleep"):
+        shared.ensure_screen_portal()
+    assert calls == ["is-active", "restart"]

@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 HARNESS = ROOT / "security" / "gate.py"
 REPO_SETTINGS = ROOT / "security" / "settings.json"
-PRODUCTION_COMMAND = '"${WS_PYTHON:-python3}" "$HOME/.local/share/ai-workspace/security/gate.py"'
+PRODUCTION_COMMAND = '"${WS_PYTHON:-python3}" "$HOME/.local/share/forced-harness/security/gate.py"'
 
 
 def option(label):

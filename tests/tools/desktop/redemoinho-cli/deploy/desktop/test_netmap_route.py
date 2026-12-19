@@ -14,11 +14,11 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[5] / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "desktop"))
 
 import render  # noqa: E402
-from catalog_fixtures import REAL_CATALOG  # noqa: E402
+from catalog_fixtures import REAL_ENABLED, REAL_CATALOG  # noqa: E402
 
 
 def test_real_catalog_has_no_netmap_route():
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     assert "netmap" not in {s["name"] for s in data["services"]}
     assert "map" not in {s.get("host") for s in data["services"]}
     text = render.render_desktop_caddy(data, "nas")

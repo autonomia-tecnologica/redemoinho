@@ -51,6 +51,7 @@
   "doctor.no_profile": "perfil teach-helper não instalado",
   "doctor.no_asset": "asset ausente: {name}",
   "doctor.no_camera": "nenhuma câmera/captura em /dev/video*; Ctrl+1 mostra o aviso",
+  "doctor.camera_stalled": "a câmera {source} está sem quadros no OBS; confira o HDMI e a USB (veja `tools/cam-diag.sh` com o OBS fechado)",
   "doctor.no_shortcuts": "atalhos do Sway ainda não instalados; rode `redemoinho install`",
   "doctor.no_pool": "pool de mídia não existe: {path}"
 }

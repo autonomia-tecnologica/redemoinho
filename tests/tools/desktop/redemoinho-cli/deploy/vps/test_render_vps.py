@@ -32,6 +32,8 @@ REAL_POLICY = VPS / "host" / "headscale" / "policy.hujson"
 # seguem sem ele.
 REAL_EXTRA_CATALOG = ROOT / "extras" / "media" / "services.yaml"
 REAL_EXTRA = [REAL_EXTRA_CATALOG] if REAL_EXTRA_CATALOG.is_file() else []
+REAL_ENABLED = ("vaultwarden", "adguard", "uptime-kuma", "metrics", "ntfy", "radicale",
+               "syncthing", "syncthing-sync", "languagetool", "lute", "api")
 
 DESKTOP = """
 domain: example.test
@@ -144,11 +146,12 @@ def test_real_inputs_load():
 
 
 def test_real_core_routed_hosts_are_desktop_services():
-    cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
+    cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS, enabled=REAL_ENABLED)
     hosts = {s["name"]: s["host"] for s in render.routed(cat)}
     assert hosts == {
         "radicale": "radicale",
         "vaultwarden": "vault", "languagetool": "languagetool",
+        "lute": "lute",
         "adguard": "adguard",
         "api": "api",
     }
@@ -434,7 +437,8 @@ def test_committed_policy_matches_render(tmp_path):
     if not REAL_EXTRA:
         pytest.skip("policy versionada inclui o catálogo extra; checkout sem extras/media")
     people = write(tmp_path, "people.yaml", PEOPLE)
-    catalog = render.load_catalog(REAL_DESKTOP, people, REAL_VPS, REAL_EXTRA)
+    catalog = render.load_catalog(REAL_DESKTOP, people, REAL_VPS, REAL_EXTRA,
+                                  enabled=REAL_ENABLED)
     assert REAL_POLICY.read_text(encoding="utf-8") == render.render_policy(catalog)
 
 

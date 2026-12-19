@@ -10,7 +10,7 @@ redemoinho teach script new minha-aula
 redemoinho teach script check scripts/minha-aula/script.md
 redemoinho teach script print scripts/minha-aula/script.md
 redemoinho teach script open scripts/minha-aula/script.md
-redemoinho teach script open --study scripts/minha-aula/script.md   # o guia de estudo
+redemoinho teach script open --article scripts/minha-aula/script.md   # o artigo
 ```
 
 O `open` gera o PDF e abre no visualizador padrão. Sem caminho, usa o roteiro

@@ -34,7 +34,7 @@ class OverlayHarnessTests(unittest.TestCase):
         self.home = base / "home"
         self.state = base / "state"
         self.source = base / "canonical" / "harness"
-        self.target = base / "local" / "share" / "ai-workspace" / "harness"
+        self.target = base / "local" / "share" / "forced-harness" / "harness"
         self.home.mkdir()
         self.source.mkdir(parents=True)
         patch = mock.patch.dict(os.environ, {"HOME": str(self.home), "WS_STATE": str(self.state)})

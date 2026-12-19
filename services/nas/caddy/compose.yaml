@@ -39,6 +39,24 @@ services:
       # Opcional (`required: false`): o arquivo só existe no nó que tem senha interna.
       - path: ${HOME}/.config/caddy/internal-auth.env
         required: false
+    # Saudavel so quando o Caddy RESPONDE com certificado: (1) a API de admin (config carregada) e (2) um
+    # handshake TLS no IP da tailnet com um nome do curinga (`healthcheck.<dominio>`). Sem certificado o
+    # handshake falha (curl 35, o "alert internal error" que o cliente ve) e o container fica unhealthy; o
+    # `up -d --wait` do deploy deixa de aceitar um Caddy que subiu e nao serve. Qualquer resposta HTTP
+    # (inclusive vazia, 421, 404) conta: so a falha de TLS, de conexao ou o timeout reprovam.
+    # `$$` escapa a interpolacao do compose; DOMAIN e TAILNET_IP_NAS vem do site.env que o role `nas` grava.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - |
+          wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1
+          curl -sk -m 5 -o /dev/null --resolve "healthcheck.${DOMAIN:?DOMAIN precisa vir de instance/redemoinho.yaml}:443:${TAILNET_IP_NAS:?TAILNET_IP_NAS precisa vir de instance/redemoinho.yaml}" "https://healthcheck.${DOMAIN}/"; r=$$?
+          case $$r in 0|52|56) exit 0;; *) exit 1;; esac
+      interval: 15s
+      timeout: 10s
+      retries: 3
+      # A primeira emissao do curinga (DNS-01) leva ate ~2 min; falha no start_period nao conta.
+      start_period: 90s
     # CADDY_CONFIG: o Caddyfile do nó (desktop-nas.caddy no NAS, ver caddy-sync.sh --node).
     command: caddy run --config /etc/caddy/${CADDY_CONFIG:-desktop-nas.caddy} --adapter caddyfile
     volumes:

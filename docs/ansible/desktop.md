@@ -2,7 +2,7 @@
 
 O desktop é o nó `tag:homedesktop` (`<IP-tailnet>`) da tailnet. Pela decisão do arquiteto (`docs/architecture.md`),
 o desktop não roda Caddy: a entrada da rede é o Caddy do NAS, e a alternativa cai na VPS. O NAS (`nas`, `tag:homenas`, `<IP-tailnet>`, LAN `<ip-nas-lan>`) atende
-`radicale.` (Radicale), `syncthing.` (Syncthing), `vault.` (Vaultwarden), `languagetool.` e `adguard.` pelo próprio Caddy (`desktop-nas.caddy`,
+`radicale.` (Radicale), `syncthing.` (Syncthing), `vault.` (Vaultwarden), `languagetool.`, `lute.` e `adguard.` pelo próprio Caddy (`desktop-nas.caddy`,
 `caddy-sync --node nas`). O `map.` saiu: o mapa vira tela do Redemoinho. Os hosts de mídia vêm do catálogo extra (`extras/media/services.yaml`) pelo mesmo
 render, com `--extra-catalog`. O nó de cada host é o `node` do `services.yaml`.
 A VPS (`<IP-tailnet>`, `ansible/files/vps/`) fica com `vpn.`, `auth.` e `apps.` (Headscale, Authelia e o
@@ -287,6 +287,7 @@ Caddy). A LAN não vê nada disso, salvo as exceções abaixo.
 |---|---|---|
 | serviços de mídia | ver `extras/media/` (stack próprio, fora do núcleo) | bind e exposição documentados no extras |
 | Radicale `5232` | `services/nas/radicale/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
+| Lute `5001` | `services/nas/lute/compose.yaml`, **no NAS** | em `127.0.0.1` do NAS |
 | LanguageTool `8081` | `services/nas/languagetool/compose.yaml`, **no NAS** (saiu do desktop) | em `127.0.0.1` do NAS; o Caddy do NAS atende `languagetool.` |
 | **Sunshine** `47984`, `47989`, `47990`, `48010` (TCP); `47998-48000`, `48002`, `48010` (UDP) | sessão do `gamer` (gamescope no VT2), escuta em `0.0.0.0` | **única exceção de entrada do nftables**: só da LAN (`enp7s0`, `<rede-lan>`); o processo roda como `gamer`, não como `user`; ver "Firewall do desktop" |
 | KDE Connect `1716`, `sdb` da TV `26097`/`26099`, Steam `27036` | nativos no desktop, escutam em `0.0.0.0` | **fechados pelo nftables** na LAN (KDE Connect não usado, só fechado, não desinstalado) |
