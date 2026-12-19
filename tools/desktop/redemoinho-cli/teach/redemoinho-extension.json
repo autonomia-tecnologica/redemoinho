@@ -21,7 +21,8 @@
         "new": "cria uma aula",
         "script": "roteiro em markdown, impresso em A4",
         "polish": "edita a gravação: vinheta, estabilização, pausas curtas, áudio normalizado e o projeto do Kdenlive",
-    "subtitles": "transcreve a gravação em pt-BR e monta o SRT, com conferência determinística",
+        "editar": "pedido de edição: transcreve com o whisper e entrega o projeto do Kdenlive",
+        "subtitles": "transcreve a gravação em pt-BR e monta o SRT, com conferência determinística",
         "pool": "lista ou abre o pool de mídia",
         "media": "escolhe uma mídia do pool",
         "doctor": "confere OBS, câmera, atalhos e assets"
@@ -57,6 +58,10 @@
           "--project": "só o projeto do Kdenlive (.kdenlive), com os cortes e a vinheta, sem renderizar",
           "--no-stabilize": "não estabiliza",
           "--no-vignette": "não coloca a vinheta de abertura"
+        },
+        "editar": {
+          "<aula>": "aula, pelo título ou pela pasta (obrigatória)",
+          "--project-only": "só o projeto do Kdenlive, sem soltar o whisper"
         },
         "subtitles": {
           "<aula>": "aula (obrigatória, menos com --check); usa o render mais recente",
