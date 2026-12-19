@@ -29,7 +29,10 @@ TYPES = ("python", "exec")
 _IDENTIFIER = re.compile(r"^[A-Za-z_]\w*$")
 _MODULE = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$")
 _TOP_KEYS = {"schema", "id", "api", "type", "capabilities", "commands", "install"}
-_COMMAND_KEYS = {"description", "subcommands", "complete", "notes", "args", "own_help", "entry", "path", "cwd"}
+# What the AI may do with the command (har-209): the triage shows it to the person.
+AUTONOMY_LEVELS = ("read", "propose", "approve", "log")
+_COMMAND_KEYS = {"description", "subcommands", "complete", "notes", "args", "own_help", "entry", "path", "cwd",
+                 "autonomy"}
 
 
 class ManifestError(Exception):
@@ -175,6 +178,8 @@ def _commands(root: Path, raw: object, kind: str, api: int) -> dict[str, Command
             raise ManifestError(f"{name}: chave desconhecida: {', '.join(sorted(unknown))}")
         if not isinstance(item.get("description"), str):
             raise ManifestError(f"{name}: 'description' deve ser texto")
+        if item.get("autonomy", "read") not in AUTONOMY_LEVELS:
+            raise ManifestError(f"{name}: 'autonomy' deve ser um de {', '.join(AUTONOMY_LEVELS)}")
         spec = _python_command(name, item) if kind == "python" else _exec_command(root, name, item)
         commands[name] = replace(
             spec,
