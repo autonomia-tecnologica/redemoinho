@@ -53,3 +53,6 @@ stacks_render_required_environment: []
 stacks_render_outputs: []
 # Script de reinicio por mudanca de config (na maquina); vazio = pula.
 stacks_config_restart_script: ""
+
+# Prazo do `up -d --wait` (o Docker espera ate ~60s entre as tentativas de um container em laco).
+stacks_wait_timeout: 120

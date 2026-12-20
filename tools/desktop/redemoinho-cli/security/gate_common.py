@@ -11,8 +11,8 @@ import os
 import sys
 from pathlib import Path
 
-DEFAULT_HARNESS_DIR = Path(".local", "share", "ai-workspace", "harness")
-DEFAULT_CONFIG_DIR = Path(".config", "ai-workspace")
+DEFAULT_HARNESS_DIR = Path(".local", "share", "forced-harness", "harness")
+DEFAULT_CONFIG_DIR = Path(".config", "forced-harness")
 TILDE_SLASH = "~" + "/"  # joined: a bare literal would read as a fixed user path
 SUBAGENT_ITEM_ID = "F15"
 SUBAGENT_TOOLS = ("Task", "Agent")
@@ -27,7 +27,7 @@ ASK_BIG_HEADER = "Grande:"
 SECURITY_TOOLS = ("Read", "Glob", "Grep", "Bash", "Write", "Edit", "NotebookEdit")
 READ_TOOLS = ("Read", "Glob", "Grep")
 WRITE_TOOLS = ("Write", "Edit", "NotebookEdit")
-HOOK_SCRIPT = '"$HOME/.local/share/ai-workspace/security/gate.py"'
+HOOK_SCRIPT = '"$HOME/.local/share/forced-harness/security/gate.py"'
 
 
 # --- minimal YAML reader (stdlib only) ---------------------------------------------------------

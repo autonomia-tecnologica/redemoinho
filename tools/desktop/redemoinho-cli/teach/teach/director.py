@@ -13,8 +13,9 @@ put away) and pause (Ctrl+6).
 The host (Shared in production, a fake in tests) provides:
   vignette_seconds() -> float
   apply_target(kind, media, clear_ink) -> int | None   state only, cheap; new board version or None
-  set_camera(layout)                                   OBS I/O, called without the lock; "full",
-                                                       "corner", "off" or "desktop"
+  set_camera(layout, ink)                              OBS I/O, called without the lock; "full",
+                                                       "corner", "off" or "desktop", and the
+                                                       ink layer from the scene table
   focus_board()                                        window I/O, called without the lock
   show_desktop()                                       window I/O, called without the lock: takes
                                                        the board off the captured monitor
@@ -25,6 +26,9 @@ from __future__ import annotations
 import threading
 import time
 
+from teach import scene as scene_table
+from teach.log import log as _log
+
 OPEN, CLOSING, CLOSED, OPENING = "open", "closing", "closed", "opening"
 
 CLOSE_MS = 250
@@ -34,12 +38,13 @@ MIN_OPAQUE = 0.060  # shortest time fully closed before opening
 BOARD_MARGIN = 0.100  # M: grace after the board acked the new version
 CURTAIN_SLACK = 0.250  # curtain ack fallback: duration + this
 BOARD_TIMEOUT = 0.700
+RECOVER_MS = 2000  # the board reloads; after this it is considered gone
 
 STYLE = "iris"
 
 
 def _plain_log(message: str) -> None:
-    print(f"[teach-helper] {message}", flush=True)
+    _log(message)
 
 
 def key_of(kind: str, media: str = "") -> tuple[str, str]:
@@ -47,22 +52,12 @@ def key_of(kind: str, media: str = "") -> tuple[str, str]:
 
 
 def camera_layout(kind: str) -> str:
-    """What the camera does under each kind: full frame, small in the corner, or off.
-
-    "desktop" is also off, and turns the ink layer (the black color key) off with it."""
-    if kind in ("camera", "vignette"):
-        return "full"
-    if kind == "draw":
-        return "corner"
-    if kind == "desktop":
-        return "desktop"
-    return "off"
+    """The scene table owns every effect, including the camera layout."""
+    return scene_table.camera_layout(kind)
 
 
 def content_for(kind: str) -> dict:
-    if kind in ("vignette", "pause"):
-        return {"kind": kind}
-    return {"kind": "plain"}
+    return scene_table.content_for(kind)
 
 
 class Director:
@@ -89,6 +84,7 @@ class Director:
         self._ack_closed_seq = -1
         self._ack_open_seq = -1
         self._camera: str | None = None
+        self._ink: bool | None = None
         self._holding = False
         self._origin = "camera"
         self._vignette_deadline: float | None = None
@@ -99,6 +95,8 @@ class Director:
         self._rec: dict | None = None
         self._thread: threading.Thread | None = None
         self._running = False
+        self._board_retry = False
+        self._board_degraded = False
 
     # ---- public: requests and acks (never block, never do I/O) --------
 
@@ -114,7 +112,10 @@ class Director:
             self._vignette_deadline = None
             self._wait = None
             self._rec = None
+            self._board_retry = False
+            self._board_degraded = False
             self._camera = camera_layout(kind)  # the host set the scene
+            self._ink = scene_table.get(kind).ink
             self._bump("open", content_for(kind), OPEN_MS)
             self.cond.notify_all()
 
@@ -124,7 +125,13 @@ class Director:
             new = {"kind": kind, "media": media if kind == "media" else ""}
             content = content_for(kind)
             if key_of(kind, new["media"]) == key_of(self.target["kind"], self.target["media"]):
-                return
+                # The same key is normally a no-op. It is the manual retry when the board
+                # missed the last state: the person presses the key again and the director
+                # reloads the board instead of leaving the curtain closed forever.
+                if not (self._board_retry or self._board_degraded):
+                    return
+                self._board_retry = False
+                self._board_degraded = False
             self.target = new
             if self.phase in (OPEN, OPENING):
                 self._begin_record(now)
@@ -148,6 +155,10 @@ class Director:
             if int(version) > self.board_ack:
                 self.board_ack = int(version)
                 self._board_ack_at = self.clock()
+                if self._board_retry or self._board_degraded:
+                    self.log(f"board recovered at version {int(version)}")
+                    self._board_retry = False
+                    self._board_degraded = False
             self.cond.notify_all()
 
     def ack_curtain(self, seq: int, state: str) -> None:
@@ -248,10 +259,35 @@ class Director:
                 if self._rec is not None and wait["version"] is not None:
                     self._rec["board_ms"] = (acked_at - self._rec["swap_at"]) * 1000
             elif now >= wait["deadline"]:
+                # The board did not acknowledge the new state. Do not open the curtain over
+                # the old ink: reload the board and give it one more chance.
+                if not self._board_retry:
+                    self._board_retry = True
+                    if self._rec is not None:
+                        self._rec["board_fallback"] = True
+                    self.log(f"board ack timeout version={wait['version']}; recovering board")
+                    recover = getattr(self.host, "recover_board", None)
+                    try:
+                        if recover is not None:
+                            recover()
+                    except Exception as exc:  # the recovery itself must never kill the director
+                        self.log(f"board recovery failed: {type(exc).__name__}: {exc}")
+                    wait["deadline"] = now + (RECOVER_MS / 1000)
+                    return True
+                # The board is gone. Keep the class going on the safe scene (camera, no
+                # board) instead of freezing on the curtain or showing stale content.
+                if not self._board_degraded:
+                    self._board_degraded = True
+                    if self._rec is not None:
+                        self._rec["board_ms"] = (now - self._rec["swap_at"]) * 1000
+                        self._rec["degraded"] = True
+                    self.log(f"board offline at version {wait['version']}; safe scene {scene_table.SAFE}")
+                    self.target = {"kind": scene_table.SAFE, "media": ""}
+                    self._swap(now)
+                    return True
                 wait["ready_at"] = max(now, self._closed_at + MIN_OPAQUE)
                 if self._rec is not None:
                     self._rec["board_ms"] = (now - self._rec["swap_at"]) * 1000
-                    self._rec["board_fallback"] = True
             return True if wait["ready_at"] is not None else False
         if now >= wait["ready_at"]:
             self._finalize(now)
@@ -271,6 +307,7 @@ class Director:
         """Change what is under the closed curtain: camera, board mode/media, ink."""
         target = dict(self.target)
         kind, media = target["kind"], target["media"]
+        spec = scene_table.get(kind)
         prev = self.applied
         new_key = key_of(kind, media)
         clear = True
@@ -297,16 +334,17 @@ class Director:
             except Exception as exc:
                 self.log(f"OBS program scene check failed: {type(exc).__name__}: {exc}")
             try:
-                if camera != self._camera:
-                    self.host.set_camera(camera)
+                if camera != self._camera or spec.ink != self._ink:
+                    self.host.set_camera(camera, spec.ink)
                     self._camera = camera
+                    self._ink = spec.ink
             except Exception as exc:
                 self.log(f"OBS camera failed: {type(exc).__name__}: {exc}")
             # pause leaves the windows alone: going back from it finds them as they were
             try:
-                if kind == "desktop":
+                if spec.window == "desktop":
                     self.host.show_desktop()
-                elif kind != "pause":
+                elif spec.window == "board":
                     self.host.focus_board()
             except Exception:
                 pass
@@ -318,8 +356,8 @@ class Director:
             "deadline": done + BOARD_TIMEOUT,
             "ready_at": None,
         }
-        if kind == "desktop":
-            # the board is off screen and only paints (and acks) once it is back: do not wait
+        if not spec.waits_board or self._board_degraded:
+            # the desktop puts the board off screen; a degraded board is already gone
             self._wait = {"version": None, "deadline": None, "ready_at": done + BOARD_MARGIN}
         if self._rec is not None:
             self._rec["swap_at"] = done
@@ -378,6 +416,8 @@ class Director:
         if self._rec is None:
             self._origin = self.program["kind"]
             self._rec = {"t0": now, "from": self.program["kind"]}
+            self._board_retry = False
+            self._board_degraded = False
 
     def _end_record(self, now: float, *, hold: bool) -> None:
         rec, self._rec = self._rec, None
@@ -388,6 +428,7 @@ class Director:
             for name, flag in (
                 ("curtain close", rec.get("close_fallback")),
                 ("board ack", rec.get("board_fallback")),
+                ("board offline", rec.get("degraded")),
                 ("curtain open", rec.get("open_fallback")),
             )
             if flag

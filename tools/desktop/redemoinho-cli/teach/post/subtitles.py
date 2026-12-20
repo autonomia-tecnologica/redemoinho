@@ -55,22 +55,53 @@ def transcribe(video, out, python, model):
     return int((result.stdout or "0").strip() or 0)
 
 
+# palavras que não fecham linha nem cartão: ficam com o que vem depois
+WEAK = frozenset(("a o as os um uma uns umas de do da dos das em no na nos nas por para pra com sem e ou que se "
+                  "mas como eu tu ele ela nós eles elas meu minha seu sua esse essa este esta isso muito mais "
+                  "já não nem vai vou tem ter é foi ao à aos às pelo pela quando porque então").split())
+# começo de oração: bom lugar para quebrar quando não há pontuação
+OPENERS = frozenset("e mas porque que então quando se ou como onde para pra só aí".split())
+
+
+def _bare(word):
+    return word.lower().strip(".,;:!?…\"'“”")
+
+
+def stale(words_path, video):
+    """Palavras mais velhas que o vídeo são de outro corte: o tempo delas não vale."""
+    return not words_path.exists() or words_path.stat().st_mtime < Path(video).stat().st_mtime
+
+
+def _name(first, second):
+    """Duas maiúsculas seguidas são um nome ("Linus Torvalds"): não se separam."""
+    return first[:1].isupper() and first[-1] not in ",;:.!?" and second[:1].isupper()
+
+
 def wrap(text, max_line=MAX_LINE):
-    lines, current = [], ""
-    for word in text.split():
-        if not current:
-            current = word
-        elif len(current) + 1 + len(word) <= max_line:
+    """Linhas do cartão. Em duas linhas, escolhe a quebra equilibrada, de preferência na pontuação e nunca
+    depois de artigo ou preposição; texto que não cabe em duas sai guloso, para o chamador recusar."""
+    words = text.split()
+    if len(text) <= max_line or len(words) < 2:
+        return [text] if text else []
+    options = []
+    for cut in range(1, len(words)):
+        first, second = " ".join(words[:cut]), " ".join(words[cut:])
+        if len(first) <= max_line and len(second) <= max_line:
+            cost = abs(len(first) - len(second))
+            cost += 25 if _bare(words[cut - 1]) in WEAK else 0
+            cost += 25 if _name(words[cut - 1], words[cut]) else 0
+            cost -= 12 if words[cut - 1][-1] in ",;:.!?" else 0
+            options.append((cost, cut, [first, second]))
+    if options:
+        return min(options)[2]
+    lines, current = [], words[0]
+    for word in words[1:]:
+        if len(current) + 1 + len(word) <= max_line:
             current += " " + word
         else:
             lines.append(current)
             current = word
-    if current:
-        lines.append(current)
-    if len(lines) >= 2 and len(lines[-1].split()) == 1 and len(lines[-2].split()) > 1:
-        lines[-1] = lines[-2].rsplit(" ", 1)[1] + " " + lines[-1]
-        lines[-2] = lines[-2].rsplit(" ", 1)[0]
-    return lines
+    return lines + [current]
 
 
 def _text(chunk):
@@ -82,14 +113,23 @@ def _fits(chunk, max_line, max_lines):
 
 
 def _sentences(words):
-    """Words grouped up to the terminal punctuation; a sentence is the unit that gets split."""
+    """Words grouped up to the terminal punctuation; a sentence is the unit that gets split.
+
+    Pedaços como "-mail" e ".com" voltam para a palavra anterior, e a repetição de um artigo ou pronome
+    ("ela ela") sai."""
     sentences, current = [], []
     for item in words:
         text = item["word"].strip()
         if not text:
             continue
-        current.append({"word": text, "start": item["start"], "end": item["end"]})
-        if text[-1] in ".!?":
+        if current and len(text) > 1 and text[0] in "-.":
+            current[-1].update(word=current[-1]["word"] + text, end=item["end"])
+        elif current and text.lower() == current[-1]["word"].lower() and text.lower() in WEAK:
+            current[-1]["end"] = item["end"]
+            continue
+        else:
+            current.append({"word": text, "start": item["start"], "end": item["end"]})
+        if current[-1]["word"][-1] in ".!?":
             sentences.append(current)
             current = []
     if current:
@@ -97,39 +137,95 @@ def _sentences(words):
     return sentences
 
 
-def build(words, max_line=MAX_LINE, max_lines=MAX_LINES, max_dur=MAX_DUR, max_cps=MAX_CPS, min_chars=12):
-    """Split sentences into cues that fit two lines and max_dur, preferring commas.
+def _break_cost(sentence, cut):
+    """Quanto custa terminar um cartão antes de sentence[cut]."""
+    if cut == len(sentence):
+        return 0
+    last, following = sentence[cut - 1], sentence[cut]
+    if last["word"][-1] in ",;:":
+        cost = 0
+    elif _bare(following["word"]) in OPENERS:
+        cost = 25
+    else:
+        cost = 60
+    if _bare(last["word"]) in WEAK and last["word"][-1] not in ",;:":
+        cost += 80
+    if _name(last["word"], following["word"]):
+        cost += 80
+    if following["start"] - last["end"] >= 0.4:
+        cost -= 20
+    return cost
 
-    The pause is not a boundary: a phrase keeps its words together even through a breath, so no
-    cue is left with a loose fragment. A tiny last chunk borrows words from the previous one."""
+
+def _split(sentence, max_line, max_lines, max_dur, max_cps):
+    """Divide a frase em cartões pelo menor custo total (programação dinâmica, sem sorteio)."""
+    best = [(0, 0)] + [(float("inf"), 0)] * len(sentence)
+    for end in range(1, len(sentence) + 1):
+        for start in range(end - 1, -1, -1):
+            chunk = sentence[start:end]
+            span = chunk[-1]["end"] - chunk[0]["start"]
+            if len(chunk) > 1 and (not _fits(chunk, max_line, max_lines) or span > max_dur):
+                break
+            length = len(_text(chunk))
+            cost = 30 + _break_cost(sentence, end)
+            if length < 30 and len(chunk) < len(sentence):
+                cost += (30 - length) * 4  # fragmento solto
+            until = sentence[end]["start"] if end < len(sentence) else chunk[-1]["end"] + 1.0
+            speed = length / max(until - chunk[0]["start"], 0.1)
+            cost += max(0.0, speed - max_cps) * 6
+            if best[start][0] + cost < best[end][0]:
+                best[end] = (best[start][0] + cost, start)
+    chunks, end = [], len(sentence)
+    while end:
+        start = best[end][1]
+        chunks.append(sentence[start:end])
+        end = start
+    return chunks[::-1]
+
+
+def _breathe(cues, max_dur, max_cps, max_lag=0.8):
+    """Dá tempo de leitura: usa o silêncio em volta e, se faltar, a folga do cartão vizinho (até max_lag)."""
+    def need(cue):
+        return min(max_dur, max(MIN_DUR, len(" ".join(cue["lines"])) / (max_cps - 0.1)))
+
+    for index, cue in enumerate(cues):
+        limit = cues[index + 1]["start"] - 0.001 if index + 1 < len(cues) else cue["start"] + need(cue)
+        cue["end"] = min(max(cue["end"], cue["start"] + need(cue)), max(limit, cue["end"]), cue["start"] + max_dur)
+        floor = cues[index - 1]["end"] + 0.001 if index else 0.0
+        missing = need(cue) - (cue["end"] - cue["start"])
+        if missing > 0:
+            cue["start"] = max(min(floor, cue["start"]), cue["start"] - missing)
+    for _ in range(3):
+        for index, cue in enumerate(cues):
+            for other in (index + 1, index - 1):
+                missing = need(cue) - (cue["end"] - cue["start"])
+                if missing <= 0 or not 0 <= other < len(cues):
+                    continue
+                near = cues[other]
+                take = min(missing, near["end"] - near["start"] - need(near), max_lag,
+                           max_dur - (cue["end"] - cue["start"]))
+                if take <= 0:
+                    continue
+                if other > index:
+                    near["start"] += take
+                    cue["end"] = near["start"] - 0.001
+                else:
+                    near["end"] -= take
+                    cue["start"] = near["end"] + 0.001
+    return cues
+
+
+def build(words, max_line=MAX_LINE, max_lines=MAX_LINES, max_dur=MAX_DUR, max_cps=MAX_CPS):
+    """Cartões de legenda de filme: até duas linhas equilibradas, quebra na pontuação ou no começo de uma
+    oração, sem fragmento solto e sem terminar em artigo ou preposição.
+
+    The pause is not a boundary: a phrase keeps its words together even through a breath."""
     cues = []
     for sentence in _sentences(words):
-        chunks, index = [], 0
-        while index < len(sentence):
-            start = index
-            chunk = [sentence[index]]
-            index += 1
-            while index < len(sentence):
-                candidate = chunk + [sentence[index]]
-                span = candidate[-1]["end"] - candidate[0]["start"]
-                if _fits(candidate, max_line, max_lines) and span <= max_dur:
-                    chunk = candidate
-                    index += 1
-                else:
-                    break
-            if index < len(sentence):
-                for position in range(len(chunk) - 1, 0, -1):
-                    if chunk[position]["word"][-1] in ",;:":
-                        index = start + position + 1
-                        chunk = chunk[:position + 1]
-                        break
-            chunks.append(chunk)
-        while len(chunks) >= 2 and len(_text(chunks[-1])) < min_chars and len(chunks[-2]) > 2:
-            chunks[-1].insert(0, chunks[-2].pop())
-        for chunk in chunks:
-            cues.append({"start": chunk[0]["start"], "end": chunk[-1]["end"],
-                         "lines": wrap(_text(chunk), max_line)})
-    return fix_short(cues, max_line, max_lines)
+        for chunk in _split(sentence, max_line, max_lines, max_dur, max_cps):
+            end = min(chunk[-1]["end"], chunk[0]["start"] + max_dur)
+            cues.append({"start": chunk[0]["start"], "end": end, "lines": wrap(_text(chunk), max_line)})
+    return _breathe(fix_short(cues, max_line, max_lines), max_dur, max_cps)
 
 
 def fix_short(cues, max_line=MAX_LINE, max_lines=MAX_LINES, min_dur=MIN_DUR):
@@ -288,7 +384,7 @@ def main():
         words_path = (Path(args.words) if args.words
                       else Path(str(Path(args.out).with_suffix("")) + ".words.json"))
         words_path.parent.mkdir(parents=True, exist_ok=True)
-        if args.refresh or not words_path.exists():
+        if args.refresh or stale(words_path, args.video):
             from tempfile import TemporaryDirectory
             with TemporaryDirectory() as tmp:
                 words = Path(tmp) / "words.json"

@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[5] / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "desktop"))
 
 import render  # noqa: E402
-from catalog_fixtures import MINIMAL, REAL_CATALOG, write_catalog  # noqa: E402
+from catalog_fixtures import REAL_ENABLED, MINIMAL, REAL_CATALOG, write_catalog  # noqa: E402
 
 INTERNAL = MINIMAL + """internal_ports:
   - name: proxy
@@ -129,7 +129,7 @@ def test_internal_port_duplicate_is_rejected(tmp_path):
 
 
 def test_real_catalog_declares_only_docker_socket_proxy_as_internal():
-    catalog = render.load_catalog(REAL_CATALOG)
+    catalog = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     assert [(p["name"], p["port"]) for p in catalog["internal_ports"]] == [("docker-socket-proxy", 2375)]
     assert catalog["internal_ports"][0]["reason"].strip()
 

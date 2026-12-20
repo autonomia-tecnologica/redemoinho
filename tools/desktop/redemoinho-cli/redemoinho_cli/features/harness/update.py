@@ -8,7 +8,7 @@
      personal and is never offered. Each change is identified by its
      kind, path and value; the identities already applied are kept in state/config-offered.json next
      to config.yaml, so a pattern the person removed does not come back.
-  2. the installed harness (~/.local/share/ai-workspace/harness): drift.check() reports it and
+  2. the installed harness (~/.local/share/forced-harness/harness): drift.check() reports it and
      policy_files.overlay_harness replaces the managed copy with this checkout's policy
      (`docs/harness/enforced.yaml`), or the canonical source only when there is none.
   3. the installed security/ files (gate.py and its modules, paths.py, yaml_min.py, i18n/pt-BR.json):

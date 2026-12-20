@@ -11,8 +11,13 @@ api_bind: 127.0.0.1
 api_port: 8711
 api_image: infra/redemoinho-api:0.2.0
 api_docker_cmd: docker
-# Pacote preparado no desktop pelo `prepare-deploy.sh` (instance, fora do git).
-api_deploy_dir: "{{ playbook_dir }}/../../instance/api/deploy"
+# CA local do desktop (`admin.py init`). O deploy copia dali só o que é público:
+# `ca.pem` e `revoked.txt`. A chave da CA nunca sai do desktop.
+api_ca_dir: "{{ lookup('env', 'HOME') }}/.config/redemoinho-api"
+api_netmap_build: "{{ playbook_dir }}/../../services/nas/netmap/build.py"
+api_netmap_model: "{{ playbook_dir }}/../../docs/network/model.example.json"
+# Chaves extras do upstream.env (tokens de leitura, agentes). Vazio = fonte unknown.
+api_upstream_secrets: {}
 # Site do Caddy do NAS (montado em /etc/caddy). O Caddyfile gerado referencia só
 # `redemoinho-ca.pem` (CA do client_auth); o certificado do servidor é o do Caddy.
 api_caddy_site: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/caddy/site"

@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[5] / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "desktop"))
 
 import render  # noqa: E402
-from catalog_fixtures import MINIMAL, REAL_CATALOG, SCRIPTS, TWO_NODES, write_catalog  # noqa: E402
+from catalog_fixtures import REAL_ENABLED, MINIMAL, REAL_CATALOG, SCRIPTS, TWO_NODES, write_catalog  # noqa: E402
 
 
 @pytest.fixture
@@ -28,11 +28,11 @@ def catalog(tmp_path):
 
 
 def test_real_catalog_has_full_hosts():
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     hosts = {s["name"]: s["host"] for s in render.desktop_services(data)}
     assert hosts == {
         "radicale": "radicale",
-        "vaultwarden": "vault", "languagetool": "languagetool",
+        "vaultwarden": "vault", "languagetool": "languagetool", "lute": "lute",
         "adguard": "adguard",
         "api": "api",
     }
@@ -40,7 +40,7 @@ def test_real_catalog_has_full_hosts():
 
 def test_real_catalog_uptime_kuma_is_internal_on_nas():
     """Item 401: o painel do Kuma saiu do Caddy e do Authelia; escuta só no loopback do NAS."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     kuma = next(s for s in data["services"] if s["name"] == "uptime-kuma")
     assert "host" not in kuma
     assert kuma["node"] == "nas"
@@ -51,7 +51,7 @@ def test_real_catalog_uptime_kuma_is_internal_on_nas():
 
 def test_real_catalog_metrics_is_internal_on_nas():
     """Item 401: o hub do Beszel saiu do Caddy e do Authelia; escuta só no loopback do NAS."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     metrics = next(s for s in data["services"] if s["name"] == "metrics")
     assert "host" not in metrics
     assert metrics["node"] == "nas"
@@ -62,14 +62,14 @@ def test_real_catalog_metrics_is_internal_on_nas():
 
 def test_real_core_catalog_has_only_the_api_as_guest():
     """O Redemoinho é guest (mTLS é a credencial); a mídia guest mora no catálogo extra."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     guest = {s["host"] for s in data["services"] if s["exposure"] == "guest"}
     assert guest == {"api"}
 
 
 def test_real_catalog_guest_have_no_ip_gate():
     """Serviço guest não tem gate de IP (a ACL da tailnet decide)."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     for svc in data["services"]:
         if svc["exposure"] == "guest":
             assert svc["gate"] is None, svc["name"]
@@ -98,14 +98,14 @@ def test_extra_catalog_merges_guest_service_without_gate(tmp_path):
 
 def test_real_catalog_has_no_vps_or_people_keys():
     """O catálogo do desktop não carrega VPS, pessoas nem apps: isso é da ansible/files/vps/."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     for key in ("apps", "people", "tags", "vps_tailnet_ip"):
         assert key not in data
 
 
 def test_real_catalog_vaultwarden_is_app_login_behind_admin_gate():
     """vault. (Vaultwarden, 28/11/2026): login do próprio app, sem forward_auth, gate de IP admin."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     vault = next(s for s in data["services"] if s["name"] == "vaultwarden")
     assert vault["exposure"] == "admin"
     assert vault["login"] == "app"
@@ -123,7 +123,7 @@ def test_desktop_does_not_import_vps():
     """Sentido único: o desktop não depende de ansible/files/vps/ (só o contrário)."""
     text = (SCRIPTS / "render.py").read_text(encoding="utf-8")
     code = [l for l in text.splitlines() if l.lstrip().startswith(("import ", "from ", "sys.path", "spec_from"))]
-    assert not [l for l in code if "vps" in l or "spec_from" in l or "sys.path" in l]
+    assert not [l for l in code if "vps" in l or "spec_from" in l or ("sys.path" in l and "(__file__).resolve().parent))" not in l)]
 
 
 # ---------------------------------------------------------------- validação
@@ -238,7 +238,7 @@ def test_accepts_admin_with_login_none_behind_ip_gate(tmp_path):
 
 def test_real_caddy_languagetool_is_admin_ip_gate_without_login():
     """languagetool. (29/11/2026): no NAS, gate de IP admin, sem forward_auth (ltex-ls-plus, VS Code e review.py não fazem login)."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     text = render.render_desktop_caddy(data, "nas")
     assert "languagetool.example.test {" in text
     block = text.split("languagetool.example.test {", 1)[1].split("\n}\n", 1)[0]
@@ -380,7 +380,7 @@ def test_desktop_caddy_local_services_have_no_route(catalog):
 
 def test_real_caddy_has_no_arquivos_nor_files_ips():
     """O Filebrowser saiu em 29/11/2026 (o Syncthing cobre): nada de arquivos. nem files-ips."""
-    text = render.render_desktop_caddy(render.load_catalog(REAL_CATALOG))
+    text = render.render_desktop_caddy(render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED))
     assert "arquivos." not in text
     assert "8093" not in text
     assert "files-ips" not in text
@@ -511,12 +511,12 @@ def test_main_unknown_node_is_refused(tmp_path):
 
 def test_real_catalog_nodes_hold_the_agreed_services():
     """Todo serviço do catálogo roda no NAS; o desktop não serve rota."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     assert set(data["nodes"]) == {"desktop", "nas"}
     by_node: dict[str, set[str]] = {}
     for s in data["services"]:
         by_node.setdefault(s.get("node", "desktop"), set()).add(s["name"])
-    assert by_node["nas"] == {"radicale", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "ntfy", "adguard", "uptime-kuma", "metrics", "api"}
+    assert by_node["nas"] == {"radicale", "syncthing", "syncthing-sync", "vaultwarden", "languagetool", "lute", "ntfy", "adguard", "uptime-kuma", "metrics", "api"}
     assert by_node.get("desktop", set()) == set()
 
 
@@ -585,7 +585,7 @@ def test_real_lint_ok():
 
 def test_real_nas_caddy_api_terminates_mtls():
     """Redemoinho.: o Caddy do NAS termina o mTLS e repassa o certificado em loopback."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     text = render.render_desktop_caddy(data, "nas")
     block = text.split("api.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "redemoinho-server" not in block
@@ -606,7 +606,7 @@ def test_real_nas_caddy_api_files_sidecar(tmp_path):
 
 
 def test_real_nas_caddy_radicale_is_admin_authelia_loopback():
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     text = render.render_desktop_caddy(data, "nas")
     assert "radicale.example.test {" in text
     block = text.split("radicale.example.test {", 1)[1].split("\n}\n", 1)[0]
@@ -620,7 +620,7 @@ def test_real_nas_caddy_radicale_has_basic_challenge():
     """radicale.: o handle devolve `WWW-Authenticate: Basic realm="authelia"` antes do
     forward_auth, para o Thunderbird mandar usuário e senha (o Authelia só desafia quem já manda
     Authorization; o DAVx⁵ manda de cara)."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     text = render.render_desktop_caddy(data, "nas")
     block = text.split("radicale.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert 'header WWW-Authenticate `Basic realm="authelia"`' in block
@@ -629,7 +629,7 @@ def test_real_nas_caddy_radicale_has_basic_challenge():
 
 def test_real_nas_caddy_basic_challenge_only_on_radicale():
     """O desafio Basic existe só no radicale.; os outros vhosts do catálogo não mudam de comportamento."""
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     for node in ("desktop", "nas"):
         text = render.render_desktop_caddy(data, node)
         for svc in render.desktop_services(data, node):

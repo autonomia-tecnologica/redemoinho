@@ -4,7 +4,7 @@
       {
         "hooks": [
           {
-            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-workspace/security/gate.py\"",
+            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/forced-harness/security/gate.py\"",
             "type": "command"
           }
         ],
@@ -13,11 +13,31 @@
       {
         "hooks": [
           {
-            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/ai-workspace/security/gate.py\"",
+            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/forced-harness/security/gate.py\"",
             "type": "command"
           }
         ],
         "matcher": "AskUserQuestion"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/forced-harness/security/gate.py\"",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "\"${WS_PYTHON:-python3}\" \"$HOME/.local/share/forced-harness/security/gate.py\"",
+            "type": "command"
+          }
+        ]
       }
     ]
   },
@@ -53,14 +73,13 @@
       "Bash(*~/.config/sunshine/credentials/*)",
       "Bash(*$HOME/.config/sunshine/credentials/*)",
       "Edit(~/.config/git/hooks/**)",
-      "Edit(~/.config/ai-workspace/state/**)",
-      "Edit(~/.config/ai-workspace/config.yaml)",
+      "Edit(~/.config/forced-harness/state/**)",
+      "Edit(~/.config/forced-harness/config.yaml)",
       "Edit(~/.config/systemd/user/**)"
     ]
   },
   "sandbox": {
     "allowUnsandboxedCommands": false,
-    "enabled": true,
     "filesystem": {
       "allowWrite": [
         "/tmp",
@@ -76,8 +95,8 @@
       ],
       "denyWrite": [
         "~/.config/git/hooks",
-        "~/.config/ai-workspace/state",
-        "~/.config/ai-workspace/config.yaml",
+        "~/.config/forced-harness/state",
+        "~/.config/forced-harness/config.yaml",
         "~/.config/systemd/user"
       ]
     },

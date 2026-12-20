@@ -1,4 +1,4 @@
-"""A janela do guia de estudo não pode passar pela da lousa."""
+"""A janela do artigo não pode passar pela da lousa."""
 
 import sys
 from pathlib import Path
@@ -21,13 +21,13 @@ def test_profile_match_is_exact(tmp_path):
         tmp_path,
         {
             10: "/usr/lib/chromium/chromium\0--user-data-dir=/c/chromium\0--kiosk\0",
-            11: "/usr/lib/chromium/chromium\0--user-data-dir=/c/chromium-study\0",
+            11: "/usr/lib/chromium/chromium\0--user-data-dir=/c/chromium-article\0",
             12: "/usr/lib/chromium/chromium --type=renderer --user-data-dir=/c/chromium --x",
             13: "/usr/lib/chromium/chromium\0--user-data-dir=/c/chromium",
         },
     )
     assert sorted(server.chromium_pids(Path("/c/chromium"), proc)) == [10, 12, 13]
-    assert server.chromium_pids(Path("/c/chromium-study"), proc) == [11]
+    assert server.chromium_pids(Path("/c/chromium-article"), proc) == [11]
 
 
 def test_recording_is_stopped_before_obs_closes():

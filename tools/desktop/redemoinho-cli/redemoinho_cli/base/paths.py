@@ -3,8 +3,8 @@
 
 The layout keeps the person's data and the code apart:
 
-    ~/.config/ai-workspace/                 config.yaml, state/
-    ~/.local/share/ai-workspace/            app/, harness/, security/
+    ~/.config/forced-harness/                 config.yaml, state/
+    ~/.local/share/forced-harness/            app/, harness/, security/
 
 `config_dir()` is the control plane: this module only locates it; who may write it is not decided here.
 The environment keeps every override (`WS_STATE`, `AT_WS_CONFIG`, `AT_HARNESS_DIR`,
@@ -17,8 +17,8 @@ reported as one line on stderr; user-facing text belongs to i18n.
 import os
 from pathlib import Path
 
-CONFIG_DIRNAME = (".config", "ai-workspace")
-INSTALL_DIRNAME = (".local", "share", "ai-workspace")
+CONFIG_DIRNAME = (".config", "forced-harness")
+INSTALL_DIRNAME = (".local", "share", "forced-harness")
 
 
 def _env_path(name):
@@ -34,7 +34,7 @@ def home():
 
 
 def config_dir():
-    """Control plane: the folder of AT_WS_CONFIG, or ~/.config/ai-workspace."""
+    """Control plane: the folder of AT_WS_CONFIG, or ~/.config/forced-harness."""
     override = _env_path("AT_WS_CONFIG")
     if override is not None:
         return override.parent
@@ -65,7 +65,7 @@ def settings_dir():
 def layout_root():
     """Root of the installed layout (`app/`, `harness/`, `security/`), the one rule for it.
 
-    AT_WS_INSTALL_DIR, or ~/.local/share/ai-workspace. a standalone install pointed AT_WS_INSTALL_DIR at
+    AT_WS_INSTALL_DIR, or ~/.local/share/forced-harness. a standalone install pointed AT_WS_INSTALL_DIR at
     the clone (`.../app`), while the layout root is its parent: the harness and the mechanism are
     siblings of the clone, never inside it. `installer`, `drift` and the path helpers use this rule.
     """

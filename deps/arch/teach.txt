@@ -1,0 +1,9 @@
+# Dependências de sistema do `redemoinho teach` para as cenas animadas e a thumbnail, uma por linha.
+# Instale com `make deps DEPS_FILE=deps/arch/teach.txt`. A transcrição fica em `deps/python/teach.txt`.
+# Cada pacote tem, na linha de cima, a finalidade.
+# Desenha os quadros das cenas e a thumbnail.
+chromium
+# Controla o chromium quadro a quadro no render das cenas (`post/anim/render.py`).
+python-playwright
+# Codifica os clipes e o vídeo final.
+ffmpeg

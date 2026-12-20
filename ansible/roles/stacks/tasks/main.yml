@@ -91,6 +91,17 @@
         stacks_override_args: >-
           {% set out = [] %}{% for f in stacks_compose_overrides %}{% set _ = out.extend(['-f', f]) %}{% endfor %}{{ out }}
 
+    - name: Ambiente do compose
+      ansible.builtin.set_fact:
+        stacks_compose_environment:
+          # O compose da borda monta a config da maquina (caddy, headscale, apps, redis) daqui.
+          MACHINE_CONFIG: "{{ stacks_src_dir }}/host"
+          # Valores da casa que o compose interpola; nem todo .env de stack os traz.
+          VPN_DOMAIN: "{{ vps_domain }}"
+          DNS_PROVIDER: "{{ vps_dns_provider }}"
+          DNS_MODULE_VERSION: "{{ vps_dns_module_version }}"
+          VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
+
     - name: Compose up, na ordem declarada
       ansible.builtin.command:
         argv: >-
@@ -98,21 +109,16 @@
               '--env-file', stacks_env_root ~ '/' ~ item ~ '/.env',
               '-f', stacks_src_dir ~ '/' ~ stacks_catalog[item].compose]
              + stacks_override_args
-             + ['up', '-d']
+             + ['up', '-d', '--wait', '--wait-timeout', stacks_wait_timeout | string]
              + (['--build'] if stacks_catalog[item].build | default(false) else [])
              + (['--force-recreate'] if stacks_catalog[item].force_recreate | default(false) else [])
              + stacks_catalog[item].services }}
-      environment:
-        # O compose da borda monta a config da maquina (caddy, headscale, apps, redis) daqui.
-        MACHINE_CONFIG: "{{ stacks_src_dir }}/host"
-        # Valores da casa que o compose interpola; nem todo .env de stack os traz.
-        VPN_DOMAIN: "{{ vps_domain }}"
-        DNS_PROVIDER: "{{ vps_dns_provider }}"
-        DNS_MODULE_VERSION: "{{ vps_dns_module_version }}"
-        VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
+      environment: "{{ stacks_compose_environment }}"
       loop: "{{ stacks_selected }}"
       register: stacks_up
       changed_when: (stacks_up.stderr ~ stacks_up.stdout) is search('Created|Recreated|Started|Built')
+      # Uma stack que falha nao impede as outras nem o reinicio por config; o fim do role falha uma vez, listando todas.
+      ignore_errors: true
       when: not ansible_check_mode
 
     - name: Reinicio por mudanca de config (Authelia e Headscale leem a config so na subida)
@@ -131,3 +137,15 @@
       when: stacks_config_restart_script | length > 0 and not ansible_check_mode
       changed_when: false
       tags: [restart]
+
+    # Fim honesto: `up -d --wait` ja espera os servicos rodando (ou saudaveis) e falha se nao ficarem. Uma stack que
+    # falha nao impede as outras nem o reinicio por config; aqui o deploy falha uma vez, com todas e o motivo de cada.
+    - name: Falha unica com todas as stacks que nao subiram
+      ansible.builtin.fail:
+        msg: >-
+          {{ stacks_up.results | selectattr('failed', 'defined') | selectattr('failed') | list | length }} stack(s) nao ficaram de pe;
+          as demais foram aplicadas:
+          {% for r in stacks_up.results | selectattr('failed', 'defined') | selectattr('failed') %}
+          [{{ r.item }}: {{ (r.stderr | default(r.msg | default(''))) | regex_replace('\x1b\[[0-9;]*[A-Za-z]', '') | trim | replace('\n', ' | ') }}]
+          {% endfor %}
+      when: not ansible_check_mode and (stacks_up.results | selectattr('failed', 'defined') | selectattr('failed') | list | length) > 0

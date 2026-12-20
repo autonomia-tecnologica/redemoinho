@@ -34,7 +34,10 @@ vivo: vivem na edição.
 1. Coloque as mídias do motor de mídias em `~/Videos/teach-helper/pool/`.
    Vale `.mp4`, `.webm`, `.mov`, `.m4v`, `.png`, `.jpg`, `.jpeg`, `.webp`,
    `.gif` e `.svg`. A ordem é alfabética.
-2. Rode `redemoinho teach doctor` e confira câmera, OBS WebSocket e atalhos.
+2. Rode `redemoinho teach doctor` e confira câmera, OBS WebSocket e atalhos. Com o OBS aberto,
+   o `doctor` também pergunta à fonte da câmera se ela está entregando quadros: dispositivo em
+   `/dev/video*` que não entrega nada é o caso de HDMI desligado ou USB travada, não de OBS
+   fechado.
 3. No OBS, escolha o Fifine em `Configurações > Áudio > Mic/Aux`.
    O `Desktop Audio` já vem mutado e fora de todas as trilhas: a aula grava só o microfone.
    Se a captura HDMI estiver conectada, escolha o dispositivo em
@@ -44,6 +47,10 @@ vivo: vivem na edição.
 ```sh
 redemoinho teach script open Aleatoriedade
 ```
+
+Quando a pessoa pedir edição de uma aula, a sessão já entrega o projeto do Kdenlive e solta o whisper
+(`subtitles.py transcribe`) em paralelo, sem esperar pedido nem fim do projeto: a transcrição é sempre
+necessária. O comando pronto é `redemoinho teach editar <aula>` (seção "Pedido de edição").
 
 Sem caminho, `redemoinho teach script open` usa o roteiro mais recente e abre o PDF no navegador padrão.
 O PDF é A4, sans serif, até 2 páginas. 
@@ -62,9 +69,9 @@ então a mudança de repositório é mover a pasta e apontá-la no `commands.jso
 ## Monitores e janelas
 
 O `start` põe a lousa em tela cheia no monitor de trabalho (`window.work_output`, DP-2). No monitor do
-resultado (`window.result_output`, DP-1), o OBS fica à esquerda e, **se a lesson tem `study.md`**, o guia
-de estudo abre à direita, lado a lado. Sem guia, o OBS ocupa a tela toda. `window.study_guide: false` no
-`config.json` desliga o guia. A câmera não aparece na lousa: ela é uma fonte do OBS, e o dispositivo de
+resultado (`window.result_output`, DP-1), o OBS fica à esquerda e, **se a lesson tem `texto.md`**, o
+artigo abre à direita, lado a lado. Sem artigo, o OBS ocupa a tela toda. `window.article: false` no
+`config.json` desliga o artigo. A câmera não aparece na lousa: ela é uma fonte do OBS, e o dispositivo de
 vídeo não pode ser aberto por dois programas ao mesmo tempo.
 
 ## Conferir o áudio de uma gravação
@@ -84,10 +91,10 @@ redemoinho teach start Introdução
 
 Uma lesson é só uma pasta em `scripts/` com um `lesson.json`: o título e uma descrição que nasce
 vazia. A CLI não gera texto; a descrição pode ser preenchida depois (`-d` na criação, ou pela sessão
-de IA a partir do que foi dito no vídeo), e nada depende dela. **Roteiro e guia
-de estudo são opcionais**: para um vídeo livre, como uma introdução, nada mais é preciso, e as
-gravações já têm pasta própria. Se o vídeo pedir pontos para lembrar, `redemoinho teach script new
-introducao` acrescenta o `script.md` depois; o guia de estudo pode vir depois do vídeo.
+de IA a partir do que foi dito no vídeo), e nada depende dela. **Roteiro e artigo são opcionais**:
+para um vídeo livre, como uma introdução, nada mais é preciso, e as gravações já têm pasta própria.
+Se o vídeo pedir pontos para lembrar, `redemoinho teach script new introducao` acrescenta o
+`script.md` depois.
 
 ## Começar
 
@@ -123,6 +130,19 @@ Se preferir, abra pelo menu do desktop: **Teach Helper**.
 | `Ctrl+4` | vinheta, sozinha, com o morse; ao fim volta sozinha para a câmera |
 | `Ctrl+5` | desktop: a tela inteira do monitor da lousa, sem câmera |
 | `Ctrl+6` | pausa escura |
+
+## Logs e recuperação
+
+Quando algo trava, o primeiro lugar é `~/.cache/teach-helper/server.log`: cada transição vira
+uma linha com data, hora, cena de origem e destino, tempos e `FALLBACK` quando algo não
+respondeu. `obs.log` guarda a câmera e a captura de tela (procure `select timed out`), `board.log`
+é o Chromium da lousa e `article.log` é o artigo.
+
+O board não pode congelar a aula. Toda pintura tem prazo e a fila guarda só o estado mais novo.
+Se o board não confirma a versão em 700 ms, o servidor manda a página recarregar; se ela não
+volta em 2 s, a curtain abre na câmera cheia (cena segura, sem lousa) e a linha do log marca
+`board offline`. A próxima tecla tenta o board de novo. Apertar a mesma tecla quando o board
+ficou para trás também força a recuperação. Veja `docs/tools/teach/script/transitions.md`.
 
 ## Desktop
 
@@ -208,7 +228,7 @@ com a data e a hora no nome (`AAAA-MM-DD HH-MM-SS.mp4`), um por gravação.
 `Ctrl+Shift+Enter` pausa a gravação, não a aula; use quando precisar resolver
 algo sem gravar.
 
-Para fechar a lousa, o guia de estudo e o OBS que a ferramenta abriu:
+Para fechar a lousa, o artigo e o OBS que a ferramenta abriu:
 
 ```sh
 redemoinho teach stop
@@ -220,8 +240,7 @@ O harness completo está em `teach/script/harness.md`. O roteiro é um markdown 
 bonito, em sans serif (até 2 páginas). Só bloco (`x`) e tópico (`x.x`) levam número. Cada bullet é
 uma frase técnica, com uma frase `ELI5:` opcional logo abaixo (só em aula complexa); datas e pessoas entram na frase técnica. Mídias aparecem só
 numa caixa `> Mídias:` no fim do tópico, para lembrar que existem, sem dizer quando mostrar. O
-roteiro manda e o guia de estudo (`study.md`, técnico e completo) o segue, com os mesmos
-nomes de tópico, sem numeração casada.
+artigo da aula é o `texto.md`, em prosa.
 
 ```md
 # 1. Bloco
@@ -235,7 +254,7 @@ nomes de tópico, sem numeração casada.
 Comandos:
 
 ```sh
-redemoinho teach script print --study scripts/minha-aula/script.md   # guia de estudo em PDF
+redemoinho teach script print --article scripts/minha-aula/script.md   # artigo em PDF
 redemoinho teach script new minha-aula
 redemoinho teach script check scripts/minha-aula/script.md
 redemoinho teach script print scripts/minha-aula/script.md
@@ -256,6 +275,58 @@ redemoinho teach polish Introdução --start 9             # final, 1080p60
 redemoinho teach polish Introdução --project            # só o projeto do Kdenlive, com os cortes
 redemoinho teach script open Introdução                  # o roteiro, em PDF
 ```
+
+### Pedido de edição (`editar`)
+
+Quando a pessoa pedir edição de uma aula, o fluxo é sempre o mesmo: o projeto do Kdenlive sai na
+hora (`<output_dir>/<aula>/edicao/<aula>-previa.kdenlive`, com as pausas encurtadas e a vinheta) e o
+whisper (`subtitles.py transcribe`) roda primeiro no mesmo comando (o corte usa as palavras), gravando as palavras em
+`~/.cache/teach-helper/subtitles/<aula>.words.json`. A transcrição é sempre necessária: ela não
+espera o pedido nem o fim do projeto, e na prévia ela também manda no corte.
+
+```sh
+redemoinho teach editar Segurança                         # whisper e depois o projeto do Kdenlive
+redemoinho teach editar Segurança --project-only          # só o projeto, sem soltar o whisper
+```
+
+O corte da prévia é determinístico e usa a transcrição: depois de encurtar as pausas, cada trecho
+que sobrou sem nenhuma palavra transcrita toca o texto e tem até 1 s é descartado (tosse, estalo,
+fiapo de ruído); trecho maior que 1 s sem palavra fica, porque pode ser uma respiração longa. A regra
+é a função `keep_words` em `post/polish.py`; `--words` aponta o `words.json` e `--max-silent`
+muda o limite. O `--project-only` espera o whisper terminar para usar as palavras antes de cortar
+(e reaproveita o `words.json` se ele já existir).
+
+Repetições e falsos começos saem por `instance/teach/lessons/<aula>/cortes.json`, uma lista de
+`[início, fim]` em segundos da gravação original. O `editar` passa o arquivo ao `polish.py --cuts`
+quando ele existe; a sessão monta a lista lendo a transcrição e o corte só entra depois que a pessoa
+confirma.
+
+No projeto, os marcadores de animação são guias em pares: `ANIM inicio` e `ANIM fim`, com o mesmo
+nome/índice; marque só o que quiser, o resto da timeline fica sem animação. Um guia no `.kdenlive` é
+só posição (quadro) mais comentário, sem duração própria, por isso o par. O projeto nasce com um
+guia de exemplo (`ANIM inicio (exemplo: apague e marque os seus)`) para mostrar o formato.
+
+O `polish.py --project` escreve o projeto no formato que o próprio Kdenlive grava (modelo: um arquivo
+salvo pelo Kdenlive 26.08): os clips do bin (`take`, `vignette`) na `main_bin` junto com a sequência,
+a trilha de vídeo no clip do bin e a de áudio numa cópia (`chainN`), os filtros desligados das
+trilhas, as propriedades do documento completas (sonda do arquivo, tamanho e hash de cada clip) e os
+trechos de vídeo e áudio agrupados. O teste `test_projeto_tem_a_mesma_estrutura_de_um_arquivo_salvo_pelo_kdenlive`
+compara os elementos, atributos e propriedades do gerado com os desse arquivo
+(`tests/.../teach/kdenlive_golden_keys.json`): se o Kdenlive mudar de versão e passar a gravar
+algo novo, salve um projeto nele e refaça o arquivo. Dá para conferir só o carregamento com
+`melt <projeto> -consumer null`; o aviso de clips corrigidos só aparece na janela do Kdenlive.
+
+### Apoio visual marcado na timeline
+
+Marcador solto (o comentário do guia) é um pedido de apoio visual naquele ponto; não é preciso marcar
+início e fim: a animação começa no guia e dura o tamanho que o conteúdo pede. O fluxo, para toda aula:
+
+1. A sessão lê os guias do `.kdenlive` último (o que a pessoa salvou) e a transcrição
+   (`~/.cache/teach-helper/subtitles/<aula>.words.json`) para saber o que está sendo dito no entorno
+   do marcador e dimensionar cada cena.
+2. Cada animação mora em `instance/teach/lessons/<aula>/anim/`, no padrão descrito em "Apoio visual:
+   padrão das próximas aulas".
+3. O vídeo final sai do render em camadas (abaixo); os guias são só o pedido.
 
 O `polish` pega a maior gravação de `recordings/` (`--take` escolhe outra pelo pedaço do nome) e
 grava em `renders/`, com o horário na frente: `AAAA-MM-DD HH-MM-SS editado.mp4`, `... preview.mp4`
@@ -282,6 +353,11 @@ redemoinho teach subtitles Introdução
 redemoinho teach subtitles Introdução --video "renders/....mp4" --out "instance/teach/lessons/introducao/introducao.pt-BR.srt"
 redemoinho teach subtitles --check "instance/teach/lessons/introducao/introducao.pt-BR.srt"
 ```
+
+A montagem dos cartões é determinística (`build` em `post/subtitles.py`): escolhe as quebras pelo menor
+custo, na pontuação ou no começo de uma oração, sem fragmento solto, sem terminar em artigo ou
+preposição, sem partir nomes, com as duas linhas equilibradas. A legenda é sempre feita do vídeo final:
+a transcrição do render fica à parte da do take e é refeita quando o vídeo é mais novo que ela.
 
 O `--check` confere qualquer SRT (tempo, sobreposição, linhas, CPS) sem modelo nenhum. A legenda sai
 só em pt-BR, a língua original; a tradução é a automática do YouTube. A revisão do texto não fica na
@@ -311,7 +387,10 @@ decidido; o YouTube não é o arquivo.
 - `redemoinho-extension.json`: declaração do comando para a CLI (subcomandos, ajuda, atalhos e o
   autocomplete das lessons); a ajuda e o completion são desenhados pela CLI a partir dele.
 - `teach/command.py`: entrada `teach.command:main` e os subcomandos.
+- `teach/scene.py`: a tabela única de cena (câmera, tinta, lousa, curtain, janela e ack).
 - `teach/server.py`: estado e OBS; `teach/web.py`: servidor HTTP local.
+- `teach/board_app.py`: processo da lousa (Chromium) e o vigia que encerra a sessão quando a janela some.
+- `teach/log.py`: o formato de linha com data e hora dos arquivos em `~/.cache/teach-helper/`.
 - `teach/config.py`: caminhos e `config.json`; `teach/lesson.py`: `lesson.json` ativo.
 - `teach/media.py`: motor de mídias (tipos de slide, ordem, URLs; animações `anim:*`).
 - `teach/obs_client.py`: cliente da WebSocket do OBS.
@@ -319,7 +398,7 @@ decidido; o YouTube não é o arquivo.
   `teach/install.py`: instala coleção e perfil (backup `.bak.<data>`) ao iniciar o OBS.
 - `teach/script.py` e `teach/script_style.py`: harness e checagem da A4 numerada.
 - `teach/ui.py`: linhas do terminal (ok, aviso, erro) com as cores da CLI.
-- `board/`: lousa (`board.js`, `draw.js` tinta, mídia e animações; nunca desenha a vinheta nem a pausa).
+- `board/`: lousa (`board.js`, `queue.js` fila de pintura, `draw.js` tinta, mídia e animações; nunca desenha a vinheta nem a pausa).
 - `board/curtain.html|js|css` e `curtain-core.js`: a curtain (fonte de navegador transparente que fecha, deixa trocar tudo por baixo e abre; pausa e vinheta vivem nela, com o morse). Fases em `curtain-core.js` (puro), testes em `board/test/` (`node --test board/test/*.test.js`).
 - `board/anim/`: motor do palco 3D (`stage.html`, `stage.js`, `stage3d.js`, `director.js`, `gltf.js`, `lib.js` e `engine/core/loop.js`), sem animação de lesson.
 - `board/anim/vendor/`: Three.js 0.187.0 e GLTFLoader locais, sem CDN.
@@ -341,3 +420,55 @@ decidido; o YouTube não é o arquivo.
 - A coleção e o perfil do OBS, o cache (`~/.cache/teach-helper`) e o pool
   (`~/Videos/teach-helper/pool`) mantêm o nome antigo `teach-helper`: são estado já instalado e só
   mudam com plano de migração.
+
+## Apoio visual: padrão das próximas aulas
+
+- Marcador solto no `.kdenlive` (comentário do guia) vira uma cena que começa ali; a duração sai do
+  conteúdo e da transcrição, não de um par de guias. As batidas dentro da cena seguem a fala.
+- O padrão das aulas novas é o **estilo plano** (sem brilho, degradê nem sombra; só as cores da marca),
+  descrito com todas as decisões em `docs/tools/teach-animacao.md` (o harness de animação, válido para
+  qualquer LLM). O vídeo de Segurança segue só como histórico do estilo antigo.
+- Animação é canvas 2D, função pura do tempo, com profundidade quando ajudar. O motor é
+  `post/anim/engine.js`; a aula só escreve `anim/canvas/scenes.js`. `post/anim/render.py <aula>/anim`
+  gera `anim/clips/<nº>-<nome>.webm` (VP9 `yuva420p`, 1920x1080 30 fps, fundo transparente) e recusa
+  relógio e sorteio do navegador, para a mesma cena sair sempre igual. `--stills folha.png cena:3,9`
+  mostra quadros antes do render.
+- Paleta da marca (`#1a1a1a`, violeta `#7c3aed`, branco), Quicksand e JetBrains Mono; cabeça da cena no
+  canto superior esquerdo; entrada com mola, saída suave. `post/anim/beats.py` converte fala em timeline.
+- Texto inserido (citação, fonte, correção) não é animação sobre o vídeo: é um cartão escuro no canto
+  inferior esquerdo que sobe, fica e desce, com a câmera nítida. Correção de um dito se chama
+  **Checagem de fatos**. Citação só entre aspas depois de conferida na fonte.
+- A checagem de fatos é uma frase curta, acrescentada depois da gravação: a pessoa não refaz o vídeo por
+  causa de um dito impreciso. A sessão confere os fatos citados na transcrição e propõe os cartões.
+- Gesto que a pessoa não quer no vídeo, sem como cortar sem perder a fala, fica atrás de uma cena com
+  fundo de interlúdio sobre o conceito dito naquele trecho.
+- A lista de cenas e cartões, com o segundo da timeline de cada um, fica em `anim/edicao.json`.
+
+### Imagem da câmera
+
+O render final aplica um preset de cor à câmera (vem do Lumetri da pessoa), descrito em
+`docs/tools/teach-imagem.md`. Sempre ligado; `--no-grade` desliga. A gravação no OBS não muda.
+
+### Thumbnail
+
+O padrão do canal é o painel roxo com logo e título à esquerda e a foto à direita, 1280x720. As
+dependências das cenas e da thumbnail estão em `deps/arch/teach.txt`.
+
+```sh
+python3 post/thumbnail.py "Linha um|linha dois" <aula>/thumb.png --video <gravação> --at T1,T2,T3 \
+    --crop X,Y,L,A --panel left   # três opções; a pessoa escolhe o número
+```
+
+### Render final em camadas
+
+```sh
+cd instance/teach/lessons/<aula>/anim
+python3 <repo>/tools/desktop/redemoinho-cli/teach/post/render_final.py <previa>.kdenlive edicao.json \
+    <saida>.mp4 --clips clips --preview   # 480p para revisar; sem --preview, 1080p60
+```
+
+De baixo para cima: o take cortado (os cortes vêm do projeto do Kdenlive, vinheta incluída); durante as
+animações, o fundo de interlúdio (`assets/interlude-at-dark.png`: `#1a1a1a` com o símbolo AT cortado no canto) com a câmera
+do trecho desfocada (`gblur` sigma 55 em 1080p), dessaturada e a 30%, com fade de 0,6 s; os clipes com
+alfa; e o áudio com a mesma cadeia do `polish` (-14 LUFS). A câmera nunca é embutida no clipe, então não
+desalinha. O render não altera o projeto do Kdenlive.

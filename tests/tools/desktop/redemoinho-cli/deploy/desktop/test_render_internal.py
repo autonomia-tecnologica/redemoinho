@@ -17,7 +17,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parents[5] / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "desktop"))
 
 import render  # noqa: E402
-from catalog_fixtures import MINIMAL, REAL_CATALOG, write_catalog  # noqa: E402
+from catalog_fixtures import REAL_ENABLED, MINIMAL, REAL_CATALOG, write_catalog  # noqa: E402
 
 INTERNAL = """  - name: interno
     port: 8200
@@ -116,7 +116,7 @@ def test_real_catalog_internal_services_have_no_route():
     O protocolo do Syncthing é outro serviço (`syncthing-sync`, 22000, exposure local) e continua
     fora do Caddy: o celular na tailnet fala direto com o NAS.
     """
-    data = render.load_catalog(REAL_CATALOG)
+    data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     text = render.render_desktop_caddy(data, "nas")
     for name in ("uptime-kuma", "metrics", "ntfy", "syncthing"):
         svc = next(s for s in data["services"] if s["name"] == name)

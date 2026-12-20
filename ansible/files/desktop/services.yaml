@@ -20,6 +20,10 @@
 #   name       nome curto, único (identificador de matcher no Caddy)
 #   host       rótulo DNS sob `domain`, único (radicale, vault, adguard...)
 #   port       porta do serviço no loopback do desktop (única entre os serviços)
+#   compose    (opcional) caminho do compose relativo à raiz do repo (services/nas/<stack>/compose.yaml);
+#              casa o serviço com o `stacks[].file` do manifesto do host, para o filtro de opt-in.
+#   enabled    rascunho: só os nomes em `SERVICES_ENABLED` da instância ficam ligados; `enabled` no
+#              serviço é validado (booleano) e a lista da instância vence; sem lista, tudo desligado.
 #   exposure   admin | guest | local | internal
 #                admin:  rota no Caddy do nó (`node`), com gate de IP de admin (admin-ips.caddy)
 #                guest: rota no Caddy do nó, sem gate de IP: quem chega é decidido
@@ -91,6 +95,7 @@ internal_ports:
 
 services:
   - name: vaultwarden
+    compose: services/nas/vaultwarden/compose.yaml
     node: nas
     host: vault
     label: Vaultwarden
@@ -101,6 +106,7 @@ services:
     note: Vaultwarden no NAS (services/nas/vaultwarden, container próprio). Só admin pela tailnet (gate admin-ips.caddy). Sem forward_auth (os apps do Bitwarden não passam pelo Authelia). Login do próprio Vaultwarden (senha mestra + TOTP). Publica só em 127.0.0.1:8222 do NAS. Redemoinho /admin desligado (sem ADMIN_TOKEN).
 
   - name: adguard
+    compose: services/nas/adguard/compose.yaml
     node: nas
     host: adguard
     label: AdGuard
@@ -110,6 +116,7 @@ services:
     note: AdGuard Home no NAS (services/nas/adguard, container com network_mode host). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.<dominio> com o gate de IP admin e o forward_auth do Authelia (admins, 2FA pelo curinga da VPS). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.
 
   - name: uptime-kuma
+    compose: services/nas/uptime-kuma/compose.yaml
     node: nas
     label: Status
     description: Está de pé
@@ -118,6 +125,7 @@ services:
     note: Uptime Kuma no NAS (services/nas/uptime-kuma, container com network_mode host; item 141). Painel de "está de pé" e heartbeats. Escuta só em 127.0.0.1:3001 do NAS. Serviço interno, sem rota no Caddy e sem Authelia; os monitores e o Redemoinho o consomem no loopback do próprio NAS. O login próprio do Kuma fica como está (ver services/nas/uptime-kuma/README.md).
 
   - name: metrics
+    compose: services/nas/beszel/compose.yaml
     node: nas
     label: Métricas
     description: CPU, RAM, disco e containers
@@ -126,6 +134,7 @@ services:
     note: Beszel no NAS (services/nas/beszel, hub e agente). Hub em 127.0.0.1:8090 do NAS (network_mode host). Serviço interno, sem rota no Caddy e sem Authelia; o Redemoinho lê o hub no loopback do NAS com o token de leitura, sem header confiável do Authelia. O superusuário fica no NAS, fora do repo.
 
   - name: ntfy
+    compose: services/nas/ntfy/compose.yaml
     node: nas
     label: ntfy
     description: Notificações push
@@ -134,6 +143,7 @@ services:
     note: ntfy no NAS (services/nas/ntfy, container próprio). Serviço de push da casa. Interno, escuta só em 127.0.0.1:8093 do NAS, sem rota no Caddy e sem Authelia. Os publicadores locais (Kuma, Beszel, NUT, heartbeat) e o Redemoinho usam tokens próprios no loopback; nenhuma conta humana no ntfy.
 
   - name: radicale
+    compose: services/nas/radicale/compose.yaml
     node: nas
     host: radicale
     label: Radicale
@@ -144,6 +154,7 @@ services:
     note: Radicale no NAS (services/nas/radicale, container próprio); agenda, contatos e tarefas para o DAVx⁵ e o Thunderbird. Login pelo Authelia (regra one_factor só para radicale., Basic aceito para o DAVx⁵ e para o Thunderbird); o desafio Basic (`basic_challenge`) é para o Thunderbird, que só manda credencial depois do `WWW-Authenticate` (o DAVx⁵ manda de cara). O Caddy do NAS copia Remote-User do forward_auth. Dados no disco B até o NVMe protegido.
 
   - name: syncthing
+    compose: services/nas/syncthing/compose.yaml
     node: nas
     label: Syncthing
     description: Sincronização de pastas
@@ -152,12 +163,14 @@ services:
     note: Syncthing no NAS (services/nas/syncthing, container próprio); primeira pasta, Documents/Biblioteca. GUI só em 127.0.0.1:8384 do NAS. Serviço interno, sem rota no Caddy e sem Authelia; a GUI é acessada por túnel/tailnet quando preciso. O protocolo de sincronização é outro serviço (`syncthing-sync`, 22000) e não passa pelo Caddy; o celular na tailnet fala direto com o NAS em tcp:22000.
 
   - name: syncthing-sync
+    compose: services/nas/syncthing/compose.yaml
     node: nas
     port: 22000
     exposure: local
     note: protocolo do Syncthing (services/nas/syncthing), publicado em 192.0.2.5:22000 só na tailnet; sem rota no Caddy nem grant. Só para o lint de portas.
 
   - name: languagetool
+    compose: services/nas/languagetool/compose.yaml
     node: nas
     host: languagetool
     label: LanguageTool
@@ -166,6 +179,16 @@ services:
     exposure: admin
     login: none
     note: LanguageTool no NAS (services/nas/languagetool; saiu do desktop). Porta só em 127.0.0.1 do NAS; o Caddy do NAS atende languagetool.<dominio>. Sem login (ltex-ls-plus, VS Code e review.py não fazem login); gate de IP admin-ips.caddy (admin, por tag ou usuário).
+
+  - name: lute
+    compose: services/nas/lute/compose.yaml
+    node: nas
+    host: lute
+    label: Lute
+    description: Leitura de idiomas com revisão
+    port: 5001
+    exposure: admin
+    note: "Lute v3 no NAS (services/nas/lute, container próprio); leitura de idiomas com marcação de palavras, estados e revisão espaçada (russo pré-definido). Login pelo Authelia no padrão do catálogo (forward_auth) e gate de IP admin; a interface do Lute não tem login próprio. Dados em $APPS_ROOT/lute; backup pela unit nas-backup (bin/backup-lute.sh). Desligado por padrão: só sobe se a instância listar lute em SERVICES_ENABLED."
 
   - name: api
     node: nas

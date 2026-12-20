@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 HARNESS = ROOT / "security" / "gate.py"
 REPO_SETTINGS = ROOT / "security" / "settings.json"
-PRODUCTION_COMMAND = '"${WS_PYTHON:-python3}" "$HOME/.local/share/ai-workspace/security/gate.py"'
+PRODUCTION_COMMAND = '"${WS_PYTHON:-python3}" "$HOME/.local/share/forced-harness/security/gate.py"'
 
 HARNESS_POLICY = """\
 versao: 1
@@ -67,7 +67,7 @@ itens:
 
 SECRETS = (".ssh", ".config/sops/age", ".config/painel", ".config/redemoinho-api", ".config/gh",
            ".config/sunshine/credentials")
-BRAKES = (".config/git/hooks", ".config/ai-workspace/state", ".config/systemd/user")
+BRAKES = (".config/git/hooks", ".config/forced-harness/state", ".config/systemd/user")
 FIXTURE_LISTS = """
 listas:
   segredos:
@@ -79,8 +79,8 @@ listas:
     - "~/.config/sunshine/credentials/**"
   freios:
     - "~/.config/git/hooks/**"
-    - "~/.config/ai-workspace/state/**"
-    - "~/.config/ai-workspace/config.yaml"
+    - "~/.config/forced-harness/state/**"
+    - "~/.config/forced-harness/config.yaml"
     - "~/.config/systemd/user/**"
 """
 
@@ -380,7 +380,9 @@ class HarnessTest(unittest.TestCase):
         settings = json.loads(target.read_text(encoding="utf-8"))
 
         hooks = settings["hooks"]
-        self.assertEqual(set(hooks), {"PreToolUse"})
+        self.assertEqual(set(hooks), {"PreToolUse", "SessionStart", "UserPromptSubmit"})
+        for event in ("SessionStart", "UserPromptSubmit"):    # forced harness context (har-209)
+            self.assertEqual(hooks[event][0]["hooks"][0]["command"], PRODUCTION_COMMAND)
         self.assertEqual(hooks["PreToolUse"][0]["matcher"],
                          "Read|Glob|Grep|Bash|Write|Edit|NotebookEdit|Task|Agent")
         self.assertEqual(hooks["PreToolUse"][0]["hooks"][0]["command"], PRODUCTION_COMMAND)

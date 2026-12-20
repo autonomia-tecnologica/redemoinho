@@ -16,6 +16,11 @@ não importa nada de ansible/files/vps/).
 services.yaml) no catálogo núcleo. Domínio, `nodes`, `authelia` e `internal_ports` continuam vindo do
 núcleo; nome, host e porta duplicados entre núcleo e extra são erro.
 
+Opt-in dos serviços: o catálogo declara, a instância liga em `values.SERVICES_ENABLED` de
+`instance/redemoinho.yaml`. O render recebe essa lista por `--enabled` (deploy) ou por
+`REDEMOINHO_SERVICES_ENABLED` (JSON, caddy-sync); `[]` (ou `--enabled ""`) desliga tudo. Sem lista
+nenhuma o render usa o catálogo inteiro (testes, lint e policy pública).
+
 Só biblioteca padrão e PyYAML.
 """
 
@@ -195,9 +200,24 @@ def _env_overrides(data: dict) -> None:
             data["authelia"]["upstream"] = f"{vps_ip}:{upstream.rsplit(':', 1)[1]}"
 
 
-def load_catalog(path: Path, extra_catalogs: list[Path] | None = None) -> dict:
+def _apply_opt_in(data: dict, enabled: list[str] | None) -> None:
+    """Filtra `services` pela lista de ligados (opt_in.py, mesma pasta)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import opt_in
+
+    try:
+        opt_in.apply(data, enabled)
+    except ValueError as exc:
+        raise CatalogError(str(exc)) from exc
+
+
+def load_catalog(path: Path, extra_catalogs: list[Path] | None = None,
+                 enabled: list[str] | None = None) -> dict:
     """Lê e valida services.yaml do desktop, mesclando `extra_catalogs` (só a lista `services`).
 
+    `enabled` (ou `REDEMOINHO_SERVICES_ENABLED`) é a lista de serviços ligados: só eles ficam em
+    `services`, com `enabled: true`. Sem `enabled` nem a variável, todos os serviços declarados
+    ficam ligados (o exemplo público; o deploy passa a lista da instância e `[]` desliga tudo).
     Levanta CatalogError com a primeira falha.
     """
     data = _read_yaml_map(path)
@@ -230,6 +250,7 @@ def load_catalog(path: Path, extra_catalogs: list[Path] | None = None) -> dict:
     services = data["services"]
     if not isinstance(services, list) or not services:
         raise CatalogError("`services` precisa ser uma lista não vazia")
+    data["_core_count"] = len(services)
 
     names: set[str] = set()
     hosts: set[str] = set()
@@ -239,6 +260,8 @@ def load_catalog(path: Path, extra_catalogs: list[Path] | None = None) -> dict:
     for extra_path in extra_catalogs or []:
         services.extend(_load_extra_services(extra_path, data, names, hosts, ports))
 
+    data["_declared_services"] = [dict(svc) for svc in services]
+    _apply_opt_in(data, enabled)
     data["internal_ports"] = _load_internal_ports(data.get("internal_ports"), ports)
     return data
 
@@ -251,6 +274,9 @@ def _validate_services(services: list, data: dict, names: set[str], hosts: set[s
             raise CatalogError("cada item de `services` precisa ser um mapa")
         name = svc.get("name")
         _check_name("`name`", name, names)
+        enabled = svc.get("enabled")
+        if enabled is not None and not isinstance(enabled, bool):
+            raise CatalogError(f"{name}: `enabled` precisa ser booleano (true|false)")
 
         port = svc.get("port")
         if not isinstance(port, int) or not 1 <= port <= 65535:
@@ -692,18 +718,25 @@ def main(argv: list[str] | None = None) -> int:
                         help="pasta de stacks (repete; padrão: services e ansible/files)")
     parser.add_argument("--domain", help="sobrepõe `domain` do catálogo")
     parser.add_argument("--node", help="nó a gerar (um nome de `nodes`; padrão: desktop)")
+    parser.add_argument("--enabled", action="append", default=[],
+                        help="serviço ligado (repete; vazio desliga tudo); sem ele vale REDEMOINHO_SERVICES_ENABLED; sem "
+                             "nenhum dos dois, vale o catálogo inteiro")
     args = parser.parse_args(argv)
 
     try:
-        catalog = load_catalog(args.catalog, args.extra_catalog)
+        enabled = [n for n in args.enabled if n] if args.enabled else None
+        catalog = load_catalog(args.catalog, args.extra_catalog, enabled)
     except CatalogError as exc:
         print(f"catálogo inválido: {exc}", file=sys.stderr)
         return 2
 
     if args.lint:
-        ports = {s["port"] for s in catalog["services"]}
+        # O lint confere toda porta declarada (ligada ou não): serviço do catálogo declarado e
+        # desligado continua precisando de compose válido para o dia em que a instância o ligar.
+        declared = catalog.get("_declared_services") or catalog["services"]
+        ports = {s["port"] for s in declared}
         internal = {p["port"] for p in catalog["internal_ports"]}
-        internal |= {s["port"] for s in catalog["services"] if s["exposure"] == "internal"}
+        internal |= {s["port"] for s in declared if s.get("exposure") == "internal"}
         problems = lint(ports, args.infra_dir or DEFAULT_INFRA_DIRS, internal)
         for problem in problems:
             print(problem)
@@ -718,6 +751,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.node and args.node not in catalog["nodes"]:
         print(f"nó desconhecido: {args.node} (nodes: {', '.join(catalog['nodes'])})", file=sys.stderr)
         return 2
+    if not catalog["services"]:
+        print("nenhum serviço ligado (services_enabled vazio): o Caddyfile do nó sai vazio", file=sys.stderr)
     if args.domain:
         catalog["domain"] = args.domain
     for path in write_outputs(catalog, args.out_dir, args.node):

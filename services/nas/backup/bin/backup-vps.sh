@@ -32,7 +32,7 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../services/nas/backup/bin
 
-: "${VPS_SSH:?defina VPS_SSH em ~/.config/backup/.env (usuario@IP-tailnet-da-VPS)}"
+: "${VPS_SSH:?defina VPS_SSH em /etc/redemoinho/backup.env (usuario@IP-tailnet-da-VPS)}"
 : "${SSH_KEY:=/etc/nas-backup/vps_backup_ed25519}"
 : "${KNOWN_HOSTS:=/etc/nas-backup/known_hosts_vps}"
 : "${SSH_CMD:=ssh}"

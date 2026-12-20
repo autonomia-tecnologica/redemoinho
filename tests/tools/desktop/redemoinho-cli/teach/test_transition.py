@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 
 from teach import director as D  # noqa: E402
 from teach import server  # noqa: E402
+from teach.chromium import chromium_pids  # noqa: E402
 
 
 class Clock:
@@ -33,6 +34,7 @@ class Host:
         self.camera = "full"
         self.item_calls = []  # every (item, layout) the OBS would get
         self.events = []
+        self.recoveries = 0
 
     def vignette_seconds(self):
         return 4.0
@@ -53,16 +55,20 @@ class Host:
         self.version += 1
         return self.version
 
-    def set_camera(self, layout):
+    def set_camera(self, layout, ink=None):
         self.camera = layout
         self.item_calls.append(("Câmera", layout))
-        self.events.append(("camera", layout))
+        self.events.append(("camera", layout, ink))
 
     def focus_board(self):
         self.events.append(("window", "board"))
 
     def show_desktop(self):
         self.events.append(("window", "desktop"))
+
+    def recover_board(self):
+        self.recoveries += 1
+        self.events.append(("recover",))
 
 
 def make():
@@ -262,7 +268,7 @@ def test_draw_during_vignette_skips_the_camera():
     assert host.camera == "corner"
 
 
-def test_missing_acks_fall_back_and_log():
+def test_missing_board_ack_reloads_then_degrades_to_camera():
     d, clock, host, logs = make()
     d.request("media", media="a.png")
     d.step()
@@ -272,14 +278,41 @@ def test_missing_acks_fall_back_and_log():
     assert d.phase == D.CLOSED and host.version == 1
     advance(d, clock, 699)
     assert d.curtain["want"] == "closed"
-    advance(d, clock, 2)  # board timeout 700 ms
+    advance(d, clock, 2)  # board timeout 700 ms: try a reload, never open stale
+    assert d.curtain["want"] == "closed"
+    assert host.recoveries == 1
+    assert any("recovering board" in m for m in logs)
+    advance(d, clock, 1999)
+    assert d.curtain["want"] == "closed" and d.program["kind"] == "media"
+    advance(d, clock, 2)  # recovery exhausted: safe scene, camera full
+    assert d.program["kind"] == "camera"
+    assert host.camera == "full"
+    assert d.curtain["want"] == "closed"
+    advance(d, clock, 110)  # margin before opening
     assert d.curtain["want"] == "open"
-    advance(d, clock, 600 + 2)  # 350 + 250 slack
+    advance(d, clock, 350 + 250)
     assert d.phase == D.OPEN
     line = [m for m in logs if m.startswith("transition")]
     assert len(line) == 1
-    assert "FALLBACK" in line[0] and "curtain close" in line[0]
-    assert "board ack" in line[0] and "curtain open" in line[0]
+    assert "board offline" in line[0] and "board ack" in line[0]
+    assert d._board_degraded is True
+    # A new key starts a clean retry: the safe scene is not a permanent downgrade.
+    d.request("draw")
+    assert not d._board_degraded and not d._board_retry
+
+
+def test_board_ack_after_recovery_clears_the_stale_flag():
+    d, clock, host, logs = make()
+    d.request("media", media="a.png")
+    to_closed(d, clock)
+    advance(d, clock, 700)
+    assert d._board_retry and host.recoveries == 1
+    d.ack_board(host.version)
+    d.step()
+    assert not d._board_retry and not d._board_degraded
+    assert any("board recovered" in m for m in logs)
+    advance(d, clock, 110)
+    assert d.curtain["want"] == "open"
 
 
 def test_never_disables_anything_but_the_camera_item():
@@ -343,6 +376,45 @@ def test_desktop_never_forces_the_board_and_does_not_wait_for_it():
 
 
 # ---- Shared (server side) ----------------------------------------------
+
+def test_scene_table_is_the_only_place_with_scene_effects():
+    from teach import scene
+
+    assert set(scene.SCENES) == {"camera", "draw", "media", "vignette", "desktop", "pause"}
+    assert scene.get("camera").camera == "full" and not scene.get("camera").ink
+    assert scene.get("draw").camera == "corner" and scene.get("draw").ink
+    assert scene.get("media").camera == "off" and scene.get("media").ink
+    assert scene.get("vignette").camera == "full" and not scene.get("vignette").ink
+    assert scene.get("desktop").window == "desktop" and not scene.get("desktop").waits_board
+    assert scene.get("pause").window == "keep" and scene.get("pause").content == "pause"
+    assert scene.SAFE in scene.SCENES
+
+
+def test_state_carries_the_scene_descriptor_and_recovery_token():
+    s = make_shared()
+    state = s.state()
+    assert state["scene"] == {
+        "camera": "full", "ink": False, "board": "draw",
+        "content": "plain", "window": "board", "waits_board": True,
+    }
+    assert state["recover"] == 0
+    s.board.restart_if_dead = mock.Mock()
+    s.recover_board()
+    assert s.state()["recover"] == 1
+
+
+def test_chromium_pids_requires_the_exact_profile(tmp_path):
+    board = tmp_path / "chromium"
+    study = tmp_path / "chromium-article"
+    proc = tmp_path / "proc"
+    pid = proc / "123"
+    pid.mkdir(parents=True)
+    (pid / "cmdline").write_bytes(
+        f"/usr/lib/chromium/chromium\0--user-data-dir={study}\0".encode()
+    )
+    assert not chromium_pids(board, proc=proc)
+    assert chromium_pids(study, proc=proc)
+
 
 SCENES = {"1": "Câmera", "2": "Desenho", "3": "Mídias", "4": "Vinheta", "5": "Desktop", "6": "Pausa"}
 
