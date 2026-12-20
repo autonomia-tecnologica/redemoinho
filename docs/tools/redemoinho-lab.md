@@ -1,5 +1,8 @@
 # Laboratório E2E (`redemoinho lab`)
 
+Estado: o código está no layout atual e passa a suíte headless. O E2E em VMs ainda não rodou depois
+do porte para o role `api`.
+
 Desenho do laboratório que sobe a rede Redemoinho inteira, do zero, em VMs, e a testa pelo mesmo
 caminho da produção: bootstrap, Ansible, tailnet, TLS, DNS, mTLS do Redemoinho e o app no celular.
 
@@ -114,18 +117,14 @@ na tailnet real:
 - O Headscale da VPS confia na CA pelo override `services/vps/edge/compose.trust-host.yaml`
   (`/etc/ssl/certs` do host, só leitura), que o role `stacks` recebe em `stacks_compose_overrides`:
   ele precisa validar o emissor OIDC `https://auth.lab.test`.
-- A CA de cliente do Redemoinho (mTLS) é a mesma do `pki.py` e do `admin.py`, sempre com `--ca-dir` no
-  estado do lab (`keys/api/`). O pacote do role `panel` vem do `prepare-deploy.sh` real, com
-  `PANEL_CA_DIR`, `PANEL_STAGE_DIR` e `REDEMOINHO_APP_CONFIG` no lab e `XDG_CONFIG_HOME` também no
-  lab, para que nem o padrão do `pki.config_dir()` caia na pasta da pessoa. A passphrase da CA é um
-  arquivo `0600` do estado, entregue ao `admin.py` por stdin numa sessão sem terminal (o `getpass` cai
-  no stdin), nunca em argv ou ambiente. `lab_house.check_ca_dir` recusa qualquer pasta fora do estado e
-  a pasta padrão da CA da API da pessoa (`.config/redemoinho-api` da home, ou a do `$XDG_CONFIG_HOME`),
-  inclusive por link; há teste rodando o `admin.py` e o `prepare-deploy.sh` de verdade com uma pasta da
-  pessoa presente, que fica intocada.
-- Certificados do Redemoinho no lab: o de admin (CN `redemoinho-admin`, pelo `prepare-deploy.sh`), o de agente
-  do NAS (CN `redemoinho-agent-nas`, `sec-096`, em `keys/api-agents/nas/`) e o de aparelho do teste, que
-  nasce no desktop VM a cada `test casa`.
+- A CA de cliente da API (mTLS) é a mesma do `pki.py` e do `admin.py`, sempre com `--ca-dir` no
+  estado do lab (`keys/api/`); o role `api` lê `ca.pem` e `revoked.txt` dali (`api_ca_dir`). A
+  passphrase da CA é um arquivo `0600` do estado, entregue ao `admin.py` por stdin numa sessão sem
+  terminal, nunca em argv ou ambiente. `lab_house.check_ca_dir` recusa qualquer pasta fora do estado
+  e a pasta da CA da pessoa, inclusive por link.
+- Certificados do Redemoinho no lab: o de admin (CN `redemoinho-admin`, pelo `admin.py admin`), o de
+  agente do NAS (CN `redemoinho-agent-nas`, `sec-096`, em `keys/api-agents/nas/`) e o de aparelho do
+  teste, que nasce no desktop VM a cada `test casa`.
 - A tailnet de teste é o Headscale do lab, subido pelo role `stacks` na VPS. Ela não se conecta à
   tailnet real.
 - Usuários do Headscale (`admin` e `convidado`) são criados pela CLI do Headscale no `apply`: na
@@ -178,8 +177,6 @@ das chaves da pessoa.
 | `instance/ansible/inventory/` | `hosts.yml` (vps e nas), `group_vars/all.yml` com `redemoinho_instance_marker: redemoinho-lab` e `host_vars/<nó>/{features,vars,connection}.yml` |
 | `instance/hosts/desktop/ansible/inventory/` | o inventário do desktop, no mesmo lugar do real, mas por SSH |
 | `instance/hosts/nas/deploy.yaml` | o manifesto do NAS do lab: artefato `core` em `/srv/redemoinho`, pacotes apt, o `sshd` sem senha, as units `caddy-sync` com o drop-in do NAS e os stacks `adguard` e `caddy` (entradas do manifesto real) |
-| `instance/apps/redemoinho/config.json` | o `api_url` do Redemoinho do lab (`https://api.lab.test`), lido pelo `prepare-deploy.sh` |
-| `instance/painel/deploy/` | o pacote do role `panel` (`ca.pem`, `revoked.txt`, `upstream.env` sem token, `netmap.json`), feito pelo `prepare-deploy.sh` real |
 | `instance/dotfiles/secrets.enc.yaml` | cofre sops com `lab_probe`, o certificado e a chave TLS do lab e o `users.yml` do Authelia, cifrado para a chave age do lab |
 | `keys/age.txt` | chave age gerada no `up`, fora da instância como a real fica fora do repo |
 | `keys/pki/` | CA do lab e certificado de servidor (`ca.{crt,key}`, `server.{crt,key}`) |
@@ -206,7 +203,7 @@ das chaves da pessoa.
 - A VPS do lab roda as features reais na ordem de produção: `bootstrap`, `vps_sync`, `base`, `secrets`,
   `vps_host`, `firewall`, `stacks` (`redis`, `authelia`, `caddy`, `headscale`), `tailnet` e `ssh_lock`.
   Os jails do fail2ban ficam de fora: todo o tráfego do lab chega do mesmo `10.0.2.2` do slirp.
-- O NAS do lab liga o role `panel` (`panel_enabled: true`, `panel_src_dir` no artefato) e o TLS
+- O NAS do lab liga o role `api` (`api_enabled: true`, `api_src_dir` no artefato) e o TLS
   `static` do Caddy (`nas_caddy_tls: static`); `APPS_ROOT` é `/srv/apps`.
 
 ### `apply`
@@ -232,9 +229,9 @@ como processo filho, com o plano de controle do lab:
   rota de kernel para a tailnet, então a prova antes da troca é uma conexão nova pelo inventário
   (`wait_for_connection`, com `ansible_host` igual ao IP da tailnet). O padrão `tcp` segue igual.
 - NAS: preparo (CA, `/etc/hosts`, `tailscale` do repositório oficial, que o manifesto do NAS ainda
-  não declara), preparo da casa, `nas.yml` com os roles `nas` (manifesto do lab) e `panel`, entrada na
+  não declara), preparo da casa, `nas.yml` com os roles `nas` (manifesto do lab) e `api`, entrada na
   tailnet com `tag:homenas` e o passo `casa`. O preparo da casa (`lab/lab_house.py`) faz, no host, a CA
-  do Redemoinho e o pacote do `prepare-deploy.sh`; no NAS, o Docker do repositório oficial (a produção o
+  do Redemoinho e o certificado de admin; no NAS, o Docker do repositório oficial (a produção o
   instalou à mão), o usuário no grupo `docker`, o `linger` das units de usuário, o site do Caddy com o
   certificado `static` e o `.env` vazio, as pastas de dados do Caddy com `g+w` e a configuração do
   AdGuard. O passo `casa`, depois da entrada, reescreve o AdGuard com o IP da tailnet e dispara o
@@ -299,7 +296,7 @@ redemoinho lab destroy              # apaga todo o estado
   (chave e CSR no desktop VM, `POST /api/enroll`, aprovação, `GET /api/enroll/<nonce>` e
   `GET /api/status` 200 em mTLS), alertas (`GET /api/alerts`), HB (heartbeat com o certificado de
   agente, `sec-096`: o de agente publica e não lê, o de aparelho não publica) e C14 (revogação pelo
-  caminho real: `admin.py revoke`, `prepare-deploy.sh` e `redemoinho deploy nas --tags panel`, e então
+  caminho real: `admin.py revoke` e `redemoinho deploy nas --tags api`, e então
   401). A aprovação é a do desktop dividida em dois, porque o controlador do host não alcança a
   tailnet (C6): a CA do lab assina no host (`admin.py sign`) e o desktop VM posta o certificado com o
   certificado de admin, que é o que o `admin.py approve` envia. Chave e certificado vão à VM por stdin,
@@ -362,10 +359,10 @@ Fatia 5 (`lab/lab_android.py`, passo `celular` do `apply desktop`). Nada disso t
 | do zero | bootstrap e roles aplicam em VMs vazias; a segunda rodada fica `changed=0` |
 | borda | Headscale, Authelia e Caddy sobem; TLS com a CA do lab responde; `ssh_lock` ativo |
 | tailnet | os nós entram e a ACL permite só o esperado |
-| casa | Caddy só no IP da tailnet; fora da tailnet nada responde; AdGuard e painel respondem |
-| painel, enrollment | o app posta o CSR, o admin aprova e o `GET /api/status` responde 200 em mTLS pela tailnet |
-| painel, revogação | revogar o certificado devolve 401 e o estado aparece |
-| painel, alertas | o app lê `/api/alerts` e o vigia agenda |
+| casa | Caddy só no IP da tailnet; fora da tailnet nada responde; AdGuard e a API respondem |
+| Redemoinho, enrollment | o app posta o CSR, o admin aprova e o `GET /api/status` responde 200 em mTLS pela tailnet |
+| Redemoinho, revogação | revogar o certificado devolve 401 e o estado aparece |
+| Redemoinho, alertas | o app lê `/api/alerts` e o vigia agenda |
 | desktop | Sway sobe headless, o tema é aplicado e o `screenshot` mostra a sessão |
 | falha de borda | derrubar a VPS: a tailnet cai, o NAS continua local e o teste registra o que ficou inacessível |
 | reinício | `down` e `up` sem apagar discos: serviços voltam e a tailnet reconecta |
@@ -453,11 +450,9 @@ fatia 6.
 - O Arch só abre SSH uns 50 s depois do boot: o `cloud-final` espera o `Time Synchronized` do
   systemd-timesyncd, e o sshd já vem habilitado na imagem. Medido no E2E local (KVM); `status` mostra
   "ssh ainda não responde" nesse intervalo e não é falha. O Debian responde em cerca de 10 s.
-- `redemoinho lab` precisa rodar fora do sandbox da sessão (har-187); dentro dele o `up` falha antes de
-  escrever e o `status` enxerga as VMs como paradas, porque o namespace de PID esconde os processos.
 - A CI valida só topologia, templates, argumentos e o hub real com clientes falsos. O E2E é local.
 - O artefato `core` do NAS é a árvore de trabalho: qualquer arquivo que mude entre duas rodadas (outra
-  sessão editando, ou os arquivos-marcador que o sandbox da sessão cria na raiz enquanto um comando
+  sessão editando, ou os arquivos-marcador que um sandbox de sessão cria na raiz enquanto um comando
   dele roda) faz a segunda rodada republicar o artefato. Para conferir `changed=0`, rode as duas
   rodadas seguidas, sem outro comando no meio.
 
@@ -467,7 +462,7 @@ fatia 6.
    falsos e nenhuma VM real.
 2. Instância gerada no `up` e Ansible: bootstrap, roles de base e idempotência.
 3. Borda: Headscale, Authelia, Caddy, CA e DNS do lab, com `ssh_lock`.
-4. Casa e painel: serviços do NAS, ponto de troca de TLS, CA de cliente e certificados.
+4. Casa e Redemoinho: serviços do NAS, ponto de troca de TLS, CA de cliente e certificados.
 5. Desktop e celular: Sway headless, tema, Waydroid na VM, APK e enrollment.
 6. Cenários de falha, `make e2e`, documentação e freios estáticos.
 
