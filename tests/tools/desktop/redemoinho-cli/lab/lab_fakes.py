@@ -121,7 +121,7 @@ FAKE_AGE_KEYGEN = "#!/usr/bin/env python3\n" + _LOG + """
 log("age-keygen")
 args = sys.argv[1:]
 out = pathlib.Path(args[args.index("-o") + 1])
-out.write_text("# created: fake\\n# public key: age1" + "q" * 58 + "\\nAGE-SECRET-KEY-1FAKE\\n",
+out.write_text("# created: fake\\n# public key: age1" + "q" * 58 + "\\nFAKE-AGE-KEY\\n",
                encoding="utf-8")
 """
 
