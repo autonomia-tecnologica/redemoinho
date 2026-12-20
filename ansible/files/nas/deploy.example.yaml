@@ -234,6 +234,15 @@ files:
     group: root
     mode: "0755"
 
+  - name: backup-lute
+    repo: core
+    source: services/nas/backup/bin/backup-lute.sh
+    dest: /usr/local/lib/redemoinho/backup/bin/backup-lute.sh
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
   - name: backup-vaultwarden
     repo: core
     source: services/nas/backup/bin/backup-vaultwarden.sh
@@ -390,6 +399,11 @@ stacks:
     repo: core
     file: services/nas/radicale/compose.yaml
     project: radicale
+
+  - name: lute
+    repo: core
+    file: services/nas/lute/compose.yaml
+    project: lute
 
   - name: syncthing
     repo: core

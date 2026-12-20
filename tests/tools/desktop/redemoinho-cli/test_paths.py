@@ -62,8 +62,8 @@ class PathsTest(unittest.TestCase):
 
     # --- defaults and overrides ----------------------------------------------------------------
     def test_defaults_use_the_control_plane_and_the_installed_copy(self):
-        config = self.home / ".config" / "ai-workspace"
-        install = self.home / ".local" / "share" / "ai-workspace"
+        config = self.home / ".config" / "forced-harness"
+        install = self.home / ".local" / "share" / "forced-harness"
         with self.env():
             self.assertEqual(paths.home(), self.home)
             self.assertEqual(paths.config_dir(), config)
@@ -81,9 +81,9 @@ class PathsTest(unittest.TestCase):
         security = self.root / "security"
         config = self.root / "cfg" / "config.yaml"
         with self.env():
-            self.assertEqual(paths.state_dir(), self.home / ".config" / "ai-workspace" / "state")
+            self.assertEqual(paths.state_dir(), self.home / ".config" / "forced-harness" / "state")
             self.assertEqual(paths.config_path(),
-                             self.home / ".config" / "ai-workspace" / "config.yaml")
+                             self.home / ".config" / "forced-harness" / "config.yaml")
         with self.env(WS_STATE=str(state),
                       AT_WS_INSTALL_DIR=str(install), AT_HARNESS_DIR=str(harness),
                       AT_SECURITY_DIR=str(security), AT_WS_CONFIG=str(config)):
@@ -125,7 +125,7 @@ class PathsTest(unittest.TestCase):
     def test_ensure_layout_creates_config_and_state(self):
         with self.env():
             self.assertIsNone(paths.ensure_layout())
-        config = self.home / ".config" / "ai-workspace"
+        config = self.home / ".config" / "forced-harness"
         self.assertTrue(config.is_dir())
         self.assertTrue((config / "state").is_dir())
         self.assertFalse((config / "config.yaml").exists())

@@ -60,7 +60,7 @@ def scripts_dir(cfg: dict | None = None) -> Path:
 
 def lessons(cfg: dict | None = None) -> list[str]:
     """Slugs of the lessons, newest first. A lesson is a folder of scripts/ with a lesson.json;
-    the script (script.md) and the study guide are optional, so a free-form video needs neither."""
+    the script (script.md) and the article are optional, so a free-form video needs neither."""
     base = scripts_dir(cfg)
     if not base.exists():
         return []

@@ -20,6 +20,8 @@ sys.path.insert(0, str(SCRIPTS))
 import render_vps as render  # noqa: E402
 
 VPS = ROOT / "ansible" / "files" / "vps"
+REAL_ENABLED = ("vaultwarden", "adguard", "uptime-kuma", "metrics", "ntfy", "radicale",
+               "syncthing", "syncthing-sync", "languagetool", "lute", "api")
 REAL_DESKTOP = VPS.parent / "desktop" / "services.yaml"
 REAL_PEOPLE = VPS / "people.yaml"
 REAL_VPS = VPS / "vps.yaml"
@@ -98,10 +100,11 @@ def test_missing_label_is_omitted_so_the_app_falls_back_to_name(tmp_path):
 
 
 def test_real_labels_match_the_agreed_names():
-    cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
+    cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS, enabled=REAL_ENABLED)
     got = {a["name"]: (a.get("label"), a.get("description")) for a in _apps(cat).values()}
     assert got == {
         "languagetool": ("LanguageTool", "Corretor de textos"),
+        "lute": ("Lute", "Leitura de idiomas com revisão"),
         "radicale": ("Radicale", "Agenda, contatos e tarefas"),
         "vaultwarden": ("Vaultwarden", "Cofre de senhas"),
         "adguard": ("AdGuard", "DNS Seguro"),

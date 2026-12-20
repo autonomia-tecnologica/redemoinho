@@ -91,12 +91,33 @@ def _stale_status_line(config):
             and _stale_command(status["command"]))
 
 
+LEGACY_NAMES = ("ai-workspace",)    # folders renamed to forced-harness; entries naming them are dead
+
+
+def _drop_legacy_entries(node):
+    """Remove, in place, every list entry that names a retired folder; True when something went."""
+    removed = False
+    if isinstance(node, dict):
+        for value in node.values():
+            removed = _drop_legacy_entries(value) or removed
+    elif isinstance(node, list):
+        kept = [item for item in node
+                if not (isinstance(item, str) and any(name in item for name in LEGACY_NAMES))]
+        removed = len(kept) != len(node)
+        node[:] = kept
+        for item in node:
+            removed = _drop_legacy_entries(item) or removed
+    return removed
+
+
 def _merge_global_policy(config, base):
     """Bring the gate's `permissions.deny`/`allow` and `sandbox` into the person's global settings, in place.
 
     Deny and allow are unions (nothing the person has is removed). `sandbox` booleans are set to the gate's
     value; its lists are unions. True when `config` changed."""
     before = json.dumps(config, sort_keys=True)
+    _drop_legacy_entries(config.get("permissions"))
+    _drop_legacy_entries(config.get("sandbox"))
     for kind in ("deny", "allow"):
         wanted = (base.get("permissions") or {}).get(kind)
         if isinstance(wanted, list) and wanted:

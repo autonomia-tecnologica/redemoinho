@@ -184,8 +184,8 @@ listas:
   # Escrita negada: os freios moram aqui.
   freios:
     - "~/.config/git/hooks/**"
-    - "~/.config/ai-workspace/state/**"
-    - "~/.config/ai-workspace/config.yaml"
+    - "~/.config/forced-harness/state/**"
+    - "~/.config/forced-harness/config.yaml"
     - "~/.config/systemd/user/**"
   # Escrita permitida fora do repo (o repo da sessão já é gravável); `freios` vence.
   escrita:

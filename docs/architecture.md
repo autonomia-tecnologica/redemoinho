@@ -133,7 +133,7 @@ Cada efeito tem um dono; o resto pede a ele. O detalhe de cada dono está no `AR
 | formatação de caminho | `pathlib` na pasta dona; caminho de `$HOME` só em `dotfiles/bin/link-configs.sh` e `apply-env.py`; caminho do repo só em `apps/shared/brand_icon.py` e nos scripts de `dotfiles/`/`tools/desktop/redemoinho-cli/deploy/` | resolve com a raiz da pasta; não monta string com `/home/...` |
 | id do backlog | backlog local, não versionado (próximo id no topo) | a sessão principal escreve |
 | texto ao usuário e i18n | recurso do app (`android/res/values/strings.xml`) ou o doc da pasta em `docs/` | não nasce no meio da lógica |
-| configuração e registro da sessão de IA | `~/.config/ai-workspace/{config.yaml,state/}`, dono `tools/desktop/redemoinho-cli` ([`docs/tools/tools.md`](tools/tools.md)) | a pessoa edita a config; a ferramenta escreve o estado |
+| configuração e registro da sessão de IA | `~/.config/forced-harness/{config.yaml,state/}`, dono `tools/desktop/redemoinho-cli` ([`docs/tools/tools.md`](tools/tools.md)) | a pessoa edita a config; a ferramenta escreve o estado |
 
 ## Papéis
 
@@ -263,8 +263,8 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
 | `instance/dotfiles/secrets.enc.yaml` | sops + age | a pessoa; `tools/desktop/redemoinho-cli/secrets/*` e `services/nas/backup` |
 | `ansible/files/<máquina>/*.yaml` | `tools/desktop/redemoinho-cli/deploy/*/render*.py` | a pessoa |
 | `instance/redemoinho.yaml` (valores pessoais que não são segredo) | `tools/desktop/redemoinho-cli` (`redemoinho_cli/core/values.py`) | a pessoa e `redemoinho set`/`unset` |
-| `~/.config/ai-workspace/config.yaml` | `tools/desktop/redemoinho-cli` | a pessoa |
-| `~/.config/ai-workspace/state/` | `tools/desktop/redemoinho-cli` | a ferramenta |
+| `~/.config/forced-harness/config.yaml` | `tools/desktop/redemoinho-cli` | a pessoa |
+| `~/.config/forced-harness/state/` | `tools/desktop/redemoinho-cli` | a ferramenta |
 | backlog local (não versionado) | `tools/desktop/redemoinho-cli`, ids globais | a sessão principal |
 | `ARCH.md` | a pessoa (arquiteta) | a sessão propõe; a pessoa decide |
 | `dotfiles/pkg/pkglist*.txt` | `dotfiles/bin/pkg-snapshot.sh` | `dotfiles/bin/pkg-snapshot.sh` |

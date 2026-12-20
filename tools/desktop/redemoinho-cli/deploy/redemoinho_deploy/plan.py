@@ -17,6 +17,7 @@ is not stored.
 """
 from __future__ import annotations
 
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -30,6 +31,74 @@ SECTION_KEYS = (
 
 class PlanError(ValueError):
     """The plan cannot be resolved; nothing may be applied."""
+
+    def __init__(self, message, code=None, fields=None):
+        super().__init__(message)
+        self.code = code
+        self.fields = fields or {}
+
+
+def services_enabled(instance_root: Path) -> list[str]:
+    """A lista `SERVICES_ENABLED` do `redemoinho.yaml`: nomes dos serviços do catálogo a ligar.
+
+    Sem a chave (ou vazia), nenhum serviço é ligado: o catálogo declara, a instância liga. Chave
+    que não é lista de nomes para o deploy antes de qualquer host (`PlanError.code`).
+    """
+    path = instance_root / api.house_values.FILE_NAME
+    if not path.is_file():
+        return []
+    try:
+        _, values = api.house_values.load_document(instance_root)
+    except ValueError as error:
+        raise PlanError("deploy.broken_conf", code="deploy.broken_conf",
+                        fields={"path": str(path), "message": str(error)}) from error
+    if "SERVICES_ENABLED" not in values or values["SERVICES_ENABLED"] in (None, ""):
+        return []
+    raw = values["SERVICES_ENABLED"]
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw)
+        except ValueError:
+            raw = None
+    if not isinstance(raw, list) or not all(isinstance(n, str) and n.strip() for n in raw):
+        raise PlanError("deploy.invalid_services_enabled", code="deploy.invalid_services_enabled",
+                        fields={"path": str(path)})
+    return [n.strip() for n in raw]
+
+
+def catalog(checkout: Path) -> dict:
+    """O catálogo do desktop (`ansible/files/desktop/services.yaml`) lido do checkout."""
+    path = checkout / "ansible" / "files" / "desktop" / "services.yaml"
+    return _load_yaml(path) if path.is_file() else {}
+
+
+def _is_off(entry: dict, enabled: list[str], catalog: dict) -> bool:
+    """Stack de serviço do catálogo sem nenhum serviço ligado (um compose pode servir vários)."""
+    services = [svc for svc in catalog.get("services") or [] if isinstance(svc, dict)]
+    names = {str(svc.get("name")) for svc in services if svc.get("compose") == entry.get("file")}
+    if not names:
+        name = str(entry.get("name") or "")
+        names = {str(svc.get("name")) for svc in services} & {name}
+    return bool(names) and not names & set(enabled)
+
+
+def filter_stacks(manifest: dict, enabled: list[str], catalog: dict) -> dict:
+    """Manifesto só com os stacks dos serviços ligados (o resto desliga no host).
+
+    Stack que não é serviço do catálogo (mídia, backup, extensão) fica como está.
+    """
+    stacks = manifest.get("stacks")
+    if not isinstance(stacks, list):
+        return manifest
+    manifest = dict(manifest)
+    manifest["stacks"] = [e for e in stacks if isinstance(e, dict) and not _is_off(e, enabled, catalog)]
+    return manifest
+
+
+def disabled_services(manifest: dict, enabled: list[str], catalog: dict) -> list[dict]:
+    """Stacks do catálogo que estão no manifesto e não estão ligados (para o deploy baixar)."""
+    return [e for e in manifest.get("stacks") or []
+            if isinstance(e, dict) and _is_off(e, enabled, catalog)]
 
 
 def _load_yaml(path: Path) -> dict:
@@ -112,7 +181,9 @@ def merge_host(checkout: Path, instance_root: Path, host: str,
     """
     selected = [item for item in extensions(instance_root) if host in item["targets"]]
     if not selected:
-        return None, []
+        # Sem extensão: o manifesto do host vale como está (e o filtro de serviços ligados ainda
+        # precisa dele), então lê e devolve o manifesto direto.
+        return (_load_yaml(manifest_path), []) if manifest_path.is_file() else (None, [])
     manifest = _load_yaml(manifest_path)
     repos = {
         str(item.get("name")) for item in manifest.get("repos", [])

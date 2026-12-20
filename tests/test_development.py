@@ -60,6 +60,7 @@ class DevelopmentStandard(unittest.TestCase):
             "arch/core.txt",
             "arch/dev.txt",
             "arch/security.txt",
+            "arch/teach.txt",
             "arch/vm.txt",
             "pins/circuitpython.txt",
             "pins/mitre-attack.txt",

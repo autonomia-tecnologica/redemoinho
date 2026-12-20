@@ -120,14 +120,14 @@ class DispatcherTest(unittest.TestCase):
 
     def test_partial_name_does_not_match(self) -> None:
         self.fixture.write_commands(
-            {"ai-workspace": {"description": "workspace", "path": "tools/fake"}}
+            {"forced-harness": {"description": "workspace", "path": "tools/fake"}}
         )
         self.fixture.write_executable("tools/fake")
 
         result = self.fixture.run("ai", env=self.env)
 
         self.assertEqual(result.returncode, 2)
-        self.assertIn("ai-workspace", result.stderr)
+        self.assertIn("forced-harness", result.stderr)
         self.assertFalse(self.record.exists())
 
     def test_invalid_names_are_rejected(self) -> None:
@@ -263,7 +263,7 @@ class RealCommandsTest(unittest.TestCase):
         cli = "tools/desktop/redemoinho-cli/"
         self.assertEqual(data["extensions"], [*(cli + name for name in (
             "3d", "teach", "deploy", "vars", "theme", "crossing",
-            "atchi"))])
+            "atchi", "triagem"))])
 
     def test_real_extensions_stay_inside_repo(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))

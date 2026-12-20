@@ -6,6 +6,9 @@ timer diário, 03:30):
 1. **Radicale no HD**: `bin/backup-radicale.sh` faz um tar full diário do `~/Apps/radicale`
    (texto puro, ~180 KB) em `/mnt/Backup/Radicale/radicale-AAAA-MM-DD.tar.gz`. Guarda os 30 mais novos no HD.
    Se o tar do dia já existe, não refaz.
+1a. **Lute no HD**: `bin/backup-lute.sh` faz um tar full diário do `~/Apps/lute` (SQLite e config do app)
+   em `/mnt/Backup/Lute/lute-AAAA-MM-DD.tar.gz`, pela imagem já construída (`infra/lute:3.10.3`, `tar`
+   sem rede). Guarda os 30 mais novos no HD; se o tar do dia já existe, não refaz.
 1b. **Vaultwarden no HD**: `bin/backup-vaultwarden.sh` faz um dump consistente do banco SQLite
    (`~/Apps/vaultwarden/db.sqlite3`, pela API de backup do sqlite, com `PRAGMA integrity_check` antes do tar)
    e um tar diário em `/mnt/Backup/Vaultwarden/vaultwarden-AAAA-MM-DD.tar.gz` (0600, pasta 0700, root), com `attachments/`,

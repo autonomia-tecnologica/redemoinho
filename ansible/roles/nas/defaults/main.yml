@@ -36,3 +36,38 @@ nas_media_mount: ""
 # redemoinho lab, com a CA interna do estado do lab. Producao nunca usa `static`: o role e o
 # render.py so o aceitam com dominio `.test`.
 nas_caddy_tls: dns01
+
+# O repo é o estado: o `.env` de cada stack é gerado e sobrescrito a cada deploy (o anterior fica ao
+# lado, com data no nome). Segredo vem do cofre sops da instância, por nome de stack: `stack_secrets:
+# {<stack>: {VARIAVEL: chave_do_cofre}}` no redemoinho.yaml. `stack_keep_env: [<stack>]` é a dívida
+# declarada: stack cujo segredo ainda só existe no host e por isso não é sobrescrito.
+nas_vault_file: "{{ nas_values_file | dirname }}/dotfiles/secrets.enc.yaml"
+nas_secrets: >-
+  {{ ({'caddy': {'DNS_API_TOKEN': nas_values.DNS_TOKEN_VAULT_KEY}}
+      if nas_values.DNS_TOKEN_VAULT_KEY is defined and nas_caddy_tls == 'dns01' else {})
+     | combine(nas_values_doc.stack_secrets | default({})) }}
+nas_keep_env: "{{ nas_values_doc.stack_keep_env | default([]) }}"
+# Pastas de dados que o stack precisa antes de subir (relativas a APPS_ROOT).
+nas_data_dirs:
+  lute:
+    - { path: lute, uid: 953, gid: 944 }
+    - { path: lute/backups, uid: 953, gid: 944 }
+
+# Pastas e arquivos sob o HOME que o container escreve. O Caddy roda `user: "0:1000"` com `cap_drop: ALL`
+# (services/nas/caddy/compose.yaml): sem DAC_OVERRIDE nem FOWNER, ele so escreve onde o grupo 1000 tem g+w
+# (pasta) e so faz chmod no que e dele. O access.log e do root do container, com leitura para o grupo
+# (o admin le sem sudo): o modo 0640 e o que o Caddy pede ao abrir, entao nada precisa mudar.
+nas_caddy_gid: 1000
+nas_home_dirs:
+  caddy: [.local/share/caddy, .local/state/caddy]
+# Arvore que o container escreve inteira (certificados, locks, ACME): pertence ao root do container, com o
+# grupo do admin. Arquivo de dono diferente (ex.: ficou do admin com 0600) o Caddy nao le nem grava.
+nas_home_trees:
+  caddy:
+    - { path: .local/share/caddy, owner: root }
+nas_home_files:
+  caddy:
+    - { path: .local/state/caddy/access.log, owner: root, mode: "0640" }
+
+# Prazo do `up -d --wait` (o Docker espera ate ~60s entre as tentativas de um container em laco).
+nas_stack_wait_timeout: 120

@@ -88,18 +88,18 @@ def test_the_real_lesson_script_is_valid():
     assert [m[0] for m in stats["media"]] == ["1.5", "1.7"]
 
 
-def test_study_guide_renders_with_the_same_look():
-    page = S.render_study_html(
-        "# Estudo\n\n## 1.1 A\n\nTexto **[confirmar x]**\n\n| a | b |\n|---|---|\n| 1 | 2 |\n",
+def test_article_renders_with_the_same_look():
+    page = S.render_article_html(
+        "# Artigo\n\n## A\n\nTexto\n\n| a | b |\n|---|---|\n| 1 | 2 |\n",
         {"title": "T"},
     )
-    assert "<table>" in page and 'class="todo"' in page and "Quicksand" in page
+    assert "<table>" in page and "<title>T: artigo</title>" in page and "Quicksand" in page
 
 
 def test_print_palette_is_dark_enough_for_black_and_white():
     # lines and text must not be pale lavender: anything printed as a rule or border is a dark purple
     for pale in ("#ddd6fe", "#c4b5fd", "#fcd34d"):
-        assert pale not in S.CSS and pale not in S.STUDY_CSS
+        assert pale not in S.CSS and pale not in S.ARTICLE_CSS
 
 
 def test_resolve_path_pela_lesson(tmp_path, monkeypatch):

@@ -124,7 +124,6 @@ def sandbox_settings(document):
     if not any(isinstance(item, dict) and item.get("tipo") == "sandbox" for item in document.get("itens") or []):
         return None
     return {
-        "enabled": True,
         "allowUnsandboxedCommands": False,
         "filesystem": {
             "allowWrite": [_base(v) for v in _list(document, "escrita")],
@@ -160,6 +159,9 @@ def build_settings(document):
     settings = {
         "permissions": {"deny": deny_entries(document)},
         "hooks": {
+            # Forced harness context (har-209, har-210): gate_context.py answers these two events.
+            "SessionStart": [{"hooks": [dict(hook)]}],
+            "UserPromptSubmit": [{"hooks": [dict(hook)]}],
             "PreToolUse": [{"matcher": gate_matcher, "hooks": [dict(hook)]},
                            {"matcher": ASK_TOOL, "hooks": [dict(hook)]}],
         },

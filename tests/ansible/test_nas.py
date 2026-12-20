@@ -4,6 +4,7 @@ O host recebe o artefato da arvore de trabalho do desktop, nunca um clone. Pula 
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -23,9 +24,12 @@ FAKE_DOCKER = """#!/bin/sh
 echo "$@" >> "$FAKE_DOCKER_LOG"
 case "$*" in
   *" config --services"*) echo web ;;
-  *" ps --services"*) [ -f "$FAKE_DOCKER_UP" ] && echo web ;;
+  *" ps --services"*) [ -f "$FAKE_DOCKER_UP" ] && [ -z "$FAKE_DOCKER_STUCK" ] && echo web ;;
   *" config --format json"*) echo '{"services": {}}' ;;
-  *" up -d"*) [ -f "$FAKE_DOCKER_UP" ] || { touch "$FAKE_DOCKER_UP"; echo "Container web Started" >&2; } ;;
+  *"-p bad "*" up -d"*) echo "boom: pull access denied" >&2; exit 1 ;;
+  *" logs "*) printf "\\033[2Kcaddy  | {\\"msg\\":\\"loading initial config: loading new config: listen tcp 100.64.0.6:443: bind: cannot assign requested address\\"}\\n" ;;
+  *" up -d"*) [ -n "$FAKE_DOCKER_STUCK" ] && { echo "container web-1 is restarting" >&2; exit 1; }
+    [ -f "$FAKE_DOCKER_UP" ] || { touch "$FAKE_DOCKER_UP"; echo "Container web Started" >&2; } ;;
 esac
 exit 0
 """
@@ -100,13 +104,13 @@ class Lab:
         }
         self.manifest.write_text(yaml.safe_dump(manifest))
 
-    def run(self, *extra: str) -> subprocess.CompletedProcess[str]:
+    def run(self, *extra: str, env_extra: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
         home = self.tmp / "home"
         home.mkdir(exist_ok=True)
         env = dict(os.environ, HOME=str(home), ANSIBLE_HOME=str(self.tmp / "ah"),
                    ANSIBLE_LOCAL_TEMP=str(self.tmp / "ah" / "tmp"), ANSIBLE_CONFIG=str(ANSIBLE / "ansible.cfg"), ANSIBLE_REMOTE_TEMP=str(self.tmp / "ah" / "remote"),
                    ANSIBLE_ROLES_PATH=str(ROLES), ANSIBLE_NOCOLOR="1",
-                   FAKE_DOCKER_LOG=str(self.tmp / "docker.log"), FAKE_DOCKER_UP=str(self.tmp / "docker.up"))
+                   FAKE_DOCKER_LOG=str(self.tmp / "docker.log"), FAKE_DOCKER_UP=str(self.tmp / "docker.up"), **(env_extra or {}))
         return subprocess.run([*_command(), "-i", str(self.tmp / "inventory.yml"), str(PLAYBOOK),
                                "--skip-tags", "system,sudoers,packages", *extra],
                               cwd=self.tmp, env=env, capture_output=True, text=True, check=False, timeout=240)
@@ -165,23 +169,20 @@ class NasRole(unittest.TestCase):
         self.assertEqual((out / "lib" / "run.sh").read_text(), "mexido\n")
         self.assertEqual(changed(self.ok()), 0)
 
-    def test_stack_env_comes_from_unified_values_and_never_overwrites_the_host_env(self):
+    def test_stack_env_is_overwritten_from_the_repo_and_the_old_one_is_kept_aside(self):
+        config = self.lab.tmp / "home" / ".config" / "web"
+        config.mkdir(parents=True)
+        (config / ".env").write_text("WEB_DOMAIN=local\nSECRET=x\n")
         self.ok()
-        env = self.lab.tmp / "home" / ".config" / "web" / "site.env"
+        env = config / "site.env"
         self.assertEqual(env.read_text(), "WEB_DOMAIN=app.example.test\n")
         self.assertEqual(env.stat().st_mode & 0o777, 0o600)
+        self.assertNotIn("SECRET", (config / ".env").read_text())
+        self.assertEqual((config / ".env").stat().st_mode & 0o777, 0o600)
+        kept = [p.read_text() for p in config.glob(".env.*~")]
+        self.assertEqual(kept, ["WEB_DOMAIN=local\nSECRET=x\n"])
         log = (self.lab.tmp / "docker.log").read_text()
-        self.assertIn(f"--env-file {env}", log)
-        # O .env que ja existe (pode guardar segredo) nao e sobrescrito; ele entra depois do
-        # site.env e vence no mesmo nome.
-        host_env = self.lab.tmp / "home" / ".config" / "web" / ".env"
-        host_env.write_text("WEB_DOMAIN=local\nSECRET=x\n")
-        self.lab.publish("instance", "redemoinho.yaml", "values:\n  WEB_DOMAIN: novo.example.test\n")
-        self.ok()
-        self.assertIn("SECRET=x", host_env.read_text())
-        self.assertEqual(env.read_text(), "WEB_DOMAIN=novo.example.test\n")
-        log = (self.lab.tmp / "docker.log").read_text()
-        self.assertIn(f"--env-file {host_env}", log)
+        self.assertIn(f"--env-file {env} --env-file {config / '.env'}", log)
 
     def test_caddy_tls_swap_point_writes_only_in_static_mode(self):
         """Ponto de troca do TLS: `dns01` (producao) deixa o caddy.env igual; so o lab escreve CADDY_TLS=static.
@@ -213,6 +214,67 @@ class NasRole(unittest.TestCase):
         for domain in ("example.com", "test.example.com", "lab.test.example.com", ""):
             self.assertFalse(allowed(nas_caddy_tls="static", nas_values={"DOMAIN": domain}), domain)
         self.assertFalse(allowed(nas_caddy_tls="static", nas_values={}))
+
+    def add_bad_stack_first(self) -> None:
+        manifest = yaml.safe_load(self.lab.manifest.read_text())
+        manifest["stacks"].insert(0, {"name": "bad", "repo": "core", "file": "services/web/compose.yaml",
+                                       "project": "bad"})
+        self.lab.manifest.write_text(yaml.safe_dump(manifest))
+
+    def test_a_failing_stack_does_not_stop_the_others_and_the_deploy_fails_naming_it(self):
+        self.add_bad_stack_first()
+        result = self.lab.run()
+        output = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertIn("nao ficaram de pe", output)
+        self.assertIn("bad", output)
+        log = (self.lab.tmp / "docker.log").read_text()
+        self.assertIn("-p web", log)
+        self.assertTrue((self.lab.tmp / "docker.up").exists(), "a stack web deveria ter subido apos a falha da bad")
+
+    def test_service_that_does_not_stay_up_fails_the_deploy_with_its_name(self):
+        result = self.lab.run(env_extra={"FAKE_DOCKER_STUCK": "1"})
+        output = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertIn("up -d --wait", output)
+        self.assertIn("web-1 is restarting", output)
+        self.assertIn("cannot assign requested address", output, "o fim do log (o motivo) tem de vir no erro")
+        self.assertNotIn("\x1b[2K", output)
+
+    def test_caddy_dirs_and_log_get_group_write_for_the_container(self):
+        manifest = yaml.safe_load(self.lab.manifest.read_text())
+        manifest["stacks"].append({"name": "caddy", "repo": "core", "file": "services/web/compose.yaml",
+                                   "project": "caddy"})
+        self.lab.manifest.write_text(yaml.safe_dump(manifest))
+        log = self.lab.tmp / "home" / ".local" / "state" / "caddy" / "access.log"
+        log.parent.mkdir(parents=True)
+        log.write_text("")
+        log.chmod(0o660)
+        import getpass
+        cert = self.lab.tmp / "home" / ".local" / "share" / "caddy" / "caddy" / "last_clean.json"
+        cert.parent.mkdir(parents=True)
+        cert.write_text("{}")
+        cert.chmod(0o600)
+        files = {"nas_home_trees": {"caddy": [{"path": ".local/share/caddy", "owner": getpass.getuser()}]},
+                 "nas_home_files": {"caddy": [{"path": ".local/state/caddy/access.log",
+                                               "owner": getpass.getuser(), "mode": "0640"}]}}
+        args = ("-e", f"nas_caddy_gid={os.getgid()}", "-e", json.dumps(files))
+        self.ok(*args)
+        docker_log = self.lab.tmp / "docker.log"
+        self.assertIn(" restart", docker_log.read_text(), "mudou a permissao: o container que ja estava de pe reinicia")
+        docker_log.write_text("")
+        self.ok(*args)
+        self.assertNotIn(" restart", docker_log.read_text(), "nada mudou: nao reinicia a toa")
+        for rel in (".local/share/caddy", ".local/state/caddy"):
+            mode = (self.lab.tmp / "home" / rel).stat().st_mode
+            self.assertTrue(mode & stat.S_IWGRP and mode & stat.S_ISGID, rel)
+        self.assertEqual(cert.stat().st_gid, os.getgid())
+        self.assertEqual(cert.stat().st_mode & 0o777, 0o600, "a arvore muda dono e grupo, nao o modo")
+        # 0640: e o modo que o Caddy pede ao abrir; mais permissivo o faria falhar no chmod (sem FOWNER).
+        self.assertEqual(log.stat().st_mode & 0o777, 0o640)
+
+    def test_all_stacks_up_is_a_clean_deploy(self):
+        self.ok()
 
     def test_check_diff_writes_nothing(self):
         self.ok()

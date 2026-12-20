@@ -30,12 +30,13 @@ PEOPLE = textwrap.dedent("""
       "tag:homedesktop": [admins]
 """)
 
-# Privado (valor da instância): quem é admin e quem é guest.
+# Privado (valor da instância): quem é admin e quem é guest; e os serviços do catálogo ligados.
 INSTANCE = textwrap.dedent("""
     values:
       DNS_TOKEN_VAULT_KEY: chave_de_teste
       VPS_ADMIN_USERS: [Fulano]
       VPS_GUEST_USERS: [joao]
+      SERVICES_ENABLED: [radicale, vaultwarden, languagetool, lute, adguard, api]
 """)
 
 
@@ -240,7 +241,8 @@ def test_sync_merges_every_extra_catalog_separated_by_colon(sync_env, tmp_path):
         return path
     first = extra("extra-um", 8097)
     second = extra("extra-dois", 8098)
-    proc = _run_sync(sync_env, "nas", EXTRAS_CATALOG=f"{first}:{second}")
+    proc = _run_sync(sync_env, "nas", EXTRAS_CATALOG=f"{first}:{second}",
+                     REDEMOINHO_SERVICES_ENABLED='["extra-um","extra-dois"]')
     assert proc.returncode == 0, proc.stdout + proc.stderr
     text = (sync_env["site"] / "desktop-nas.caddy").read_text(encoding="utf-8")
     assert "extra-um.example.test {" in text

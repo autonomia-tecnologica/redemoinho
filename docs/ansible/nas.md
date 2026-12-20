@@ -56,6 +56,13 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
   nunca do repo público. O role confere, antes do `up -d`, variável vazia do compose e volume
   montado na própria árvore.
 - **`--check`/`--diff`:** `--check` não escreve; sem artefato publicado ele avisa e encerra o host.
+- **O deploy converge ou falha dizendo onde:** cada stack é aplicada isolada (`guarded.yml`): uma que quebra
+  não impede as outras. O `up` é `docker compose up -d --wait --wait-timeout`, o próprio Compose esperando
+  cada serviço ficar rodando (ou saudável, se há `healthcheck`). Se não ficar, o erro traz o motivo e as
+  últimas linhas do log, e no fim o deploy falha uma vez listando todas as stacks. `redemoinho deploy nas`
+  sem erro quer dizer: o estado do repo está de pé. O mesmo vale para a VPS (role `stacks`).
+- **Caddy:** o container roda `0:1000` sem capacidades; o role garante `~/.local/{share,state}/caddy` com
+  grupo 1000 e `2775` o `access.log` como `root:1000 0640` e toda a árvore `~/.local/share/caddy` (certificados, locks) como `root:1000`, o dono que o contêiner precisa.
   Com o artefato, mostra o sha256 que publicaria, os diffs das cópias e os stacks fora do ar.
   Segunda rodada sem mudança dá `changed=0` (testado).
 - **NUT (nobreak) desligado:** `nas_nut_enabled: false` por padrão e a tag `nut` não leva `never`; o opt-in é
@@ -97,10 +104,11 @@ lidos no loopback do próprio NAS, então a antiga aresta `r-api-data` deixa de 
 Opt-in e aplicação, da raiz do checkout:
 
 ```sh
-# no desktop: gera/renova os certificados e o pacote em instance/api/deploy/
-ansible/roles/api/files/prepare-deploy.sh
+# uma única vez, no desktop: cria a CA local (pede passphrase)
+python3 apps/redemoinho/backend/admin.py init
 
-# no NAS: instala o pacote, sobe o container e deixa o Caddy regerar o site
+# o deploy copia a CA pública e a revogação, gera upstream.env e netmap.json,
+# sobe o container e deixa o Caddy regerar o site
 redemoinho deploy nas --tags api
 systemctl --user start caddy-sync.service   # como o dono do Caddy; o timer também o faz
 ```
@@ -540,6 +548,11 @@ montado: rode `redemoinho deploy nas`; ele publica a árvore de trabalho e sobe 
 stacks de mídia moram no repo extras (`extras/media/services/`) e são documentados em
 `extras/media/docs/nas.md`; o manifesto do núcleo não cita aplicação de mídia.
 
+**O repo é o estado.** Todo deploy sobrescreve a configuração do servidor; lá só persistem os dados.
+O `~/.config/<stack>/.env` é gerado (segredo vem do cofre, por `stack_secrets` na instância), o
+anterior fica ao lado com data no nome, e `/etc/redemoinho/backup.env` alimenta o backup. Passos de
+`echo >> .env` nos docs de serviço não valem mais. Exceção: os stacks em `stack_keep_env`.
+
 Os containers e os projetos Compose em execução:
 
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
@@ -549,6 +562,7 @@ Os containers e os projetos Compose em execução:
 | `languagetool` (projeto Compose `infra-languagetool`) | `services/nas/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
 | `netmap` | `services/nas/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`, sem rota no Caddy desde o item 475; o mapa vira tela do Redemoinho. A página é gerada por `services/nas/netmap/build.py` a partir dos YAMLs. |
 | `radicale` | `services/nas/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
+| `lute` | `services/nas/lute/compose.yaml`, `Dockerfile`, `config.yml` | nenhum | Lute v3 (leitura de idiomas), imagem `infra/lute:3.10.3`, porta `127.0.0.1:5001`, rota `lute.<dominio>` (`exposure: admin`, authelia). Desligado por padrão: sobe se `SERVICES_ENABLED` o listar; backup em `services/nas/backup/bin/backup-lute.sh`. |
 | `vaultwarden` | `services/nas/vaultwarden/compose.yaml`, `README.md` | nenhum (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas. Imagem `vaultwarden/server:1.37.5`. Dados em `~/Apps/vaultwarden`; backup em `services/nas/backup/bin/backup-vaultwarden.sh`. |
 | `adguard` | `services/nas/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `~/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa. Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; Redemoinho `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard.md`. |
 | `ntfy` | `services/nas/ntfy/compose.yaml`, `server.yml`, `README.md` | tokens por consumidor dentro do ntfy, `0600`; sem `NTFY_AUTHZ` no Caddy | Push da casa. Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia); dados em `~/Apps/ntfy`. |
@@ -619,7 +633,7 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/de
 
 ## Derivados e restos (não são config; não espelhados)
 
-- `~admin/.local/state/caddy/access.log` (~8 MB): log de acesso do Caddy. `root:admin 0640` (o Caddy roda com grupo 1000, `services/nas/caddy/compose.yaml`; o usuário `admin` lê sem sudo, rotação incluída; ver `docs/services/caddy.md`).
+- `~admin/.local/state/caddy/access.log` (~8 MB): log de acesso do Caddy. `root:1000 0640`, aplicado pelo deploy (o Caddy roda com grupo 1000, `services/nas/caddy/compose.yaml`; o usuário `admin` lê sem sudo, rotação incluída; ver `docs/services/caddy.md`).
 - `~admin/dryrun2.log`, `~admin/dryrun3.log`, `~admin/send1.log`: logs de rodadas de teste do backup, fora do
   repo. Apagar é decisão da pessoa.
 - Volumes e redes Docker dos serviços extraídos (cache de modelos, `backup_default` etc.): estado do Docker, não config.

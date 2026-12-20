@@ -18,6 +18,7 @@ POLICY_SOURCES = (
     ("security", "gate_security.py", "gate_security.py"),
     ("security", "gate_ask.py", "gate_ask.py"),
     ("security", "gate_render.py", "gate_render.py"),
+    ("security", "gate_context.py", "gate_context.py"),
     ("redemoinho_cli/base", "paths.py", "paths.py"),
     ("redemoinho_cli/base", "yaml_min.py", "yaml_min.py"),
     ("i18n", "pt-BR.json", "i18n/pt-BR.json"),

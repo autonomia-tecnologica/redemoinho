@@ -15,6 +15,21 @@ o harness instalado guarda só a política (`enforced.yaml` e `source.json`), se
 - Quem prepara não executa: o adaptador devolve a linha de comando e o ambiente; quem sobe o agente é a
   ferramenta de sessão externa.
 
+## Efeitos da IA sobre a pessoa
+
+O choke point vale também para a IA. O que ela produz sobre a pessoa é efeito, e tem dono:
+
+| efeito da IA | dono | como pedir |
+|---|---|---|
+| pergunta ou decisão para a pessoa | a Fila (`redemoinho backlog`) | decisão na fila, uma linha no chat apontando a tela |
+| ação com a credencial da pessoa | a ferramenta do projeto, que registra cada ação (`sec-200`) | o comando do redemoinho liberado para a ação |
+| pedido sem caminho pelo redemoinho | a triagem (`har-209`, `redemoinho triagem`) | `redemoinho triagem "<pedido>"` |
+| autonomia dada à IA na ação | declarada no comando e mostrada pela triagem | campo `autonomy` em `commands.json` |
+
+A IA conversa com a pessoa passando por esses donos, não por conta própria. O texto do chat não se
+confere por grep, então o freio fica nas bordas que se conferem: a ferramenta que registra, o hook
+que dispara a triagem quando um freio bloqueia, e o `backlog check` que recusa decisão solta.
+
 ## Por que não é DRY
 
 DRY fala de forma do código ("não copie linhas"). A LLM sempre consegue argumentar que o caso dela é

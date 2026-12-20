@@ -55,6 +55,9 @@ SPECS = (
     ("VPS_ADMIN_USERS", ("vps_admin_users",), "users", False),
     ("VPS_GUEST_USERS", ("vps_guest_users",), "users", True),
     ("VPS_SUITE_APPS", ("vps_suite_apps",), "apps", True),
+    # Opt-in dos serviços do NAS: nomes do catálogo a ligar. Ausente/vazio = nenhum ligado.
+    ("SERVICES_ENABLED", ("services_enabled", "nas_services_enabled", "vps_services_enabled"),
+     "names", True),  # optional: absent = none enabled
 )
 
 
@@ -100,6 +103,22 @@ def _users(key, value, allow_empty):
     return users
 
 
+def _names(key, value, allow_empty):
+    """A list of service names: YAML list or JSON list; each a short lowercase name."""
+    try:
+        items = _list(value)
+    except InvalidHouseValue as error:
+        raise InvalidHouseValue(key, error.expected) from None
+    names = []
+    for item in items:
+        if not isinstance(item, str) or not item.strip():
+            raise InvalidHouseValue(key, "lista de nomes de serviço")
+        names.append(item.strip())
+    if not allow_empty and not names:
+        raise InvalidHouseValue(key, "lista de serviços não vazia")
+    return names
+
+
 def _apps(key, value):
     apps = []
     try:
@@ -126,6 +145,11 @@ def extra_vars(values):
     for key, names, shape, allow_empty in SPECS:
         value = values.get(key)
         if _is_empty(value):
+            if allow_empty and key == "SERVICES_ENABLED":
+                # Ausente/vazio = nenhum servico ligado (o catalogo declara, a instancia liga).
+                for name in names:
+                    result[name] = []
+                continue
             missing.append(key)
             continue
         if shape == "text":
@@ -137,6 +161,8 @@ def extra_vars(values):
             rendered = _users(key, value, allow_empty)
         elif shape == "apps":
             rendered = _apps(key, value)
+        elif shape == "names":
+            rendered = _names(key, value, allow_empty)
         else:  # pragma: no cover - SPECS is a closed table
             raise InvalidHouseValue(key, "forma conhecida")
         for name in names:

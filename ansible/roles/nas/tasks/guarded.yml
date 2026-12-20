@@ -1,0 +1,13 @@
+# Roda `nas_guard_target` (stack.yml ou stack_down.yml) para o item `s` e, se falhar, anota a falha em
+# vez de abortar o deploy: as outras stacks continuam e o fim de stacks.yml falha uma vez, listando todas.
+- name: "{{ s.name }}: aplicar sem derrubar as demais"
+  block:
+    - name: "{{ s.name }}: tarefas da stack"
+      ansible.builtin.include_tasks:
+        file: "{{ nas_guard_target }}"
+  rescue:
+    - name: "{{ s.name }}: falha anotada"
+      ansible.builtin.set_fact:
+        nas_stack_failures: >-
+          {{ nas_stack_failures + [{'name': s.name,
+             'msg': (ansible_failed_result.msg | default('falhou') | string | truncate(3000))}] }}

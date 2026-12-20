@@ -32,7 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ARCH = ROOT / "docs" / "architecture.md"
 
-# Títulos exatos, nesta ordem (`~/.local/share/ai-workspace/harness/arch-format.md`).
+# Títulos exatos, nesta ordem (`~/.local/share/forced-harness/harness/arch-format.md`).
 REQUIRED_SECTIONS = (
     "## Pastas",
     "## Direção de dependência",

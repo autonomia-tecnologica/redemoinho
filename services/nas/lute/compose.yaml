@@ -1,0 +1,31 @@
+# Lute do NAS (leitura de idiomas: marcar palavras, estados e revisão espaçada). Container só dele
+# (regra do NAS: um serviço por container).
+#
+# Acesso: só admin pela tailnet. O Caddy do NAS atende lute.<dominio> com o Authelia (forward_auth)
+# e o gate de IP admin (exposure admin no catálogo). O Lute não tem login próprio.
+# Dados: $APPS_ROOT/lute (SQLite + config do app, dono 953:944) e $APPS_ROOT/lute/backups. O backup
+# é o da unit nas-backup (bin/backup-lute.sh, tar do banco SQLite).
+# Escuta só no loopback do NAS; a porta do container é 5001.
+#
+# Subir, no NAS:  docker compose -f /srv/redemoinho/services/nas/lute/compose.yaml up -d --build
+
+name: lute
+
+services:
+  lute:
+    build: .
+    image: infra/lute:3.10.3
+    restart: unless-stopped
+    # uid 953 (dono dos dados, conta própria do Lute) e grupo media 944 (regra de grupo do NAS).
+    user: "953:944"
+    environment:
+      TZ: "America/Sao_Paulo"
+    volumes:
+      - ./config.yml:/etc/lute/config.yml:ro
+      - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/lute:/lute_data
+      - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/lute/backups:/lute_backup
+    ports:
+      - "127.0.0.1:5001:5001"
+    mem_limit: 512m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

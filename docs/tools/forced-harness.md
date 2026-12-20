@@ -40,7 +40,7 @@ backlog.
 
 ## Ordem de entrega
 
-- 347: renomear `ai-workspace` para `forced-harness` na config e na cópia instalada.
+- 347: renomear `forced-harness` para `forced-harness` na config e na cópia instalada.
 - 487: entregar a TUI e o despacho de subagentes por ACP.
 - 488: tirar o `HARNESS.md` da projeção e da instalação (feito; a cópia instalada guarda só
   `enforced.yaml` e `source.json`).
