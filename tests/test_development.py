@@ -63,6 +63,8 @@ class DevelopmentStandard(unittest.TestCase):
             "arch/teach.txt",
             "arch/vm.txt",
             "pins/circuitpython.txt",
+            "pins/lab-images.txt",
+            "arch/lab.txt",
             "pins/mitre-attack.txt",
             "pins/ohmyzsh.txt",
             "pins/quickget.txt",
