@@ -259,7 +259,7 @@ class RealCommandsTest(unittest.TestCase):
                                                  "decisions",
                                                  "completion",
                                                  "vm", "emulation", "web-helper",
-                                                 "waydroid-helper", "pii-scan", "secrets", "publish", "logo"})
+                                                 "waydroid-helper", "pii-scan", "secrets", "publish", "logo", "lab"})
         cli = "tools/desktop/redemoinho-cli/"
         self.assertEqual(data["extensions"], [*(cli + name for name in (
             "3d", "teach", "deploy", "vars", "theme", "crossing",
