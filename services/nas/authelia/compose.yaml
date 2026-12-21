@@ -1,0 +1,81 @@
+# SSO da casa no NAS (arch-328): Authelia e o Redis da sessão dele. Um serviço por container.
+#
+# Acesso: o Authelia escuta só no IP do NAS na tailnet (TAILNET_IP_NAS:9092), nunca em 0.0.0.0. Quem chama:
+#   - o Caddy do NAS (forward_auth, `authelia.upstream` em ansible/files/desktop/services.yaml);
+#   - o Caddy da VPS, que só repassa o auth.<dominio> público pela tailnet (sec-208; grant tag:proxy ->
+#     tag:homenas tcp:9092 na policy do Headscale). Nenhuma porta do NAS fica aberta para a internet.
+# O 9091 do NAS já é do RPC do Transmission (127.0.0.1); por isso o Authelia usa 9092.
+# Rede do host: o bind no IP da tailnet precisa do sysctl ip_nonlocal_bind (system_files do manifesto) para
+# subir antes do tailscaled no boot. O Redis escuta só em 127.0.0.1:6379 (redis.conf) e exige senha.
+#
+# Config: configuration.yml desta pasta, com os fragmentos das extensões fundidos pelo deploy do NAS
+# (role `nas`, tasks/sso.yml) em ~/.config/authelia/configuration.yml. Segredos gerados no próprio NAS pelo
+# deploy, em ~/.config/authelia/secrets/ (0700, dono 954), montados em /secrets:
+#   authelia_* (sessão, storage, reset, hmac, JWK, senha do Redis), <cliente>_oidc_client_secret_digest
+#   (o texto puro de cada cliente fica em ~/.config/oidc-clients/, só no NAS) e o digest do Headscale, que
+#   o deploy do NAS lê da VPS (só o digest: o segredo do Headscale mora na VPS, sec-208).
+# Dados: $APPS_ROOT/authelia (users.yml do cofre, db.sqlite3 e notificações; dono 954:944), no backup da
+# unit nas-backup (bin/backup-authelia.sh). $APPS_ROOT/authelia-redis: AOF da sessão, descartável, fora do backup.
+# Imagens com tag exata (README.md da raiz).
+
+name: authelia
+
+services:
+  authelia:
+    image: authelia/authelia:4.39.28
+    restart: unless-stopped
+    network_mode: host
+    # uid 954 (dono dos dados e dos segredos, conta própria do Authelia) e grupo media 944 (regra do NAS).
+    # Sem root, o entrypoint da imagem roda o authelia direto (sem o chown de /config).
+    user: "954:944"
+    command: ["--config", "/config/configuration.yml"]
+    environment:
+      TZ: "America/Sao_Paulo"
+      X_AUTHELIA_CONFIG_FILTERS: template
+      # Mesmo valor de server.address em configuration.yml: só o IP da tailnet do NAS.
+      AUTHELIA_SERVER_ADDRESS: "tcp://${TAILNET_IP_NAS:?defina TAILNET_IP_NAS (instance/redemoinho.yaml)}:9092/"
+      # A config e os fragmentos das extensões leem o domínio por {{ env "VPN_DOMAIN" }}.
+      VPN_DOMAIN: "${DOMAIN:?defina DOMAIN (instance/redemoinho.yaml)}"
+    volumes:
+      - ${HOME}/.config/authelia/configuration.yml:/config/configuration.yml:ro
+      - ./assets:/config/assets:ro
+      - ${HOME}/.config/authelia/secrets:/secrets:ro
+      - ${APPS_ROOT:?defina APPS_ROOT (instance/redemoinho.yaml)}/authelia:/data
+    depends_on:
+      # A sessão vive no Redis: sem ele o portal sobe mas o login não persiste.
+      redis:
+        condition: service_healthy
+    # O authelia grava o host e a porta do server.address em /app/.healthcheck.env ao subir; o script
+    # da imagem consulta /api/health nesse endereço.
+    healthcheck:
+      test: ["CMD", "/app/healthcheck.sh"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+    mem_limit: 256m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  # Redis da sessão do Authelia: o login sobrevive ao reinício do Authelia e do NAS. Mesma config da VPS
+  # antiga (redis.conf desta pasta): só loopback, AOF everysec, noeviction. A senha vem do snippet
+  # `requirepass` que o deploy deriva da senha do Authelia (0444: o redis-server roda como `redis`).
+  redis:
+    image: redis:8.12.0-alpine
+    restart: unless-stopped
+    network_mode: host
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf:ro
+      - ${HOME}/.config/authelia/secrets/redis_requirepass.conf:/run/secrets/redis_requirepass.conf:ro
+      - ${APPS_ROOT}/authelia-redis:/data
+    mem_limit: 128m
+    security_opt: [no-new-privileges:true]
+    # A senha não vai em argv: o `REDISCLI_AUTH` vem do snippet por substituição de comando.
+    # `$$` é o escape do Compose para o `$` do shell do healthcheck.
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$(sed -n 's/^requirepass //p' /run/secrets/redis_requirepass.conf) redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s

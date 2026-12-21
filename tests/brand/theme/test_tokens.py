@@ -23,11 +23,11 @@ DIST_ANDROID = ROOT / "brand/dist/android"
 APP_MAIN = ROOT / "apps/redemoinho/android/src/stream/redemoinho/app/MainActivity.java"
 APP_SRC = ROOT / "apps/redemoinho/android/src"
 APP_BUILDS = (ROOT / "apps/redemoinho/build.py",)
-CSS = ROOT / "ansible/files/vps/host/apps/static/app.css"
+CSS = ROOT / "services/nas/apps/static/app.css"
 CSS_TEXT = CSS.read_text(encoding="utf-8")
-APP_JS = ROOT / "ansible/files/vps/host/apps/static/app.js"
-INDEX = ROOT / "ansible/files/vps/host/apps/static/index.html"
-MANIFEST = ROOT / "ansible/files/vps/host/apps/static/manifest.webmanifest"
+APP_JS = ROOT / "services/nas/apps/static/app.js"
+INDEX = ROOT / "services/nas/apps/static/index.html"
+MANIFEST = ROOT / "services/nas/apps/static/manifest.webmanifest"
 
 # Cor de tema (ARGB opaco) e valores de desenho soltos que o artefato já entrega.
 COLOR_LITERAL = re.compile(r"0x[fF]{2}[0-9A-Fa-f]{6}\b|#[0-9A-Fa-f]{6}\b")

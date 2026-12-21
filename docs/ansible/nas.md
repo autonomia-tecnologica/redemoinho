@@ -54,8 +54,8 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
   `instance/redemoinho.yaml` e escreve `~/.config/<stack>/site.env` (0600) sempre atualizado. O `.env`
   do host (que pode guardar segredo, como a senha do banco de um serviço) nunca é sobrescrito: quando
   existe, entra depois do `site.env` no `--env-file` e vence no mesmo nome. `env_file:` do manifesto
-  continua aceito como terceira fonte. Segredo de verdade vem do cofre (sops) ou do próprio host;
-  nunca do repo público. O role confere, antes do `up -d`, variável vazia do compose e volume
+  continua aceito como terceira fonte. Segredo de verdade vem do cofre (sops), do próprio host ou,
+  se é efêmero e nasce na VPS, da VPS (abaixo); nunca do repo público. O role confere, antes do `up -d`, variável vazia do compose e volume
   montado na própria árvore.
 - **`--check`/`--diff`:** `--check` não escreve; sem artefato publicado ele avisa e encerra o host.
 - **O deploy converge ou falha dizendo onde:** cada stack é aplicada isolada (`guarded.yml`): uma que quebra
@@ -551,21 +551,24 @@ stacks de mídia moram no repo extras (`extras/media/services/`) e são document
 `extras/media/docs/nas.md`; o manifesto do núcleo não cita aplicação de mídia.
 
 **O repo é o estado.** Todo deploy sobrescreve a configuração do servidor; lá só persistem os dados.
-O `~/.config/<stack>/.env` é gerado (segredo vem do cofre, por `stack_secrets` na instância), o
-anterior fica ao lado com data no nome, e `/etc/redemoinho/backup.env` alimenta o backup. Passos de
+O `~/.config/<stack>/.env` é gerado (segredo que a pessoa precisa ter vem do cofre, por `stack_secrets`
+na instância; segredo efêmero, como o client OIDC, nasce no próprio NAS, por `nas_oidc_clients` do role e a
+seção `oidc_clients` do manifesto, sem cofre), o anterior fica ao lado com data no nome, e `/etc/redemoinho/backup.env` alimenta o backup. Passos de
 `echo >> .env` nos docs de serviço não valem mais. Exceção: os stacks em `stack_keep_env`.
 
 Os containers e os projetos Compose em execução:
 
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
 |---|---|---|---|
+| `authelia` | `services/nas/authelia/compose.yaml`, `configuration.yml`, `redis.conf`, `assets/` | `~admin/.config/authelia/secrets/` (dono 954, `0700`; gerados no NAS) e `users.yml` do cofre | SSO da casa (arch-328): Authelia `4.39.28` em `<IP-tailnet-NAS>:9092` (o 9091 é do Transmission) e o Redis da sessão `redis:8.12.0-alpine` em `127.0.0.1:6379`. Dados em `~/Apps/authelia` (dono 954:944); backup em `services/nas/backup/bin/backup-authelia.sh`. Ver "SSO no NAS". |
+| `apps` | `services/nas/apps/compose.yaml`, `Dockerfile`, `app.py`, `static/` | nenhum | Página `apps.` (imagem local `infra/apps:0.5.0`, `127.0.0.1:8700`, uid 10001, só leitura). Login `authelia` (admins e guests); o app lê o `Remote-Groups`. `apps.json` e ícones das extensões em `~/Apps/apps`, postos pelo deploy. |
 | `caddy` | `services/nas/caddy/compose.yaml`, `Dockerfile` | `~admin/.config/caddy/.env` | Site em `~admin/.config/caddy/site/`: `desktop-nas.caddy`, `admin-ips.caddy`, `redemoinho-ca.pem`. O Caddyfile é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py` (`caddy-sync --node nas`); a CA do Redemoinho vem do role `api` e não é espelhada; o certificado do servidor é o curinga do Caddy. |
 | `api` | `/srv/redemoinho-api/compose.yaml`, `Dockerfile` e `backend/` (do role `api`) | `/srv/redemoinho-api/etc/upstream.env` (`0440`) | API do Redemoinho no loopback `127.0.0.1:8711`; o Caddy do NAS termina o mTLS e repassa o certificado. Dados em `/srv/redemoinho-api/data`; CA e revogação em `/srv/redemoinho-api/certs`. |
 | `languagetool` (projeto Compose `infra-languagetool`) | `services/nas/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
 | `netmap` | `services/nas/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`, sem rota no Caddy desde o item 475; o mapa vira tela do Redemoinho. A página é gerada por `services/nas/netmap/build.py` a partir dos YAMLs. |
 | `radicale` | `services/nas/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
 | `lute` | `services/nas/lute/compose.yaml`, `Dockerfile`, `config.yml` | nenhum | Lute v3 (leitura de idiomas), imagem `infra/lute:3.10.3`, porta `127.0.0.1:5001`, rota `lute.<dominio>` (`exposure: admin`, authelia). Desligado por padrão: sobe se `SERVICES_ENABLED` o listar; backup em `services/nas/backup/bin/backup-lute.sh`. |
-| `vaultwarden` | `services/nas/vaultwarden/compose.yaml`, `README.md` | nenhum (sem `.env`: sem `ADMIN_TOKEN`) | Cofre de senhas. Imagem `vaultwarden/server:1.37.5`. Dados em `~/Apps/vaultwarden`; backup em `services/nas/backup/bin/backup-vaultwarden.sh`. |
+| `vaultwarden` | `services/nas/vaultwarden/compose.yaml`, `env.example` | `SSO_CLIENT_SECRET` no `.env` gerado (nasce no NAS, `nas_oidc_clients`; sem cofre); sem `ADMIN_TOKEN` | Cofre de senhas, SSO pelo OIDC do Authelia com o login próprio como reserva (`docs/services/vaultwarden.md`). Imagem `vaultwarden/server:1.37.5`. Dados em `~/Apps/vaultwarden`; backup em `services/nas/backup/bin/backup-vaultwarden.sh`. |
 | `adguard` | `services/nas/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `~/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa. Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; Redemoinho `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard.md`. |
 | `ntfy` | `services/nas/ntfy/compose.yaml`, `server.yml`, `README.md` | tokens por consumidor dentro do ntfy, `0600`; sem `NTFY_AUTHZ` no Caddy | Push da casa. Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia); dados em `~/Apps/ntfy`. |
 | `uptime-kuma` | `services/nas/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~admin/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé". Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia). Dados em `~/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma.md`. |
@@ -590,6 +593,66 @@ esse arquivo e rodar `redemoinho deploy nas` (gera outra, regrava os derivados e
 tirar a entrada de `credentials` e apagar os três arquivos à mão; o deploy não apaga credencial.
 Em `--check` nada é gerado. O `caddy-sync.sh` (`gates.py install`) só escreve o Caddyfile e o
 `admin-ips.caddy` no `site/`; não apaga a pasta `creds/`.
+
+## Cliente OIDC do Authelia (`nas_oidc_clients`)
+
+Segredo efêmero de um app que loga pelo OIDC do Authelia (Vaultwarden, Radarr, Immich) nasce no NAS e só mora
+aqui (sec-208). O role (`tasks/oidc_clients.yml`, antes das stacks) gera `~admin/.config/oidc-clients/<name>`
+(pasta `0700`, arquivo `0600`, 32 bytes em hex), só se faltar, e escreve `<env>=<valor>` no `.env` do `stack`
+declarado. O stack `authelia` (tasks/sso.yml) deriva o digest pbkdf2-sha512 para `~/.config/authelia/secrets/<digest>`
+(só se faltar ou não conferir, `ansible/roles/secrets/files/authelia_digest.py`); o Authelia lê só o digest.
+Declaração: `nas_oidc_clients_core` no role (`vaultwarden`) somado à seção `oidc_clients` do manifesto (o
+fragmento `extras/media/deploy/nas.yaml` traz `radarr` e `immich`): `{name, digest, stack, env}` ou, para o app
+que lê a config de um arquivo, `{name, digest, stack, file: {repo, template, dest, restart}}`. Com `file`, o
+`stack.yml` inclui `tasks/oidc_files.yml` antes do `.env` e do `up -d`: renderiza o template do repo (no
+controlador, com `oidc_secret` e `nas_values`) em `~/<dest>` (`0600`, pasta `0700`, dono o usuário do deploy),
+só reescreve se mudou e, se mudou, reinicia só os serviços de `restart`. Sem segredo válido o stack para ali e o
+arquivo anterior fica. É assim que o Immich recebe o `immich.json` (`extras/media/services/immich/immich.json.j2`,
+`restart: [immich-server]`); a recuperação de emergência (senha local) está no README do Immich.
+
+Perdeu ou quer trocar: apagar o arquivo e rodar `redemoinho deploy nas` (regera, refaz o digest, reinicia o
+Authelia e o stack que lê). O valor nunca passa pela VPS nem pelo cofre, nem vai para log ou `--diff`.
+
+## SSO no NAS (Authelia e Redis da sessão)
+
+O Authelia mora no NAS (arch-328): o Caddy do NAS faz `forward_auth` local (`<IP-tailnet-NAS>:9092`) e o Caddy
+da VPS só repassa o `auth.<dominio>` público pela tailnet (sec-208; a policy deixa `tag:proxy` alcançar só o
+9092 do NAS). O stack `authelia` (tasks/sso.yml, antes do `up -d`; falha só derruba este stack):
+
+**Firewall da 9092** (`ansible/files/nas/etc/nftables.conf`, tabela `inet nas`): a ACL do Headscale não é a
+única barreira. Antes das regras que aceitam tudo da `tailscale0`, da `docker0` e das `br-*`, a 9092 aceita só
+`ip saddr $vps_tailnet_ip` na `tailscale0` (o `VPS_TAILNET_IP` do `redemoinho.yaml`, gravado pelo role em
+`/etc/nftables-lan.nft`; só IPv4 passa no assert, para nenhum valor injetar regra) e o loopback (o Caddy do NAS,
+`network_mode: host`, chega ao próprio IP da tailnet pelo `lo`). O resto cai: outro nó da tailnet, todo IPv6
+(inclusive `fd7a::/48`; o Authelia escuta só no IPv4 da tailnet e o relay da VPS usa esse IPv4), a LAN e os
+containers das bridges. O Authelia roda em host network e sem `ports:`: o Docker não publica a 9092, então não
+há DNAT nem FORWARD que contorne a cadeia `input` (o teste `tests/ansible/test_nas_firewall.py` reprova se o
+compose mudar isso e carrega o ruleset num laboratório `unshare -rn`).
+
+| caminho no NAS | dono e modo | o que é |
+|---|---|---|
+| `~admin/.config/authelia/secrets/` | `954:944`, pasta `0700`, arquivos `0400` | `authelia_session_secret`, `authelia_storage_key`, `authelia_reset_jwt_secret`, `authelia_oidc_hmac_secret`, `authelia_redis_password` (hex) e `authelia_oidc_jwk.pem` (RSA 4096), gerados só se faltarem; os digests dos clientes OIDC; o digest do Headscale (lido da VPS) |
+| `~admin/.config/authelia/secrets/redis_requirepass.conf` | `954:944`, `0444` | `requirepass <senha>`, derivado de `authelia_redis_password`; montado sozinho no Redis (o `redis-server` roda como `redis`) |
+| `~admin/.config/authelia/configuration.yml` | `admin`, `0644` | a config do repo com os fragmentos das extensões (`nas_sso_authelia_fragments`) fundidos no controlador (`merge_extras.py`); sem segredo |
+| `~/Apps/authelia/` | `954:944` | `users.yml` (do cofre, `vpn_authelia_users_yml`, `0600`), `db.sqlite3` e `notifications.txt` |
+| `~/Apps/authelia-redis/` | do `redis` da imagem | AOF da sessão; descartável, fora do backup |
+
+Mudou algo disso, o stack reinicia antes do `up -d`. Só um arquivo vem da VPS: o digest do Headscale
+(`/etc/infra/secrets/headscale/headscale_oidc_client_secret_digest`), conferido no formato `$pbkdf2-sha512$...`;
+o segredo em claro do Headscale fica na VPS (é onde ele mora). Sem a VPS e com o digest já aqui, segue com ele.
+
+**Migração única** (`nas_sso_migrate_from_vps: true`): sem `db.sqlite3` no NAS, o deploy lê da VPS o banco (snapshot
+pela API de backup do sqlite num arquivo `0600` em `/run`, apagado depois), as notificações e os três segredos que o
+banco precisa (`authelia_storage_key`, que cifra o banco; `authelia_oidc_hmac_secret` e a JWK, dos tokens OIDC).
+Grava os segredos primeiro (sem sobrescrever) e o banco por último, depois do `integrity_check`. O banco guarda o
+`sub` OIDC de cada pessoa: um banco novo quebraria os vínculos do Headscale, do Vaultwarden e do Immich, então
+VPS inacessível na primeira rodada é falha (nunca sobe vazio). Nada é apagado na VPS (isso é
+`redemoinho deploy vps --tags vps_sso_purge`). A sessão não migra: cada pessoa loga uma vez de novo. Casa nova,
+sem SSO antigo: a VPS sem o banco vira instalação limpa (ou `nas_sso_migrate_from_vps: false` nos host_vars).
+
+A página `apps` (tasks/apps.yml) recebe o `apps.json` do render do catálogo, feito no controlador com os valores
+da casa e os argumentos do `redemoinho deploy nas` (`nas_apps_render_args`), e os ícones das extensões
+(`nas_apps_extra_icons`, só nome em slug).
 
 ## Bind no IP da tailnet no boot
 
@@ -622,7 +685,7 @@ aponta: nada de aplicação de mídia aqui.
 - O IP vem por DHCP: `<ip-nas-lan>` está reservado no <roteador-principal>. Detalhes, cliente novo e desfazer:
   `docs/services/cups.md`.
 - Valores da casa (rede da LAN, IP do NAS, link-local do DNS, dados da impressora) não ficam no repo:
-  o role gera `/etc/nftables-lan.nft` (`LAN_NET`, `NUT_CLIENT`), `/etc/redemoinho/nas-dns-ll.env`
+  o role gera `/etc/nftables-lan.nft` (`LAN_NET`, `NUT_CLIENT`, `VPS_TAILNET_IP`), `/etc/redemoinho/nas-dns-ll.env`
   (`DNS_LL`) e `/etc/redemoinho/cups.env` (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) a partir do
   `instance/redemoinho.yaml`; os modelos são `ansible/files/nas/examples/nftables-lan.example.nft`,
   `ansible/files/nas/examples/nas-dns-ll.env.example` e `services/nas/cups/cups.env.example`. Placeholders `<...>`

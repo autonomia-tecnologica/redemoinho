@@ -120,34 +120,40 @@ class RefusalTest(PublishCase):
         self.assertEqual(self.remote_refs(), before)
 
 
-class DeclaredMainTest(PublishCase):
+class MainFlagTest(PublishCase):
+    """The principal branch goes only with --main, to any remote, with no list and no privacy check."""
+
     def setUp(self):
         super().setUp()
         self.git(self.work, "switch", "-q", "main")
         self.git(self.work, "merge", "-q", "feature")
 
-    def test_declared_url_receives_main(self):
-        self.policy(f"main_push:\n  - {self.remote}\n")
-        code, _, err = self.publish()
+    def test_main_is_refused_without_the_flag(self):
+        self.assert_refused("main")
+
+    def test_the_flag_sends_main(self):
+        code, _, err = self.publish("--main")
         self.assertEqual(code, 0, err)
         self.assertEqual(self.remote_refs()["refs/heads/main"], self.head())
 
-    def test_only_the_exact_url(self):
-        for other in (f"{self.remote}/", str(self.remote)[:-4], "https://github.com/a/b"):
-            with self.subTest(other=other):
-                self.policy(f"main_push:\n  - {other}\n")
-                self.assert_refused("main")
-
-    def test_the_list_is_the_checkout_one_not_the_published_repo_one(self):
-        (self.work / "instance").mkdir()
-        (self.work / "instance" / "publish.yaml").write_text(f"main_push:\n  - {self.remote}\n")
+    def test_no_list_in_the_instance_changes_it(self):
+        self.policy(f"hosts: []\n")
         self.assert_refused("main")
+        self.assertEqual(self.publish("--main")[0], 0)
+
+    def test_main_push_is_no_longer_a_policy_key(self):
+        self.policy(f"main_push:\n  - {self.remote}\n")
+        self.assert_refused("policy", "--main")
 
     def test_broken_or_unknown_policy_refuses(self):
-        for text in ("main_push: yes\n", "other: []\n", "main_push:\n  - a\n - b\n"):
+        for text in ("hosts: yes\n", "other: []\n", "hosts:\n  - a\n - b\n"):
             with self.subTest(text=text):
                 self.policy(text)
-                self.assert_refused("policy")
+                self.assert_refused("policy", "--main")
+
+    def test_the_flag_does_not_go_with_checks(self):
+        code, _, _ = self.publish("--checks", "--main")
+        self.assertEqual(code, 2)
 
 
 class SecretScanTest(PublishCase):

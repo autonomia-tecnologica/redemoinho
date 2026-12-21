@@ -30,8 +30,11 @@ DESKTOP = """
 domain: example.test
 desktop_tailnet_ip: 192.0.2.8
 desktop_pc: desktop
+nodes:
+  desktop: 192.0.2.8
+  nas: 192.0.2.5
 authelia:
-  upstream: 192.0.2.6:9091
+  upstream: 192.0.2.5:9092
 services:
   - name: webapp
     host: webapp
@@ -50,10 +53,6 @@ services:
 
 VPS = """
 vps_tailnet_ip: 192.0.2.6
-apps:
-  - name: apps
-    host: apps
-    port: 8700
 """
 
 PEOPLE = """
@@ -122,11 +121,11 @@ def test_non_text_description_is_rejected(tmp_path):
         _load(tmp_path, desktop=DESKTOP.replace("description: Filmes e séries", "description: [x]"))
 
 
-def test_tag_maps_to_groups_in_people_of_apps_json(tmp_path):
+def test_tag_maps_to_groups_in_the_catalog(tmp_path):
+    """A tag vira grupo na policy; o apps.json não carrega pessoas (o Remote-Groups do Authelia decide)."""
     catalog = _load(tmp_path, people=PEOPLE)
-    people_map = json.loads(render.render_apps(catalog, "2026-11-16"))["people"]
-    assert people_map["tag:homedesktop"] == ["admins"]
-    assert people_map["Fulano"] == ["admins"]
+    assert catalog["tags"]["tag:homedesktop"] == ["admins"]
+    assert "people" not in json.loads(render.render_apps(catalog, "2026-11-16"))
 
 
 def test_real_homedesktop_tag_is_admins():

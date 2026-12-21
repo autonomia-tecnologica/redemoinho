@@ -218,11 +218,12 @@ def run(ctx, host, check, tags, login_user=None, ask_become=True):
             extra = extra or {}
             extra["stacks_render_args"] = render_args
             extra["vps_services_enabled"] = list(enabled)
-        icon_paths = plan.icon_dirs(root, instance)
-        if host == "vps" and icon_paths:
-            extra = extra or {}
-            extra["vps_extra_icons"] = [str(path) for path in icon_paths]
         if host == "nas":
+            # A página apps. mora no NAS (arch-328): o apps.json sai do mesmo render, e os ícones das
+            # extensões vão para a pasta de dados dela.
+            extra = extra or {}
+            extra["nas_apps_render_args"] = render_args
+            extra["nas_apps_extra_icons"] = [str(path) for path in plan.icon_dirs(root, instance)]
             manifest_path = instance / "hosts" / host / "deploy.yaml"
             merged, _ = plan.merge_host(root, instance, host, manifest_path)
             if merged is not None:

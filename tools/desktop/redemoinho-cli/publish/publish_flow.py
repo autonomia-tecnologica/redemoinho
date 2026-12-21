@@ -37,13 +37,14 @@ def parse(argv):
     parser.add_argument("--title", help=t("publish.help.title"))
     parser.add_argument("--body-file", help=t("publish.help.body_file"))
     parser.add_argument("--dry-run", action="store_true", help=t("publish.help.dry_run"))
+    parser.add_argument("--main", action="store_true", help=t("publish.help.main"))
     parser.add_argument("--checks", action="store_true", help=t("publish.help.checks"))
     parser.add_argument("--timeout", type=int, default=1800, help=t("publish.help.timeout"))
     for word in argv:
         if word.split("=", 1)[0] in FORBIDDEN or word.startswith(("+", "refs/")):
             raise Refusal("forbidden", option=word)
     options = parser.parse_args(argv)
-    if options.checks and (options.title or options.body_file or options.dry_run):
+    if options.checks and (options.title or options.body_file or options.dry_run or options.main):
         raise Refusal("usage", error="--checks")
     return options
 
@@ -135,8 +136,7 @@ class Publisher:
         source, remote = self.open_source()
         policy = load_policy(context)
         self.check_host(remote, policy)
-        declared = source.url in policy["main_push"]
-        if source.branch in ("main", "master") and not declared:
+        if source.branch in ("main", "master") and not options.main:
             raise Refusal("main", branch=source.branch)
         body = read_body(context, source, options.body_file) if options.body_file else ""
 
@@ -154,13 +154,10 @@ class Publisher:
                 repository = github.repository(api, remote) if api else {}
                 mains = {"main", "master", default, repository.get("default_branch")}
                 is_main = source.branch in mains
-                if not declared:
-                    if is_main:
-                        raise Refusal("main", branch=source.branch)
-                    if default is None:
-                        raise Refusal("unknown_main" if heads else "empty_remote")
-                elif is_main and api and repository.get("private") is not True:
-                    raise Refusal("public_main")
+                if is_main and not options.main:
+                    raise Refusal("main", branch=source.branch)
+                if not options.main and default is None:
+                    raise Refusal("unknown_main" if heads else "empty_remote")
 
                 base = repository.get("default_branch") or default
                 if api and base:

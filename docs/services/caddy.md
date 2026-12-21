@@ -10,7 +10,9 @@ cada host é o `node` do `ansible/files/desktop/services.yaml`.
   `adguard.`) e, com `--extra-catalog`, os hosts do extras (`calibre.`, `jellyfin.`...) e do
   catálogo da instância (`visualizer.`).
 - `*.<dominio>` aponta para o NAS (`<IP-tailnet>`).
-- `vpn.`, `auth.` e `apps.` são da VPS; `api.` é do NAS e o Caddy do NAS termina o mTLS de
+- `vpn.` e `auth.` são da VPS (o `auth.` só repassa, pela tailnet, ao Authelia do NAS em `<IP-tailnet>:9092`;
+  arch-328); `apps.` é do NAS (página `apps`, atrás do Authelia); o `forward_auth` do Caddy do NAS vai ao
+  Authelia local, no mesmo IP. `api.` é do NAS e o Caddy do NAS termina o mTLS de
   aparelho antes de falar com a API em loopback.
 
 Esta pasta guarda só a imagem e o compose. A config não mora aqui:
@@ -59,7 +61,13 @@ Admin é quem tem `admins` (ou o `admin_group` declarado) como item inteiro de `
   do cliente (o `MediaBrowser …` do Jellyfin) segue intacto ao app. `fixed_responses` são respondidos
   pelo próprio Caddy antes do Authelia (no Jellyfin, o `/Users/Public` com um cartão sem senha), e
   `admin_only_paths` dão 403 a quem não é admin (as rotas de troca de senha).
-- `basic` (Calibre e *arr): `header_up Authorization {file./etc/caddy/creds/<arquivo>}` no
+- `form_body` (Prowlarr): o mesmo `request_body { set … }` no POST de `path` (`/login`), com o
+  formulário urlencoded de `/etc/caddy/creds/<admin_file>` e `Content-Type`
+  `application/x-www-form-urlencoded`, só para admin. Não há credencial de guest: o mesmo POST de quem
+  não é admin recebe 403 (por isso só vale com `exposure admin`). São duas matchers complementares
+  depois do `forward_auth`, como no `json_body`. A senha vai só do Caddy ao app; o navegador clica em
+  Login com os campos vazios e recebe o cookie de sessão do app (sem `rememberMe`: cookie de sessão).
+- `basic` (Calibre e os *arr, menos o Prowlarr): `header_up Authorization {file./etc/caddy/creds/<arquivo>}` no
   `reverse_proxy`, e o `Authorization` do cliente sai do `forward_auth` e é trocado no app. Com
   `guest_file` o admin e o guest recebem arquivos diferentes, e o `bypass_paths` recebe o do guest.
 
@@ -75,7 +83,8 @@ nada para `other` (0600 do `admin` não seria lido). O Caddy tira o `\n` final.
 |---|---|
 | `jellyfin-login-admin.json` | `{"Username":"admin","Pw":"<senha forte do admin>"}` |
 | `calibre-basic`, `calibre-basic-guest` | `Basic <base64 de usuario:senha>` (admin e guest do Calibre) |
-| `sonarr-basic`, `radarr-basic`, `prowlarr-basic`, `bazarr-basic` | `Basic <base64 de admin:senha>` |
+| `sonarr-basic`, `bazarr-basic` | `Basic <base64 de admin:senha>` |
+| `prowlarr-login-admin.form` | `username=admin&password=<senha forte do admin>` (urlencoded, sem `\n`) |
 
 ## Imagem
 

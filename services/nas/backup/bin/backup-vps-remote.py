@@ -7,14 +7,12 @@ O deploy.sh copia este arquivo para /srv/infra/backup/backup-vps-remote.py. A ch
     command="sudo -n /usr/bin/python3 -I /srv/infra/backup/backup-vps-remote.py --vpn-root /srv/vpn --secrets /etc/infra/secrets",from="192.0.2.6",restrict <chave>
 
 O backup-vps.sh do NAS lê o stdout (tar.gz) e cifra com age. Escreve um tar.gz no stdout com:
-  db/authelia.sqlite3          banco do Authelia (snapshot pela API de backup do sqlite)
-  db/headscale.sqlite          banco do Headscale (idem)
+  db/headscale.sqlite          banco do Headscale (snapshot pela API de backup do sqlite)
   keys/noise_private.key       chave Noise do Headscale
   keys/derp_server_private.key chave do DERP embutido
-  secrets/authelia_oidc_jwk.pem JWK do Authelia (assina os tokens OIDC)
-  secrets/authelia_storage_key chave que cifra o TOTP no banco do Authelia (sem ela o 2FA não abre)
-  authelia/users.yml           usuários do Authelia (hashes de senha)
   MANIFEST.sha256              sha256sum de cada arquivo acima (confere com `sha256sum -c`)
+
+O Authelia mora no NAS (arch-328) e tem backup próprio lá (backup-authelia.sh); a VPS é só gateway.
 
 Só biblioteca padrão. Não imprime conteúdo de segredo. Qualquer arquivo ausente faz o script sair
 com erro (nada parcial sai como se fosse backup: o lado do desktop descarta o resultado).
@@ -67,20 +65,16 @@ def plain_file(path: str) -> bytes:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--vpn-root", default="/srv/vpn")
+    # Sem uso desde que o Authelia saiu da VPS; segue aceito porque o comando forçado da chave o passa.
     ap.add_argument("--secrets", default="/etc/infra/secrets")
     args = ap.parse_args()
 
     vpn = args.vpn_root.rstrip("/")
-    sec = args.secrets.rstrip("/")
     files: dict[str, bytes] = {}
     with tempfile.TemporaryDirectory(prefix="vps-backup-") as tmpdir:
-        files["db/authelia.sqlite3"] = sqlite_snapshot(f"{vpn}/authelia/db.sqlite3", tmpdir)
         files["db/headscale.sqlite"] = sqlite_snapshot(f"{vpn}/headscale/db.sqlite", tmpdir)
         files["keys/noise_private.key"] = plain_file(f"{vpn}/headscale/noise_private.key")
         files["keys/derp_server_private.key"] = plain_file(f"{vpn}/headscale/derp_server_private.key")
-        files["secrets/authelia_oidc_jwk.pem"] = plain_file(f"{sec}/authelia/authelia_oidc_jwk.pem")
-        files["secrets/authelia_storage_key"] = plain_file(f"{sec}/authelia/authelia_storage_key")
-        files["authelia/users.yml"] = plain_file(f"{vpn}/authelia/users.yml")
 
     manifest = "".join(
         f"{hashlib.sha256(data).hexdigest()}  {name}\n" for name, data in sorted(files.items())

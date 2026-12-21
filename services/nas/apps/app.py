@@ -1,25 +1,25 @@
 #!/usr/bin/env python3
-"""Página de aplicações da VPN (apps.<dominio>). Só biblioteca padrão.
+"""Página de aplicações da casa (apps.<dominio>, no NAS). Só biblioteca padrão.
 
-Quem chega é identificado pelo IP da tailnet de origem: o Caddy da VPS repassa
-`header_up X-VPN-Client-IP {remote_host}` (sobrescreve o valor do cliente). O IP vira usuário
-por node-map.json (bin/node-map.sh, a partir de `headscale nodes list -o json`),
-e o usuário vira grupos por apps.json (render.py, lista `people:` do catálogo).
-Cada app tem `groups`; a pessoa vê o app se algum grupo dela estiver nele.
-IP desconhecido ou usuário sem grupo: lista vazia.
+Quem chega já passou pelo Authelia: o Caddy do NAS faz o forward_auth (login authelia do catálogo,
+sec-206 item 2), tira as cópias de Remote-* que o cliente mande e repassa o `Remote-Groups` que o
+Authelia devolveu. O app escuta só no loopback do NAS (o compose publica 127.0.0.1:8700), então só o
+Caddy fala com ele. Cada app de apps.json (render_vps.py) tem `groups`; a pessoa vê o app se algum grupo
+dela estiver nele. Sem o cabeçalho ou sem grupo conhecido: lista vazia (falha fechada).
 
 O dado é um só: /api/apps, a lista já filtrada, em JSON. O front (static/: index.html, app.js,
 app.css, sw.js, manifest e ícones) é estático e igual para todos; monta a página a partir do
 JSON. O aplicativo Redemoinho (apps/redemoinho, aba Apps) abre esse mesmo front numa WebView.
 
 Uso: app.py [--host 127.0.0.1] [--port 8700] [--data DIR]
-DIR contém apps.json e node-map.json, lidos a cada requisição.
+DIR contém apps.json (lido a cada requisição) e icons/ com os ícones das extensões (nome.svg).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -48,9 +48,9 @@ STATIC_FILES = {
 }
 # Ícones dos serviços do núcleo (brand/services/own/ e upstream/) e da interface (brand/ui/*.svg),
 # copiados para static/icons/: mapa fixo, sem caminho vindo da requisição, então `..` não alcança nada.
-# Ícones de serviços de mídia moram no repo extras (extras/media/icons/); o deploy da VPS copia
-# esse diretório para static/icons/ junto dos ícones do núcleo. Sem SVG, o front cai na letra/hue,
-# sem pedir um 404.
+# Ícones de serviços das extensões (extras/media/icons/) não entram na imagem: o deploy do NAS os copia
+# para DIR/icons/, servidos em /icons/<nome>.svg quando o núcleo não tem o mesmo nome. Sem SVG, o front
+# cai na letra/hue, sem pedir um 404.
 ICONS_DIR = STATIC_DIR / "icons"
 STATIC_FILES.update({
     f"/icons/{path.relative_to(ICONS_DIR).as_posix()}": (
@@ -59,6 +59,11 @@ STATIC_FILES.update({
     )
     for path in sorted(ICONS_DIR.rglob("*.svg"))
 })
+
+# Nome de ícone de extensão: só o slug, sem barra nem ponto, então a requisição não sai de DIR/icons.
+ICON_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,62}$")
+# Grupos que o Authelia repassa no Remote-Groups (separados por vírgula).
+GROUPS_HEADER = "Remote-Groups"
 
 # CSP: só arquivos da própria origem, nada inline nem externo.
 PAGE_CSP = (
@@ -84,12 +89,13 @@ def load_json(path: Path, default):
     return default if data is None else data
 
 
-def visible_apps(apps_doc: dict, node_map: dict, client_ip: str) -> list[dict]:
-    """Apps que o IP de origem pode ver. IP desconhecido não vê nada."""
-    user = node_map.get(client_ip)
-    if not isinstance(user, str):
-        return []
-    groups = set((apps_doc.get("people") or {}).get(user) or [])
+def header_groups(value: str | None) -> set[str]:
+    """Grupos do Remote-Groups (`admins,vpn`). Ausente ou vazio: nenhum."""
+    return {group.strip() for group in (value or "").split(",") if group.strip()}
+
+
+def visible_apps(apps_doc: dict, groups: set[str]) -> list[dict]:
+    """Apps que os grupos da pessoa podem ver. Sem grupo, nada."""
     if not groups:
         return []
     return [
@@ -98,18 +104,18 @@ def visible_apps(apps_doc: dict, node_map: dict, client_ip: str) -> list[dict]:
     ]
 
 
-def api_item(app: dict) -> dict:
+def api_item(app: dict, data_dir: Path | None = None) -> dict:
     """Item do /api/apps: nome de exibição, descrição (ou null), link e ícone do serviço. Sem os grupos."""
     return {
         "name": app.get("name"),
         "label": _text(app, "label") or app.get("name"),
         "description": _text(app, "description"),
         "href": app.get("href"),
-        "icon": _icon(app),
+        "icon": _icon(app, data_dir),
     }
 
 
-def _icon(app: dict) -> str | None:
+def _icon(app: dict, data_dir: Path | None = None) -> str | None:
     """Primeiro rótulo do host do link (`app.dominio` -> `app`).
 
     O host nem sempre é o slug do serviço (ex.: `vault` no catálogo é `vaultwarden`): se não houver
@@ -123,13 +129,23 @@ def _icon(app: dict) -> str | None:
     if not host:
         return None
     label = host.split(".", 1)[0]
-    if f"/icons/{label}.svg" in STATIC_FILES:
-        return label
     name = app.get("name")
-    if isinstance(name, str) and f"/icons/{name}.svg" in STATIC_FILES:
-        return name
+    for candidate in (label, name):
+        if isinstance(candidate, str) and f"/icons/{candidate}.svg" in STATIC_FILES:
+            return candidate
+    for candidate in (label, name):
+        if extension_icon(data_dir, candidate) is not None:
+            return candidate
     # Sem SVG próprio: o front cai na letra/hue, sem pedir um 404.
     return None
+
+
+def extension_icon(data_dir: Path | None, name) -> Path | None:
+    """DIR/icons/<name>.svg de uma extensão, só com nome de slug; ausente ou fora do padrão: None."""
+    if data_dir is None or not isinstance(name, str) or not ICON_NAME.match(name):
+        return None
+    path = data_dir / "icons" / f"{name}.svg"
+    return path if path.is_file() else None
 
 
 def _text(app: dict, key: str) -> str | None:
@@ -156,24 +172,34 @@ def make_handler(data_dir: Path, static_dir: Path = STATIC_DIR):
                 self._send_api()
             elif path in STATIC_FILES:
                 self._send_static(static_dir, path)
+            elif path.startswith("/icons/") and path.endswith(".svg") and "/" not in path[len("/icons/"):]:
+                self._send_extension_icon(path[len("/icons/"):-len(".svg")])
             else:
                 self._send(404, "text/html; charset=utf-8", NOT_FOUND_PAGE.encode("utf-8"), "no-store")
 
         def _send_api(self) -> None:
-            """A lista filtrada pelo IP da tailnet, em JSON: a fonte do front (web e app Android)."""
+            """A lista filtrada pelos grupos do Authelia, em JSON: a fonte do front (web e app Android)."""
             apps_doc = read_json(data_dir / "apps.json")
-            node_map = read_json(data_dir / "node-map.json")
-            if not isinstance(apps_doc, dict) or not isinstance(node_map, dict):
+            if not isinstance(apps_doc, dict):
                 status, doc = 503, {"apps": [], "error": UNAVAILABLE_MESSAGE}
             else:
                 status = 200
-                doc = {"apps": [api_item(a) for a in visible_apps(apps_doc, node_map, self._client_ip())]}
+                groups = header_groups(self.headers.get(GROUPS_HEADER))
+                doc = {"apps": [api_item(a, data_dir) for a in visible_apps(apps_doc, groups)]}
             data = json.dumps(doc, ensure_ascii=False).encode("utf-8")
             self._send(status, "application/json; charset=utf-8", data, "no-store")
 
-        def _client_ip(self) -> str:
-            # Sem o header (acesso direto, fora do Caddy), usa o IP do socket: não é tailnet, então não vê nada.
-            return (self.headers.get("X-VPN-Client-IP") or self.client_address[0]).strip()
+        def _send_extension_icon(self, name: str) -> None:
+            path = extension_icon(data_dir, name)
+            if path is None:
+                self._send(404, "text/html; charset=utf-8", NOT_FOUND_PAGE.encode("utf-8"), "no-store")
+                return
+            try:
+                data = path.read_bytes()
+            except OSError:
+                self._send(404, "text/html; charset=utf-8", NOT_FOUND_PAGE.encode("utf-8"), "no-store")
+                return
+            self._send(200, "image/svg+xml", data, "public, max-age=86400")
 
         def _send(self, status: int, content_type: str, data: bytes, cache: str, csp: str = PAGE_CSP) -> None:
             self.send_response(status)

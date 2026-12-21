@@ -61,7 +61,7 @@ A regra mais importante do repositório. O resto deste arquivo deriva dela.
 | a definição da rede (máquinas, regras, apps, tema, configuração e firmware dos aparelhos, regras de IA) | este repositório de definição; o checkout fica em `~/Repos/redemoinho` | a sessão propõe, a pessoa decide e publica |
 | valores pessoais (IP, usuário, domínio, UUID de disco, impressora) | `instance/redemoinho.yaml`, privado | a pessoa, com `redemoinho set` e `redemoinho unset` |
 | senhas, chaves e tokens das máquinas | cofre cifrado `instance/dotfiles/secrets.enc.yaml` ([sops + age](glossary.md)); a chave que abre o cofre fica em `~/.config/sops/age/keys.txt`, fora do repo | a pessoa; `tools/desktop/redemoinho-cli/secrets/` grava cifrado |
-| login dos serviços web da casa | Authelia, na VPS (`auth.<domínio>`); a configuração está em `services/vps/edge/authelia/` e os usuários e senhas ficam no cofre | a pessoa |
+| login dos serviços web da casa | Authelia, no NAS (`auth.<domínio>`, repassado pelo Caddy da VPS); a configuração está em `services/nas/authelia/` e os usuários e senhas ficam no cofre | a pessoa |
 | senhas pessoais (sites e contas) | Vaultwarden no NAS (compatível com o Bitwarden), em `vault.<domínio>`, só pela [tailnet](glossary.md), com senha mestra e TOTP; nada disso fica no repo | a pessoa |
 | chave SSH pessoal | `~/.ssh/id_ed25519`, da pessoa; uso normal é manual | a pessoa |
 | chave SSH emergencial do agente | chave distinta em `~/.ssh/`, fora do repo; ausente dos servidores até ativação explícita e revogável por CLI | a pessoa ativa e revoga |

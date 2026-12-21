@@ -1,6 +1,7 @@
 """Tests for `proxy_login` and the antispoof of the Authelia routes (sec-206, item 590).
 
-`json_body` swaps the body of the login POST by the Authelia group; `basic` injects Authorization
+`json_body` swaps the body of the login POST by the Authelia group; `form_body` does it with an
+urlencoded form for admins only (403 for anyone else, item 596); `basic` injects Authorization
 from a file in /etc/caddy/creds. Every authelia route drops the client's Remote-* first. The
 runtime proof (two Caddy containers) is in the item; here the generated Caddyfile is checked.
 """
@@ -44,6 +45,15 @@ ARR = """  - name: arr
       type: basic
 """
 
+INDEX = """  - name: index
+    host: index
+    port: 8303
+    exposure: admin
+    proxy_login:
+      type: form_body
+      path: /login
+"""
+
 BOOKS = """  - name: books
     host: books
     port: 8302
@@ -74,8 +84,8 @@ def _load_error(tmp_path: Path, extra: str) -> str:
 
 
 def test_every_authelia_route_drops_client_remote_headers_before_anything(tmp_path):
-    text = _render(tmp_path, MEDIA + ARR)
-    for host in ("adminapp", "pwa", "media", "arr"):
+    text = _render(tmp_path, MEDIA + ARR + INDEX)
+    for host in ("adminapp", "pwa", "media", "arr", "index"):
         site = _site(text, host)
         route = site.split("route {\n", 1)[1]
         first = [line.strip() for line in route.splitlines()[:4]]
@@ -169,6 +179,37 @@ def test_custom_admin_group_and_file(tmp_path):
     assert "\\s*staff\\s*" in site and "{file./etc/caddy/creds/m.json}" in site
 
 
+# ---------------------------------------------------------------- form_body
+
+
+def _block(site: str, opener: str) -> str:
+    return site.split(opener, 1)[1].split("\n\t\t\t}\n", 1)[0]
+
+
+def test_form_body_admin_gets_file_and_others_get_403(tmp_path):
+    site = _site(_render(tmp_path, INDEX), "index")
+    admin = site.split("@index_login_admin {", 1)[1].split("}", 1)[0]
+    denied = site.split("@index_login_denied {", 1)[1].split("}", 1)[0]
+    for matcher in (admin, denied):
+        assert "method POST" in matcher and "path /login" in matcher
+    assert "\theader_regexp Remote-Groups" in admin and "not header_regexp" not in admin
+    assert "not header_regexp Remote-Groups" in denied
+    handle = _block(site, "handle @index_login_admin {")
+    assert "request_header Content-Type application/x-www-form-urlencoded" in handle
+    assert "set {file./etc/caddy/creds/index-login-admin.form}" in handle
+    assert _block(site, "handle @index_login_denied {").strip() == "respond 403"
+    assert site.count("index-login-admin.form") == 1, "the admin's form only in the admin handle"
+
+
+def test_form_body_order(tmp_path):
+    site = _site(_render(tmp_path, INDEX), "index")
+    order = ["request_header -Remote-Groups", "forward_auth 192.0.2.6:9091", "@index_login_admin {",
+             "@index_login_denied {", "handle @index_login_admin {", "handle @index_login_denied {",
+             "\t\t\treverse_proxy 127.0.0.1:8303\n\t\t}"]
+    positions = [site.index(item) for item in order]
+    assert positions == sorted(positions)
+
+
 # ---------------------------------------------------------------- basic
 
 
@@ -197,6 +238,12 @@ def test_basic_split_by_group_and_bypass_gets_guest(tmp_path):
     [
         (ARR.replace("type: basic", "type: header"), "proxy_login.type"),
         (ARR.replace("type: basic", "type: basic\n      path: /x"), "chave desconhecida"),
+        (INDEX.replace("path: /login", "path: /login\n      guest_body: {a: b}"), "chave desconhecida"),
+        (INDEX.replace("      path: /login\n", ""), "caminhos com /"),
+        (INDEX.replace("exposure: admin", "exposure: guest"), "form_body só vale com exposure admin"),
+        (INDEX.replace("path: /login", "path: /login\n      admin_file: a/b"), "admin_file"),
+        (INDEX.replace("    exposure: admin\n", "    exposure: admin\n    public_paths: [/login]\n"),
+         "caminho aberto"),
         (MEDIA.replace("      guest_body: {Username: guest, Pw: \"\"}\n", ""), "guest_body"),
         (MEDIA.replace("Username: guest", "Username: \"{path}\""), "chave, crase"),
         (MEDIA.replace("Username: guest", "Username: \"a`b\""), "chave, crase"),

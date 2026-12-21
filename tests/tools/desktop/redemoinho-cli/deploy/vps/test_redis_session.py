@@ -1,14 +1,13 @@
-"""Sessão do Authelia no Redis: compose, redis.conf, config e scripts.
+"""Sessão do Authelia no Redis, no NAS (arch-328): compose, redis.conf, config e deploy.
 
-- services/vps/edge/compose.yaml: serviço `redis` (tag exata), rede do host, AOF em `$VPN_ROOT/redis`, `mem_limit`,
-  `no-new-privileges`, conf e snippet `requirepass` montados `:ro`, healthcheck que lê a senha do
-  snippet (nunca em argv) e o Authelia esperando `service_healthy`.
-- `host/redis/redis.conf`: só loopback, AOF com `everysec`, `noeviction`, `include` do snippet
+- services/nas/authelia/compose.yaml: serviço `redis` (tag exata), rede do host, AOF em
+  `$APPS_ROOT/authelia-redis`, `mem_limit`, `no-new-privileges`, conf e snippet `requirepass` montados `:ro`,
+  healthcheck que lê a senha do snippet (nunca em argv) e o Authelia esperando `service_healthy`.
+- `services/nas/authelia/redis.conf`: só loopback, AOF com `everysec`, `noeviction`, `include` do snippet
   (nenhum valor de senha no arquivo).
-- `services/vps/edge/authelia/configuration.yml`: `session.redis` em `127.0.0.1:6379`, senha por `secret`.
-- `bootstrap.sh`: `prepare` cria as pastas, `gen` gera o raw e deriva o snippet, `up` recria o
-  Redis antes do Authelia; `config-restart.sh` reinicia o
-  Authelia quando a senha muda.
+- `services/nas/authelia/configuration.yml`: `session.redis` em `127.0.0.1:6379`, senha por `secret`.
+- role `nas` (tasks/sso.yml): gera a senha (só se faltar) e o snippet 0444; mudança reinicia o stack.
+- A VPS não tem mais Redis nem Authelia.
 - Nenhum valor de senha no repo: `requirepass` seguido de hex não aparece em arquivo nenhum.
 
 Rodar: pytest tests/tools/desktop/redemoinho-cli/deploy/vps (venv de scratch; pytest não vem no sistema).
@@ -28,11 +27,13 @@ DEPLOY = ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy"
 SCRIPTS = DEPLOY / "vps"
 VPS = ROOT / "ansible" / "files" / "vps"
 REPO = ROOT
-COMPOSE = REPO / "services" / "vps" / "edge" / "compose.yaml"
-REDIS_CONF = VPS / "host" / "redis" / "redis.conf"
-AUTHELIA_CONFIG = REPO / "services" / "vps" / "edge" / "authelia" / "configuration.yml"
+SSO = REPO / "services" / "nas" / "authelia"
+COMPOSE = SSO / "compose.yaml"
+REDIS_CONF = SSO / "redis.conf"
+AUTHELIA_CONFIG = SSO / "configuration.yml"
+SSO_TASKS = REPO / "ansible" / "roles" / "nas" / "tasks" / "sso.yml"
 BOOTSTRAP = VPS / "cloud-init" / "bootstrap.sh"
-CONFIG_RESTART = VPS / "cloud-init" / "config-restart.sh"
+EDGE = REPO / "services" / "vps" / "edge" / "compose.yaml"
 
 # `requirepass` seguido de um valor hex (o bug que este teste existe para pegar).
 LEAKED_PASSWORD = re.compile(r"requirepass[ \t]+[0-9a-fA-F]{16,}")
@@ -73,7 +74,6 @@ def test_redis_image_uses_exact_tag(redis):
 def test_redis_is_on_host_network_and_does_not_publish_ports(redis):
     assert redis["network_mode"] == "host"
     assert "ports" not in redis
-    assert redis["container_name"] == "redis"
 
 
 def test_redis_restarts_and_has_limits_and_no_new_privileges(redis):
@@ -84,9 +84,9 @@ def test_redis_restarts_and_has_limits_and_no_new_privileges(redis):
 
 def test_redis_mounts_conf_secret_and_data(redis):
     assert redis["volumes"] == [
-        "${MACHINE_CONFIG:?defina MACHINE_CONFIG}/redis/redis.conf:/usr/local/etc/redis/redis.conf:ro",
-        "${SECRETS_ROOT:-/etc/infra/secrets}/redis/requirepass.conf:/run/secrets/redis_requirepass.conf:ro",
-        "${VPN_ROOT:-/srv/vpn}/redis:/data",
+        "./redis.conf:/usr/local/etc/redis/redis.conf:ro",
+        "${HOME}/.config/authelia/secrets/redis_requirepass.conf:/run/secrets/redis_requirepass.conf:ro",
+        "${APPS_ROOT}/authelia-redis:/data",
     ]
 
 
@@ -150,39 +150,30 @@ def test_authelia_session_uses_redis_with_secret_password():
     assert "redis" in session
 
 
-# ---------- scripts ----------
+# ---------- deploy (role nas) ----------
 
 
-def test_gen_creates_raw_and_derives_the_requirepass_snippet():
-    body = _func_body(BOOTSTRAP.read_text(encoding="utf-8"), "gen() {")
-    assert "$SECRETS/authelia/authelia_redis_password" in body
-    assert "$SECRETS/redis/requirepass.conf" in body
-    assert "openssl rand -hex 32" in body
-    assert "printf 'requirepass '" in body
-    # O snippet é achatado (sem quebra de linha do raw) e volta a 0444 para o usuário `redis`.
-    assert "tr -d '\\n'" in body
-    assert 'chmod 0444 "$SECRETS/redis/requirepass.conf"' in body
+def test_deploy_generates_the_password_once_and_derives_the_snippet():
+    tasks = yaml.safe_load(SSO_TASKS.read_text(encoding="utf-8"))
+    gen = next(t for t in tasks if t["name"].startswith("SSO: segredos do Authelia"))
+    assert "authelia_redis_password" in gen["loop"]
+    assert "openssl rand -hex 32" in gen["ansible.builtin.shell"]["cmd"]
+    assert gen["ansible.builtin.shell"]["creates"].endswith("/{{ item }}")
+    assert gen["no_log"] is True
+    snippet = next(t for t in tasks if t["name"] == "SSO: snippet requirepass do Redis")
+    copy = snippet["ansible.builtin.copy"]
+    assert copy["content"].startswith("requirepass {{ nas_sso_redis_pw.content | b64decode | trim }}")
+    # 0444: o redis-server roda como `redis` na imagem e o arquivo é montado sozinho.
+    assert copy["mode"] == "0444" and snippet["no_log"] is True
+    restart = next(t for t in tasks if t["name"] == "SSO: reinicia o Authelia se algo mudou")
+    assert "nas_sso_redis_snippet is changed" in restart["when"]
 
 
-def test_prepare_creates_redis_directories():
-    body = _func_body(BOOTSTRAP.read_text(encoding="utf-8"), "prepare() {")
-    assert '"$SECRETS/redis"' in body
-    assert "redis" in body.split("install -d -m0755 \"$VPN_ROOT\"/{", 1)[1].split("}", 1)[0]
-
-
-def test_up_recreates_redis_before_authelia():
-    body = _func_body(BOOTSTRAP.read_text(encoding="utf-8"), "up() {")
-    redis_up = body.index("--force-recreate redis")
-    authelia_up = body.index("up -d --build authelia")
-    assert redis_up < authelia_up
-    assert "up -d --force-recreate redis" in body
-
-
-
-def test_config_restart_tracks_the_redis_password():
-    text = CONFIG_RESTART.read_text(encoding="utf-8")
-    authelia = text.split("    authelia)", 1)[1].split(";;", 1)[0]
-    assert '"$SECRETS/authelia/authelia_redis_password"' in authelia
+def test_the_vps_has_no_redis_anymore():
+    edge = yaml.safe_load(EDGE.read_text(encoding="utf-8"))["services"]
+    assert "redis" not in edge and "authelia" not in edge
+    boot = BOOTSTRAP.read_text(encoding="utf-8")
+    assert "redis" not in boot and "requirepass" not in boot
 
 
 # ---------- segredo fora do repo ----------
@@ -212,9 +203,9 @@ def test_no_redis_password_value_in_the_repo():
 
 
 def test_docs_point_to_the_same_secret_files():
-    host_readme = (REPO / "docs" / "ansible" / "vps" / "host.md").read_text(encoding="utf-8")
-    assert "authelia_redis_password" in host_readme
-    assert "redis/requirepass.conf" in host_readme
+    nas_readme = (REPO / "docs" / "ansible" / "nas.md").read_text(encoding="utf-8")
+    assert "authelia_redis_password" in nas_readme
+    assert "redis_requirepass.conf" in nas_readme
     backup_readme = (REPO / "docs" / "services" / "backup.md").read_text(encoding="utf-8")
     assert "Redis da sessão do Authelia" in backup_readme
     assert "regera a senha" in backup_readme

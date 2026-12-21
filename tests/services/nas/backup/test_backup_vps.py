@@ -29,14 +29,11 @@ REMOTE = BACKUP_ROOT / "bin" / "backup-vps-remote.py"
 RECIPIENT_FILE = BACKUP_ROOT / "vps-age-recipient.txt"
 SOPS_CFG = REPO / "dotfiles" / ".sops.yaml"
 
+# O Authelia saiu da VPS (arch-328): o backup dela é só o do Headscale; o do Authelia é backup-authelia.sh.
 NAMES = {
-    "db/authelia.sqlite3",
     "db/headscale.sqlite",
     "keys/noise_private.key",
     "keys/derp_server_private.key",
-    "secrets/authelia_oidc_jwk.pem",
-    "secrets/authelia_storage_key",
-    "authelia/users.yml",
     "MANIFEST.sha256",
 }
 
@@ -71,10 +68,9 @@ def vpn_tree(tmp_path: Path) -> dict[str, Path]:
     """Árvore falsa de /srv/vpn e /etc/infra/secrets, com bancos sqlite de verdade."""
     vpn = tmp_path / "srv-vpn"
     sec = tmp_path / "etc-secrets"
-    for d in ("authelia", "headscale"):
-        (vpn / d).mkdir(parents=True)
-    (sec / "authelia").mkdir(parents=True)
-    for db in (vpn / "authelia" / "db.sqlite3", vpn / "headscale" / "db.sqlite"):
+    (vpn / "headscale").mkdir(parents=True)
+    sec.mkdir(parents=True)
+    for db in (vpn / "headscale" / "db.sqlite",):
         con = sqlite3.connect(db)
         con.execute("create table t (v text)")
         con.execute("insert into t values ('dado-de-teste')")
@@ -82,9 +78,6 @@ def vpn_tree(tmp_path: Path) -> dict[str, Path]:
         con.close()
     (vpn / "headscale" / "noise_private.key").write_text("noise-teste\n")
     (vpn / "headscale" / "derp_server_private.key").write_text("derp-teste\n")
-    (sec / "authelia" / "authelia_oidc_jwk.pem").write_text("jwk-teste\n")
-    (sec / "authelia" / "authelia_storage_key").write_text("storage-teste\n")
-    (vpn / "authelia" / "users.yml").write_text("users: {}\n")
     return {"vpn": vpn, "sec": sec}
 
 
@@ -156,12 +149,11 @@ def test_backup_roundtrip_decifra_e_confere_manifesto(tmp_path, vpn_tree, bin_st
         assert {m.name for m in tar.getmembers()} == NAMES
         tar.extractall(dest, filter="data")
 
-    for db in ("db/authelia.sqlite3", "db/headscale.sqlite"):
+    for db in ("db/headscale.sqlite",):
         con = sqlite3.connect(dest / db)
         assert con.execute("pragma integrity_check").fetchone()[0] == "ok"
         assert con.execute("select v from t").fetchone()[0] == "dado-de-teste"
         con.close()
-    assert (dest / "secrets" / "authelia_storage_key").read_text() == "storage-teste\n"
     assert (dest / "keys" / "noise_private.key").read_text() == "noise-teste\n"
 
     for line in (dest / "MANIFEST.sha256").read_text().splitlines():
@@ -171,7 +163,7 @@ def test_backup_roundtrip_decifra_e_confere_manifesto(tmp_path, vpn_tree, bin_st
 
 def test_backup_falha_sem_arquivo_e_nao_grava_parcial(tmp_path, vpn_tree, bin_stubs):
     _, recipient = _age_keypair(tmp_path)
-    (vpn_tree["sec"] / "authelia" / "authelia_storage_key").unlink()  # some a storage key
+    (vpn_tree["vpn"] / "headscale" / "noise_private.key").unlink()  # some a chave Noise
     out_dir = tmp_path / "VPS"
     res = _run_backup(_env(bin_stubs, vpn_tree, out_dir, _recipient_file(tmp_path, recipient)))
     assert res.returncode != 0

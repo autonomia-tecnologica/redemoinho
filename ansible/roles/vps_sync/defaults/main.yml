@@ -10,13 +10,8 @@ vps_sync_kinds: [host, cloud-init]
 # Vazio = não copia; a instância aponta para o repo local.
 vps_sync_services_src: ""
 vps_sync_services_dest: "{{ vps_sync_dest | dirname | dirname | dirname }}/services/vps"
-# Fragmentos de extensão fundidos no Authelia: [{access: <access_control.yml>, clients: <oidc-clients.yml>}].
-# Sem eles o guest de mídia cai na regra curinga (admins, 2FA) e toma 403.
-vps_sync_authelia_fragments: []
-vps_sync_authelia_merge_script: ""
-vps_sync_authelia_config: edge/authelia/configuration.yml
-# Ícones das extensões (ex.: extras/media/icons) copiados para o portal.
-vps_sync_extra_icons: []
+# O Authelia (e o merge dos fragmentos das extensões) e a página apps moram no NAS (arch-328): o
+# role `nas` faz o merge e copia os ícones das extensões (tasks/sso.yml e tasks/apps.yml).
 # Caches de teste não viajam: não são artefato e mudam sem o conteúdo mudar.
 vps_sync_excludes: [__pycache__, .pytest_cache, .mypy_cache, .ruff_cache, "*.pyc"]
 # O selo guarda o sha256 do conteúdo publicado; igual = pula a transferência.

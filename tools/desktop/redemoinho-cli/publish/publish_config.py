@@ -24,7 +24,7 @@ INSTALLED = Path("/usr/local/lib/redemoinho/publish")
 CHECKOUT = INSTALLED if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[4]
 POLICY_RELATIVE = Path("instance") / "publish.yaml"
 VAULT_RELATIVE = Path("instance") / "dotfiles" / "secrets.enc.yaml"
-POLICY_KEYS = ("main_push", "hosts", "personal_credential_owners")
+POLICY_KEYS = ("hosts", "personal_credential_owners")
 
 
 class Refusal(Exception):

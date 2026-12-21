@@ -121,7 +121,7 @@ def test_shared_compose_stays_up_while_one_service_is_on():
 def test_empty_enabled_argument_turns_everything_off(tmp_path):
     render = Path(__file__).resolve().parents[6] / "tools/desktop/redemoinho-cli/deploy/desktop/render.py"
     env = {k: v for k, v in os.environ.items() if k != "REDEMOINHO_SERVICES_ENABLED"}
-    env["DNS_PROVIDER"] = "cloudflare"
+    env["DNS_PROVIDER"] = "exemplo"
     result = subprocess.run([sys.executable, str(render), str(tmp_path), "--enabled", ""],
                             env=env, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

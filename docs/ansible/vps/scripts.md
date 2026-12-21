@@ -10,41 +10,40 @@ passa ao render pelo ambiente. O render usa só biblioteca padrão e PyYAML.
 - `render_vps.py OUT_DIR [--desktop-catalog C] [--people P] [--vps V] [--domain D] [--date AAAA-MM-DD]`: valida as
   três entradas (o validador do catálogo do desktop é carregado de `../desktop/render.py`, em
   leitura) e gera em `OUT_DIR`:
-  - `internal.caddy`: o Caddy da VPS só atende `apps.` (um site, `reverse_proxy` ao app em loopback com
-    `X-VPN-Client-IP`). Os serviços não estão aqui: são do `desktop.caddy` (`../../desktop/`).
+  - Não há mais `internal.caddy`: a VPS é só gateway (arch-328) e a página `apps.` mora no NAS. Um `apps:` no
+    `vps.yaml` é erro do catálogo.
   - `policy.hujson`: policy completa do Headscale (grupos de `people.yaml`, `tagOwners`, grants e bloco `tests`).
-    Grants: admins para tudo; guest para `tag:homedesktop` e `tag:homenas` em 443 (serviços do desktop e do
-    NAS) e para `tag:proxy` em 443 (`apps`); `tag:homedesktop` para `tag:proxy` em 443 e 9091 (Authelia,
-    forward_auth do desktop); `tag:homenas` para `tag:proxy` em 443, 9091 e 22 (backup da VPS); `tag:homedesktop` para
-    `tag:homenas` em 443 e 22. Não há grant de `tag:proxy` para nenhuma das duas tags. Sem 80. JSON estrito, para o `jq`. A
+    Grants: admins para tudo; guest para `tag:homenas` e `tag:proxy` em 443 (e `tag:homedesktop`, se o desktop servir
+    rota); `tag:proxy` para `tag:homenas` só na porta do Authelia (o `authelia.upstream`, 9092: o repasse do
+    `auth.`, sec-208); `tag:homedesktop` e `tag:homenas` para `tag:proxy` em 443 e 22; `tag:homedesktop` para
+    `tag:homenas` em 443, 22 e 22000. Nada de `tag:proxy` para `tag:homedesktop`. Sem 80. JSON estrito, para o `jq`. A
     cópia versionada em `../host/headscale/` tem de ser igual; o teste `test_committed_policy_matches_render`
     confere. O deploy envia uma versão **sem** `tests` no primeiro deploy (ver "Deploy").
   - `grants.hujson`: só o fragmento de grupos e grants fora do admin.
   - `extra-records.json`: um A por host. Serviço -> IP do nó dele em `nodes` (`desktop` = `<IP-tailnet>`; `node` padrão
-    desktop); apps da VPS ->
-    `vps_tailnet_ip` (`<IP-tailnet>`). Os nomes `vpn.`, `auth.` e o curinga `*` ficam fora (DNS à mão).
-  - `apps.json`: apps (com `label` e `description` do catálogo, quando existem) e `people` (grupos) lidos
-    pelo `../host/apps/app.py`. As tags de `tags:` entram em `people` como chaves `tag:...`, que o
-    `node-map.sh` usa para pôr nós tagueados nos grupos.
+    desktop). Os nomes `vpn.`, `auth.` e o curinga `*` ficam fora (DNS à mão).
+  - `apps.json`: apps (com `label`, `description` e `groups` do catálogo) lidos por `services/nas/apps/app.py`, que
+    filtra pelo `Remote-Groups` do Authelia. O `redemoinho deploy nas` (tasks/apps.yml) roda este render e usa só essa
+    saída.
 - O lint de portas (todo `compose.yaml` e `*.service` de `services/<local>/<stack>` e `ansible/files/<host>` contra o catálogo) é do desktop:
   `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint`.
 - `tests/` (em `tests/tools/desktop/redemoinho-cli/deploy/vps/`):
-  - `test_render_vps.py`: entradas (pessoas, tags, IP da VPS, apps), saídas (internal.caddy, policy, grants,
+  - `test_render_vps.py`: entradas (pessoas, tags, IP da VPS, apps), saídas (policy, grants, config.yaml,
     extra-records, apps.json) e a policy versionada. O `desktop.caddy` e o lint são testados em
     `tests/tools/desktop/redemoinho-cli/deploy/desktop/`.
   - `test_host_drift.py`: Authelia, Caddy e Headscale escritos à mão batem com o catálogo. Inclui a regra
     curinga one_factor de `group:admins` (só `exposure admin` com `login authelia`; `oidc` fica de fora) e os clientes OIDC do
     núcleo. Os clientes e regras de mídia ficam no fragmento do repo extras.
   - `test_render_display.py`: label/description no apps.json, fallback para `name`, validação de `tags:`.
-  - `test_host_bin.py`: node-map com tag (desktop -> admins), com headscale falso e `--dry-run`. O gate de IP de
+  - `test_host_bin.py`: a guarda `headscale-oidc.sh` (reinicia só com OIDC desligado e emissor no ar), com `curl` e
+    `docker` falsos. O gate de IP de
     admin (`admin-ips.caddy`) é do desktop e está testado em `../../desktop/scripts/tests/test_gates.py`.
   - `test_config_restart.py`: reinício por mudança de config (`../cloud-init/config-restart.sh`), sem VPS:
     diretórios temporários, `docker` e `curl` falsos. Confere hash por conteúdo, reinício só do que mudou,
     primeira vez, registro só depois de saudável, caddy nunca reiniciado e segredo fora da saída.
-  - `test_redis_session.py`: sessão do Authelia no Redis: serviço `redis` no compose (tag
-    exata, rede do host, limites, healthcheck sem senha em argv), `redis/redis.conf` (só loopback,
-    AOF, `noeviction`), `session.redis` do Authelia, `gen`/`prepare`/`up` do `bootstrap.sh` e
-    varredura de `requirepass` com valor no repo.
+  - `test_redis_session.py`: sessão do Authelia no Redis do NAS: serviço `redis` no compose do NAS (tag
+    exata, rede do host, limites, healthcheck sem senha em argv), `redis.conf` (só loopback,
+    AOF, `noeviction`), `session.redis` do Authelia, a VPS sem Redis e varredura de `requirepass` com valor no repo.
   - `test_firewall.py`: ruleset (sem `?*`, sem meter `ct count`, `ssh.nft` dentro da chain), ordem do
     reversor e da confirmação no `bootstrap.sh`, e o ruleset carregado de verdade num
     netns de usuário (ver "Firewall").
@@ -52,24 +51,24 @@ passa ao render pelo ambiente. O render usa só biblioteca padrão e PyYAML.
     `tailscale0`). Só roda dentro de `unshare -rn`; sem userns os testes de laboratório são pulados.
   - Rodar: `pytest tests/tools/desktop/redemoinho-cli/deploy/vps` (pytest não vem no sistema; use um venv).
 
-Na VPS, `../host/bin/node-map.sh` (mapa IP -> user para o app) roda a cada minuto pelo `infra-sync.timer`
-(`../cloud-init/units/`). Os gates de IP não são mais da VPS: o `admin-ips.caddy` é gerado no
+Na VPS, `../host/bin/headscale-oidc.sh` (guarda do OIDC do Headscale) roda a cada minuto pelo
+`headscale-oidc.timer` (role `vps_host`; o `bootstrap.sh prepare` também a instala). Os gates de IP não são mais da VPS: o `admin-ips.caddy` é gerado no
 desktop por `tools/desktop/redemoinho-cli/deploy/desktop/gates.py`.
 
 Exposição do catálogo do desktop: `admin` (Authelia ou OIDC do próprio app, + gate de IP de admin), `guest`
 (sem gate de IP; a ACL da tailnet decide: guest e admins; serviço guest com login authelia tem regra one_factor para admins e guest, no núcleo ou no fragmento de mídia),
-`local` (sem rota, sem grant). Os `apps` (VPS) têm rota no Caddy da VPS e não têm grant de porta.
+`local` (sem rota, sem grant). A VPS não tem mais `apps` (arch-328).
 
 ## Guest
 
 - `../host/bin/guest-add.sh NOME [--grupos guest] [--nome ...] [--email ...]`: no desktop. Cria o
   usuário no Authelia (dentro de `vpn_authelia_users_yml`, sops, por pipe, grupo `vpn`), registra em `people:` (`../people.yaml`)
   e regenera `host/headscale/policy.hujson`. A senha sai uma vez, no terminal. Depois:
-  `redemoinho deploy vps` (o `up` reinicia o Authelia sozinho, porque o `users.yml` mudou; sem
-  `docker restart` à mão).
+  `redemoinho deploy vps` (policy) e `redemoinho deploy nas` (o `users.yml`; o deploy reinicia o Authelia do NAS
+  porque ele mudou; sem `docker restart` à mão).
 - `../host/bin/guest-revoke.sh NOME [--sem-vps] [--dry-run]`: no desktop. Tira de `people:` (`../people.yaml`) e do `users.yml`,
-  regenera a policy e, por SSH, apaga os nós do usuário no Headscale, envia o `users.yml` e roda `bootstrap.sh up`
-  na VPS (reinicia o Authelia só porque o `users.yml` mudou).
+  regenera a policy e, por SSH, apaga os nós do usuário no Headscale (corte imediato). O login sai do Authelia no
+  `redemoinho deploy nas` seguinte (o script avisa).
   Recusa admins.
 - `guests.py` (em `tools/desktop/redemoinho-cli/deploy/vps/`): a edição de `people.yaml` e do `users.yml`
   (usada pelos dois scripts acima e pelos testes).
@@ -86,24 +85,23 @@ máquina; a senha do `become` é pedida no terminal pelo próprio Ansible.
 
 ## Reinício por mudança de config
 
-Authelia e Headscale leem a config só na subida, e o `compose up -d` não recria o container quando só
+O Headscale lê a config só na subida, e o `compose up -d` não recria o container quando só
 o conteúdo de um bind mount muda. Por isso o `bootstrap.sh up` chama `restart_changed`
 (`../cloud-init/config-restart.sh`) depois do compose:
 
-- Authelia: `services/vps/edge/authelia/configuration.yml`, `users.yml` (em `/srv/vpn/authelia/`) e os segredos e digest
-  em `/etc/infra/secrets/authelia/` que ele lê, inclusive `authelia_redis_password` (senha do Redis da
-  sessão,: mudou, o Authelia reinicia e passa a usar a senha nova).
+- O Authelia saiu da VPS (arch-328): o reinício dele por mudança é do role `nas` (`nas_stack_restart`).
 - Headscale: `host/headscale/config.yaml`, `policy.hujson` e `headscale_oidc_client_secret`.
-- Caddy (`Caddyfile`, `internal.caddy`): nunca reinicia; se mudou, `caddy reload` dentro do container (sem queda).
+- Caddy (`Caddyfile`): nunca reinicia; se mudou, `caddy reload` dentro do container (sem queda).
 
 Cada serviço tem um manifesto em `/srv/vpn/.state/<serviço>.manifest` (0700, root): uma linha por arquivo
 com o sha256 (ou `ausente`), e o total. Não guarda conteúdo. Na subida:
 
 - Igual ao registrado: não reinicia nada.
-- Diferente (ou sem registro, na primeira vez): `docker restart <serviço>`, espera `/health` (Authelia em
-  `127.0.0.1:9091/api/health`, Headscale em `127.0.0.1:8080/health`), e só então grava o manifesto novo.
+- Diferente (ou sem registro, na primeira vez): `docker restart <serviço>`, espera `/health` (Headscale em
+  `127.0.0.1:8080/health`), e só então grava o manifesto novo.
   Se o healthcheck falhar, o `up` para com erro e o registro não muda, então a próxima subida tenta de novo.
-- Authelia vem antes do Headscale (o configtest do Headscale exige o issuer no ar).
+- Com `only_start_if_oidc_is_available: false`, o Headscale sobe mesmo sem o emissor (o Authelia do NAS); a guarda
+  religa o OIDC quando o emissor volta.
 
 A saída mostra o serviço, o motivo (`mudou: <nomes dos arquivos>` ou `sem-registro`) e o resultado.
 Nunca imprime conteúdo de arquivo. Os hashes são feitos por `sha256sum` sobre o arquivo.
