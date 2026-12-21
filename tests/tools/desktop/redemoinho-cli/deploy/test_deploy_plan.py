@@ -93,6 +93,27 @@ class PlanTest(unittest.TestCase):
         self.assertEqual([item["name"] for item in merged["units"]], ["media-watch.service"])
         self.assertEqual(catalogs, [self.checkout / "extras" / "media" / "services.yaml"])
 
+    def test_merge_appends_obsolete_and_credentials(self):
+        """O fragmento declara o caminho que o app abandonou e a credencial injetada; o host mantém os seus."""
+        (self.instance / "hosts" / "nas" / "deploy.yaml").write_text(
+            MANIFEST + "obsolete:\n  - path: /etc/antigo\n    requires: /etc/novo\n", encoding="utf-8")
+        (self.checkout / "extras" / "media" / "deploy" / "nas.yaml").write_text(
+            FRAGMENT
+            + "obsolete:\n  - name: plugin\n    path: /srv/app/plugin\n    requires: /srv/app/state.py\n"
+            + "credentials:\n  - name: app-admin\n    user: admin\n    caddy_file: app-basic\n"
+            + "    caddy_format: basic\n",
+            encoding="utf-8",
+        )
+        merged, _ = self.merge()
+        self.assertEqual([item["path"] for item in merged["obsolete"]], ["/etc/antigo", "/srv/app/plugin"])
+        self.assertEqual([item["name"] for item in merged["credentials"]], ["app-admin"])
+
+    def test_obsolete_from_fragment_needs_a_name(self):
+        (self.checkout / "extras" / "media" / "deploy" / "nas.yaml").write_text(
+            "obsolete:\n  - path: /srv/app/plugin\n    requires: /srv/app/state.py\n", encoding="utf-8")
+        with self.assertRaisesRegex(deploy_plan.PlanError, "obsolete: cada entrada precisa de `name`"):
+            self.merge()
+
     def test_duplicate_name_is_an_error(self):
         (self.checkout / "extras" / "media" / "deploy" / "nas.yaml").write_text(
             "stacks:\n  - name: core\n    repo: extras\n    file: media/compose.yaml\n",

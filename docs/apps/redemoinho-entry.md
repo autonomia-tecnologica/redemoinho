@@ -101,13 +101,13 @@ Resumindo o que cada coisa prova:
 | inscrição com CSR e aprovação no desktop | posse da chave do aparelho e aprovação humana no desktop | ao servidor, no momento da emissão |
 | mTLS em cada requisição | posse contínua da chave e cadeia válida | ao servidor, em cada leitura |
 | `BiometricPrompt` | presença humana no aparelho | só ao app; não vai para o servidor |
-| SSO OIDC, se adotado | conta Authelia com 2FA | ao Authelia; à API só se ela validar o token |
+| SSO OIDC, se adotado | conta Authelia (um fator, sec-207) | ao Authelia; à API só se ela validar o token |
 
 ### Opções reais
 
 | opção | o que prova | o que fica exposto | custo | veredito |
 |---|---|---|---|---|
-| **A. SSO do Authelia antes da biometria** (navegador com OIDC PKCE e volta por deep link), depois mTLS e biometria | conta Authelia com 2FA, aparelho e presença local | token e refresh no aparelho; cliente OIDC novo; ponte de retorno no Caddy; se a API não validar o token, o SSO é só cosmético e um APK alterado o ignora; se validar, a API ganha uma segunda forma de autenticação e uma dependência do Authelia | alto | não agora |
+| **A. SSO do Authelia antes da biometria** (navegador com OIDC PKCE e volta por deep link), depois mTLS e biometria | conta Authelia (um fator, sec-207), aparelho e presença local | token e refresh no aparelho; cliente OIDC novo; ponte de retorno no Caddy; se a API não validar o token, o SSO é só cosmético e um APK alterado o ignora; se validar, a API ganha uma segunda forma de autenticação e uma dependência do Authelia | alto | não agora |
 | **B. Inscrição do aparelho primeiro, biometria explicada e obrigatória no fim** | posse da chave, aprovação no desktop e presença local, cada uma na sua camada | quem tiver o aparelho desbloqueado e a biometria cadastrada abre o app; revogação não é detectada localmente | médio, só UI e estados; nenhuma rota nova, no máximo um motivo de erro estável para separar revogação de outra falha | **recomendada** |
 | **C. Biometria primeiro, com "pular" temporário e inscrição depois** | presença local apenas | a aba Apps e o portal ficam abertos para quem tiver o aparelho, antes de qualquer vínculo; o enrollment continua escondido atrás do gate | baixo | não |
 | **D. Inscrição sem biometria, biometria opcional** | só o certificado | a interface não tem trava local; contraria `arch-134` para o que é mais sensível | baixo | não |

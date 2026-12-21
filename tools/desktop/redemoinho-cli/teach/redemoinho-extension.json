@@ -23,6 +23,7 @@
         "polish": "edita a gravação: vinheta, estabilização, pausas curtas, áudio normalizado e o projeto do Kdenlive",
         "editar": "pedido de edição: transcreve com o whisper e entrega o projeto do Kdenlive",
         "subtitles": "transcreve a gravação em pt-BR e monta o SRT, com conferência determinística",
+        "final": "render final com animações, thumb, legenda e publish.md; recusa se faltar peça",
         "pool": "lista ou abre o pool de mídia",
         "media": "escolhe uma mídia do pool",
         "doctor": "confere OBS, câmera, atalhos e assets"
@@ -71,6 +72,10 @@
           "--refresh": "transcreve de novo, mesmo com o sidecar de palavras",
           "--python <caminho>": "intérprete com faster-whisper (padrão: o do config)",
           "--model <caminho>": "modelo do faster-whisper (padrão: models/faster-whisper-medium)"
+        },
+        "final": {
+          "<aula>": "aula, pelo título ou pela pasta (obrigatória)",
+          "--check": "só confere as entradas"
         },
         "pool": {
           "[ação]": "list ou open (padrão: open)"

@@ -24,8 +24,11 @@ from pathlib import Path
 
 from redemoinho_cli.ext import api
 
+# `obsolete` e `credentials` também vêm do fragmento: quem abandona o caminho ou injeta a credencial
+# é a extensão dona do app. Como toda seção do fragmento, cada entrada precisa de `name`.
 SECTION_KEYS = (
     "units", "dropins", "files", "system_files", "sudoers", "symlinks", "stacks", "packages",
+    "obsolete", "credentials",
 )
 
 

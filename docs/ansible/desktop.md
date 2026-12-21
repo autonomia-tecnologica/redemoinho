@@ -108,7 +108,7 @@ serviço `oidc` faz o login direto no Authelia, sem `forward_auth`; Vaultwarden 
 (`login: app`); LanguageTool não tem login (`login: none`, atrás do gate de IP admin). Serviço guest com
 login authelia tem regra `one_factor` própria no Authelia (admins e guest). Radicale (`radicale.`, sem
 `login` no catálogo) tem regra `one_factor` própria no Authelia, só para `group:admins`, e o forward-auth
-aceita Basic (HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem `two_factor`. As regras
+aceita Basic (HeaderAuthorization) para o DAVx⁵; as demais rotas admin seguem o curinga `one_factor` de `group:admins` (sem 2FA, sec-207). As regras
 nominais de mídia ficam no fragmento do extras (`extras/media/authelia/access_control.yml`).
 
 `auth_strip_headers` (opcional, lista de cabeçalhos HTTP, só com `login` authelia): o render põe
@@ -118,19 +118,26 @@ responde 401 `text/plain` com `WWW-Authenticate` em vez de usar o cookie de sess
 (`metrics.`) manda o token dele nesse cabeçalho nas chamadas `/api`; sem o campo, o `forward_auth` repassa
 o cabeçalho e o Authelia recusa essas chamadas (no access log do Caddy do NAS, 401 só nas com
 `Authorization`; as sem ele dão 200). Com o campo, o Authelia só vê o cookie, e o hub continua recebendo o
-`Authorization` pelo `reverse_proxy`. Hoje só `metrics` declara o campo. Bloco gerado do `metrics`:
+`Authorization` pelo `reverse_proxy`. No catálogo núcleo nenhum serviço declara o campo; o Jellyfin do
+extras declara. Forma do bloco gerado (dentro do `route` que tira os `Remote-*` do cliente; ver
+`docs/services/caddy.md`):
 
-    forward_auth 192.0.2.6:9091 {
-        uri /api/authz/forward-auth
-        copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
-        header_up -Authorization
+    route {
+        request_header -Remote-User
+        request_header -Remote-Groups
+        request_header -Remote-Name
+        request_header -Remote-Email
+        forward_auth 192.0.2.6:9091 {
+            uri /api/authz/forward-auth
+            copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
+            header_up -Authorization
+        }
+        reverse_proxy 127.0.0.1:8090
     }
-    reverse_proxy 127.0.0.1:8090
 
-`header_up` dentro de `forward_auth` é aceito pela doc do Caddy (o `forward_auth` aceita os
-subdiretivos do `reverse_proxy`; o exemplo oficial usa `header_up`); a versão exata em que passou a valer
-não está na doc. Validação com `caddy validate` não foi feita nesta fatia (sem imagem local e sem acesso
-ao docker). Confirmar no NAS com `diag5_401_origem` (sem 401 nas chamadas `/api` do hub).
+`header_up` dentro de `forward_auth` passa no `caddy validate` da imagem do NAS (Caddy 2.11.9).
+`proxy_login` (credencial injetada pelo Caddy, sec-206) está no cabeçalho do `services.yaml` e em
+`docs/services/caddy.md`.
 
 Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):
 

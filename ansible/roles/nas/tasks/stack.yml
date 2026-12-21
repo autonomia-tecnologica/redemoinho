@@ -76,7 +76,8 @@
   when: item.stat.exists | default(false)
 
 # O container que ja subiu com a permissao antiga nao tenta de novo sozinho (o Caddy fica `healthy` sem ter
-# carregado o certificado): quando o deploy muda dono ou modo do que ele usa, a stack reinicia.
+# carregado o certificado): quando o deploy muda dono ou modo do que ele usa, a stack reinicia. Tambem
+# reinicia o stack em `nas_stack_restart` (senha do app regravada ou caminho obsoleto removido).
 - name: "{{ s.name }}: permissao do HOME mudou"
   ansible.builtin.set_fact:
     nas_home_perms_changed: >-
@@ -100,6 +101,9 @@
       # Gerado pelo role `nas`; edicao a mao e sobrescrita no proximo deploy.
       {% for name, key in (nas_secrets[s.name] | default({})) | dictsort %}
       {{ name }}={{ lookup('community.sops.sops', nas_vault_file, extract='["' ~ key ~ '"]') | trim }}
+      {% endfor %}
+      {% for c in (nas_m.credentials | default([])) if c.stack | default('') == s.name and c.env is defined %}
+      {{ c.env }}={{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/{{ s.name }}/{{ c.name }}.password
       {% endfor %}
       {% if s.name == 'beszel' and nas_beszel_key.stdout is defined %}
       BESZEL_KEY={{ (nas_beszel_key.stdout.startswith('ssh-')) | ternary(nas_beszel_key.stdout, '') }}
@@ -213,7 +217,7 @@
     argv: "{{ nas_compose + ['restart'] }}"
   changed_when: true
   failed_when: false
-  when: not ansible_check_mode and nas_home_perms_changed | bool
+  when: not ansible_check_mode and (nas_home_perms_changed | bool or s.name in (nas_stack_restart | default([])))
 
 # `up -d --wait` e o proprio Compose esperando cada servico ficar rodando (ou saudavel, se tem healthcheck) e
 # saindo com erro se nao ficar dentro do prazo. E idempotente: so recria o que mudou.

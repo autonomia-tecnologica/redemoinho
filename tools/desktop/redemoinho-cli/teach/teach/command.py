@@ -469,6 +469,12 @@ def cmd_subtitles(ctx, args: argparse.Namespace) -> int:
     return subprocess.run(cmd, check=False).returncode
 
 
+def cmd_final(ctx, args: argparse.Namespace) -> int:
+    """Render final com o kit de publicação (post/final.py)."""
+    cmd = [sys.executable, str(ROOT / "post" / "final.py"), args.lesson]
+    return subprocess.run(cmd + (["--check"] if args.check else []), check=False).returncode
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="redemoinho teach")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -544,6 +550,11 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--python")
     p.add_argument("--model")
     p.set_defaults(func=cmd_subtitles)
+
+    p = sub.add_parser("final")
+    p.add_argument("lesson", metavar="aula")
+    p.add_argument("--check", action="store_true")
+    p.set_defaults(func=cmd_final)
 
     p = sub.add_parser("doctor")
     p.set_defaults(func=cmd_doctor)
