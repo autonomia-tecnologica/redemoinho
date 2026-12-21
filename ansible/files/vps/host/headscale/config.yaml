@@ -79,7 +79,11 @@ unix_socket: /var/run/headscale/headscale.sock
 unix_socket_permission: "0770"
 
 oidc:
-  only_start_if_oidc_is_available: true
+  # O emissor (auth.<dominio>) é o Authelia do NAS, alcançado pela tailnet que este Headscale coordena:
+  # exigir o OIDC na subida travaria o boot da VPS (sem Headscale não há tailnet, sem tailnet não há
+  # Authelia). Sobe sem ele e cai para o registro por CLI; o host/bin/headscale-oidc.sh (headscale-oidc.timer,
+  # 1 min) reinicia o Headscale quando o emissor responde e o /oidc/callback ainda não existe.
+  only_start_if_oidc_is_available: false
   issuer: https://auth.example.test
   client_id: headscale
   client_secret_path: /secrets/headscale_oidc_client_secret

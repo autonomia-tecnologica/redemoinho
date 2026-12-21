@@ -1,8 +1,8 @@
 """guest-add e guest-revoke não reiniciam o Authelia à mão.
 
-O reinício fica por conta do `up` da VPS (bootstrap.sh up -> config-restart.sh), que reinicia o
-Authelia só quando o hash do users.yml muda. Estes testes travam isso: nada de `docker restart
-authelia` nos dois scripts, e o revoke chama o `up` pelo caminho da VPS. O dry-run do revoke roda
+O Authelia mora no NAS (arch-328): o users.yml sai do cofre no `redemoinho deploy nas`, que reinicia o
+Authelia quando ele muda. Estes testes travam isso: nada de `docker restart authelia` nem de users.yml
+mandado à VPS nos dois scripts, e os dois mandam seguir pelo deploy do NAS. O dry-run do revoke roda
 de verdade (sem SSH e sem gravar nada), contra uma cópia do catálogo com dois guests.
 """
 
@@ -28,14 +28,17 @@ def test_nenhum_script_reinicia_authelia_a_mao():
         assert "docker restart authelia" not in text, script.name
 
 
-def test_revoke_reinicia_pelo_up_da_vps():
+def test_revoke_tira_o_login_pelo_deploy_do_nas_e_nao_pela_vps():
     text = REVOKE.read_text(encoding="utf-8")
-    assert "bootstrap.sh up" in text
+    assert "redemoinho deploy nas" in text
+    assert "/srv/vpn/authelia" not in text
+    assert "bootstrap.sh up" not in text.split("set -euo pipefail", 1)[1]
 
 
 def test_add_manda_seguir_pelo_deploy_sem_passo_manual():
     text = ADD.read_text(encoding="utf-8")
     assert "redemoinho deploy vps" in text
+    assert "redemoinho deploy nas" in text
     assert "reinicia o Authelia" in text
 
 
@@ -78,7 +81,8 @@ def test_revoke_dry_run_com_dois_guests(tmp_path):
     assert "plano (dry-run" in res.stdout
     assert "alice" in res.stdout
     assert "alice" in people.read_text(encoding="utf-8")  # o guest existe no catálogo de teste
-    assert "bootstrap.sh up" in res.stdout  # o plano diz que a VPS roda o up
+    assert "redemoinho deploy nas" in res.stdout  # o plano manda o login sair pelo deploy do NAS
+    assert "bootstrap.sh up" not in res.stdout
     # Dry-run não grava: o catálogo e a policy continuam como estavam.
     assert people.read_text(encoding="utf-8") == before
     assert policy.read_text(encoding="utf-8") == "{}\n"

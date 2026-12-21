@@ -309,7 +309,7 @@ teste reprova caminho que não existe. Resumo:
 | ACL da tailnet | definida | `ansible/files/vps/host/headscale/policy.hujson`, `config.yaml` |
 | Caddy da VPS | definida | `ansible/files/vps/host/caddy/Caddyfile` |
 | Caddy do NAS | parcial | gerado do catálogo pelo render, não versionado |
-| Authelia | definida | `services/vps/edge/authelia/configuration.yml` |
+| Authelia | definida | `services/nas/authelia/configuration.yml` |
 | firewall | definida | `nftables` da VPS, do NAS e do desktop; roles `firewall` e `desktop_firewall` |
 | fail2ban, SSH, sudoers | definida | `ansible/files/vps/host/fail2ban/`, `sshd_config.d`, role `ssh_lock`, sudoers dos roles |
 | containers | definida | `compose.yaml` dos stacks, `daemon.json` do NAS |

@@ -60,7 +60,7 @@ def test_prepare_arms_revert_before_loading_and_does_not_enable_at_boot():
 
 def test_prepare_loads_firewall_last_to_shorten_revert_window():
     prepare = _func(BOOT.read_text(encoding="utf-8"), "prepare")
-    assert prepare.index("nft -f /etc/nftables.conf") > prepare.index("infra-sync.timer")
+    assert prepare.index("nft -f /etc/nftables.conf") > prepare.index("headscale-oidc.timer")
 
 
 def test_confirm_cancels_revert_and_enables_boot():

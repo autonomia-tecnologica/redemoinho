@@ -3,3 +3,5 @@
 define lan_net = <rede-lan>
 # Desktop que lê o nobreak pela LAN (cliente do NUT, porta 3493).
 define nut_client = <ip-desktop-lan>
+# IPv4 da VPS na tailnet: a única origem remota que alcança a 9092 (Authelia) do NAS.
+define vps_tailnet_ip = <ip-tailnet-vps>

@@ -384,7 +384,8 @@ class DeployCommandTest(unittest.TestCase):
         (self.checkout / "instance/redemoinho.yaml").unlink()
         result = self.deploy("nas")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("-e", self.ansible_argv())
+        # Só o que é do NAS (o render da página apps, arch-328); nenhum valor da VPS.
+        self.assertTrue(all(key.startswith("nas_") for key in self.extra_vars()), self.extra_vars())
 
     # --- config -----------------------------------------------------------------------------
     def test_config_moves_the_root_and_the_host_dir(self):
@@ -432,9 +433,7 @@ class DeployCommandTest(unittest.TestCase):
             "--enabled", "radicale", "--enabled", "lute",
         ])
         self.assertEqual(values["vps_services_enabled"], ["radicale", "lute"])
-        self.assertEqual(values["vps_extra_icons"], [
-            str(self.checkout / "extras/media/icons"),
-        ])
+        self.assertNotIn("vps_extra_icons", values, "a página apps saiu da VPS (arch-328)")
 
     def test_nas_receives_the_merged_manifest(self):
         self.with_extension()
@@ -442,6 +441,12 @@ class DeployCommandTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         values = self.extra_vars()
         self.assertIn("nas_manifest_file", values)
+        # arch-328: o apps.json e os ícones das extensões são da página apps, no NAS.
+        self.assertEqual(values["nas_apps_render_args"], [
+            "--extra-catalog", str(self.checkout / "extras/media/services.yaml"),
+            "--enabled", "radicale", "--enabled", "lute",
+        ])
+        self.assertEqual(values["nas_apps_extra_icons"], [str(self.checkout / "extras/media/icons")])
         merged = (self.log / "nas_manifest").read_text(encoding="utf-8")
         self.assertIn("core", merged)
         self.assertIn("media", merged)

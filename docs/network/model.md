@@ -157,7 +157,7 @@ Serviços do catálogo núcleo, todos declarados em `ansible/files/desktop/servi
 | serviço | nó | host | porta | exposição | login | observação |
 |---|---|---|---|---|---|---|
 | `caddy-nas` | nas | entrada única | 80 e 443 | admin e guest | conforme rota | dono das rotas do NAS |
-| `vaultwarden` | nas | `vault` | 8222 | admin | app | cofre de senhas |
+| `vaultwarden` | nas | `vault` | 8222 | admin | oidc | cofre de senhas |
 | `adguard` | nas | `adguard` | 3000 e 53 | admin e local | authelia | DNS da casa |
 | `uptime-kuma` | nas | nenhum | 3001 | internal | app | monitor de disponibilidade |
 | `beszel` | nas | nenhum | 8090 | internal | app | hub de métricas |
@@ -179,7 +179,7 @@ Serviços do catálogo extra de mídia:
 | `calibre` | nas | `calibre` | 8080 | guest | authelia |
 | `immich` | nas | `immich` | 2283 | admin | oidc |
 | `sonarr` | nas | `sonarr` | 8989 | admin | authelia |
-| `radarr` | nas | `radarr` | 7878 | admin | authelia |
+| `radarr` | nas | `radarr` | 7878 | admin | oidc |
 | `prowlarr` | nas | `prowlarr` | 9696 | admin | authelia |
 | `bazarr` | nas | `bazarr` | 6767 | admin | authelia |
 
@@ -187,12 +187,12 @@ Serviços da VPS e serviços internos de apoio:
 
 | serviço | nó | host | porta | exposição | login | observação |
 |---|---|---|---|---|---|---|
-| `caddy-vps` | vps | `vpn`, `auth` e `apps` | 443 | público | conforme rota | borda pública |
-| `authelia` | vps | `auth` | 9091 | tailnet | próprio | login e OIDC |
+| `caddy-vps` | vps | `vpn` e `auth` | 443 | público | conforme rota | borda pública; `auth` só repassa ao NAS (arch-328) |
+| `authelia` | nas | `auth` | 9092 | tailnet | próprio | login e OIDC; público só pelo repasse do Caddy da VPS |
 | `headscale` | vps | `vpn` | 8080 local e 443 via Caddy | público e local | oidc | plano de controle da tailnet |
-| `apps-portal` | vps | `apps` | 8700 | guest | none | portal de aplicações |
+| `apps-portal` | nas | `apps` | 8700 | guest | authelia | portal de aplicações |
 | `api` | nas | `api` | 8711 loopback e 443 no Caddy | guest | mtls | API nativa do Redemoinho; o Caddy do NAS termina o mTLS |
-| `redis` | vps | nenhum | 6379 | loopback | senha | sessão do Authelia |
+| `redis` | nas | nenhum | 6379 | loopback | senha | sessão do Authelia |
 
 O `api` roda no NAS (registro `arch-135`), com a VPS só como alternativa de leitura. O Caddy
 do NAS termina o mTLS de aparelho e a API recebe o certificado em loopback; o A de
@@ -266,8 +266,9 @@ LAN ref:LAN_NET
 
 tailnet 100.64.0.0/10
   desktop  -> NAS   443, 22, 22000
-  desktop  -> VPS   443, 9091, 22
-  NAS      -> VPS   443, 9091, 22
+  desktop  -> VPS   443, 22
+  NAS      -> VPS   443, 22
+  VPS      -> NAS   9092, repasse do auth. ao Authelia (só isso)
   NAS      -> desktop e VPS  45876, agente Beszel
   guest    -> NAS e VPS  443
   admin    -> todos
@@ -275,12 +276,12 @@ tailnet 100.64.0.0/10
 
 serviço
   cliente -> Caddy do nó  443
-  Caddy   -> Authelia     9091, forward_auth quando a rota é authelia
+  Caddy   -> Authelia     9092 do NAS, forward_auth quando a rota é authelia
   Caddy   -> serviço      loopback do nó
   app     -> Authelia     OIDC ou login próprio, quando a rota é oidc ou app
 ```
 
-O DNS `*.<dominio>` aponta para o NAS, e `vpn`, `auth` e `apps` apontam para a VPS. A
+O DNS `*.<dominio>` aponta para o NAS (inclusive `apps`), e `vpn` e `auth` apontam para a VPS. A
 `api.<dominio>` também aponta para o NAS. A tailnet é o plano de controle; o tráfego de serviço
 vai ponto a ponto entre o cliente e o nó dono, não passa pela VPS.
 
@@ -309,18 +310,18 @@ em `model.example.json`.
 | `r-desktop-nas-ssh` | desktop | nas | tailnet | TCP 22 | chave SSH | declarado e medido |
 | `r-desktop-nas-sync` | desktop | nas | tailnet | TCP 22000 | chave do Syncthing | declarado e medido |
 | `r-desktop-nas-web` | desktop | nas | tailnet | TCP 443 | Authelia ou app | declarado |
-| `r-desktop-vps` | desktop | vps | tailnet | TCP 443, 9091 e 22 | Authelia, chave | declarado |
-| `r-nas-vps` | nas | vps | tailnet | TCP 443, 9091 e 22 | Authelia, chave forçada | declarado |
+| `r-desktop-vps` | desktop | vps | tailnet | TCP 443 e 22 | chave | declarado |
+| `r-nas-vps` | nas | vps | tailnet | TCP 443 e 22 | chave forçada | declarado |
 | `r-mobile-api` | mobile-a17 | caddy-nas | tailnet | TCP 443 | mTLS de aparelho | declarado |
 | `r-guest-proxy` | group:guest | caddy-nas e caddy-vps | tailnet | TCP 443 | Authelia ou app | declarado e testado pela ACL |
 | `r-admin-all` | group:admins | todos | tailnet | todas | Authelia e chave | declarado e testado pela ACL |
-| `r-caddy-nas-authelia` | caddy-nas | authelia | tailnet | TCP 9091 | sessão | declarado |
+| `r-caddy-nas-authelia` | caddy-nas | authelia | loopback do nó (IP da tailnet do NAS) | TCP 9092 | sessão | declarado |
 | `r-caddy-nas-service` | caddy-nas | cada serviço com rota | loopback | TCP da porta do serviço | login do serviço | declarado |
 | `r-caddy-nas-api` | caddy-nas | api | loopback | TCP 8711 | certificado repassado (mTLS no Caddy) | declarado |
-| `r-caddy-vps-authelia` | caddy-vps | authelia | loopback e tailnet | TCP 9091 | sessão | declarado |
-| `r-caddy-vps-apps` | caddy-vps | apps-portal | loopback | TCP 8700 | nenhuma | declarado |
+| `r-caddy-vps-authelia` | caddy-vps | authelia | tailnet | TCP 9092 | sessão (repasse do `auth.`, sec-208) | declarado |
+| `r-caddy-nas-apps` | caddy-nas | apps-portal | loopback | TCP 8700 | Authelia | declarado |
 | `r-caddy-vps-headscale` | caddy-vps | headscale | loopback | TCP 8080 | oidc | declarado |
-| `r-headscale-authelia` | headscale | authelia | interno | HTTPS 443 | OIDC | declarado |
+| `r-headscale-authelia` | headscale | authelia | Caddy local da VPS, depois tailnet até o NAS | HTTPS 443 | OIDC | declarado |
 | `r-authelia-redis` | authelia | redis | loopback | TCP 6379 | senha | declarado |
 | `r-beszel-desktop` | beszel | desktop | tailnet | TCP 45876 | chave do agente | declarado e medido |
 | `r-beszel-vps` | beszel | vps | tailnet | TCP 45876 | chave do agente | declarado e medido |

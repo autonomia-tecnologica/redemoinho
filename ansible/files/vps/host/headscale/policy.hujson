@@ -54,6 +54,17 @@
     },
     {
       "src": [
+        "tag:proxy"
+      ],
+      "dst": [
+        "tag:homenas"
+      ],
+      "ip": [
+        "tcp:9092"
+      ]
+    },
+    {
+      "src": [
         "tag:homedesktop"
       ],
       "dst": [
@@ -61,7 +72,6 @@
       ],
       "ip": [
         "tcp:443",
-        "tcp:9091",
         "tcp:22"
       ]
     },
@@ -74,7 +84,6 @@
       ],
       "ip": [
         "tcp:443",
-        "tcp:9091",
         "tcp:22"
       ]
     },
@@ -125,12 +134,14 @@
       "deny": [
         "tag:proxy:22",
         "tag:proxy:80",
+        "tag:homenas:9092",
         "tag:proxy:9091",
         "tag:homedesktop:22",
         "tag:homedesktop:80",
         "tag:homenas:22",
         "tag:homenas:80",
         "tag:homenas:8222",
+        "tag:homenas:8700",
         "tag:homenas:3000",
         "tag:homenas:5232",
         "tag:homenas:8081",
@@ -149,13 +160,16 @@
     },
     {
       "src": "tag:proxy",
-      "accept": [],
+      "accept": [
+        "tag:homenas:9092"
+      ],
       "deny": [
         "tag:homedesktop:22",
         "tag:homedesktop:443",
         "tag:homenas:22",
         "tag:homenas:443",
         "tag:homenas:8222",
+        "tag:homenas:8700",
         "tag:homenas:3000",
         "tag:homenas:5232",
         "tag:homenas:8081",
@@ -175,7 +189,6 @@
       "src": "tag:homedesktop",
       "accept": [
         "tag:proxy:443",
-        "tag:proxy:9091",
         "tag:proxy:22",
         "tag:homenas:443",
         "tag:homenas:22"
@@ -183,14 +196,14 @@
       "deny": [
         "tag:proxy:80",
         "tag:homenas:80",
-        "tag:proxy:45876"
+        "tag:proxy:45876",
+        "tag:proxy:9091"
       ]
     },
     {
       "src": "tag:homenas",
       "accept": [
         "tag:proxy:443",
-        "tag:proxy:9091",
         "tag:proxy:22",
         "tag:homedesktop:45876",
         "tag:proxy:45876"
@@ -199,7 +212,8 @@
         "tag:proxy:80",
         "tag:homedesktop:22",
         "tag:homedesktop:443",
-        "tag:homedesktop:80"
+        "tag:homedesktop:80",
+        "tag:proxy:9091"
       ]
     }
   ]

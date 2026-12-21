@@ -1,0 +1,76 @@
+# Pagina apps. no NAS (arch-328). Incluido por stack.yml so para o stack `apps`, antes do `up -d`. O apps.json
+# sai do render do catalogo no controlador (o mesmo do Headscale, so esta saida) com os valores da casa; os
+# icones das extensoes vao para a pasta de dados, que o app serve em /icons/<slug>.svg. Sem segredo.
+- name: "apps: valores da casa"
+  ansible.builtin.assert:
+    that:
+      - nas_values.APPS_ROOT | default('') | length > 0
+      - nas_values.DOMAIN | default('') | length > 0
+    fail_msg: "apps: DOMAIN e APPS_ROOT precisam estar em instance/redemoinho.yaml"
+    quiet: true
+
+- name: "apps: render no controlador"
+  delegate_to: localhost
+  become: false
+  block:
+    - name: "apps: pasta de trabalho"
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: .apps
+      register: nas_apps_tmp
+      check_mode: false
+      changed_when: false
+    # `--date` fixo: o apps.json so muda quando o catalogo muda (senao o deploy marcaria mudanca todo dia).
+    - name: "apps: apps.json do catalogo"
+      ansible.builtin.command:
+        argv: "{{ ['python3', '-I', nas_apps_render_script, nas_apps_tmp.path, '--date', '2000-01-01'] + nas_apps_render_args }}"
+      environment: "{{ nas_apps_render_env | dict2items | rejectattr('value', 'equalto', '') | items2dict }}"
+      vars:
+        nas_apps_render_env:
+          VPN_DOMAIN: "{{ nas_values.DOMAIN }}"
+          NAS_TAILNET_IP: "{{ nas_values.TAILNET_IP_NAS | default('') }}"
+          VPS_TAILNET_IP: "{{ nas_values.VPS_TAILNET_IP | default('') }}"
+          DESKTOP_TAILNET_IP: "{{ nas_values.TAILNET_IP_PC | default('') }}"
+          VPN_ADMIN_USERS_JSON: "{{ (nas_values.VPS_ADMIN_USERS | to_json) if nas_values.VPS_ADMIN_USERS is defined else '' }}"
+          VPN_GUEST_USERS_JSON: "{{ (nas_values.VPS_GUEST_USERS | to_json) if nas_values.VPS_GUEST_USERS is defined else '' }}"
+          VPS_SUITE_APPS_JSON: "{{ (nas_values.VPS_SUITE_APPS | to_json) if nas_values.VPS_SUITE_APPS is defined else '' }}"
+      check_mode: false
+      changed_when: false
+    - name: "apps: icones das extensoes"
+      ansible.builtin.find:
+        paths: "{{ nas_apps_extra_icons }}"
+        patterns: "*.svg"
+      register: nas_apps_icons
+      check_mode: false
+
+- name: "apps: apps.json na pasta de dados"
+  ansible.builtin.copy:
+    src: "{{ nas_apps_tmp.path }}/apps.json"
+    dest: "{{ nas_values.APPS_ROOT }}/apps/apps.json"
+    owner: "{{ nas_apps_uid | string }}"
+    group: "{{ nas_apps_uid | string }}"
+    mode: "0644"
+  become: "{{ nas_values_become | bool }}"
+
+# So o nome em slug passa (o app serve /icons/<slug>.svg e recusa o resto).
+- name: "apps: icones das extensoes na pasta de dados"
+  ansible.builtin.copy:
+    src: "{{ item.path }}"
+    dest: "{{ nas_values.APPS_ROOT }}/apps/icons/{{ item.path | basename }}"
+    owner: "{{ nas_apps_uid | string }}"
+    group: "{{ nas_apps_uid | string }}"
+    mode: "0644"
+  become: "{{ nas_values_become | bool }}"
+  loop: "{{ nas_apps_icons.files | default([]) }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: (item.path | basename) is match('^[a-z0-9][a-z0-9-]{0,62}\.svg$')
+
+- name: "apps: pasta de trabalho apagada"
+  ansible.builtin.file:
+    path: "{{ nas_apps_tmp.path }}"
+    state: absent
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  changed_when: false

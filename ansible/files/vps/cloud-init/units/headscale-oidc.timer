@@ -1,0 +1,12 @@
+# Roda headscale-oidc.service 2 min após o boot e depois a cada 1 min.
+[Unit]
+Description=Timer de 1 min para headscale-oidc.service
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+AccuracySec=10s
+Unit=headscale-oidc.service
+
+[Install]
+WantedBy=timers.target

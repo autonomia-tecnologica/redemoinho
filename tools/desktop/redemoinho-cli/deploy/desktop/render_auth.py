@@ -2,8 +2,9 @@
 
 Used by render.py (same folder), which owns the catalog and the site block. `proxy_login` is item 3
 of sec-206: the app only has its own login, so the Caddy injects the default user of the role.
-`json_body` swaps the body of the app's login POST; `basic` sets `Authorization` from a file.
-Whoever Authelia puts in `admin_group` is admin; everyone else gets the guest credential.
+`json_body` swaps the body of the app's login POST; `form_body` does the same with an urlencoded
+form, for the admin only (anyone else gets 403 on that POST); `basic` sets `Authorization` from a
+file. Whoever Authelia puts in `admin_group` is admin; everyone else gets the guest credential.
 
 Only the standard library.
 """
@@ -17,7 +18,7 @@ AUTHELIA_COPY_HEADERS = "Remote-User Remote-Groups Remote-Name Remote-Email"
 # Every authelia route drops the client's copies before anything else: forward_auth replaces them
 # only on the requests it checks, and public paths or fixed answers come before it.
 REMOTE_HEADERS = AUTHELIA_COPY_HEADERS.split()
-PROXY_LOGIN_TYPES = ("json_body", "basic")
+PROXY_LOGIN_TYPES = ("json_body", "form_body", "basic")
 # Credential files of `proxy_login`, from ~/.config/caddy/site/creds on the node (site/ is /etc/caddy).
 CREDS_DIR = "/etc/caddy/creds"
 CRED_FILE_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -100,6 +101,21 @@ def _validate_json_body(name: str, where: str, spec: dict) -> dict:
     return out
 
 
+def _validate_form_body(name: str, where: str, spec: dict, svc: dict) -> dict:
+    """Admin-only form login: the file already holds the urlencoded body (`username=..&password=..`)."""
+    path = spec.get("path")
+    _check_paths(f"{where}.path`", [path] if isinstance(path, str) else path, required=True)
+    if svc["exposure"] != "admin":
+        raise ProxyLoginError(
+            f"{where}` form_body só vale com exposure admin: não há credencial de guest, e quem "
+            "não é admin recebe 403 no login")
+    return {
+        "path": path,
+        "admin_file": _check_cred_file(f"{where}.admin_file`",
+                                       spec.get("admin_file", f"{name}-login-admin.form")),
+    }
+
+
 def _validate_basic(name: str, where: str, spec: dict, svc: dict) -> dict:
     guest = spec.get("guest_file")
     out = {
@@ -134,8 +150,11 @@ def validate(name: str, svc: dict) -> dict | None:
     kind = spec.get("type")
     if kind not in PROXY_LOGIN_TYPES:
         raise ProxyLoginError(f"{where}.type` precisa ser {'|'.join(PROXY_LOGIN_TYPES)}")
-    allowed = {"type", "admin_group", "admin_only_paths", "admin_file"} | (
-        {"path", "guest_body", "fixed_responses"} if kind == "json_body" else {"guest_file"})
+    allowed = {"type", "admin_group", "admin_only_paths", "admin_file"} | {
+        "json_body": {"path", "guest_body", "fixed_responses"},
+        "form_body": {"path"},
+        "basic": {"guest_file"},
+    }[kind]
     unknown = set(spec) - allowed
     if unknown:
         raise ProxyLoginError(f"{where}` ({kind}) tem chave desconhecida: {', '.join(sorted(unknown))}")
@@ -152,6 +171,9 @@ def validate(name: str, svc: dict) -> dict | None:
     if kind == "json_body":
         out.update(_validate_json_body(name, where, spec))
         claimed = [out["path"]] + [item["path"] for item in out["fixed_responses"]]
+    elif kind == "form_body":
+        out.update(_validate_form_body(name, where, spec, svc))
+        claimed = [out["path"]]
     else:
         out.update(_validate_basic(name, where, spec, svc))
         claimed = []
@@ -226,6 +248,20 @@ def _proxy_login_lines(svc: dict, target: str, ident: str, depth: int) -> list[s
             out.append(f"{inner}}}")
             out += _handle(inner, name, [f"{inner}\trequest_body {{", f"{inner}\t\tset {body}",
                                          f"{inner}\t}}", *proxy(svc, target, depth + 1)])
+        out += proxy(svc, target, depth)
+    elif login["type"] == "form_body":
+        # Two complementary matchers (one request_body without a matcher would override the other):
+        # the admin's POST gets the form from the file, anyone else's POST gets 403, never the
+        # admin's credential. The password only goes from Caddy to the app; the browser keeps the
+        # session cookie the app answers with.
+        for role, test in (("admin", is_admin), ("denied", f"not {is_admin}")):
+            out += [f"{inner}{ident}_login_{role} {{", f"{inner}\tmethod POST",
+                    f"{inner}\tpath {login['path']}", f"{inner}\t{test}", f"{inner}}}"]
+        out += _handle(inner, f"{ident}_login_admin", [
+            f"{inner}\trequest_header Content-Type application/x-www-form-urlencoded",
+            f"{inner}\trequest_body {{", f"{inner}\t\tset {_cred(login['admin_file'])}", f"{inner}\t}}",
+            *proxy(svc, target, depth + 1)])
+        out += _handle(inner, f"{ident}_login_denied", [f"{inner}\trespond 403"])
         out += proxy(svc, target, depth)
     elif login["guest_file"]:
         out.append(f"{inner}{ident}_admin {is_admin}")

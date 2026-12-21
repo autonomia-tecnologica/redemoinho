@@ -1,4 +1,4 @@
-"""O front (static/app.js): monta a lista a partir do JSON sem HTML cru. Rodar: pytest ansible/files/vps/host/apps"""
+"""O front (static/app.js): monta a lista a partir do JSON sem HTML cru. Rodar: pytest services/nas/apps"""
 
 from __future__ import annotations
 

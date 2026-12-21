@@ -25,7 +25,7 @@ from paths import BRAND_ROOT, REPO_ROOT  # noqa: E402
 
 ICONS = BRAND_ROOT / "ui"
 DEFAULT_OUT = (
-    REPO_ROOT / "ansible" / "files" / "vps" / "host" / "apps" / "static" / "icons" / "ui"
+    REPO_ROOT / "services" / "nas" / "apps" / "static" / "icons" / "ui"
 )
 
 VIEWBOX = "0 0 24 24"

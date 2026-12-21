@@ -1,7 +1,8 @@
-# Lado da VPS que os roles comuns nao cobrem: Caddyfile, segredos derivados (Redis da sessao e
-# digests OIDC), agente do Beszel, vigia do NAS e lado da VPS do backup. Sem acao perigosa: nao
-# toca firewall nem sshd (isso e do `firewall` e do `ssh_lock`). Tags: vps_host (tudo),
-# vps_config, vps_derived, vps_beszel, vps_watch, vps_backup.
+# Lado da VPS que os roles comuns nao cobrem: Caddyfile, o digest OIDC do Headscale, a guarda do OIDC
+# do Headscale, agente do Beszel, vigia do NAS e lado da VPS do backup. Sem acao perigosa: nao toca
+# firewall nem sshd (isso e do `firewall` e do `ssh_lock`). Tags: vps_host (tudo), vps_config,
+# vps_derived, vps_oidc_guard, vps_beszel, vps_watch, vps_backup; `vps_sso_purge` (com `never`) apaga o
+# SSO antigo da VPS depois da migracao para o NAS (arch-328).
 vps_host_enabled: false
 vps_host_required_vars:
   - vps_host_src_dir
@@ -29,12 +30,30 @@ vps_host_backup_required_vars: [vps_host_backup_pubkey, vps_host_backup_from]
 vps_host_backup_pubkey: ""
 vps_host_backup_from: ""
 vps_host_backup_dir: /srv/infra/backup
-# Segredos derivados: o segredo em claro nasce na maquina (se faltar) e o digest pbkdf2 do Authelia
-# e derivado dele. Cada par: {src, dst}; `src` relativo a vps_host_secrets_root.
+# Segredo derivado (sec-208): o segredo em claro do cliente OIDC do Headscale nasce na VPS (se faltar) e
+# nunca sai dela; o digest pbkdf2 (formato do Authelia) deriva dele e e o unico arquivo que o deploy do
+# NAS le daqui (nas_vps_digests do role nas). Cada par: {src, dst}; relativos a vps_host_secrets_root.
 vps_host_oidc_pairs:
-  - {src: headscale/headscale_oidc_client_secret, dst: authelia/headscale_oidc_client_secret_digest}
-vps_host_redis_raw: authelia/authelia_redis_password
-vps_host_redis_snippet: redis/requirepass.conf
+  - {src: headscale/headscale_oidc_client_secret, dst: headscale/headscale_oidc_client_secret_digest}
+# Limpeza do SSO antigo (tag `vps_sso_purge`, com `never`): so roda pedida e so com o auth. respondendo
+# pelo repasse (o Authelia do NAS de pe). Caminhos que a migracao deixou para tras; a instancia soma os dela.
+vps_host_sso_purge_paths:
+  - "{{ vps_host_vpn_root }}/authelia"
+  - "{{ vps_host_vpn_root }}/redis"
+  - "{{ vps_host_vpn_root }}/apps"
+  - "{{ vps_host_vpn_root }}/caddy/internal.caddy"
+  - "{{ vps_host_vpn_root }}/.state/authelia.manifest"
+  - "{{ vps_host_secrets_root }}/authelia"
+  - "{{ vps_host_secrets_root }}/redis"
+  - "{{ vps_host_secrets_root }}/vaultwarden"
+vps_host_sso_purge_extra_paths: []
+# Containers do SSO antigo, que o compose da VPS nao declara mais (orfaos): saem no deploy normal, depois
+# do Caddyfile novo. O dado deles fica no disco ate o `vps_sso_purge` (a volta e o compose antigo).
+vps_host_legacy_containers: [authelia, redis, apps]
+# Guarda do OIDC do Headscale (host/bin/headscale-oidc.sh): unit e timer.
+vps_host_oidc_guard_units: [headscale-oidc.service, headscale-oidc.timer]
+# Units que a definicao abandonou (o node-map da pagina apps, que saiu da VPS).
+vps_host_obsolete_units: [infra-sync.timer, infra-sync.service]
 # Agente do Beszel: arquivo no CONTROLADOR com a linha `BESZEL_KEY=...` (a chave publica do hub,
 # fora do cofre de proposito). Vazio = nao grava (o stack `beszel` exige o arquivo no host).
 vps_host_beszel_env_file: ""

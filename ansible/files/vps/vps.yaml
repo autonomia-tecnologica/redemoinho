@@ -1,12 +1,9 @@
 # Configuração da VPS (dono: ansible/files/vps/). O que roda na própria VPS e o IP dela na tailnet.
 # Serviços do desktop estão em ansible/files/desktop/services.yaml (este render só LÊ aquele).
 #
-# vps_tailnet_ip: A de `apps.<dominio>` (à mão no provedor de DNS) e extra-record do apps. O Authelia
-#   (`authelia.upstream` no catálogo do desktop) tem de estar neste IP: o render confere.
-# apps: apps que rodam na VPS (container em host/apps), atendidas pelo Caddy da VPS
-#   (internal.caddy). Não têm grant de porta. audience é derivado: admin vê tudo; guest
-#   vê os de exposure guest.
-# suite_apps: APKs da suíte Android que o app de aplicações lista. `name` é o
+# vps_tailnet_ip: IP da VPS na tailnet (policy e extra-records). A VPS é só gateway VPN (arch-328): a
+#   página apps. e o Authelia moram no NAS (`apps` e `authelia.upstream` no catálogo do desktop).
+# suite_apps: APKs da suíte Android que a página de aplicações (NAS) lista. `name` é o
 #   slug da pasta do app em apps/ e o `href` é gerado como `redemoinho://<name>`. `label` e
 #   `description` são opcionais; `groups` é subconjunto de admins/guest (padrão [admins]).
 #   O Redemoinho não entra no `apps.json`: a lista é dos APKs avulsos. Só admin: o gate do portal não
@@ -16,10 +13,5 @@
 #   de api.<dominio> apontando para o IP do NAS e o mTLS terminando no Caddy do NAS.
 
 vps_tailnet_ip: 192.0.2.6
-
-apps:
-  - name: apps
-    host: apps
-    port: 8700                   # loopback da VPS; Caddy repassa X-Forwarded-For
 
 suite_apps: []

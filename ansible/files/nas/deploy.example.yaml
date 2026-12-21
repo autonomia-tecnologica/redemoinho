@@ -252,6 +252,15 @@ files:
     group: root
     mode: "0755"
 
+  - name: backup-authelia
+    repo: core
+    source: services/nas/backup/bin/backup-authelia.sh
+    dest: /usr/local/lib/redemoinho/backup/bin/backup-authelia.sh
+    scope: system
+    owner: root
+    group: root
+    mode: "0755"
+
   - name: backup-syncthing
     repo: core
     source: services/nas/backup/bin/backup-syncthing.sh
@@ -364,6 +373,19 @@ sudoers:
 # Stacks Compose. `up: false` = só declarado (o backup roda pela unit, não por `up`).
 # `env_file` vai como `--env-file`; `build: true` acrescenta `--build` ao `up -d`.
 stacks:
+  # SSO no NAS (arch-328): o role `nas` (tasks/sso.yml) migra o banco da VPS uma vez e funde a config.
+  - name: authelia
+    repo: core
+    file: services/nas/authelia/compose.yaml
+    project: authelia
+
+  # Página apps. (serviço `apps` do catálogo): o role `nas` (tasks/apps.yml) põe o apps.json e os ícones.
+  - name: apps
+    repo: core
+    file: services/nas/apps/compose.yaml
+    project: apps
+    build: true
+
   - name: adguard
     repo: core
     file: services/nas/adguard/compose.yaml

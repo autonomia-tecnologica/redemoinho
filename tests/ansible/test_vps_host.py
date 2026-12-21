@@ -11,7 +11,7 @@ import yaml
 import test_ansible as base
 
 ROLE = base.ROLES / "vps_host"
-TAGS = ("vps_config", "vps_derived", "vps_beszel", "vps_watch", "vps_backup")
+TAGS = ("vps_config", "vps_derived", "vps_oidc_guard", "vps_beszel", "vps_watch", "vps_backup")
 
 
 class Structure(unittest.TestCase):
@@ -32,7 +32,8 @@ class Structure(unittest.TestCase):
 
     def test_secret_tasks_use_no_log_and_no_real_values(self):
         text = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
-        self.assertGreaterEqual(text.count("no_log: true"), 6)
+        # Segredo, digest, Beszel e topico do vigia (o Authelia e o Redis sairam da VPS, arch-328).
+        self.assertGreaterEqual(text.count("no_log: true"), 4)
         self.assertIn("community.sops.sops", text)
         self.assertNotIn("ansible-vault", text)
 
@@ -57,6 +58,26 @@ class Structure(unittest.TestCase):
         for domain in ("example.com", "lab.test.example.com", ""):
             self.assertFalse(allowed(vps_host_caddy_tls="static", vps_domain=domain), domain)
         self.assertFalse(allowed(vps_host_caddy_tls="static"))
+
+    def test_the_vps_keeps_only_the_headscale_secret(self):
+        """sec-208: o unico segredo OIDC que nasce na VPS e o do Headscale; o digest fica ao lado dele."""
+        data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
+        self.assertEqual(data["vps_host_oidc_pairs"], [
+            {"src": "headscale/headscale_oidc_client_secret", "dst": "headscale/headscale_oidc_client_secret_digest"}])
+        self.assertNotIn("vps_host_redis_raw", data)
+
+    def test_sso_purge_runs_only_when_asked_and_after_the_relay_answers(self):
+        """arch-328: apagar o SSO antigo e irreversivel: tag `never` e o health do auth. antes de apagar."""
+        block = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))[0]["block"]
+        purge = next(t for t in block if "vps_sso_purge" in t.get("tags", []))
+        self.assertIn("never", purge["tags"])
+        names = [t["name"] for t in purge["block"]]
+        delete = next(i for i, t in enumerate(purge["block"]) if t.get("ansible.builtin.file", {}).get("state") == "absent")
+        health = next(i for i, t in enumerate(purge["block"]) if "ansible.builtin.uri" in t)
+        guard = next(i for i, t in enumerate(purge["block"]) if "ansible.builtin.assert" in t)
+        self.assertLess(health, guard, names)
+        self.assertLess(guard, delete, names)
+        self.assertIn("/api/health", purge["block"][health]["ansible.builtin.uri"]["url"])
 
     def test_every_tag_is_used(self):
         text = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
@@ -242,6 +263,85 @@ class SshLock(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, out)
             self.assertIn("vps_recovery_path", out)
             self.assertNotIn("valor de teste", out)
+
+
+def _pbkdf2_matches(digest: str, secret: bytes) -> bool:
+    """Confere um digest `$pbkdf2-sha512$<iter>$<salt>$<hash>` (ab64 do Authelia) contra o segredo."""
+    import base64
+    import hashlib
+
+    _, scheme, iters, salt, value = digest.strip().split("$")
+    assert scheme == "pbkdf2-sha512", digest
+    ab64 = lambda s: base64.b64decode(s.replace(".", "+") + "=" * (-len(s) % 4))
+    return hashlib.pbkdf2_hmac("sha512", secret, ab64(salt), int(iters)) == ab64(value)
+
+
+@unittest.skipUnless(base.HAVE_ANSIBLE, "ansible-playbook nao instalado")
+class DerivedApply(unittest.TestCase):
+    """sec-208: o segredo OIDC do Headscale nasce na VPS (so se faltar, sem cofre) e o digest deriva dele.
+    Roda de verdade o bloco vps_derived, local, sem root, numa pasta temporaria."""
+
+    PAIRS = [{"src": "headscale/headscale_oidc_client_secret",
+              "dst": "headscale/headscale_oidc_client_secret_digest"},
+             {"src": "outro/outro_oidc_client_secret", "dst": "outro/outro_oidc_client_secret_digest"}]
+
+    def setUp(self) -> None:
+        self._tmp = base.tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = base.Path(self._tmp.name)
+        self.root = self.tmp / "secrets"
+        self.playbook = self.tmp / "pb.yml"
+        self.playbook.write_text(yaml.safe_dump([{
+            "hosts": "localhost", "connection": "local", "gather_facts": False,
+            "tasks": [{"ansible.builtin.import_role": {"name": "vps_host"}}]}]))
+        self.inv = self.tmp / "inv.yml"
+        self.inv.write_text(yaml.safe_dump({"all": {"hosts": {"localhost": {
+            "ansible_connection": "local", "ansible_python_interpreter": base.sys.executable}}}}))
+        self.vars = self.tmp / "vars.json"
+        self.vars.write_text(base.json.dumps({
+            "vps_host_enabled": True, "ansible_become": False, "vps_host_secrets_root": str(self.root),
+            "vps_host_oidc_pairs": self.PAIRS}))
+
+    def apply(self, *extra: str) -> subprocess.CompletedProcess:
+        result = base.run(self.playbook, self.inv, "--tags", "vps_derived", "-e", f"@{self.vars}", *extra)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return result
+
+    def test_generated_once_digest_matches_and_a_lost_secret_is_regenerated(self):
+        first = self.apply()
+        secrets = {}
+        for pair in self.PAIRS:
+            src = self.root / pair["src"]
+            secrets[pair["src"]] = src.read_bytes()
+            self.assertRegex(secrets[pair["src"]].decode(), r"^[0-9a-f]{64}$", "hex sem newline")
+            self.assertEqual(src.stat().st_mode & 0o777, 0o600)
+            self.assertEqual(src.parent.stat().st_mode & 0o777, 0o700)
+            digest = (self.root / pair["dst"]).read_text()
+            self.assertTrue(_pbkdf2_matches(digest, secrets[pair["src"]]), pair["dst"])
+            self.assertNotIn(secrets[pair["src"]].decode(), first.stdout + first.stderr)
+        self.assertNotEqual(*secrets.values())
+
+        # Repetir nao regera nada.
+        again = self.apply()
+        self.assertRegex(again.stdout, r"localhost\s*:.*changed=0")
+        for pair in self.PAIRS:
+            self.assertEqual((self.root / pair["src"]).read_bytes(), secrets[pair["src"]])
+
+        # Perdeu um segredo: o deploy regera e refaz o digest dele; o outro fica.
+        lost = self.PAIRS[1]
+        (self.root / lost["src"]).unlink()
+        self.apply()
+        new = (self.root / lost["src"]).read_bytes()
+        self.assertNotEqual(new, secrets[lost["src"]])
+        digest = (self.root / lost["dst"]).read_text()
+        self.assertTrue(_pbkdf2_matches(digest, new))
+        self.assertFalse(_pbkdf2_matches(digest, secrets[lost["src"]]))
+        kept = self.PAIRS[0]
+        self.assertEqual((self.root / kept["src"]).read_bytes(), secrets[kept["src"]])
+
+    def test_check_mode_generates_nothing(self):
+        self.apply("--check")
+        self.assertFalse((self.root / self.PAIRS[0]["src"]).exists())
 
 
 if __name__ == "__main__":

@@ -94,13 +94,15 @@
     - name: Ambiente do compose
       ansible.builtin.set_fact:
         stacks_compose_environment:
-          # O compose da borda monta a config da maquina (caddy, headscale, apps, redis) daqui.
+          # O compose da borda monta a config da maquina (caddy, headscale) daqui.
           MACHINE_CONFIG: "{{ stacks_src_dir }}/host"
           # Valores da casa que o compose interpola; nem todo .env de stack os traz.
           VPN_DOMAIN: "{{ vps_domain }}"
           DNS_PROVIDER: "{{ vps_dns_provider }}"
           DNS_MODULE_VERSION: "{{ vps_dns_module_version }}"
           VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
+          # Destino do repasse do auth. no Caddy da VPS: o Authelia do NAS na tailnet (arch-328).
+          NAS_TAILNET_IP: "{{ vps_nas_tailnet_ip | default('') }}"
 
     - name: Compose up, na ordem declarada
       ansible.builtin.command:
@@ -121,7 +123,7 @@
       ignore_errors: true
       when: not ansible_check_mode
 
-    - name: Reinicio por mudanca de config (Authelia e Headscale leem a config so na subida)
+    - name: Reinicio por mudanca de config (o Headscale le a config so na subida)
       ansible.builtin.command:
         argv: [bash, -c, '. "$1" && restart_changed', _, "{{ stacks_config_restart_script }}"]
       environment:
@@ -130,10 +132,6 @@
         # override ele compara o hash no caminho errado e nunca reinicia o Headscale quando a
         # policy.hujson muda, então a policy nova (admin@) não entra.
         INFRA: "{{ stacks_src_dir }}"
-        # A config do Authelia e do servico, nao da maquina: mora em services/vps/edge/authelia.
-        EDGE: "{{ stacks_src_dir }}/../../../services/vps/edge"
-        # O health do Authelia é no IP da tailnet (o compose não publica 127.0.0.1:9091).
-        VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
       when: stacks_config_restart_script | length > 0 and not ansible_check_mode
       changed_when: false
       tags: [restart]

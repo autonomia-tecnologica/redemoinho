@@ -6,7 +6,7 @@
 hosts = 0.0.0.0:5232
 
 [auth]
-# Login pelo Authelia da VPS: o Caddy do NAS faz forward_auth e copia Remote-User para o
+# Login pelo Authelia do NAS: o Caddy do NAS faz forward_auth e copia Remote-User para o
 # request (sobrescrevendo o que o cliente mandar). Radicale lê esse cabeçalho com
 # http_remote_user (HTTP_REMOTE_USER = Remote-User). Não é http_x_remote_user, que lê X-Remote-User
 # e não casaria com o cabeçalho do Caddy. Só confia porque nada chega aqui sem passar pelo Caddy.

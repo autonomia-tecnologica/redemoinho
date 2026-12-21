@@ -5,17 +5,15 @@
 #
 # Comandos:
 #   create-admin CHAVE_PUB  usuário admin com a chave e sudo sem senha (primeira vez)
-#   prepare                 pacotes, docker, tailscale, sshd (sem senha), fail2ban, timer de 1 min,
-#                           pastas e placeholders de gate; por último carrega o nftables SEM
+#   prepare                 pacotes, docker, tailscale, sshd (sem senha), fail2ban, timer de 1 min
+#                           (religa o OIDC do Headscale), pastas; por último carrega o nftables SEM
 #                           persistir no boot e arma o reversor (NFT_REVERT_SECS)
 #   confirm-firewall        cancela o reversor e grava o nftables no boot (só depois de um
 #                           ssh novo de fora ter funcionado; o deploy faz isso)
-#   gen                     gera os segredos que não vêm do repo (só os que faltam), inclusive
-#                           os clientes OIDC do núcleo, os digests deles e a senha
-#                           do Redis da sessão (com o snippet `requirepass`)
-#   up                      sobe o Redis da sessão, Authelia, Caddy, Headscale, apps e o agente do Beszel,
-#                           nessa ordem; depois reinicia
-#                           Authelia/Headscale só se a config deles mudou (config-restart.sh)
+#   gen                     gera o segredo do cliente OIDC do Headscale (só se faltar) e o digest dele,
+#                           que o deploy do NAS lê para o Authelia de lá (arch-328, sec-208)
+#   up                      sobe Caddy, Headscale e o agente do Beszel, nessa ordem; depois reinicia
+#                           o Headscale só se a config dele mudou (config-restart.sh)
 #   join-tailnet            registra a VPS na tailnet como tag:proxy (chave de uso único)
 #   lock-ssh                sshd e nftables só pela tailnet; 22 pública fechada
 #   status                  checagens locais (containers, nft, fail2ban, /health)
@@ -25,7 +23,7 @@
 set -euo pipefail
 
 INFRA=/srv/infra
-# The edge stack (compose + Authelia config) is staged in $INFRA/edge; the machine config it
+# The edge stack (compose) is staged in $INFRA/edge; the machine config it
 # mounts lives in $INFRA/host (MACHINE_CONFIG).
 EDGE="${EDGE:-$INFRA/edge}"
 export MACHINE_CONFIG="${MACHINE_CONFIG:-$INFRA/host}"
@@ -162,11 +160,10 @@ EOF
   sshd -t
   systemctl reload ssh
 
-  # Pastas. VPN_ROOT é 0711 (atravessar, não listar): o app lê node-map.json e
-  # os segredos ficam em SECRETS, 0700.
+  # Pastas. VPN_ROOT é 0711 (atravessar, não listar); os segredos ficam em SECRETS, 0700.
   install -d -m0711 "$VPN_ROOT"
-  install -d -m0755 "$VPN_ROOT"/{caddy,caddy-data,authelia,headscale,apps,redis,run/headscale}
-  install -d -m0700 "$SECRETS" "$SECRETS/caddy" "$SECRETS/authelia" "$SECRETS/headscale" "$SECRETS/beszel" "$SECRETS/redis"
+  install -d -m0755 "$VPN_ROOT"/{caddy,caddy-data,headscale,run/headscale}
+  install -d -m0700 "$SECRETS" "$SECRETS/caddy" "$SECRETS/headscale" "$SECRETS/beszel"
   install -d -m0755 /var/log/infra/caddy
 
   # fail2ban: jails e filtros do repo (lêem o access.log do Caddy).
@@ -175,11 +172,12 @@ EOF
   systemctl enable --now fail2ban
   fail2ban-client reload >/dev/null
 
-  # Timer de 1 min: node-map.json a partir do Headscale.
-  install -m0644 "$INFRA"/cloud-init/units/infra-sync.service /etc/systemd/system/
-  install -m0644 "$INFRA"/cloud-init/units/infra-sync.timer /etc/systemd/system/
+  # Timer de 1 min: religa o OIDC do Headscale quando o Authelia do NAS volta (host/bin/headscale-oidc.sh).
+  printf '[Unit]\nDescription=Religa o OIDC do Headscale\nRequires=docker.service\nAfter=docker.service\n\n[Service]\nType=oneshot\nEnvironment=VPN_DOMAIN=%s\nExecStart=/usr/bin/bash %s/host/bin/headscale-oidc.sh\n' \
+    "$DOMAIN" "$INFRA" > /etc/systemd/system/headscale-oidc.service
+  install -m0644 "$INFRA"/cloud-init/units/headscale-oidc.timer /etc/systemd/system/
   systemctl daemon-reload
-  systemctl enable --now infra-sync.timer
+  systemctl enable --now headscale-oidc.timer
 
   # Vigia do NAS: usuário sem privilégio, sudo só com as duas linhas de sudoers.d/watch-nas,
   # tópico do ntfy.sh em $SECRETS/alerts/public-topic (root 0600, copiado à mão; entra na unit por
@@ -252,40 +250,12 @@ PY
 gen() {
   need_root
   umask 077
-  local f
-  for f in authelia/authelia_session_secret authelia/authelia_storage_key \
-           authelia/authelia_reset_jwt_secret authelia/authelia_oidc_hmac_secret; do
-    if [[ ! -s "$SECRETS/$f" ]]; then openssl rand -hex 32 > "$SECRETS/$f"; fi
-  done
-  if [[ ! -s "$SECRETS/authelia/authelia_oidc_jwk.pem" ]]; then
-    openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$SECRETS/authelia/authelia_oidc_jwk.pem"
-  fi
-
-  # Senha do Redis da sessão. O valor em claro fica em authelia/ (o template do
-  # Authelia lê com `secret`, que remove as quebras finais). O snippet `requirepass` é derivado
-  # dele para o include do redis.conf; o valor nunca entra em argv nem na saída.
-  local redis_raw="$SECRETS/authelia/authelia_redis_password"
-  local redis_snippet="$SECRETS/redis/requirepass.conf"
-  if [[ ! -s "$redis_raw" ]]; then openssl rand -hex 32 > "$redis_raw"; fi
-  [[ -s "$redis_raw" ]] || die "não consegui gerar $redis_raw"
-  if [[ ! -s "$redis_snippet" || "$redis_raw" -nt "$redis_snippet" ]]; then
-    (umask 077; { printf 'requirepass '; tr -d '\n' < "$redis_raw"; printf '\n'; } > "$redis_snippet.tmp")
-    mv -f "$redis_snippet.tmp" "$redis_snippet"
-  fi
-
-  # Cliente OIDC do Headscale: segredo em claro na VPS, digest para o Authelia.
+  # Cliente OIDC do Headscale: o segredo em claro fica só na VPS (o Headscale mora aqui); o digest vai
+  # para o Authelia do NAS, que o deploy do NAS lê daqui (só o digest, sec-208). Os demais clientes OIDC
+  # e os segredos do Authelia nascem no NAS.
   oidc_secret_pair "$SECRETS/headscale/headscale_oidc_client_secret" \
-    "$SECRETS/authelia/headscale_oidc_client_secret_digest"
-  # Clientes OIDC de mídia (fragmento de extras): o deploy copia o gerador como gen-extras.sh.
-  if [[ -f "$EDGE/authelia/gen-extras.sh" ]]; then
-    # shellcheck source=/dev/null
-    . "$EDGE/authelia/gen-extras.sh"
-  fi
+    "$SECRETS/headscale/headscale_oidc_client_secret_digest"
   chmod 0400 "$SECRETS"/*/* 2>/dev/null || true
-  # O snippet do Redis volta a 0444: ele é montado direto no container e o redis-server roda como
-  # usuário `redis` (não-root). A pasta $SECRETS/redis continua 0700 root: só o arquivo precisa ser
-  # legível, e ele só contém a senha que o próprio Redis exige.
-  chmod 0444 "$SECRETS/redis/requirepass.conf" 2>/dev/null || true
   echo "gen ok (valores não exibidos)"
 }
 
@@ -317,20 +287,15 @@ up() {
   need_root
   ensure_docker_chains
   cd "$EDGE"
-  # Redis da sessão antes do Authelia. O force-recreate aplica o redis.conf e a senha
-  # sem depender de o Compose detectar mudança no bind mount; o AOF guarda as sessões, então o
-  # login sobrevive ao restart (por isso recriar o Redis não desloga ninguém).
-  docker compose -f compose.yaml up -d --force-recreate redis
-  # Authelia antes do Headscale (o configtest do Headscale exige o issuer no ar).
-  # O issuer é https://auth.<dominio>, então o Caddy também precisa estar de pé
-  # antes do Headscale. Certificado é ACME por DNS-01: pode demorar na primeira vez.
-  docker compose -f compose.yaml up -d --build authelia
+  # Caddy antes do Headscale: o vpn. e o repasse do auth. (emissor OIDC no NAS) passam por ele.
+  # Certificado é ACME por DNS-01: pode demorar na primeira vez. O Headscale sobe mesmo sem o emissor
+  # (only_start_if_oidc_is_available: false); o headscale-oidc.timer religa o OIDC quando o NAS responde.
   docker compose -f compose.yaml up -d --build caddy
-  docker compose -f compose.yaml up -d --build headscale apps
+  docker compose -f compose.yaml up -d headscale
   # Agente do Beszel: precisa de $SECRETS/beszel/agent.env (o role `vps_host` grava antes do up).
   docker compose -f compose.yaml up -d beszel-agent
-  # Authelia e Headscale leem a config só na subida: o compose não recria por mudança de
-  # bind mount. Reinicia só o que mudou (Authelia primeiro), espera /health e grava o registro.
+  # O Headscale lê a config só na subida: o compose não recria por mudança de bind mount. Reinicia só
+  # se mudou, espera /health e grava o registro; o Caddy só recarrega.
   # shellcheck source=config-restart.sh
   . "$INFRA/cloud-init/config-restart.sh"
   restart_changed || die "reinício por mudança de config falhou (registro não gravado para o serviço que falhou; rode up de novo)"
@@ -346,7 +311,7 @@ join_tailnet() {
   fi
   local uid key keyfile
   uid="$(hs users list -o json | jq -r '.[] | select(.name=="Fulano") | .id')"
-  [[ -n "$uid" ]] || die "user Fulano não existe no Headscale: faça o login OIDC em vpn.${DOMAIN} antes"
+  [[ -n "$uid" ]] || die "user Fulano não existe no Headscale: faça o login OIDC em vpn.${DOMAIN} antes (o Authelia do NAS precisa responder pelo auth.)"
   key="$(hs preauthkeys create --user "$uid" --tags tag:proxy --expiration 1h -o json | jq -r '.key')"
   [[ -n "$key" && "$key" != null ]] || die "Headscale não devolveu chave"
   keyfile="$(umask 077; mktemp /run/vpn-authkey.XXXXXX)"

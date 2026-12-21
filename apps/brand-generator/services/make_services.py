@@ -43,7 +43,7 @@ OWN = SERVICES / "own"
 UPSTREAM = SERVICES / "upstream"
 MANIFEST = BRAND_ROOT / "manifest.json"
 SYMBOL = BRAND_ROOT / "redemoinho.svg"
-PORTAL = REPO_ROOT / "ansible" / "files" / "vps" / "host" / "apps" / "static" / "icons"
+PORTAL = REPO_ROOT / "services" / "nas" / "apps" / "static" / "icons"
 DEFAULT_OUT = BRAND_ROOT / "dist" / "services"
 
 NAVY = "#10304b"

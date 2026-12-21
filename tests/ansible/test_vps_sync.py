@@ -81,13 +81,6 @@ class Sync(unittest.TestCase):
         self.write(self.public / "cloud-init" / "unit.txt", "publico")
         self.services = self.tmp / "repo" / "services" / "vps"
         self.write(self.services / "edge" / "compose.yaml", "services: {}\n")
-        self.write(self.services / "edge" / "authelia" / "configuration.yml",
-                   "access_control:\n  rules:\n    - domain:\n        - '*.{{ env \"D\" }}'\n      policy: deny\n"
-                   "identity_providers:\n  oidc:\n    clients:\n      - client_id: core\n")
-        self.write(self.tmp / "frag" / "access.yml",
-                   "rules:\n  - domain:\n      - 'jellyfin.{{ env \"D\" }}'\n    subject:\n      - 'group:guest'\n"
-                   "    policy: one_factor\n")
-        self.write(self.tmp / "frag" / "clients.yml", "clients:\n  - client_id: immich\n    public: false\n")
         self.write(self.public / "host" / "scripts" / "__pycache__" / "x.pyc", "cache")
         self.write(self.public / "host" / "scripts" / ".pytest_cache" / "v" / "cache" / "lastfailed", "{}")
         self.write(self.instance / "host" / "shared.txt", "instancia")
@@ -109,10 +102,6 @@ class Sync(unittest.TestCase):
                 "vps_sync_sentinels": ["host/shared.txt"],
                 "vps_sync_services_src": str(self.tmp / "repo" / "services" / "vps"),
                 "vps_sync_services_dest": str(self.tmp / "srv" / "services" / "vps"),
-                "vps_sync_authelia_merge_script": str(
-                    ANSIBLE.parent / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "vps" / "merge_extras.py"),
-                "vps_sync_authelia_fragments": [
-                    {"access": str(self.tmp / "frag" / "access.yml"), "clients": str(self.tmp / "frag" / "clients.yml")}],
             }},
             "vars": {"redemoinho_instance_marker": "fixture"},
         }}), encoding="utf-8")
@@ -164,22 +153,6 @@ class Sync(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         target = self.tmp / "srv" / "services" / "vps" / "edge" / "compose.yaml"
         self.assertEqual(target.read_text(encoding="utf-8"), "services: {}\n")
-
-    def test_extension_rules_are_merged_into_authelia(self):
-        result = self.run_play()
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        conf = (self.tmp / "srv" / "services" / "vps" / "edge" / "authelia" / "configuration.yml").read_text(encoding="utf-8")
-        self.assertIn("group:guest", conf)
-        self.assertLess(conf.index("jellyfin."), conf.index("'*."), "a regra do guest vem antes do curinga")
-        self.assertIn("client_id: immich", conf)
-        src = (self.services / "edge" / "authelia" / "configuration.yml").read_text(encoding="utf-8")
-        self.assertNotIn("group:guest", src, "o repo não é alterado pelo merge")
-
-    def test_second_run_with_merge_changes_nothing(self):
-        self.assertEqual(self.run_play().returncode, 0)
-        second = self.run_play()
-        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
-        self.assertEqual(changed(second), 0)
 
     def test_missing_sentinel_republishes(self):
         first = self.run_play()

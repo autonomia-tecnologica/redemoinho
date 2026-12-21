@@ -1,5 +1,5 @@
 # Catálogo dos serviços do desktop (dono: ansible/files/desktop/). Só os serviços que rodam
-# nesta máquina; as apps da VPS, pessoas, grupos e tags são da ansible/files/vps/.
+# nesta máquina; pessoas, grupos, tags e os APKs da suíte são da ansible/files/vps/.
 #
 # Fonte única dos serviços: `tools/desktop/redemoinho-cli/deploy/desktop/render.py` gera daqui o Caddyfile de cada nó
 # (`--node nas` gera desktop-nas.caddy, a entrada única da rede).
@@ -11,7 +11,8 @@
 #
 # Cada serviço tem host próprio sob `domain` (app.<dominio>, vault.<dominio>...).
 # Não há rota por path. DNS (à mão no provedor, e extra-records na tailnet):
-# `*.<dominio>` aponta para o nó dono, o NAS (`nodes.nas`); `apps.` e vpn./auth. são da VPS.
+# `*.<dominio>` aponta para o nó dono, o NAS (`nodes.nas`), inclusive `apps.`; vpn./auth. são da VPS
+# (o auth. só repassa ao Authelia do NAS, arch-328).
 #
 # Serviços que não são da rede núcleo (mídia...) moram em `redemoinho-extras`, em `extras/media/`,
 # e entram por `--extra-catalog` no render.
@@ -34,14 +35,14 @@
 #                        `header_up`, `bypass_paths`, `public_paths`, `auth_strip_headers` nem
 #                        `proxy_login`.
 #   login      authelia | oidc | app | none  (ausente = authelia; só para quem tem rota)
-#                Padrão do catálogo: authelia, o forward_auth do Authelia da VPS (na tailnet,
+#                Padrão do catálogo: authelia, o forward_auth do Authelia do NAS (na tailnet,
 #                ver `authelia`). O serviço não repete `login: authelia`; a exceção é explícita,
 #                tratada a parte, e diz o motivo no `note`.
-#                oidc:     o próprio app faz login OIDC no Authelia da VPS (client
-#                          em host/authelia/configuration.yml); sem forward_auth.
+#                oidc:     o próprio app faz login OIDC no Authelia do NAS (client
+#                          em services/nas/authelia/configuration.yml); sem forward_auth.
 #                          Só com exposure admin: o gate é o de IP (admin-ips.caddy).
 #                app:      o próprio app pede login; sem forward_auth. Com exposure admin, o gate é o de IP
-#                          (admin-ips.caddy), como no oidc (ex.: vaultwarden).
+#                          (admin-ips.caddy), como no oidc.
 #                none:     sem login. Com exposure guest, sem gate de IP (só a ACL da tailnet); com
 #                          exposure admin, o gate de IP (admin-ips.caddy) é o que decide (ex.: languagetool).
 #                exposure local não tem `login` (não há rota).
@@ -102,7 +103,7 @@ nodes:                           # nós com Caddy: nome -> IP na tailnet (o `nod
   nas: 192.0.2.5                # NAS
 
 authelia:
-  upstream: 192.0.2.6:9091      # Authelia da VPS, na tailnet: forward_auth do desktop
+  upstream: 192.0.2.5:9092      # Authelia do NAS, na tailnet (arch-328): forward_auth dos Caddy de nó e repasse do auth. da VPS
 
 # Portas internas: publicadas por uma stack, sem serviço e sem rota no Caddy. O lint (render.py --lint)
 # aceita a porta SÓ quando o compose a publica em 127.0.0.1. Em 0.0.0.0 ou outro IP reprova, mesmo
@@ -121,8 +122,19 @@ services:
     description: Cofre de senhas
     port: 8222
     exposure: admin
-    login: app
-    note: Vaultwarden no NAS (services/nas/vaultwarden, container próprio). Só admin pela tailnet (gate admin-ips.caddy). Sem forward_auth (os apps do Bitwarden não passam pelo Authelia). Login do próprio Vaultwarden (senha mestra + TOTP). Publica só em 127.0.0.1:8222 do NAS. Redemoinho /admin desligado (sem ADMIN_TOKEN).
+    login: oidc
+    note: Vaultwarden no NAS (services/nas/vaultwarden, container próprio). Só admin pela tailnet (gate admin-ips.caddy). Sem forward_auth (os apps do Bitwarden não passam pelo Authelia). Login por OIDC do Authelia (client vaultwarden, admins_1fa; sec-206 item 1), com o login próprio (senha mestra) como reserva, SSO_ONLY false, porque o cofre guarda a senha do Authelia; o TOTP do app continua. Publica só em 127.0.0.1:8222 do NAS. Painel /admin desligado (sem ADMIN_TOKEN).
+
+  - name: apps
+    compose: services/nas/apps/compose.yaml
+    node: nas
+    host: apps
+    label: Aplicações
+    description: Seus apps da casa
+    port: 8700
+    exposure: guest
+    app: false
+    note: Página de aplicações no NAS (services/nas/apps, arch-328). Login authelia (forward_auth, regra nominal admins e guests em services/nas/authelia/configuration.yml); o app lê o Remote-Groups e mostra só os apps do grupo (sec-206 item 2). Fora da própria lista (app false). Publica só em 127.0.0.1:8700 do NAS. É o default_redirection_url do Authelia.
 
   - name: adguard
     compose: services/nas/adguard/compose.yaml
@@ -132,7 +144,7 @@ services:
     description: DNS Seguro
     port: 3000
     exposure: admin
-    note: AdGuard Home no NAS (services/nas/adguard, container com network_mode host). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.<dominio> com o gate de IP admin e o forward_auth do Authelia (admins, 2FA pelo curinga da VPS). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.
+    note: AdGuard Home no NAS (services/nas/adguard, container com network_mode host). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.<dominio> com o gate de IP admin e o forward_auth do Authelia (admins, um fator pelo curinga). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.
 
   - name: uptime-kuma
     compose: services/nas/uptime-kuma/compose.yaml

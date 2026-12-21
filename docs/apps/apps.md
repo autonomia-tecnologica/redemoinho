@@ -12,7 +12,7 @@ Contrato da pasta (responsabilidade, proibições, donos de efeito e caminhos-ch
 A lista de apps tem uma fonte só: `ansible/files/desktop/services.yaml` (núcleo) mais os catálogos
 das extensões habilitadas pela instância (hoje `extras/media/services.yaml`), mesclados por
 `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`. O render gera
-`apps.json`; o portal em `ansible/files/vps/host/apps/` serve esse arquivo em `/api/apps`; o site e a
+`apps.json`; o portal em `services/nas/apps/` (no NAS, atrás do Authelia, arch-328) serve esse arquivo em `/api/apps`, filtrado pelos grupos do `Remote-Groups`; o site e a
 WebView do Redemoinho (aba Apps) leem o mesmo JSON. Não existe lista de apps mantida à mão no site nem no
 app, e o `apps.json` filtrado é a única fonte de nome, descrição, link e ícone.
 
@@ -52,7 +52,7 @@ android:host="<slug>"/>`; ela já é `exported="true"`.
 |---|---|---|
 | Redemoinho | `redemoinho` | `redemoinho://redemoinho` |
 
-O portal (`ansible/files/vps/host/apps/`) lista os APKs avulsos de `suite_apps` do `vps.yaml`, hoje vazio.
+O portal (`services/nas/apps/`) lista os APKs avulsos de `suite_apps` do `vps.yaml`, hoje vazio.
 Quem abre o portal é a WebView do Redemoinho; link sem app segue para o navegador. O contrato é fixo
 entre o portal e os APKs: mudar o slug é mudar a pasta.
 
@@ -62,7 +62,7 @@ filtro com scheme e host certos) sem Android SDK.
 ## Redemoinho
 
 O `redemoinho.apk` é o app único da suíte: Início e Alertas são nativos e consomem só a API do Redemoinho;
-Apps abre o portal de `ansible/files/vps/host/apps/` numa WebView presa ao host configurado. O desbloqueio
+Apps abre o portal de `services/nas/apps/` numa WebView presa ao host configurado. O desbloqueio
 passa por `BiometricPrompt` com a chave `redemoinho-gate` (`setUserAuthenticationRequired(true)`), e o
 enrollment gera o CSR PKCS#10 no aparelho e instala o certificado emitido pela CA de
 `apps/redemoinho/backend/`. A API e a CLI da CA vivem nesse mesmo pacote. Detalhe em [`redemoinho`](redemoinho.md).

@@ -325,6 +325,8 @@ class NasRole(unittest.TestCase):
              "owner": str(os.getuid())},
             {"name": "book-admin", "user": "admin", "caddy_file": "book-basic", "caddy_format": "basic"},
             {"name": "book-guest", "user": "guest", "caddy_file": "book-basic-guest", "caddy_format": "basic"},
+            {"name": "form-admin", "user": "admin", "caddy_file": "form-login-admin.form",
+             "caddy_format": "form_body"},
         ]
         self.lab.manifest.write_text(yaml.safe_dump(manifest))
         return ("-e", f"nas_caddy_gid={os.getgid()}")
@@ -339,17 +341,18 @@ class NasRole(unittest.TestCase):
         store = home / ".config" / "app-credentials"
         self.assertEqual(store.stat().st_mode & 0o777, 0o700)
         passwords = {}
-        for name in ("app-admin", "book-admin", "book-guest"):
+        for name in ("app-admin", "book-admin", "book-guest", "form-admin"):
             path = store / name
             self.assertEqual(path.stat().st_mode & 0o777, 0o600, name)
             passwords[name] = path.read_text().strip()
             self.assertRegex(passwords[name], r"^[0-9a-f]{32}$", name)
-        self.assertEqual(len(set(passwords.values())), 3, "cada credencial tem a sua senha")
+        self.assertEqual(len(set(passwords.values())), 4, "cada credencial tem a sua senha")
         for value in passwords.values():
             self.assertNotIn(value, result.stdout + result.stderr, "senha nunca no log")
         creds = home / ".config" / "caddy" / "site" / "creds"
         self.assertEqual(creds.stat().st_mode & 0o777, 0o750)
         self.assertEqual(creds.stat().st_gid, os.getgid())
+        self.assertEqual(creds.parent.stat().st_mode & 0o777, 0o755, "o site do Caddy segue atravessavel")
         body = (creds / "app-login-admin.json").read_text()
         self.assertEqual(json.loads(body), {"Username": "admin", "Pw": passwords["app-admin"]})
         self.assertNotIn(" ", body)
@@ -357,6 +360,9 @@ class NasRole(unittest.TestCase):
             text = (creds / file).read_text()
             self.assertTrue(text.startswith("Basic "), text)
             self.assertEqual(base64.b64decode(text[len("Basic "):]).decode(), f"{user}:{passwords[name]}")
+        # form_body: corpo urlencoded pronto para o request_body do Caddy, sem \n no fim.
+        form = (creds / "form-login-admin.form").read_text()
+        self.assertEqual(form, f"username=admin&password={passwords['form-admin']}")
         for path in creds.iterdir():
             self.assertEqual(path.stat().st_mode & 0o777, 0o640, path.name)
             self.assertEqual(path.stat().st_gid, os.getgid(), path.name)
@@ -368,7 +374,8 @@ class NasRole(unittest.TestCase):
         self.assertIn(" restart", docker_log.read_text(), "a senha do app chegou: o stack reinicia")
         # Segunda rodada: nada se regera nem reinicia.
         docker_log.write_text("")
-        self.ok(*args)
+        second = self.ok(*args)
+        self.assertEqual(changed(second), 0, second.stdout)
         for name, value in passwords.items():
             self.assertEqual((store / name).read_text().strip(), value, name)
         self.assertNotIn(" restart", docker_log.read_text())
@@ -378,6 +385,44 @@ class NasRole(unittest.TestCase):
         self.assertNotEqual((store / "app-admin").read_text().strip(), passwords["app-admin"])
         self.assertEqual(app.read_text(), (store / "app-admin").read_text().strip())
         self.assertIn(" restart", docker_log.read_text())
+
+    def test_oidc_client_secret_is_born_on_the_nas_and_reaches_the_stack_env(self):
+        """sec-208: o segredo do cliente OIDC nasce no NAS (so se faltar), o .env do stack o recebe e nada
+        vem da VPS; perdido, o deploy seguinte regera e reinicia o stack."""
+        manifest = yaml.safe_load(self.lab.manifest.read_text())
+        manifest["oidc_clients"] = [{"name": "web", "digest": "web_oidc_client_secret_digest",
+                                     "stack": "web", "env": "WEB_OIDC_SECRET"}]
+        self.lab.manifest.write_text(yaml.safe_dump(manifest))
+        home = self.lab.tmp / "home"
+        store, env = home / ".config" / "oidc-clients", home / ".config" / "web" / ".env"
+        result = self.ok()
+        self.assertEqual(store.stat().st_mode & 0o777, 0o700)
+        secret = (store / "web").read_text()
+        self.assertRegex(secret, r"^[0-9a-f]{64}$", "hex sem quebra de linha")
+        self.assertEqual((store / "web").stat().st_mode & 0o777, 0o600)
+        self.assertIn(f"WEB_OIDC_SECRET={secret}\n", env.read_text())
+        self.assertNotIn(secret, result.stdout + result.stderr, "segredo nunca no log")
+        # O cliente do nucleo (vaultwarden) tambem nasce aqui, mesmo sem o stack neste lab.
+        self.assertRegex((store / "vaultwarden").read_text(), r"^[0-9a-f]{64}$")
+        docker_log = self.lab.tmp / "docker.log"
+        docker_log.write_text("")
+        self.assertEqual(changed(self.ok()), 0, "repetir nao muda nada")
+        self.assertNotIn(" restart", docker_log.read_text())
+        # Perdido: o deploy regera, o .env recebe o novo e o stack reinicia para ler.
+        (store / "web").unlink()
+        self.ok()
+        fresh = (store / "web").read_text()
+        self.assertNotEqual(fresh, secret)
+        self.assertIn(f"WEB_OIDC_SECRET={fresh}\n", env.read_text())
+        self.assertRegex(docker_log.read_text(), r"-p web .*\brestart\b")
+        # Formato quebrado (ex.: editado a mao): so o stack falha, com o motivo, e o .env fica.
+        (store / "web").write_text("x\ny=injetado\n")
+        result = self.lab.run()
+        output = result.stdout + result.stderr
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertIn("sem o segredo do cliente OIDC web", output)
+        self.assertNotIn("injetado", output)
+        self.assertIn(f"WEB_OIDC_SECRET={fresh}\n", env.read_text())
 
     def test_credentials_check_mode_generates_nothing(self):
         args = self.add_credentials()

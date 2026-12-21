@@ -24,7 +24,7 @@ Logo upstream com licença copyleft (ex.: CC-BY-SA) mantém a licença na compos
    `trademark`, `origin` e `sha256` em `../manifest.json`.
 4. Rode `python3 apps/brand-generator/services/make_services.py --check`; ele cobra o hash, a placa, a caixa de 72 e a cópia
    do portal. Depois, `make -C apps/brand-generator generate` grava a composição em `brand/dist/services/svg/` e em
-   `ansible/files/vps/host/apps/static/icons/`.
+   `services/nas/apps/static/icons/`.
 
 O pacote Android não usa os logos de `upstream/`: o conversor de VectorDrawable cobre a grade
 navy/moon, não gradiente/`use`; por isso o pacote cobre a suíte e os serviços de `own/`.

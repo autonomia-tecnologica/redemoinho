@@ -146,27 +146,6 @@
       check_mode: false
       when: vps_sync_services_src | length > 0
 
-    # O Authelia não lê include: as regras de acesso e os clientes OIDC das extensões (guests do Jellyfin
-    # e do Calibre, Immich) entram no configuration.yml do núcleo aqui, antes de ir para a máquina. O merge
-    # é idempotente e falha fechado se o núcleo perdeu a regra curinga ou a lista de clientes.
-    - name: Regras e clientes OIDC das extensões fundidos no Authelia
-      ansible.builtin.command:
-        argv:
-          - python3
-          - -I
-          - "{{ vps_sync_authelia_merge_script }}"
-          - "{{ vps_sync_tmp.path }}/services/{{ vps_sync_authelia_config }}"
-          - "{{ item.access }}"
-          - "{{ item.clients }}"
-      loop: "{{ vps_sync_authelia_fragments }}"
-      loop_control:
-        label: "{{ item.access }}"
-      delegate_to: localhost
-      become: false
-      changed_when: false
-      check_mode: false
-      when: vps_sync_services_src | length > 0 and vps_sync_authelia_fragments | length > 0
-
     - name: Serviços da VPS (compose da borda e configs)
       ansible.builtin.copy:
         src: "{{ vps_sync_tmp.path }}/services/"
@@ -195,17 +174,6 @@
       when:
         - not (vps_sync_uptodate | bool)
         - not ansible_check_mode or vps_sync_dest_stat.stat.exists
-
-    - name: Ícones das extensões no portal
-      ansible.builtin.copy:
-        src: "{{ item }}/"
-        dest: "{{ vps_sync_dest }}/host/apps/static/icons/"
-        owner: "{{ vps_sync_owner }}"
-        group: "{{ vps_sync_group }}"
-        mode: "0644"
-        directory_mode: "0755"
-      loop: "{{ vps_sync_extra_icons }}"
-      when: vps_sync_extra_icons | length > 0
 
     - name: Remove o checkout legado
       ansible.builtin.file:

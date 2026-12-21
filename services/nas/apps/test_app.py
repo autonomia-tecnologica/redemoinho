@@ -1,4 +1,4 @@
-"""Testes do filtro, do /api/apps e do front estático. Rodar: pytest ansible/files/vps/host/apps"""
+"""Testes do filtro, do /api/apps e do front estático. Rodar: pytest services/nas/apps"""
 
 from __future__ import annotations
 
@@ -24,9 +24,10 @@ APPS = {
         {"name": "adguard", "href": "https://adguard.x.test", "groups": ["admins"]},
         {"name": "at", "href": "https://at.x.test", "groups": ["admins"]},
     ],
-    "people": {"Fulano": ["admins"], "joao": ["guest"], "sem-grupo": []},
 }
-NODES = {"192.0.2.1": "Fulano", "192.0.2.2": "joao", "192.0.2.3": "sem-grupo"}
+# Remote-Groups que o Authelia devolve ao forward_auth do Caddy do NAS.
+ADMIN = {"Remote-Groups": "admins,vpn"}
+GUEST = {"Remote-Groups": "guest,vpn"}
 
 # Serviços do catálogo núcleo (ansible/files/desktop/services.yaml) com SVG em static/icons/.
 SERVICES = (
@@ -37,24 +38,26 @@ SERVICES = (
 UI_ICONS = ("search", "external-link", "chevron-right")
 
 
-def names(client_ip: str) -> set[str]:
-    return {a["name"] for a in app.visible_apps(APPS, NODES, client_ip)}
+def names(header: str | None) -> set[str]:
+    return {a["name"] for a in app.visible_apps(APPS, app.header_groups(header))}
 
 
 def test_admin_sees_everything():
-    assert names("192.0.2.1") == {"radicale", "vaultwarden", "filebrowser", "adguard", "at"}
+    assert names("admins,vpn") == {"radicale", "vaultwarden", "filebrowser", "adguard", "at"}
 
 
 def test_friend_sees_only_guest_services():
-    assert names("192.0.2.2") == {"radicale", "vaultwarden", "filebrowser"}
+    assert names("guest, vpn") == {"radicale", "vaultwarden", "filebrowser"}
 
 
-def test_unknown_ip_sees_nothing():
-    assert names("192.0.2.4") == set()
+def test_without_the_header_sees_nothing():
+    """Sem Remote-Groups (acesso fora do Caddy do NAS): falha fechada."""
+    assert names(None) == set()
+    assert names("") == set()
 
 
-def test_user_without_groups_sees_nothing():
-    assert names("192.0.2.3") == set()
+def test_unknown_group_sees_nothing():
+    assert names("vpn") == set()
 
 
 def test_missing_files_fail_closed(tmp_path):
@@ -88,7 +91,6 @@ def _get_bytes(url: str, headers: dict | None = None):
 
 def _with_data(tmp_path):
     (tmp_path / "apps.json").write_text(json.dumps(APPS), encoding="utf-8")
-    (tmp_path / "node-map.json").write_text(json.dumps(NODES), encoding="utf-8")
     return _serve(tmp_path)
 
 
@@ -98,7 +100,7 @@ def _with_data(tmp_path):
 def test_api_returns_filtered_json(tmp_path):
     server, url = _with_data(tmp_path)
     try:
-        status, headers, body = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.2"})
+        status, headers, body = _get(url + "api/apps", GUEST)
         assert status == 200 and headers["Content-Type"].startswith("application/json")
         assert headers["Cache-Control"] == "no-store"
         items = json.loads(body)["apps"]
@@ -110,7 +112,7 @@ def test_api_returns_filtered_json(tmp_path):
         assert {i["name"]: i["icon"] for i in items} == {
             "radicale": "radicale", "vaultwarden": "vaultwarden", "filebrowser": None,
         }
-        _, _, stranger = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.4"})
+        _, _, stranger = _get(url + "api/apps")
         assert json.loads(stranger) == {"apps": []}
     finally:
         server.shutdown()
@@ -152,10 +154,28 @@ def test_api_item_for_suite_app_keeps_the_deep_link_and_derives_the_icon():
     assert app.api_item({"name": "lauda", "href": "redemoinho://lauda"})["icon"] is None
 
 
+def test_extension_icon_comes_from_the_data_dir_by_slug_only(tmp_path):
+    """Ícone de extensão: DIR/icons/<slug>.svg; nome fora do padrão nunca sai da pasta."""
+    (tmp_path / "icons").mkdir()
+    (tmp_path / "icons" / "jellyfin.svg").write_text("<svg/>", encoding="utf-8")
+    (tmp_path / "segredo.svg").write_text("<svg>fora</svg>", encoding="utf-8")
+    assert app.api_item({"name": "jellyfin", "href": "https://jellyfin.x.test"}, tmp_path)["icon"] == "jellyfin"
+    assert app.extension_icon(tmp_path, "../segredo") is None
+    server, url = _with_data(tmp_path)
+    try:
+        status, headers, body = _get(url + "icons/jellyfin.svg")
+        assert status == 200 and headers["Content-Type"] == "image/svg+xml" and body == "<svg/>"
+        for bad in ("icons/..%2Fsegredo.svg", "icons/x/../../segredo.svg", "icons/Nao.svg"):
+            assert _get(url + bad)[0] == 404, bad
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
 def test_api_unavailable_without_data(tmp_path):
     server, url = _serve(tmp_path)
     try:
-        status, _, body = _get(url + "api/apps", {"X-VPN-Client-IP": "192.0.2.1"})
+        status, _, body = _get(url + "api/apps", ADMIN)
         assert status == 503
         assert json.loads(body)["apps"] == []
     finally:
@@ -170,8 +190,8 @@ def test_front_is_the_same_for_everyone(tmp_path):
     """A página não depende de quem pede: o filtro mora só no /api/apps."""
     server, url = _with_data(tmp_path)
     try:
-        _, h1, admin = _get(url, {"X-VPN-Client-IP": "192.0.2.1"})
-        _, _, stranger = _get(url, {"X-VPN-Client-IP": "192.0.2.4"})
+        _, h1, admin = _get(url, ADMIN)
+        _, _, stranger = _get(url)
         assert admin == stranger
         assert h1["Content-Type"].startswith("text/html") and h1["Cache-Control"] == "no-cache"
         assert "https://" not in admin  # nenhum app no HTML
@@ -253,7 +273,7 @@ def test_service_icons_are_the_brand_svgs_in_static_files():
 def test_ui_icons_are_the_brand_svgs_in_static_files():
     expected = {f"/icons/ui/{name}.svg" for name in UI_ICONS}
     assert expected <= set(app.STATIC_FILES)
-    brand = Path(__file__).resolve().parents[5] / "brand" / "ui"
+    brand = Path(__file__).resolve().parents[3] / "brand" / "ui"
     for name in UI_ICONS:
         path = f"/icons/ui/{name}.svg"
         filename, ctype, cache = app.STATIC_FILES[path]

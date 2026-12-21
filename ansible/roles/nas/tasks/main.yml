@@ -102,6 +102,11 @@
       ansible.builtin.import_tasks: symlinks.yml
       tags: [symlinks]
 
+    # Antes das stacks: o `.env` de quem le o segredo de um cliente OIDC (nascido no NAS) precisa do valor.
+    - name: Clientes OIDC do Authelia (segredo nasce no NAS, sem cofre)
+      ansible.builtin.import_tasks: oidc_clients.yml
+      tags: [stacks]
+
     - name: Stacks
       ansible.builtin.import_tasks: stacks.yml
       tags: [stacks]

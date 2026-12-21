@@ -32,22 +32,11 @@ repos:
     manage: false
 
 units:
-  - name: infra-sync.service
+  # headscale-oidc.service sai de um template do role vps_host (leva o domínio); o timer é este arquivo.
+  - name: headscale-oidc.timer
     repo: core
-    source: cloud-init/units/infra-sync.service
-    dest: /etc/systemd/system/infra-sync.service
-    scope: system
-    owner: root
-    group: root
-    mode: "0644"
-    enable: false
-    start: false
-    restart: false
-
-  - name: infra-sync.timer
-    repo: core
-    source: cloud-init/units/infra-sync.timer
-    dest: /etc/systemd/system/infra-sync.timer
+    source: cloud-init/units/headscale-oidc.timer
+    dest: /etc/systemd/system/headscale-oidc.timer
     scope: system
     owner: root
     group: root

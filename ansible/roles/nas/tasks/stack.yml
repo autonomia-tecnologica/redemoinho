@@ -1,6 +1,6 @@
 # Um stack Compose (`s`). Os valores da casa vem de `instance/redemoinho.yaml` (config unificada) e viram
-# `~/.config/<stack>/site.env`, e os segredos do cofre viram `~/.config/<stack>/.env`. Os dois sao
-# sobrescritos a cada deploy (o repo e o estado); so `nas_keep_env` preserva o `.env` do host.
+# `~/.config/<stack>/site.env`, e os segredos (do cofre e os clientes OIDC nascidos no NAS) viram `~/.config/<stack>/.env`.
+# Os dois sao sobrescritos a cada deploy (o repo e o estado); so `nas_keep_env` preserva o `.env` do host.
 # `env_file` do manifesto continua aceito como terceira fonte (caminho no host, precisa existir).
 - name: "{{ s.name }}: pasta do ambiente"
   ansible.builtin.file:
@@ -26,6 +26,15 @@
     mode: "0750"
   become: "{{ nas_values_become | bool }}"
   loop: "{{ nas_data_dirs[s.name] | default([]) }}"
+
+# SSO (arch-328): migracao unica da VPS, segredos, digests, users.yml e a config fundida, antes do `up -d`.
+- name: "{{ s.name }}: SSO (Authelia e Redis da sessao)"
+  ansible.builtin.include_tasks: sso.yml
+  when: s.name == 'authelia'
+
+- name: "{{ s.name }}: pagina apps (apps.json e icones)"
+  ansible.builtin.include_tasks: apps.yml
+  when: s.name == 'apps'
 
 # O container escreve sob o HOME como root sem DAC_OVERRIDE e grupo `nas_caddy_gid`: pasta e log precisam de
 # g+w para esse grupo, senao o Caddy cai com `permission denied` em access.log. O repo e o estado, entao o deploy garante.
@@ -95,12 +104,35 @@
   check_mode: false
   when: s.name == 'beszel' and nas_values.APPS_ROOT is defined
 
-- name: "{{ s.name }}: .env gerado do repo e do cofre"
+# OIDC client config files of this stack (`file` in oidc_clients, e.g. the Immich immich.json), before `up -d`.
+- name: "{{ s.name }}: arquivos de config dos clientes OIDC"
+  ansible.builtin.include_tasks: oidc_files.yml
+  when: nas_oidc_clients | selectattr('file', 'defined') | selectattr('stack', 'equalto', s.name) | list | length > 0
+
+# Cliente OIDC do stack (tasks/oidc_clients.yml): sem o valor o stack falha aqui, antes de reescrever o
+# `.env`, e o app segue com o anterior.
+- name: "{{ s.name }}: segredo dos clientes OIDC presente"
+  ansible.builtin.assert:
+    that: nas_oidc_missing | length == 0
+    fail_msg: >-
+      {{ s.name }}: sem o segredo do cliente OIDC {{ nas_oidc_missing | join(', ') }} em {{ nas_oidc_dir }}
+      (vazio ou fora do formato hex de 64). Apague o arquivo e rode `redemoinho deploy nas` (regera); o `.env` anterior ficou como estava.
+    quiet: true
+  vars:
+    nas_oidc_missing: >-
+      {{ nas_oidc_clients | selectattr('stack', 'defined') | selectattr('stack', 'equalto', s.name)
+         | selectattr('env', 'defined') | map(attribute='name') | reject('in', nas_oidc_values | default({})) | list }}
+  when: s.name not in nas_keep_env
+
+- name: "{{ s.name }}: .env gerado do repo, do cofre e dos clientes OIDC"
   ansible.builtin.copy:
     content: |
       # Gerado pelo role `nas`; edicao a mao e sobrescrita no proximo deploy.
       {% for name, key in (nas_secrets[s.name] | default({})) | dictsort %}
       {{ name }}={{ lookup('community.sops.sops', nas_vault_file, extract='["' ~ key ~ '"]') | trim }}
+      {% endfor %}
+      {% for c in nas_oidc_clients if c.stack | default('') == s.name and c.env is defined %}
+      {{ c.env }}={{ nas_oidc_values[c.name] }}
       {% endfor %}
       {% for c in (nas_m.credentials | default([])) if c.stack | default('') == s.name and c.env is defined %}
       {{ c.env }}={{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/{{ s.name }}/{{ c.name }}.password
@@ -218,6 +250,17 @@
   changed_when: true
   failed_when: false
   when: not ansible_check_mode and (nas_home_perms_changed | bool or s.name in (nas_stack_restart | default([])))
+
+# Only the services that read a changed OIDC config file (tasks/oidc_files.yml); a whole-stack restart above
+# already covers them.
+- name: "{{ s.name }}: reinicia so os servicos cujo arquivo de config mudou"
+  ansible.builtin.command:
+    argv: "{{ nas_compose + ['restart'] + (nas_stack_restart_services[s.name] | unique) }}"
+  changed_when: true
+  failed_when: false
+  when: >-
+    not ansible_check_mode and (nas_stack_restart_services | default({}))[s.name] | default([]) | length > 0
+    and not (nas_home_perms_changed | bool or s.name in (nas_stack_restart | default([])))
 
 # `up -d --wait` e o proprio Compose esperando cada servico ficar rodando (ou saudavel, se tem healthcheck) e
 # saindo com erro se nao ficar dentro do prazo. E idempotente: so recria o que mudou.

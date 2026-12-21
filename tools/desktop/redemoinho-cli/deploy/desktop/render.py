@@ -196,11 +196,11 @@ def _env_overrides(data: dict) -> None:
         nodes = data.get("nodes")
         if isinstance(nodes, dict) and "nas" in nodes:
             nodes["nas"] = nas_ip
-    vps_ip = text("VPS_TAILNET_IP")
-    if vps_ip and isinstance(data.get("authelia"), dict):
+    # O Authelia mora no NAS (arch-328): o forward_auth usa o IP do NAS na tailnet.
+    if nas_ip and isinstance(data.get("authelia"), dict):
         upstream = data["authelia"].get("upstream")
         if isinstance(upstream, str) and ":" in upstream:
-            data["authelia"]["upstream"] = f"{vps_ip}:{upstream.rsplit(':', 1)[1]}"
+            data["authelia"]["upstream"] = f"{nas_ip}:{upstream.rsplit(':', 1)[1]}"
 
 
 def _apply_opt_in(data: dict, enabled: list[str] | None) -> None:
