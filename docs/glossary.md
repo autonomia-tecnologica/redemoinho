@@ -595,7 +595,7 @@ Aprofundar: [`services/adguard.md`](services/adguard.md).
 
 ### Authelia
 
-Porta de login: antes de um serviço de admin abrir, o Authelia pede usuário e segundo fator. Roda na
+Porta de login: antes de um serviço de admin abrir, o Authelia pede usuário e senha (um fator, sem 2FA; sec-207). Roda na
 VPS, e o Caddy consulta a ele (`forward_auth`) antes de repassar o pedido. A configuração mora em
 `services/vps/edge/authelia/`.
 

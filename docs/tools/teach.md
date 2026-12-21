@@ -378,7 +378,16 @@ o intérprete que tem o faster-whisper.
 5. Publique e registre a linha em `instance/teach/publications.jsonl` (aula, YouTube, vídeo, legenda,
    thumb).
 
-No render final, thumb, título, descrição, tags e legenda saem em paralelo (`har-211`).
+O render final é um comando só (`har-211`):
+
+```sh
+redemoinho teach final <aula> --check   # confere projeto, animações e publicacao.json
+redemoinho teach final <aula>           # vídeo, thumb, legenda e publish.md
+```
+
+`publicacao.json`, na pasta da aula, traz `titulo`, `descricao`, `tags`, `capitulos` (`[segundo, nome]`),
+`thumb` (`texto`, `tempos`, `crop`) e, se houver, `rodape`; a sessão de IA o escreve antes. Os termos que o
+whisper erra ficam em `assets/legenda-glossario.json`.
 
 O vídeo fica fora da instância (`~/Videos/.../renders/`); projeto, legenda, thumb e texto de
 publicação ficam na aula, em `instance/teach/lessons/<aula>/`. O backup dos vídeos ainda não foi

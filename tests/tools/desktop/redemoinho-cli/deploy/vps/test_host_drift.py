@@ -2,7 +2,7 @@
 
 - Authelia: os hosts das exceções `one_factor` são exatamente os serviços exposure guest com
   login authelia (mais o radicale) — no núcleo e no fragmento do repo extras. Serviço com login
-  oidc não entra na regra two_factor.
+  oidc não entra na regra do curinga.
 - Caddy: o vpn. só libera os caminhos do plano; auth. aponta para o Authelia.
 - Authelia: o client `alerts-app` (App Alertas) é público, com PKCE S256, PAR obrigatório,
   form_post e só os escopos do plano (sem openid); o forward-auth aceita Bearer.
@@ -67,14 +67,16 @@ def _access_rules() -> list[tuple[set[str], str, list[str]]]:
     return _core_rules() + _extra_rules()
 
 
-def test_authelia_wildcard_two_factor_is_last_and_only_two_factor_rule():
-    """Curinga *.dominio, só admins com 2FA, por último: serviço admin novo não pede deploy da VPS."""
+def test_authelia_wildcard_one_factor_is_last_and_no_two_factor_remains():
+    """Curinga *.dominio, só admins com um fator (sec-207), por último; nenhuma regra two_factor sobra."""
     rules = _core_rules()
-    assert rules[-1][:2] == ({"*"}, "two_factor")
-    assert [p for _, p, _ in _access_rules()].count("two_factor") == 1
-    text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
-    block = text.split("'*.{{", 1)[1].split("identity_providers:", 1)[0]
-    assert "'group:admins'" in block and "group:guest" not in block
+    assert rules[-1][:2] == ({"*"}, "one_factor")
+    assert rules[-1][2] == ["admins"]
+    assert [p for _, p, _ in _access_rules()].count("two_factor") == 0
+    policies = _oidc_data()["identity_providers"]["oidc"]["authorization_policies"]
+    assert "admins_2fa" not in policies
+    policy = policies["admins_1fa"]
+    assert policy["rules"] == [{"policy": "one_factor", "subject": ["group:admins"]}]
 
 
 def test_authelia_exceptions_match_catalog():
@@ -107,8 +109,8 @@ def test_authelia_guest_authelia_services_are_one_factor():
         assert {"admins", "guest"} <= set(subjects), (host, subjects)
 
 
-def test_authelia_two_factor_rule_excludes_oidc_services():
-    """Serviço com login oidc não passa por forward_auth: não pode estar na regra two_factor."""
+def test_authelia_wildcard_rule_excludes_oidc_services():
+    """Serviço com login oidc não passa por forward_auth: não pode estar na regra do curinga."""
     text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     rule = text.split("access_control:", 1)[1].split("identity_providers:", 1)[0]
     oidc = {s["host"] for s in CATALOG["services"] if s.get("login") == "oidc"}
@@ -118,7 +120,7 @@ def test_authelia_two_factor_rule_excludes_oidc_services():
 def test_catalog_default_login_is_authelia_and_exceptions_have_note():
     """Item 270: rota sem `login` vira authelia (o default) e a exceção diz o motivo no `note`.
 
-    O conjunto two_factor não muda: as exceções (`oidc`, `app`, `none`) não entram na regra
+    O conjunto do curinga não muda: as exceções (`oidc`, `app`, `none`) não entram na regra
     do curinga, e os serviços sem `login` continuam authelia como antes.
     """
     for svc in CATALOG["services"]:
@@ -130,15 +132,18 @@ def test_catalog_default_login_is_authelia_and_exceptions_have_note():
             assert svc.get("note", "").strip(), svc["name"]
 
 
-def _oidc_client(client_id: str) -> dict:
+def _oidc_data() -> dict:
     import yaml
     text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     # Resolve o template como o Authelia faria: VPN_DOMAIN vira o domínio do catálogo e
     # cada `secret "<caminho>"` vira `SECRET:<caminho>` (o valor real não está no repo).
     flat = re.sub(r'\{\{\s*env "VPN_DOMAIN"\s*\}\}', CATALOG["domain"], text)
     flat = re.sub(r'\{\{\s*secret "([^"]+)"[^}]*\}\}', r"SECRET:\1", flat)
-    data = yaml.safe_load(flat)
-    clients = data["identity_providers"]["oidc"]["clients"]
+    return yaml.safe_load(flat)
+
+
+def _oidc_client(client_id: str) -> dict:
+    clients = _oidc_data()["identity_providers"]["oidc"]["clients"]
     return next(c for c in clients if c["client_id"] == client_id)
 
 
@@ -255,7 +260,7 @@ def test_authelia_alerts_app_client_matches_plan():
     assert client["pkce_challenge_method"] == "S256"
     assert client["require_pushed_authorization_requests"] is True
     assert client["consent_mode"] == "explicit"
-    assert client["authorization_policy"] == "admins_2fa"
+    assert client["authorization_policy"] == "admins_1fa"
     assert client["lifespan"] == "alerts_app"
     assert client["redirect_uris"] == [f"https://auth.{domain}/oauth2/app/alerts"]
     assert client["scopes"] == ["offline_access"]

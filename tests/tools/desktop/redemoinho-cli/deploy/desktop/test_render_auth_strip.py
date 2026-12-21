@@ -83,7 +83,7 @@ def test_service_without_field_renders_as_before(tmp_path):
     text_absent = _render(tmp_path, PLAIN)
     site = _site(text_absent, "plain")
     assert "header_up -" not in site
-    assert "\t\t}\n\t\treverse_proxy 127.0.0.1:8201\n" in site
+    assert "\t\t\t}\n\t\t\treverse_proxy 127.0.0.1:8201\n" in site
 
     explicit_empty = PLAIN + "    auth_strip_headers: []\n"
     text_empty = _render(tmp_path, explicit_empty)

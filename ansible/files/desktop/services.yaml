@@ -31,7 +31,8 @@
 #                local:  sem rota, sem grant (loopback ou P2P)
 #                internal: sem rota, sem forward_auth e sem grant; só consume no loopback do nó
 #                        (painel ou outro serviço local). Não aceita `host`, `login`, `gate`,
-#                        `header_up`, `bypass_paths`, `public_paths` nem `auth_strip_headers`.
+#                        `header_up`, `bypass_paths`, `public_paths`, `auth_strip_headers` nem
+#                        `proxy_login`.
 #   login      authelia | oidc | app | none  (ausente = authelia; só para quem tem rota)
 #                Padrão do catálogo: authelia, o forward_auth do Authelia da VPS (na tailnet,
 #                ver `authelia`). O serviço não repete `login: authelia`; a exceção é explícita,
@@ -59,6 +60,24 @@
 #                reverse_proxy ao app segue com o cabeçalho). Motivo: o Authelia trata `Authorization`
 #                como credencial e responde 401 (text/plain, WWW-Authenticate) em vez de usar a
 #                sessão; o hub do Beszel manda seu token nesse cabeçalho. Só com login authelia.
+#   public_paths (opcional) caminhos servidos antes do forward_auth, sem `Authorization` e sem
+#                Remote-* do cliente (ex.: /System/Info/Public do Jellyfin). Só com login authelia.
+#   proxy_login (opcional) credencial injetada pelo Caddy (sec-206, item 3): o app só tem login
+#                próprio, e o Caddy entra com o usuário default do papel. Admin é quem o Authelia põe
+#                em `admin_group` (padrão `admins`, casado como item inteiro de Remote-Groups); o
+#                resto é guest. Os arquivos ficam em /etc/caddy/creds (site/creds do nó), nunca no repo.
+#                Só com login authelia. Chaves:
+#                  type: json_body | basic
+#                  admin_only_paths: caminhos que dão 403 a quem não é admin (ex.: troca de senha)
+#                  json_body: troca o corpo do POST de login. `path` (o POST), `admin_file` (padrão
+#                    <name>-login-admin.json, o corpo inteiro do admin), `guest_body` (mapa, vira o
+#                    JSON do guest, sem segredo), `fixed_responses` (lista de `path` + `body`, JSON
+#                    que o próprio Caddy responde antes do Authelia).
+#                  basic: `header_up Authorization` do arquivo. `admin_file` (padrão <name>-basic,
+#                    conteúdo `Basic <base64>`), `guest_file` (o do guest; sem ele todo mundo que passa
+#                    no Authelia usa o do admin, e o render só aceita isso com exposure admin). Com
+#                    `bypass_paths`, `guest_file` é obrigatório e vai no caminho aberto.
+#                Toda rota authelia (com ou sem o campo) tira os Remote-* do cliente antes do forward_auth.
 #   app        (opcional) `false` tira o serviço do `apps.json` do portal (ex.: API do Redemoinho, que
 #                é consumida pelo APK e não é app web). Padrão: true.
 #   tls        (opcional) mapa com `client_auth_ca`, nome de arquivo em `/etc/caddy` (montado

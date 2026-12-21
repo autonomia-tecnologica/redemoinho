@@ -1,0 +1,9 @@
+[
+  ["\\bCl[óo]idCode\\b", "Claude Code"],
+  ["\\b(Cloud|Cl[óo]id)\\b", "Claude"],
+  ["\\bDeepSe[qc]\\b", "DeepSeek"],
+  ["\\b(Antr[óo]plica|Antr[óo]pica|Antr[óo]pico)\\b", "Anthropic"],
+  ["\\bSoneo\\b", "Sonnet"],
+  ["\\biar\\b", "IA"],
+  ["\\btecnofedalismo\\b", "tecnofeudalismo"]
+]

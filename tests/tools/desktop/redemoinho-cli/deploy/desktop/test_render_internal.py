@@ -58,7 +58,7 @@ def test_internal_service_has_no_route_and_no_login(tmp_path):
         "basic_challenge: true",
         "auth_strip_headers: [Authorization]",
         "public_paths: [/x]",
-        "remote_user_map:\n      header: Remote-Groups\n      admin_group: admins\n      admin: a\n      guest: b",
+        "proxy_login:\n      type: basic",
     ],
 )
 def test_internal_service_rejects_route_fields(tmp_path, field):

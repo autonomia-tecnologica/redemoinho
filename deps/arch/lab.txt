@@ -1,0 +1,15 @@
+# Dependências do `redemoinho lab` (docs/tools/redemoinho-lab.md): VMs, seeds e gerência.
+# Não entram em `make deps`; o lab confere cada binário no `up` e diz qual falta.
+# O `curl` que baixa as imagens já está em deps/arch/vm.txt.
+# qemu-system-x86: `qemu-system-x86_64`, o motor das VMs do lab (KVM ou TCG, sem root).
+qemu-system-x86
+# qemu-img: overlays qcow2 de cada nó sobre a imagem cloud conferida.
+qemu-img
+# libisoburn: `xorriso`, que grava o seed ISO do cloud-init com o rótulo CIDATA.
+libisoburn
+# openssh: `ssh-keygen` gera a chave do lab e `ssh` entra pela gerência em 127.0.0.1.
+openssh
+# openssl: CA interna do lab e certificado do servidor (*.lab.test), só no estado do lab.
+openssl
+# tailscale: tailscaled userspace do controlador, nó da tailnet do lab (socket próprio do lab).
+tailscale

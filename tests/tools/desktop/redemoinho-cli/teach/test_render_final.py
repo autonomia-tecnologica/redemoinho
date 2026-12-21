@@ -59,6 +59,25 @@ if __name__ == "__main__":
     unittest.main()
 
 
+class AnimationGuardTest(unittest.TestCase):
+    def anim(self, tmp):
+        anim = Path(tmp) / "anim"
+        (anim / "clips").mkdir(parents=True)
+        (anim / "clips/01-a.webm").write_bytes(b"")
+        (anim / "edicao.json").write_text('[{"at": 1, "clip": "01-a"}]', encoding="utf-8")
+        return anim
+
+    def test_recusa_render_sem_as_animacoes_da_aula(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(SystemExit, "01-a"):
+                final.check_animations(self.anim(tmp), [])
+
+    def test_aceita_quando_todas_entram_ou_a_aula_nao_tem(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            final.check_animations(self.anim(tmp), [{"clip": "01-a"}])
+            final.check_animations(Path(tmp) / "sem-anim", [])
+
+
 def test_clock_frames_aceita_relogio_e_quadros():
     assert final.clock_frames("00:00:03.983") == 239
     assert final.clock_frames("239") == 239
