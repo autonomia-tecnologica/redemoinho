@@ -1,0 +1,10 @@
+# Imagens cloud do `redemoinho lab` (docs/tools/redemoinho-lab.md): URL datada e sha256 fixados.
+# Não entram em `make deps`; o `redemoinho lab up` baixa para o estado do lab e confere o sha256
+# pelo `emulation/lib.py verify` antes de usar. Atualizar URL, arquivo e hash juntos.
+# Formato da linha: <id> <arquivo> <url> sha256:<hash>
+# O Debian publica só SHA512SUMS; o sha256 foi calculado do arquivo cujo SHA-512 confere com o
+# SHA512SUMS assinado da mesma pasta datada.
+# debian-13: Debian 13 (trixie) genericcloud amd64, base da VPS e do NAS.
+debian-13 debian-13-genericcloud-amd64-20261208-2686.qcow2 https://cloud.debian.org/images/cloud/trixie/20261208-2686/debian-13-genericcloud-amd64-20261208-2686.qcow2 sha256:9eddb63ca793a02be8364fc513e918cb022229b8446357f0493d4256900b4d9f
+# arch: Arch Linux cloudimg x86_64, base do desktop (sha256 do .SHA256 publicado ao lado).
+arch Arch-Linux-x86_64-cloudimg-20261201.633489.qcow2 https://geo.mirror.pkgbuild.com/images/v20261201.633489/Arch-Linux-x86_64-cloudimg-20261201.633489.qcow2 sha256:5f4797b16fa8a3eb8a0fcb1bb14ba779e5f229122a23c605715ad43a4d57f361

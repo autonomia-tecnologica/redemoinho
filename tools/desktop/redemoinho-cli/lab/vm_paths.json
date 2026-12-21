@@ -1,0 +1,5 @@
+{
+  "apps_root": "/srv/apps",
+  "artifact_root": "/srv/redemoinho",
+  "vpn_root": "/srv/vpn"
+}
