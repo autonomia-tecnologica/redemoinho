@@ -584,11 +584,11 @@ Para app que só tem login próprio, o Caddy injeta o usuário default do papel 
 
 | caminho no NAS | modo | o que é |
 |---|---|---|
-| `~admin/.config/app-credentials/<name>` | pasta `0700`, arquivo `0600` do `admin` | a senha pura (32 hex, 128 bits), gerada **uma vez** com `openssl rand`; o deploy nunca regera o que existe |
-| `~admin/.config/caddy/site/creds/<caddy_file>` (`/etc/caddy/creds/` no Caddy) | pasta `0750`, arquivo `0640`, grupo 1000 | `json_body`: `{"Username":"<user>","Pw":"<senha>"}`; `basic`: `Basic <base64 de user:senha>`. Regravado a cada deploy a partir da senha; o Caddy lê a cada pedido, sem reload |
+| `~admin/.config/redemoinho/secrets/<svc>/<credencial>` | pasta `0700`, arquivo `0600` do `admin` | a senha pura (32 hex, 128 bits), gerada **uma vez** no NAS por `files/secrets-derive.py`; o deploy nunca regera o que existe. `<svc>/<credencial>` vem do `name` (`calibre-admin` é `calibre/admin`). O que estava em `~/.config/app-credentials/<name>` é movido uma vez, sem regerar |
+| `~admin/.config/caddy/site/creds/<caddy_file>` (`/etc/caddy/creds/` no Caddy) | pasta `0750`, arquivo `0640`, grupo 1000 | `json_body`: `{"Username":"<user>","Pw":"<senha>"}`; `basic`: `Basic <base64 de user:senha>`. Regravado pelo script a partir da senha (o valor não passa pelo controlador); o Caddy lê a cada pedido, sem reload |
 | `~admin/.config/<stack>/<name>.password` (com `stack`, `env`, `owner`) | `0400`, dono `owner` (o uid do app) | a senha pura que o app lê; `<env>=<caminho>` entra no `~/.config/<stack>/.env`. Mudou o arquivo, o stack reinicia |
 
-Ler a senha (TV, emergência): `cat ~/.config/app-credentials/<name>` no NAS, como `admin`. Trocar: apagar
+Ler a senha (TV, emergência): `cat ~/.config/redemoinho/secrets/<svc>/<credencial>` no NAS, como `admin`. Trocar: apagar
 esse arquivo e rodar `redemoinho deploy nas` (gera outra, regrava os derivados e reinicia o stack que lê). Voltar:
 tirar a entrada de `credentials` e apagar os três arquivos à mão; o deploy não apaga credencial.
 Em `--check` nada é gerado. O `caddy-sync.sh` (`gates.py install`) só escreve o Caddyfile e o

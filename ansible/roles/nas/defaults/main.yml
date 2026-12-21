@@ -130,6 +130,8 @@ nas_home_files:
 
 # Credencial injetada (secao `credentials` do manifesto, tasks/credentials.yml): a senha pura gerada uma
 # vez no NAS e os arquivos que o Caddy le em /etc/caddy/creds. 16 bytes = 32 hex, 128 bits, digitavel na TV.
+nas_secrets_dir: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/redemoinho/secrets"
+# Antigo lugar das senhas (movidas uma vez, sem regerar, para `nas_secrets_dir`).
 nas_credentials_dir: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/app-credentials"
 nas_caddy_creds_dir: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/caddy/site/creds"
 nas_credentials_bytes: 16

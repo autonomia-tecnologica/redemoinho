@@ -338,11 +338,14 @@ class NasRole(unittest.TestCase):
         args = self.add_credentials()
         result = self.ok(*args)
         home = self.lab.tmp / "home"
-        store = home / ".config" / "app-credentials"
+        store = home / ".config" / "redemoinho" / "secrets"
         self.assertEqual(store.stat().st_mode & 0o777, 0o700)
+        self.assertFalse((home / ".config" / "app-credentials").exists(), "o diretório antigo não nasce mais")
         passwords = {}
         for name in ("app-admin", "book-admin", "book-guest", "form-admin"):
-            path = store / name
+            svc, _, cred = name.rpartition("-")
+            self.assertEqual((store / svc).stat().st_mode & 0o777, 0o700, name)
+            path = store / svc / cred
             self.assertEqual(path.stat().st_mode & 0o777, 0o600, name)
             passwords[name] = path.read_text().strip()
             self.assertRegex(passwords[name], r"^[0-9a-f]{32}$", name)
@@ -377,13 +380,14 @@ class NasRole(unittest.TestCase):
         second = self.ok(*args)
         self.assertEqual(changed(second), 0, second.stdout)
         for name, value in passwords.items():
-            self.assertEqual((store / name).read_text().strip(), value, name)
+            svc, _, cred = name.rpartition("-")
+            self.assertEqual((store / svc / cred).read_text().strip(), value, name)
         self.assertNotIn(" restart", docker_log.read_text())
         # A senha apagada e regerada, e o app reinicia para ler o arquivo novo.
-        (store / "app-admin").unlink()
+        (store / "app" / "admin").unlink()
         self.ok(*args)
-        self.assertNotEqual((store / "app-admin").read_text().strip(), passwords["app-admin"])
-        self.assertEqual(app.read_text(), (store / "app-admin").read_text().strip())
+        self.assertNotEqual((store / "app" / "admin").read_text().strip(), passwords["app-admin"])
+        self.assertEqual(app.read_text(), (store / "app" / "admin").read_text().strip())
         self.assertIn(" restart", docker_log.read_text())
 
     def test_oidc_client_secret_is_born_on_the_nas_and_reaches_the_stack_env(self):
@@ -427,7 +431,7 @@ class NasRole(unittest.TestCase):
     def test_credentials_check_mode_generates_nothing(self):
         args = self.add_credentials()
         self.ok("--check", "--diff", *args)
-        self.assertFalse((self.lab.tmp / "home" / ".config" / "app-credentials").exists())
+        self.assertFalse((self.lab.tmp / "home" / ".config" / "redemoinho" / "secrets" / "app").exists())
         self.assertFalse((self.lab.tmp / "home" / ".config" / "caddy" / "site" / "creds").exists())
 
     def test_credentials_refuse_a_role_that_is_not_admin_or_guest(self):
