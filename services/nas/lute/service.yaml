@@ -1,0 +1,10 @@
+version: 1
+service: lute
+node: nas
+description: Leitura de idiomas com revisão
+note: "Lute v3 no NAS (services/nas/lute, container próprio); leitura de idiomas com marcação de palavras, estados e revisão espaçada (russo pré-definido). Login pelo Authelia no padrão do catálogo (forward_auth) e gate de IP admin; a interface do Lute não tem login próprio. Dados em $APPS_ROOT/lute; backup pela unit nas-backup (bin/backup-lute.sh). Desligado por padrão: só sobe se a instância listar lute em SERVICES_ENABLED."
+routes:
+  - host: lute
+    label: Lute
+    port: 5001
+    exposure: admin

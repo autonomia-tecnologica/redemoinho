@@ -1,0 +1,11 @@
+version: 1
+service: radicale
+node: nas
+description: Agenda, contatos e tarefas
+note: Radicale no NAS (services/nas/radicale, container próprio); agenda, contatos e tarefas para o DAVx⁵ e o Thunderbird. Login pelo Authelia (regra one_factor só para radicale., Basic aceito para o DAVx⁵ e para o Thunderbird); o desafio Basic (`basic_challenge`) é para o Thunderbird, que só manda credencial depois do `WWW-Authenticate` (o DAVx⁵ manda de cara). O Caddy do NAS copia Remote-User do forward_auth. Dados no disco B até o NVMe protegido.
+routes:
+  - host: radicale
+    label: Radicale
+    port: 5232
+    exposure: admin
+    basic_challenge: true

@@ -1,0 +1,9 @@
+version: 1
+service: ntfy
+node: nas
+description: Notificações push
+note: ntfy no NAS (services/nas/ntfy, container próprio). Serviço de push da casa. Interno, escuta só em 127.0.0.1:8093 do NAS, sem rota no Caddy e sem Authelia. Os publicadores locais (Kuma, Beszel, NUT, heartbeat) e o Redemoinho usam tokens próprios no loopback; nenhuma conta humana no ntfy.
+routes:
+  - label: ntfy
+    port: 8093
+    exposure: internal

@@ -24,6 +24,8 @@ from pathlib import Path
 
 from redemoinho_cli.ext import api
 
+from . import service_manifest
+
 # `obsolete` e `credentials` também vêm do fragmento: quem abandona o caminho ou injeta a credencial
 # é a extensão dona do app. Como toda seção do fragmento, cada entrada precisa de `name`.
 SECTION_KEYS = (
@@ -70,9 +72,17 @@ def services_enabled(instance_root: Path) -> list[str]:
 
 
 def catalog(checkout: Path) -> dict:
-    """O catálogo do desktop (`ansible/files/desktop/services.yaml`) lido do checkout."""
+    """O catálogo do desktop lido do checkout, com os serviços declarados em `service.yaml` (arch-329)."""
     path = checkout / "ansible" / "files" / "desktop" / "services.yaml"
-    return _load_yaml(path) if path.is_file() else {}
+    if not path.is_file():
+        return {}
+    data = _load_yaml(path)
+    try:
+        compiled = service_manifest.compile_all(checkout, checkout)
+    except service_manifest.ServiceError as error:
+        raise PlanError(str(error)) from error
+    data["services"] = [*(data.get("services") or []), *compiled]
+    return data
 
 
 def _is_off(entry: dict, enabled: list[str], catalog: dict) -> bool:

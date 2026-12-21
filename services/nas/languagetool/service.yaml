@@ -1,0 +1,11 @@
+version: 1
+service: languagetool
+node: nas
+description: Corretor de textos
+note: LanguageTool no NAS (services/nas/languagetool; saiu do desktop). Porta só em 127.0.0.1 do NAS; o Caddy do NAS atende languagetool.<dominio>. Sem login (ltex-ls-plus, VS Code e review.py não fazem login); gate de IP admin-ips.caddy (admin, por tag ou usuário).
+routes:
+  - host: languagetool
+    label: LanguageTool
+    port: 8081
+    exposure: admin
+    login: none

@@ -214,6 +214,22 @@ def _apply_opt_in(data: dict, enabled: list[str] | None) -> None:
         raise CatalogError(str(exc)) from exc
 
 
+def _compiled_core_services(path: Path, written: list) -> list[dict]:
+    """Serviços do núcleo declarados em `services/*/*/service.yaml` (arch-329), fora do catálogo à mão."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from redemoinho_deploy import service_manifest
+
+    try:
+        compiled = service_manifest.core_services(path)
+    except service_manifest.ServiceError as exc:
+        raise CatalogError(str(exc)) from exc
+    names = {svc.get("name") for svc in written if isinstance(svc, dict)}
+    clash = sorted(entry["name"] for entry in compiled if entry["name"] in names)
+    if clash:
+        raise CatalogError(f"serviço em service.yaml e no catálogo à mão: {', '.join(clash)}")
+    return compiled
+
+
 def load_catalog(path: Path, extra_catalogs: list[Path] | None = None,
                  enabled: list[str] | None = None) -> dict:
     """Lê e valida services.yaml do desktop, mesclando `extra_catalogs` (só a lista `services`).
@@ -253,6 +269,7 @@ def load_catalog(path: Path, extra_catalogs: list[Path] | None = None,
     services = data["services"]
     if not isinstance(services, list) or not services:
         raise CatalogError("`services` precisa ser uma lista não vazia")
+    services.extend(_compiled_core_services(path, services))
     data["_core_count"] = len(services)
 
     names: set[str] = set()
