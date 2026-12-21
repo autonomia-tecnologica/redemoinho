@@ -13,6 +13,7 @@
 - --preview gera 480p30 para revisão.
 - O preset de cor da câmera (assets/grade-preset.json, via post/grade.py) é aplicado sempre, só à câmera;
   --no-grade desliga.
+- O render é recusado se faltar alguma animação da pasta `anim/` da aula; --no-anim é o pedido explícito.
 - --sharpen reforça a nitidez da câmera (foco levemente fora); os clipes por cima não mudam.
 
 O vídeo sai em pedaços renderizados em paralelo e unidos sem recodificar; o áudio sai numa passada só.
@@ -27,6 +28,8 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from teach import config  # noqa: E402
 from polish import duration_of, graph, run  # noqa: E402
 import grade  # noqa: E402
 
@@ -65,6 +68,25 @@ def project_cuts(path):
                 cuts.append((resources[node.get("producer")], start, clock_frames(node.get("out")) + 1 - start))
         return cuts
     raise SystemExit("projeto sem trechos")
+
+
+def lesson_anim_dir(project):
+    """O projeto mora em <output_dir>/<aula>/edicao/; as animações, na pasta `anim/` da aula."""
+    return config.scripts_dir() / Path(project).resolve().parent.parent.name / "anim"
+
+
+def check_animations(anim, events):
+    """Recusa o render que deixaria de fora uma animação feita para a aula."""
+    listing = anim / "edicao.json"
+    expected = {p.stem for p in (anim / "clips").glob("*.webm")}
+    if listing.is_file():
+        expected |= {e["clip"] for e in json.loads(listing.read_text(encoding="utf-8"))}
+    missing = sorted(expected - {e["clip"] for e in events})
+    if missing:
+        raise SystemExit(f"animações da aula fora do render: {', '.join(missing)}\n"
+                         f"use {listing} e --clips {anim / 'clips'}; para render sem elas, --no-anim")
+    if not expected and (anim / "canvas").is_dir():
+        raise SystemExit(f"há cenas em {anim / 'canvas'} sem clipe gerado; gere os clipes ou use --no-anim")
 
 
 def even(frame):
@@ -188,6 +210,7 @@ def main():
     p.add_argument("--preview", action="store_true")
     p.add_argument("--no-grade", dest="grade", action="store_false", help="não aplica o preset de cor da câmera")
     p.add_argument("--sharpen", action="store_true", help="reforça a nitidez da câmera")
+    p.add_argument("--no-anim", action="store_true", help="render sem as animações da aula, de propósito")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--lufs", type=float, default=-14)
     a = p.parse_args()
@@ -195,6 +218,9 @@ def main():
     cuts = project_cuts(a.projeto)
     total = sum(frames for _, _, frames in cuts)
     events = json.loads(Path(a.edicao).read_text(encoding="utf-8"))
+    if not a.no_anim:
+        check_animations(lesson_anim_dir(a.projeto), events)
+    print(f"{len(events)} animações no render", file=sys.stderr)
     for event in events:
         event["file"] = str(Path(a.clips) / f"{event['clip']}.webm")
         event["start"] = even(round(event["at"] * FPS))

@@ -89,6 +89,11 @@
       ansible.builtin.import_tasks: sudoers.yml
       tags: [sudoers]
 
+    # Antes das stacks: o compose monta a senha e o `.env` aponta para ela.
+    - name: Credenciais injetadas (senha gerada no host e arquivos do Caddy)
+      ansible.builtin.import_tasks: credentials.yml
+      tags: [credentials, stacks]
+
     - name: Caminhos obsoletos
       ansible.builtin.import_tasks: obsolete.yml
       tags: [obsolete]

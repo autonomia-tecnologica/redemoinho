@@ -42,6 +42,8 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 | `files` | cópias da árvore publicada (root:root em `system`) e os arquivos gerados do `redemoinho.yaml` (`nas-dns-ll.env`, `cups.env`, `nftables-lan.nft`, `watch-vps/site.env`); o `--diff` não mostra o conteúdo |
 | `system` | `/etc` (`daemon.json`, sshd, `resolv.conf.head`): seção `system_files`, `validate` e `reload` opcionais |
 | `sudoers` | seção `sudoers`: `/etc/sudoers.d/<nome>` 0440, validado por `visudo -cf` antes de entrar |
+| `credentials` | seção `credentials`: senha do usuário default do papel gerada uma vez no host e os arquivos do Caddy (ver "Credencial injetada"); roda também com `stacks` |
+| `obsolete` | seção `obsolete`: apaga o caminho abandonado só quando o `requires` existe; `*` no último pedaço casa nomes, ausente não é erro, `restart_stack` reinicia o stack |
 | `symlinks` | `backup-mount` etc. |
 | `stacks` | gera o `site.env` de cada stack a partir do `redemoinho.yaml` e roda `docker compose up -d` (ver abaixo) |
 | `api` | API do Redemoinho no NAS: copia `apps/redemoinho/backend/`, o compose, os certificados e o `upstream.env`, e sobe o container em loopback (ver abaixo) |
@@ -570,6 +572,34 @@ Os containers e os projetos Compose em execução:
 | `beszel` | `services/nas/beszel/compose.yaml`, `README.md` | `~admin/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~admin/.config/ntfy/beszel.token` | Métricas (hub e agente). Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; `exposure: internal` desde o 401. O caminho de leitura do Redemoinho é a pendência do 398/400. Ver `docs/services/beszel.md`. |
 | `syncthing` | `services/nas/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra (Harness saiu); dist (APKs da suíte + iconpack). Imagem `syncthing/syncthing:2.1.7`. GUI `internal` desde o 401 (sem Caddy/Authelia); o celular sincroniza pelo protocolo em `tcp:22000`. |
 | `backup` (sem `up`: roda pela unit `nas-backup`) | `services/nas/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `docs/services/backup.md`. |
+
+## Credencial injetada (`credentials`)
+
+Para app que só tem login próprio, o Caddy injeta o usuário default do papel (`sec-206`, item 3;
+`proxy_login` do catálogo). A seção `credentials` do manifesto (no NAS, vem do fragmento
+`extras/media/deploy/nas.yaml`) declara cada um, e o role (`tasks/credentials.yml`) cria:
+
+| caminho no NAS | modo | o que é |
+|---|---|---|
+| `~admin/.config/app-credentials/<name>` | pasta `0700`, arquivo `0600` do `admin` | a senha pura (32 hex, 128 bits), gerada **uma vez** com `openssl rand`; o deploy nunca regera o que existe |
+| `~admin/.config/caddy/site/creds/<caddy_file>` (`/etc/caddy/creds/` no Caddy) | pasta `0750`, arquivo `0640`, grupo 1000 | `json_body`: `{"Username":"<user>","Pw":"<senha>"}`; `basic`: `Basic <base64 de user:senha>`. Regravado a cada deploy a partir da senha; o Caddy lê a cada pedido, sem reload |
+| `~admin/.config/<stack>/<name>.password` (com `stack`, `env`, `owner`) | `0400`, dono `owner` (o uid do app) | a senha pura que o app lê; `<env>=<caminho>` entra no `~/.config/<stack>/.env`. Mudou o arquivo, o stack reinicia |
+
+Ler a senha (TV, emergência): `cat ~/.config/app-credentials/<name>` no NAS, como `admin`. Trocar: apagar
+esse arquivo e rodar `redemoinho deploy nas` (gera outra, regrava os derivados e reinicia o stack que lê). Voltar:
+tirar a entrada de `credentials` e apagar os três arquivos à mão; o deploy não apaga credencial.
+Em `--check` nada é gerado. O `caddy-sync.sh` (`gates.py install`) só escreve o Caddyfile e o
+`admin-ips.caddy` no `site/`; não apaga a pasta `creds/`.
+
+## Bind no IP da tailnet no boot
+
+O publish da 8096 do Jellyfin no IP da tailnet e o Caddy (`network_mode: host`) abrem socket num IP que só
+existe depois que o `tailscaled` conecta. O Docker não tenta de novo o container cujo publish falhou no boot,
+então a instância instala `ansible/files/nas/etc/sysctl.d/60-ip-nonlocal-bind.conf`
+(`net.ipv4.ip_nonlocal_bind = 1`, `system_files`). Ordenar o Docker depois do `tailscaled` não basta: o
+serviço pronto não quer dizer IP atribuído, e sem internet no boot o Jellyfin nem subiria para a LAN. Vale no
+próximo boot (já: `sudo sysctl --system`). Voltar: tirar a entrada, apagar o arquivo e
+`sudo sysctl -w net.ipv4.ip_nonlocal_bind=0`.
 
 ## Serviços de mídia
 

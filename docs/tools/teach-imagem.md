@@ -22,34 +22,27 @@ pessoa ajustou em cima do render (gravação com luz baixa e câmera fixa):
 
 ## Como vira ffmpeg (`post/grade.py`)
 
-A primeira versão traduzia os sliders à mão e **não ficou parecida**: o Lumetri não publica a conta. Por isso o
-preset agora é **medido**, não traduzido: comparei 15 quadros do render sem ajuste (`final.mp4` da pasta de renders)
-com os mesmos instantes da exportação do Premiere (`~/Downloads/vídeo rafa_IA e segurança.mp4`, mesma duração,
-982,6 s) e tirei a mediana do valor de saída para cada valor de entrada, em R, G e B separados. O resultado são
-as curvas do campo `curvas` do JSON.
+O Lumetri não publica a conta, então o preset é **medido**, não traduzido. É uma **LUT 3D** 33³
+(`assets/grade-camera.cube`) ajustada em pares de quadros alinhados do render sem ajuste e da exportação do
+Premiere, decodificados em BT.709, por mínimos quadrados com penalidade de curvatura, para não fazer degrau.
+Curvas R/G/B separadas não servem: marcam uma faixa clara no fundo escuro.
 
-Cadeia: `format=gbrp` → `curves` (r, g, b, `interp=pchip`) → `format=yuv420p` → `unsharp=5:5:0.35` (a borda do
-Premiere é um pouco mais nítida; sem isso fica 28 contra 32).
-
-O que as curvas mostram, em termos do Lumetri: pretos levantados (0 → ~9), meios-tons bem mais claros
-(40 → 60 em R/G e 75 em B), azul bem mais forte que vermelho e verde (pele mais quente/rosada, sombras azuladas),
-altas luzes comprimidas (R satura perto de 190 de entrada).
+Cadeia: `zscale` (709) → `format=gbrp16le` → `lut3d` tetraédrica → volta a `yuv420p` com difusão de erro →
+`unsharp=5:5:0.35`. Tudo em 16 bits para o fundo escuro não virar faixas.
 
 ## Conferido
 
-Erro médio absoluto contra a exportação do Premiere, em quadros fora da amostra de ajuste (30, 125, 350, 650 e
-925 s): **2,4 de 255** com o preset, contra 15 sem. Resta uma diferença de ~2 níveis (o meu fica um pouco mais
-escuro) e a nitidez (29,4 contra 32,2).
+Erro médio contra a exportação do Premiere, em quadros fora do ajuste: **0,4 a 0,7 de 255** (as curvas
+por canal dão 1,1 a 1,5); percentil 99 de 2,6 contra 6,5.
 
 ## Uso
 
 Padrão ligado. `render_final.py ... --no-grade` desliga. Para recalibrar (luz, câmera ou distância novas):
-refaça a medição acima com um novo par (render sem ajuste × exportação ajustada), troque `curvas` no JSON e
+refaça a medição acima com um novo par (render sem ajuste × exportação ajustada), troque o arquivo `.cube` (campo `lut` do JSON) e
 compare quadros fora da amostra antes de renderizar o vídeo todo.
 
 ## Armadilhas
 
 - Traduzir slider por slider erra: meça contra uma exportação real.
-- `curves` por canal só vale em RGB: converta para `gbrp` antes, senão R/G/B viram Y/U/V.
-- O ffmpeg exige x estritamente crescente nos pontos da curva.
-- A amostra de ajuste não pode ficar só com quadros sem animação por cima, senão a mediana sai contaminada.
+- A exportação do Premiere pode não declarar o padrão de cor; o ffmpeg assume BT.601. Force BT.709 ao medir.
+- Curva por canal não reproduz o Lumetri e faz degrau no fundo escuro.

@@ -37,6 +37,10 @@ import yaml
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_DIR = SCRIPT_DIR.parents[4]
+# render_auth.py (same folder): forward_auth, antispoof and proxy_login of a site. render_vps.py
+# loads this file by path, so the folder goes on sys.path here.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import render_auth  # noqa: E402
 DEFAULT_CATALOG = REPO_DIR / "ansible" / "files" / "desktop" / "services.yaml"
 # Onde moram os stacks que o lint olha: services/<local>/<stack> e ansible/files/<host>.
 DEFAULT_INFRA_DIRS = [REPO_DIR / "services", REPO_DIR / "ansible" / "files"]
@@ -47,7 +51,6 @@ LOGINS = ("authelia", "oidc", "app", "none")
 # `login` e explica o motivo no `note` (a exceção é tratada a parte).
 DEFAULT_LOGIN = "authelia"
 GATES = {"admin": "admin-ips.caddy"}
-AUTHELIA_COPY_HEADERS = "Remote-User Remote-Groups Remote-Name Remote-Email"
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
 # Nome de cabeçalho HTTP (token simples), para `auth_strip_headers`.
 HEADER_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
@@ -295,7 +298,7 @@ def _validate_services(services: list, data: dict, names: set[str], hosts: set[s
             raise CatalogError(f"{name}: `exposure` precisa ser {'|'.join(EXPOSURES)}")
         if exposure == "local":
             # Local não tem rota nem grant: não há login a aplicar (nem default).
-            forbidden = ("login", "auth_strip_headers", "tls", "app")
+            forbidden = ("login", "auth_strip_headers", "proxy_login", "tls", "app")
             present = [key for key in forbidden if key in svc]
             if present:
                 raise CatalogError(f"{name}: exposure local não aceita {', '.join(sorted(present))}")
@@ -306,7 +309,7 @@ def _validate_services(services: list, data: dict, names: set[str], hosts: set[s
             # consumido no loopback do nó (pelo Redemoinho ou por outro serviço local).
             forbidden = (
                 "login", "host", "gate", "bypass_paths", "header_up", "basic_challenge",
-                "auth_strip_headers", "public_paths", "remote_user_map", "tls", "app",
+                "auth_strip_headers", "public_paths", "proxy_login", "tls", "app",
             )
             present = [key for key in forbidden if key in svc]
             if present:
@@ -392,44 +395,10 @@ def _validate_services(services: list, data: dict, names: set[str], hosts: set[s
             raise CatalogError(f"{name}: `public_paths` só faz sentido com login authelia")
         svc["public_paths"] = public_paths
 
-        remote_user_map = svc.get("remote_user_map")
-        if remote_user_map is not None:
-            if not isinstance(remote_user_map, dict):
-                raise CatalogError(f"{name}: `remote_user_map` precisa ser um mapa")
-            allowed = {"header", "admin_group", "admin", "guest", "guest_group"}
-            unknown = set(remote_user_map) - allowed
-            if unknown:
-                raise CatalogError(
-                    f"{name}: `remote_user_map` tem chave desconhecida: {', '.join(sorted(unknown))}"
-                )
-            if login != "authelia":
-                raise CatalogError(f"{name}: `remote_user_map` só faz sentido com login authelia")
-            if svc["gate"] or svc["bypass_paths"]:
-                raise CatalogError(
-                    f"{name}: `remote_user_map` não combina com gate nem bypass_paths"
-                )
-            header = remote_user_map.get("header")
-            admin_group = remote_user_map.get("admin_group")
-            admin = remote_user_map.get("admin")
-            guest = remote_user_map.get("guest")
-            guest_group = remote_user_map.get("guest_group", "guest")
-            if not isinstance(header, str) or not HEADER_NAME_RE.match(header):
-                raise CatalogError(f"{name}: `remote_user_map.header` inválido")
-            for key, value in (("admin_group", admin_group), ("guest_group", guest_group)):
-                if not isinstance(value, str) or not value.strip() or any(c.isspace() for c in value):
-                    raise CatalogError(f"{name}: `remote_user_map.{key}` inválido")
-            for key, value in (("admin", admin), ("guest", guest)):
-                if not isinstance(value, str) or not value.strip() or any(c.isspace() for c in value):
-                    raise CatalogError(f"{name}: `remote_user_map.{key}` inválido")
-            svc["remote_user_map"] = {
-                "header": header,
-                "admin_group": admin_group.strip(),
-                "admin": admin.strip(),
-                "guest": guest.strip(),
-                "guest_group": guest_group.strip(),
-            }
-        else:
-            svc["remote_user_map"] = None
+        try:
+            svc["proxy_login"] = render_auth.validate(name, svc)
+        except render_auth.ProxyLoginError as exc:
+            raise CatalogError(str(exc)) from exc
 
 
 def _load_internal_ports(internal, service_ports: set[int]) -> list[dict]:
@@ -482,26 +451,10 @@ def _ident(svc: dict) -> str:
     return "@" + svc["name"].replace("-", "_")
 
 
-def _header_value(value: str) -> str:
-    """Caminho absoluto vira placeholder de arquivo; placeholder fica como está."""
-    return value if value.startswith("{") else "{file." + value + "}"
-
-
-def _remote_user_proxy(svc: dict, user: str, group: str) -> list[str]:
-    """reverse_proxy ao app com o usuário/grupo fixos que o plugin que confia no proxy."""
-    return [
-        f"\t\t\treverse_proxy {upstream(svc)} {{",
-        f"\t\t\t\theader_up Remote-User {user}",
-        f"\t\t\t\theader_up Remote-Groups {group}",
-        "\t\t\t}",
-    ]
-
-
 def _host_block(catalog: dict, svc: dict) -> list[str]:
     """Um site por host, com bind no IP da tailnet do nó do serviço. Matchers no nível do site; handles por ordem."""
     ident = _ident(svc)
     gate = GATES.get(svc["gate"]) if svc["gate"] else None
-    authelia = svc["login"] == "authelia"
     out = [f"{fqdn(catalog, svc['host'])} {{"]
     out.append(f"\tbind {catalog['nodes'][svc['node']]}")
     out.append("\timport accesslog")
@@ -517,47 +470,13 @@ def _host_block(catalog: dict, svc: dict) -> list[str]:
     elif static:
         out.append(f"\ttls{static}")
 
-    if svc["remote_user_map"]:
-        mapping = svc["remote_user_map"]
-        out.append("\troute {")
-        if svc["public_paths"]:
-            out.append(f"\t\t{ident}_public {{")
-            out.append(f"\t\t\tpath {' '.join(svc['public_paths'])}")
-            out.append("\t\t}")
-            out.append(f"\t\thandle {ident}_public {{")
-            out.append(f"\t\t\treverse_proxy {upstream(svc)} {{")
-            out.append("\t\t\t\theader_up -Authorization")
-            out.append("\t\t\t}")
-            out.append("\t\t}")
-        out.append(f"\t\tforward_auth {catalog['authelia']['upstream']} {{")
-        out.append("\t\t\turi /api/authz/forward-auth")
-        out.append(f"\t\t\tcopy_headers {AUTHELIA_COPY_HEADERS}")
-        for header in svc["auth_strip_headers"]:
-            out.append(f"\t\t\theader_up -{header}")
-        out.append("\t\t}")
-        out.append(f"\t\t{ident}_admin {{")
-        out.append(f"\t\t\theader {mapping['header']} *{mapping['admin_group']}*")
-        out.append("\t\t}")
-        out.append(f"\t\thandle {ident}_admin {{")
-        out.extend(_remote_user_proxy(svc, mapping["admin"], mapping["admin_group"]))
-        out.append("\t\t}")
-        out.append("\t\thandle {")
-        out.extend(_remote_user_proxy(svc, mapping["guest"], mapping["guest_group"]))
-        out.append("\t\t}")
-        out.append("\t}")
-        out.append("}")
-        out.append("")
-        return out
-
     if svc["bypass_paths"]:
         out.append(f"\t{ident}_bypass {{")
         out.append(f"\t\tpath {' '.join(svc['bypass_paths'])}")
         if gate:
             out.append(f"\t\timport {gate}")
         out.append("\t}")
-        out.append(f"\thandle {ident}_bypass {{")
-        out.append(f"\t\treverse_proxy {upstream(svc)}")
-        out.append("\t}")
+        out += render_auth.bypass_handle(svc, upstream(svc), ident)
 
     if gate:
         out.append(f"\t{ident} {{")
@@ -566,28 +485,10 @@ def _host_block(catalog: dict, svc: dict) -> list[str]:
         out.append(f"\thandle {ident} {{")
     else:
         out.append("\thandle {")
-
-    if authelia:
-        if svc["basic_challenge"]:
-            # Desafio explícito: o Authelia só o devolve a quem já manda Authorization; o Thunderbird
-            # só manda credencial depois do 401 com WWW-Authenticate. O `header` do Caddy roda antes
-            # do forward_auth (ordem de diretivas) e vale para a resposta do 401.
-            out.append('\t\theader WWW-Authenticate `Basic realm="authelia"`')
-        out.append(f"\t\tforward_auth {catalog['authelia']['upstream']} {{")
-        out.append("\t\t\turi /api/authz/forward-auth")
-        out.append(f"\t\t\tcopy_headers {AUTHELIA_COPY_HEADERS}")
-        # Cabeçalhos que não podem chegar ao Authelia (ex.: Authorization do hub): só no forward_auth;
-        # o reverse_proxy ao app continua com eles.
-        for header in svc.get("auth_strip_headers", []):
-            out.append(f"\t\t\theader_up -{header}")
-        out.append("\t\t}")
-    if svc["header_up"]:
-        out.append(f"\t\treverse_proxy {upstream(svc)} {{")
-        for header, value in svc["header_up"].items():
-            out.append(f"\t\t\theader_up {header} {_header_value(value)}")
-        out.append("\t\t}")
+    if svc["login"] == "authelia":
+        out += render_auth.authelia_route(svc, upstream(svc), catalog["authelia"]["upstream"], ident, 2)
     else:
-        out.append(f"\t\treverse_proxy {upstream(svc)}")
+        out += render_auth.proxy(svc, upstream(svc), 2)
     out.append("\t}")
 
     if gate or svc["bypass_paths"]:
