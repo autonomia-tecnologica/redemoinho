@@ -154,7 +154,9 @@ def merge(core: str, access_fragment: str, clients_fragment: str) -> str:
     clients = _fragment_items(Path(clients_fragment), "clients")
 
     missing_access = [item for item in access if (_domain(item[1]) or "") not in "\n".join(lines)]
-    missing_clients = [item for item in clients if (_client_id(item[1]) or "") not in "\n".join(lines)]
+    # Match the real `client_id:` key, not any mention of the id in a comment.
+    declared = set(re.findall(r"^\s*-?\s*client_id:\s*['\"]?([^'\"\s]+)", "\n".join(lines), re.MULTILINE))
+    missing_clients = [item for item in clients if (_client_id(item[1]) or "") not in declared]
 
     if missing_access:
         at = _wildcard_line(lines)

@@ -15,7 +15,7 @@ dono do host (o NAS), e os de mídia pelo mesmo Caddy, a partir do catálogo ext
 | `caddy/Dockerfile` | `caddy:2.11.9-builder` + `xcaddy build v2.11.9 --with github.com/caddy-dns/$DNS_PROVIDER@$DNS_MODULE_VERSION` (valores da instância, [`caddy.md`](../../services/caddy.md)). |
 | `caddy/Caddyfile` | `vpn.`, `auth.` e `import internal.caddy` (que traz só `apps.`). Sem curinga: o `*.<dominio>` é do desktop. |
 | `caddy/tls/{dns01,static}.caddy` | Ponto de troca do TLS: o role `vps_host` copia um deles para `$VPN_ROOT/caddy/tls.caddy` conforme `vps_host_caddy_tls`. `dns01` (padrão) é o `acme_dns {$DNS_PROVIDER}`; `static` (só o redemoinho lab; o role exige domínio `.test`) é `tls` com o certificado de arquivo em `$VPN_ROOT/caddy/tls/`. O Caddyfile e os sites do render importam `tls_global` e `tls_site`. |
-| `services/vps/edge/authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, 2FA das rotas admin; `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). A sessão vive no Redis local. Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `<IP-tailnet>:9091` (forward_auth do desktop). |
+| `services/vps/edge/authelia/configuration.yml` | Portal (`9091`), OIDC do Headscale, um fator (senha) nas rotas admin, sem 2FA (sec-207); `radicale.` (Radicale) em `one_factor` só para admins, com Basic aceito no forward-auth (DAVx⁵). A sessão vive no Redis local. Escuta em `0.0.0.0:9091` (o compose sobrepõe `server.address`); a internet fica fechada pelo nftables. Alcançável por `127.0.0.1` (`auth.`) e pela tailnet em `<IP-tailnet>:9091` (forward_auth do desktop). |
 | `redis/redis.conf` | Redis da sessão: só `127.0.0.1:6379`, AOF com `appendfsync everysec` em `$VPN_ROOT/redis`, `noeviction`, `maxmemory 64mb`. A senha vem do `include /run/secrets/redis_requirepass.conf` (sem valor no repo). |
 | `headscale/config.yaml` | Headscale em `127.0.0.1:8080`, OIDC, DERP embutido, `base_domain` `ts.<dominio>`. |
 | `headscale/policy.hujson` | Policy completa. **Gerada** por `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`; não editar à mão. |
@@ -166,7 +166,7 @@ tudo para a tailnet, e o DNS da tailnet não responde SOA (NOTIMP), que é justa
 consulta para achar a zona de `apps.<dominio>`.
 
 Authelia: `users.yml` fica em `$VPN_ROOT/authelia/users.yml` (fora do repo). Grupos usados:
-`vpn` (entra na tailnet), `admins` (2FA nas rotas admin) e `guest` (visitante, um fator nas rotas
+`vpn` (entra na tailnet), `admins` (rotas admin, um fator) e `guest` (visitante, um fator nas rotas
 guest). Exemplo (não é usuário real; hash `argon2id` com
 `docker run --rm authelia/authelia:4.39.28 authelia crypto hash generate argon2`):
 

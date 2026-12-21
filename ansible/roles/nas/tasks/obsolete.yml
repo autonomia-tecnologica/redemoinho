@@ -1,22 +1,60 @@
 # Remove caminhos que a definicao abandonou (ex.: o sudoers antigo), mas so quando o substituto ja
-# esta no host: `requires` e a guarda que impede ficar sem sudo entre uma rodada e outra.
+# esta no host: `requires` e a guarda que impede ficar sem sudo entre uma rodada e outra. Caminho
+# ausente nao e erro (a remocao e tolerante). `*` no ultimo pedaco do `path` casa nomes na pasta (ex.:
+# `plugins/TwoFactorAuth_*`, a pasta do plugin leva a versao no nome). `restart_stack` reinicia aquele
+# stack quando algo saiu: o app (ex.: plugin do Jellyfin) so descarrega o que foi apagado ao reiniciar.
 - name: Substituto do caminho obsoleto existe
   ansible.builtin.stat:
     path: "{{ item.requires }}"
+  # O substituto pode estar em pasta so do root (/etc/sudoers.d).
+  become: "{{ nas_values_become | bool }}"
   register: nas_obsolete_requires
   loop: "{{ nas_m.obsolete | default([]) }}"
   loop_control:
     loop_var: item
     label: "{{ item.path }}"
 
-- name: Remove o caminho obsoleto
-  ansible.builtin.file:
-    path: "{{ item.item.path }}"
-    state: absent
-  become: true
-  loop: "{{ nas_obsolete_requires.results }}"
+- name: Caminhos obsoletos com `*` (casa na pasta)
+  ansible.builtin.find:
+    paths: "{{ item.item.path | dirname }}"
+    patterns: "{{ item.item.path | basename }}"
+    file_type: any
+    hidden: true
+  become: "{{ nas_values_become | bool }}"
+  register: nas_obsolete_found
+  loop: "{{ nas_obsolete_requires.results | selectattr('stat.exists', 'defined') | selectattr('stat.exists') | list }}"
   loop_control:
     label: "{{ item.item.path }}"
-  when:
-    - item.stat.exists | default(false)
-    - not ansible_check_mode
+  when: "'*' in item.item.path"
+
+- name: Caminhos obsoletos a remover
+  ansible.builtin.set_fact:
+    nas_obsolete_paths: >-
+      {%- set out = [] -%}
+      {%- for r in nas_obsolete_requires.results if r.stat.exists | default(false) and '*' not in r.item.path -%}
+      {%- set _ = out.append({'path': r.item.path, 'restart_stack': r.item.restart_stack | default('')}) -%}
+      {%- endfor -%}
+      {%- for f in nas_obsolete_found.results | default([]) if f.files is defined -%}
+      {%- for m in f.files -%}
+      {%- set _ = out.append({'path': m.path, 'restart_stack': f.item.item.restart_stack | default('')}) -%}
+      {%- endfor -%}
+      {%- endfor -%}
+      {{ out }}
+
+# Em --check o modulo so diz o que sairia (changed), sem apagar.
+- name: Remove o caminho obsoleto
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: absent
+  become: "{{ nas_values_become | bool }}"
+  register: nas_obsolete_removed
+  loop: "{{ nas_obsolete_paths }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Stacks a reiniciar depois da remocao
+  ansible.builtin.set_fact:
+    nas_stack_restart: >-
+      {{ (nas_stack_restart | default([]))
+         + (nas_obsolete_removed.results | default([]) | selectattr('changed', 'defined') | selectattr('changed')
+            | map(attribute='item') | map(attribute='restart_stack') | select | list) }}

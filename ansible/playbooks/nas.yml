@@ -2,7 +2,7 @@
 #   ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/nas.yml --check --diff
 #   ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/nas.yml -K --diff               # aplica
 #   ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/nas.yml -K --tags units,stacks  # seção
-# Tags: identity, packages, repos, units, dropins, files, system, sudoers, obsolete, symlinks, stacks, firewall, nut. Todas só
+# Tags: identity, packages, repos, units, dropins, files, system, sudoers, credentials, obsolete, symlinks, stacks, firewall, nut. Todas só
 # estreitam: o opt-in é a instancia (firewall: `nas_firewall_src`; NUT: `nas_nut_enabled: true`).
 # Opt-in: o play falha sem a marca da instancia e sem as variaveis obrigatorias (preflight).
 - name: Preflight do inventario

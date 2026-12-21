@@ -27,7 +27,7 @@ case "$*" in
   *" ps --services"*) [ -f "$FAKE_DOCKER_UP" ] && [ -z "$FAKE_DOCKER_STUCK" ] && echo web ;;
   *" config --format json"*) echo '{"services": {}}' ;;
   *"-p bad "*" up -d"*) echo "boom: pull access denied" >&2; exit 1 ;;
-  *" logs "*) printf "\\033[2Kcaddy  | {\\"msg\\":\\"loading initial config: loading new config: listen tcp 100.64.0.6:443: bind: cannot assign requested address\\"}\\n" ;;
+  *" logs "*) printf "\\033[2Kcaddy  | {\\"msg\\":\\"loading initial config: loading new config: listen tcp 192.0.2.5:443: bind: cannot assign requested address\\"}\\n" ;;
   *" up -d"*) [ -n "$FAKE_DOCKER_STUCK" ] && { echo "container web-1 is restarting" >&2; exit 1; }
     [ -f "$FAKE_DOCKER_UP" ] || { touch "$FAKE_DOCKER_UP"; echo "Container web Started" >&2; } ;;
 esac
@@ -316,6 +316,116 @@ class NasRole(unittest.TestCase):
         self.assertTrue((self.lab.out / "systemd" / "a.service").is_symlink())
         self.assertFalse((self.lab.out / "lib").exists())
         self.assertFalse((self.lab.tmp / "docker.log").exists())
+
+    def add_credentials(self) -> tuple[str, ...]:
+        manifest = yaml.safe_load(self.lab.manifest.read_text())
+        manifest["credentials"] = [
+            {"name": "app-admin", "user": "admin", "caddy_file": "app-login-admin.json",
+             "caddy_format": "json_body", "stack": "web", "env": "APP_ADMIN_PASSWORD_FILE",
+             "owner": str(os.getuid())},
+            {"name": "book-admin", "user": "admin", "caddy_file": "book-basic", "caddy_format": "basic"},
+            {"name": "book-guest", "user": "guest", "caddy_file": "book-basic-guest", "caddy_format": "basic"},
+        ]
+        self.lab.manifest.write_text(yaml.safe_dump(manifest))
+        return ("-e", f"nas_caddy_gid={os.getgid()}")
+
+    def test_credentials_are_generated_once_and_feed_the_caddy_and_the_app(self):
+        """sec-206 item 3: senha gerada no host uma vez; Caddy le pelo grupo; o app le a copia dele."""
+        import base64
+
+        args = self.add_credentials()
+        result = self.ok(*args)
+        home = self.lab.tmp / "home"
+        store = home / ".config" / "app-credentials"
+        self.assertEqual(store.stat().st_mode & 0o777, 0o700)
+        passwords = {}
+        for name in ("app-admin", "book-admin", "book-guest"):
+            path = store / name
+            self.assertEqual(path.stat().st_mode & 0o777, 0o600, name)
+            passwords[name] = path.read_text().strip()
+            self.assertRegex(passwords[name], r"^[0-9a-f]{32}$", name)
+        self.assertEqual(len(set(passwords.values())), 3, "cada credencial tem a sua senha")
+        for value in passwords.values():
+            self.assertNotIn(value, result.stdout + result.stderr, "senha nunca no log")
+        creds = home / ".config" / "caddy" / "site" / "creds"
+        self.assertEqual(creds.stat().st_mode & 0o777, 0o750)
+        self.assertEqual(creds.stat().st_gid, os.getgid())
+        body = (creds / "app-login-admin.json").read_text()
+        self.assertEqual(json.loads(body), {"Username": "admin", "Pw": passwords["app-admin"]})
+        self.assertNotIn(" ", body)
+        for name, user, file in (("book-admin", "admin", "book-basic"), ("book-guest", "guest", "book-basic-guest")):
+            text = (creds / file).read_text()
+            self.assertTrue(text.startswith("Basic "), text)
+            self.assertEqual(base64.b64decode(text[len("Basic "):]).decode(), f"{user}:{passwords[name]}")
+        for path in creds.iterdir():
+            self.assertEqual(path.stat().st_mode & 0o777, 0o640, path.name)
+            self.assertEqual(path.stat().st_gid, os.getgid(), path.name)
+        app = home / ".config" / "web" / "app-admin.password"
+        self.assertEqual(app.read_text(), passwords["app-admin"])
+        self.assertEqual(app.stat().st_mode & 0o777, 0o400)
+        self.assertIn(f"APP_ADMIN_PASSWORD_FILE={app}\n", (home / ".config" / "web" / ".env").read_text())
+        docker_log = self.lab.tmp / "docker.log"
+        self.assertIn(" restart", docker_log.read_text(), "a senha do app chegou: o stack reinicia")
+        # Segunda rodada: nada se regera nem reinicia.
+        docker_log.write_text("")
+        self.ok(*args)
+        for name, value in passwords.items():
+            self.assertEqual((store / name).read_text().strip(), value, name)
+        self.assertNotIn(" restart", docker_log.read_text())
+        # A senha apagada e regerada, e o app reinicia para ler o arquivo novo.
+        (store / "app-admin").unlink()
+        self.ok(*args)
+        self.assertNotEqual((store / "app-admin").read_text().strip(), passwords["app-admin"])
+        self.assertEqual(app.read_text(), (store / "app-admin").read_text().strip())
+        self.assertIn(" restart", docker_log.read_text())
+
+    def test_credentials_check_mode_generates_nothing(self):
+        args = self.add_credentials()
+        self.ok("--check", "--diff", *args)
+        self.assertFalse((self.lab.tmp / "home" / ".config" / "app-credentials").exists())
+        self.assertFalse((self.lab.tmp / "home" / ".config" / "caddy" / "site" / "creds").exists())
+
+    def test_credentials_refuse_a_role_that_is_not_admin_or_guest(self):
+        manifest = yaml.safe_load(self.lab.manifest.read_text())
+        manifest["credentials"] = [{"name": "x", "user": "root", "caddy_file": "x", "caddy_format": "basic"}]
+        self.lab.manifest.write_text(yaml.safe_dump(manifest))
+        result = self.lab.run()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("admin|guest", result.stdout + result.stderr)
+
+    def test_obsolete_star_removes_only_matches_after_the_requirement_and_restarts_the_stack(self):
+        plugins = self.lab.tmp / "appdata" / "plugins"
+        (plugins / "Velho_1.2.3.4").mkdir(parents=True)
+        (plugins / "Velho_1.2.3.4" / "x.dll").write_text("x")
+        (plugins / "Fica_1.0").mkdir()
+        (plugins / "configurations").mkdir()
+        (plugins / "configurations" / "Jellyfin.Plugin.Velho.xml").write_text("<x/>")
+        requires = self.lab.tmp / "state.py"
+        manifest = yaml.safe_load(self.lab.manifest.read_text())
+        manifest["obsolete"] = [
+            {"name": "p", "path": "{{ nas_values.APPDATA }}/plugins/Velho_*", "requires": str(requires),
+             "restart_stack": "web"},
+            {"name": "c", "path": "{{ nas_values.APPDATA }}/plugins/configurations/*Velho*.xml",
+             "requires": str(requires), "restart_stack": "web"},
+            {"name": "ausente", "path": str(self.lab.tmp / "nao-existe"), "requires": str(requires)},
+        ]
+        self.lab.manifest.write_text(yaml.safe_dump(manifest))
+        self.lab.publish("instance", "redemoinho.yaml", f"values:\n  APPDATA: {self.lab.tmp / 'appdata'}\n")
+        self.ok()
+        self.assertTrue((plugins / "Velho_1.2.3.4").exists(), "sem o substituto nada sai")
+        requires.write_text("")
+        self.ok("--check")
+        self.assertTrue((plugins / "Velho_1.2.3.4").exists(), "--check nao apaga")
+        docker_log = self.lab.tmp / "docker.log"
+        docker_log.write_text("")
+        self.ok()
+        self.assertFalse((plugins / "Velho_1.2.3.4").exists())
+        self.assertFalse((plugins / "configurations" / "Jellyfin.Plugin.Velho.xml").exists())
+        self.assertTrue((plugins / "Fica_1.0").exists())
+        self.assertIn(" restart", docker_log.read_text(), "o app reinicia para descarregar o plugin")
+        docker_log.write_text("")
+        self.ok()
+        self.assertNotIn(" restart", docker_log.read_text())
 
     def test_nut_and_firewall_do_nothing_by_default(self):
         listing = self.lab.run("--list-tasks")
