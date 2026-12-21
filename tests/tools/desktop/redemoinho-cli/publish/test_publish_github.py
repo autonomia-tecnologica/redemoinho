@@ -133,14 +133,12 @@ class PullRequestTest(PublishCase):
         self.assertEqual(self.publish()[0], 1)
         self.assertEqual(self.log()[-1]["result"], "pushed, then error: api 422")
 
-    def test_declared_main_needs_a_private_repo(self):
+    def test_main_goes_with_the_flag_even_to_a_public_repo(self):
         self.git(self.work, "switch", "-q", "main")
         self.commit("m.txt", "m\n")
-        self.policy("main_push:\n  - https://github.com/acme/demo.git\n")
         self.api.private = False
-        self.assert_refused("public_main")
-        self.api.private = True
-        code, _, err = self.publish()
+        self.assert_refused("main")
+        code, _, err = self.publish("--main")
         self.assertEqual(code, 0, err)
         self.assertEqual(self.api.created, [])
         self.assertEqual(self.remote_refs()["refs/heads/main"], self.head())
