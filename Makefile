@@ -50,6 +50,7 @@ SUITES := \
 	tools/desktop/redemoinho-cli/deploy \
 	tools/desktop/redemoinho-cli/publish \
 	tools/desktop/redemoinho-cli/vm \
+	tools/desktop/redemoinho-cli/lab \
 	tools/desktop/redemoinho-cli/emulation \
 	tools/desktop/redemoinho-cli/crossing \
 	tools/desktop/redemoinho-cli/teach \
@@ -84,6 +85,7 @@ SUITE_tools/desktop/redemoinho-cli/deploy := tests/tools/desktop/redemoinho-cli/
 SUITE_tools/desktop/redemoinho-cli := tests/tools/desktop/redemoinho-cli
 SUITE_tools/desktop/redemoinho-cli/publish := tests/tools/desktop/redemoinho-cli/publish
 SUITE_tools/desktop/redemoinho-cli/vm := tests/tools/desktop/redemoinho-cli/vm
+SUITE_tools/desktop/redemoinho-cli/lab := tests/tools/desktop/redemoinho-cli/lab
 SUITE_tools/desktop/redemoinho-cli/emulation := tests/tools/desktop/redemoinho-cli/emulation
 SUITE_tools/desktop/redemoinho-cli/crossing := tests/tools/desktop/redemoinho-cli/crossing
 SUITE_tools/desktop/redemoinho-cli/teach := tests/tools/desktop/redemoinho-cli/teach
