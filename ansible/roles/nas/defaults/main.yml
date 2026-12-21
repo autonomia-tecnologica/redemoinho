@@ -69,5 +69,11 @@ nas_home_files:
   caddy:
     - { path: .local/state/caddy/access.log, owner: root, mode: "0640" }
 
+# Credencial injetada (secao `credentials` do manifesto, tasks/credentials.yml): a senha pura gerada uma
+# vez no NAS e os arquivos que o Caddy le em /etc/caddy/creds. 16 bytes = 32 hex, 128 bits, digitavel na TV.
+nas_credentials_dir: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/app-credentials"
+nas_caddy_creds_dir: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/caddy/site/creds"
+nas_credentials_bytes: 16
+
 # Prazo do `up -d --wait` (o Docker espera ate ~60s entre as tentativas de um container em laco).
 nas_stack_wait_timeout: 120

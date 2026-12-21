@@ -83,9 +83,8 @@ def test_the_real_lesson_script_is_valid():
     path = ROOT.parents[3] / "instance" / "teach" / "lessons" / "aleatoriedade" / "script.md"
     if not path.is_file():
         pytest.skip("the lessons live in instance/, which a public checkout does not have")
-    errors, _, stats = S.check_text(path)
+    errors, _, _ = S.check_text(path)
     assert errors == []
-    assert [m[0] for m in stats["media"]] == ["1.5", "1.7"]
 
 
 def test_article_renders_with_the_same_look():

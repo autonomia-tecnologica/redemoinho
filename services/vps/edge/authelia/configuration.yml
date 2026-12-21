@@ -90,7 +90,7 @@ regulation:
 # a regra nominal no fragmento do repo extras (extras/media/authelia/access_control.yml); o deploy da
 # VPS mescla só o que faltar quando o extras está presente (lógica de deploy em `tools/desktop/redemoinho-cli/deploy/vps/`), sem
 # duplicar o que já estiver aqui. No fim, o curinga:
-# qualquer outro host do domínio é só group:admins com 2FA, então serviço admin novo não pede deploy da
+# qualquer outro host do domínio é só group:admins com um fator (sec-207), então serviço admin novo não pede deploy da
 # VPS. vpn., auth. e apps. não usam forward_auth, então o curinga não os toca. Serviço com login oidc não
 # entra aqui: o gate dele é o client OIDC no fragmento de extras. test_host_drift.py confere contra o
 # catálogo.
@@ -98,18 +98,19 @@ access_control:
   default_policy: deny
   rules:
     # Radicale (radicale., login authelia): um fator só, para o DAVx⁵ sincronizar com a senha. Só
-    # group:admins. Fica fora da regra two_factor abaixo.
+    # group:admins. É a mesma política do curinga abaixo, mas fica nominal por causa do Basic do DAVx⁵.
     - domain:
         - 'radicale.{{ env "VPN_DOMAIN" }}'
       subject:
         - 'group:admins'
       policy: one_factor
-    # Curinga: tudo o que não casou acima é admin com 2FA (deve ficar por último).
+    # Curinga: tudo o que não casou acima é admin com um fator (deve ficar por último). Sem segundo
+    # fator por decisão do dono (sec-207). Para voltar: policy: two_factor aqui e admins_2fa abaixo.
     - domain:
         - '*.{{ env "VPN_DOMAIN" }}'
       subject:
         - 'group:admins'
-      policy: two_factor
+      policy: one_factor
 
 identity_providers:
   oidc:
@@ -130,12 +131,13 @@ identity_providers:
           id_token: 1h
           authorize_code: 1m
     authorization_policies:
-      # Cliente OIDC que exige 2FA e só group:admins. O built-in two_factor não filtra grupo,
-      # por isso a policy é própria (com subject), como a vpn acima.
-      admins_2fa:
+      # Cliente OIDC com um fator e só group:admins (sec-207). O built-in one_factor não filtra
+      # grupo, por isso a policy é própria (com subject). Para voltar ao 2FA: renomear para
+      # admins_2fa, trocar a policy para two_factor e apontar os clientes (immich, alerts-app).
+      admins_1fa:
         default_policy: deny
         rules:
-          - policy: two_factor
+          - policy: one_factor
             subject:
               - 'group:admins'
     clients:
@@ -143,12 +145,12 @@ identity_providers:
       # com PKCE S256 e PAR obrigatório; a volta é um form_post, que o Caddy da VPS converte em 303
       # para stream.redemoinho.alerts:/oauth2redirect. Escopos sem openid: só o refresh. O ntfy e o
       # metrics saíram do Caddy (401) e não têm mais audience; quem os lê é a API do Redemoinho, no
-      # loopback do NAS. O 2FA e o admins vêm da policy admins_2fa.
+      # loopback do NAS. O um fator e o admins vêm da policy admins_1fa.
       - client_id: alerts-app
         client_name: Alertas
         public: true
         lifespan: alerts_app
-        authorization_policy: admins_2fa
+        authorization_policy: admins_1fa
         require_pkce: true
         pkce_challenge_method: S256
         require_pushed_authorization_requests: true
