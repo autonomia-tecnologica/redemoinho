@@ -12,6 +12,7 @@ States: open, dropped (timeout), refused, error:<kind>.
 from __future__ import annotations
 
 import json
+import shlex
 import subprocess
 import sys
 import time
@@ -67,7 +68,7 @@ PROBES = [
 
 
 def sh(cmd: str) -> None:
-    subprocess.run(cmd, shell=True, check=True, capture_output=True, text=True)
+    subprocess.run(shlex.split(cmd), check=True, capture_output=True, text=True)
 
 
 def nodad(addr: str) -> str:
