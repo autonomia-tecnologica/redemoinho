@@ -124,6 +124,27 @@
          | selectattr('env', 'defined') | map(attribute='name') | reject('in', nas_oidc_values | default({})) | list }}
   when: s.name not in nas_keep_env
 
+# Radarr accepts one OIDC user: the e-mail of the single admin in the Authelia users file (the vault the
+# `sso` tasks already install), so no instance variable has to be typed by hand.
+- name: "{{ s.name }}: e-mail do admin no Authelia (usuario unico do OIDC do Radarr)"
+  ansible.builtin.set_fact:
+    nas_radarr_oidc_user: >-
+      {%- set users = (lookup('community.sops.sops', nas_vault_file, extract='["' ~ nas_sso_users_key ~ '"]') | from_yaml).users | default({}) -%}
+      {%- set ns = namespace(emails=[]) -%}
+      {%- for u in users.values() if 'admins' in (u.groups | default([])) and u.email | default('') | length > 0 -%}
+      {%- set ns.emails = ns.emails + [u.email] -%}
+      {%- endfor -%}
+      {{- ns.emails | join(',') -}}
+  no_log: true
+  when: s.name == 'media' and s.name not in nas_keep_env and nas_sso_users_key | length > 0
+
+- name: "{{ s.name }}: o Radarr precisa de exatamente um admin com e-mail no Authelia"
+  ansible.builtin.assert:
+    that: "(nas_radarr_oidc_user | default('')) | length > 0 and ',' not in nas_radarr_oidc_user"
+    fail_msg: "Radarr aceita um unico usuario OIDC: o users.yml do Authelia precisa ter um (e so um) admin com e-mail"
+    quiet: true
+  when: s.name == 'media' and s.name not in nas_keep_env and nas_sso_users_key | length > 0 and not ansible_check_mode
+
 - name: "{{ s.name }}: .env gerado do repo, do cofre e dos clientes OIDC"
   ansible.builtin.copy:
     content: |
@@ -137,6 +158,9 @@
       {% for c in (nas_m.credentials | default([])) if c.stack | default('') == s.name and c.env is defined %}
       {{ c.env }}={{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/{{ s.name }}/{{ c.name }}.password
       {% endfor %}
+      {% if s.name == 'media' and nas_radarr_oidc_user | default('') | length > 0 %}
+      RADARR_OIDC_USER={{ nas_radarr_oidc_user }}
+      {% endif %}
       {% if s.name == 'beszel' and nas_beszel_key.stdout is defined %}
       BESZEL_KEY={{ (nas_beszel_key.stdout.startswith('ssh-')) | ternary(nas_beszel_key.stdout, '') }}
       {% endif %}
