@@ -81,6 +81,8 @@ jobs:
             dir: tests/tools/desktop/redemoinho-cli/deploy
           - name: tools/desktop/redemoinho-cli/vm
             dir: tests/tools/desktop/redemoinho-cli/vm
+          - name: tools/desktop/redemoinho-cli/lab
+            dir: tests/tools/desktop/redemoinho-cli/lab
           - name: tools/desktop/redemoinho-cli/emulation
             dir: tests/tools/desktop/redemoinho-cli/emulation
           - name: tools/desktop/redemoinho-cli/crossing

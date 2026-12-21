@@ -7,10 +7,12 @@ desligada vira `unreachable`, configuração ausente sai com 2. Nada de SSH nem 
 
 from __future__ import annotations
 
+import http.client
 import importlib.util
 import shutil
 import socket
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -61,6 +63,21 @@ def test_device_certificate_is_refused_as_auth_not_as_down(api, pki, tmp_path):
 
 
 def test_certificate_from_another_ca_is_auth(api, pki, tmp_path):
+    port, _ = api
+    directory = config(tmp_path, pki, port, who="foreign")
+    outcome, _ = agent.post(agent.read_url(directory), agent.ssl_context(directory), {})
+    assert outcome == "auth"
+
+
+def test_refusal_reaches_a_client_that_is_still_sending(api, pki, tmp_path, monkeypatch):
+    """O corpo sai depois da recusa: sem a central drenar, o reset apaga o alerta e vira `unreachable`."""
+    send = http.client.HTTPConnection.send
+
+    def slow_send(self, data):
+        time.sleep(0.2)
+        send(self, data)
+
+    monkeypatch.setattr(http.client.HTTPConnection, "send", slow_send)
     port, _ = api
     directory = config(tmp_path, pki, port, who="foreign")
     outcome, _ = agent.post(agent.read_url(directory), agent.ssl_context(directory), {})

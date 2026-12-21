@@ -39,6 +39,7 @@ import datetime as dt
 import ipaddress
 import json
 import re
+import socket
 import ssl
 import sys
 import threading
@@ -223,9 +224,22 @@ def make_handler(app: App):
             except (ssl.SSLError, OSError) as exc:
                 log(f"handshake recusado: {type(exc).__name__}: {exc}")
                 self.close_connection = True
+                self._drain_refused()
                 return
             self.connection.settimeout(self.timeout)
             self._handshake_ok = True
+
+        def _drain_refused(self) -> None:
+            """Lê o que o recusado ainda envia: fechar com bytes por ler manda reset e apaga o alerta TLS."""
+            deadline = time.monotonic() + 2
+            try:
+                socket.socket.shutdown(self.connection, socket.SHUT_WR)
+                self.connection.settimeout(0.5)
+                for _ in range(64):
+                    if time.monotonic() > deadline or not socket.socket.recv(self.connection, 4096):
+                        break
+            except OSError:
+                pass
 
         def handle(self) -> None:
             if self._handshake_ok:

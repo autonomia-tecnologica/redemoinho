@@ -33,7 +33,7 @@ passa ao render pelo ambiente. O render usa só biblioteca padrão e PyYAML.
     extra-records, apps.json) e a policy versionada. O `desktop.caddy` e o lint são testados em
     `tests/tools/desktop/redemoinho-cli/deploy/desktop/`.
   - `test_host_drift.py`: Authelia, Caddy e Headscale escritos à mão batem com o catálogo. Inclui a regra
-    two_factor (só `exposure admin` com `login authelia`; `oidc` fica de fora) e os clientes OIDC do
+    curinga one_factor de `group:admins` (só `exposure admin` com `login authelia`; `oidc` fica de fora) e os clientes OIDC do
     núcleo. Os clientes e regras de mídia ficam no fragmento do repo extras.
   - `test_render_display.py`: label/description no apps.json, fallback para `name`, validação de `tags:`.
   - `test_host_bin.py`: node-map com tag (desktop -> admins), com headscale falso e `--dry-run`. O gate de IP de
