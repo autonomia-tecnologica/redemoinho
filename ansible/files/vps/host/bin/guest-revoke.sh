@@ -8,10 +8,11 @@
 #   2. monta o catálogo sem NOME e roda render.py (catálogo inválido para aqui);
 #   3. tira NOME de vpn_authelia_users_yml (instance/dotfiles/secrets.enc.yaml, sops, por pipe);
 #   4. grava people.yaml e a policy regenerada (host/headscale/policy.hujson);
-#   5. na VPS, por SSH: apaga os nós de NOME no Headscale (corte imediato), envia o users.yml
-#      novo e roda o `up` da VPS (bootstrap.sh up), que reinicia o Authelia só porque users.yml
-#      mudou. Sem `docker restart` à mão. A conta do Headscale fica, sem nós.
-# A policy da VPS só muda no próximo `redemoinho deploy vps`; o corte não depende dela.
+#   5. na VPS, por SSH: apaga os nós de NOME no Headscale (corte imediato: sem nó, nada da casa
+#      responde). A conta do Headscale fica, sem nós.
+# O login sai do Authelia (no NAS desde o arch-328) no próximo `redemoinho deploy nas`, que envia o
+# users.yml do cofre e reinicia o Authelia porque ele mudou; sem `docker restart` à mão e sem tocar
+# bootstrap.sh up na VPS. A policy da VPS só muda no próximo `redemoinho deploy vps`.
 #
 # --sem-vps: só o lado do repo (passos 1 a 4). Os nós e o login continuam até o próximo deploy.
 # --dry-run: confere e mostra o plano; não grava nem fala com a VPS.
@@ -93,8 +94,9 @@ if (( dry )); then
   echo "  vpn_authelia_users_yml: remove $name"
   echo "  policy: $POLICY_OUT (regenerada)"
   if (( sem_vps )); then echo "  VPS: não (--sem-vps)"; else
-    echo "  VPS ($VPS_SSH): apaga nós de $name no Headscale; envia users.yml; roda bootstrap.sh up"
+    echo "  VPS ($VPS_SSH): apaga nós de $name no Headscale"
   fi
+  echo "  depois: redemoinho deploy nas (login sai do Authelia) e redemoinho deploy vps (policy)"
   exit 0
 fi
 
@@ -113,11 +115,11 @@ cp "$tmp/render/policy.hujson" "$POLICY_OUT"
 echo "repo: $name saiu de people: e de users.yml; policy regenerada."
 
 if (( sem_vps )); then
-  echo "VPS não tocada (--sem-vps). Rode `redemoinho deploy vps` para cortar."
+  echo "VPS não tocada (--sem-vps). Rode 'redemoinho deploy nas' e 'redemoinho deploy vps' para cortar."
   exit 0
 fi
 
-# 5: VPS. Nós primeiro (corte imediato), depois o login e o Authelia.
+# 5: VPS. Só os nós (corte imediato); o login sai no deploy do NAS.
 ssh_vps() { ssh -i "$SSH_KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 "$VPS_SSH" "$@"; }
 
 nodes_json="$(ssh_vps "sudo docker exec headscale headscale nodes list -o json")" \
@@ -128,10 +130,5 @@ for id in "${ids[@]}"; do
   [[ "$id" =~ ^[0-9]+$ ]] || die "id de nó inesperado: $id"
   ssh_vps "sudo docker exec headscale headscale nodes delete --identifier $id --force" >/dev/null
 done
-
-sops --config "$SOPSCFG" -d --extract '["vpn_authelia_users_yml"]' "$SECRETS" \
-  | ssh_vps "sudo sh -c 'umask 077; cat > /srv/vpn/authelia/users.yml && chmod 0400 /srv/vpn/authelia/users.yml'"
-ssh_vps "sudo /srv/infra/cloud-init/bootstrap.sh up >/dev/null" \
-  || die "nós apagados e users.yml enviado, mas o up da VPS falhou; rode o up de novo na VPS"
-echo "VPS: nós apagados, users.yml enviado, up rodado (Authelia reiniciado pelo manifesto). Tempo: $(( $(date +%s) - t0 )) s."
-echo "A policy da VPS só muda no próximo `redemoinho deploy vps` (o corte não depende dela)."
+echo "VPS: nós apagados. Tempo: $(( $(date +%s) - t0 )) s."
+echo "Falta: redemoinho deploy nas (tira o login do Authelia) e redemoinho deploy vps (policy)."

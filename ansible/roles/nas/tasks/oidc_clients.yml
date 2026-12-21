@@ -1,0 +1,60 @@
+# Clientes OIDC do Authelia (sec-208): o segredo em claro nasce aqui, no NAS (so se faltar, nunca no cofre
+# nem na VPS), e o `.env` do stack que o usa recebe o valor (stack.yml). O digest que o Authelia le e
+# derivado em tasks/sso.yml. With `file`, the stack gets a config file rendered from a template with the
+# secret (tasks/oidc_files.yml). Antes das stacks: o `.env` de quem le o segredo precisa do valor.
+- name: "Clientes OIDC: nomes validos e unicos"
+  ansible.builtin.assert:
+    that:
+      - nas_oidc_clients | map(attribute='name') | select('match', '^[a-z0-9][a-z0-9-]{0,62}$') | list | length == nas_oidc_clients | length
+      - nas_oidc_clients | map(attribute='name') | unique | list | length == nas_oidc_clients | length
+      - nas_oidc_clients | map(attribute='digest', default='') | select('match', '^[a-z0-9][a-z0-9_]{0,62}_digest$') | list | length == nas_oidc_clients | length
+      # `env` and `file` both need the stack that reads the secret.
+      - nas_oidc_clients | selectattr('env', 'defined') | rejectattr('stack', 'defined') | list | length == 0
+      - nas_oidc_clients | selectattr('file', 'defined') | rejectattr('stack', 'defined') | list | length == 0
+    fail_msg: >-
+      oidc_clients: `env` e `file` exigem `stack`; cada cliente precisa de `name` (minusculas, numeros e hifen, sem repetir) e `digest`
+      (arquivo `<algo>_digest` na pasta de segredos do Authelia): {{ nas_oidc_clients | map(attribute='name') | join(', ') }}
+    quiet: true
+
+- name: "Clientes OIDC: pasta do texto puro (so o dono le)"
+  ansible.builtin.file:
+    path: "{{ nas_oidc_dir }}"
+    state: directory
+    mode: "0700"
+  when: nas_oidc_clients | length > 0
+
+# 32 bytes em hex, sem quebra de linha: o mesmo formato do segredo que nascia na VPS.
+- name: "Clientes OIDC: segredo em claro (gerado so se faltar)"
+  ansible.builtin.shell:
+    cmd: umask 077 && openssl rand -hex 32 | tr -d '\n' > {{ (nas_oidc_dir ~ '/' ~ c.name) | quote }}
+    creates: "{{ nas_oidc_dir }}/{{ c.name }}"
+  register: nas_oidc_generated
+  loop: "{{ nas_oidc_clients }}"
+  loop_control:
+    loop_var: c
+    label: "{{ c.name }}"
+  no_log: true
+
+- name: "Clientes OIDC: le o segredo para o .env do stack (valor nao exibido)"
+  ansible.builtin.slurp:
+    src: "{{ nas_oidc_dir }}/{{ c.name }}"
+  register: nas_oidc_read
+  loop: "{{ nas_oidc_clients | selectattr('stack', 'defined') | list }}"
+  loop_control:
+    loop_var: c
+    label: "{{ c.name }}"
+  # Em --check o arquivo pode ainda nao existir (o gerador nao roda): o stack que o le falha alto em stack.yml.
+  failed_when: false
+  no_log: true
+
+- name: "Clientes OIDC: valor por cliente"
+  ansible.builtin.set_fact:
+    nas_oidc_values: >-
+      {% set out = {} %}{% for r in nas_oidc_read.results | default([]) if r.content is defined %}{% set v = r.content | b64decode | trim %}{% if v is match('^[0-9a-f]{64}$') %}{% set _ = out.update({r.c.name: v}) %}{% endif %}{% endfor %}{{ out }}
+    # Segredo regerado (o arquivo tinha sumido): o stack que o le reinicia com o valor novo. Only `env`
+    # readers: a `file` reader restarts just its services when the file changes (tasks/oidc_files.yml).
+    nas_stack_restart: >-
+      {{ (nas_stack_restart | default([]))
+         + (nas_oidc_generated.results | default([]) | selectattr('changed', 'defined') | selectattr('changed')
+            | map(attribute='c') | selectattr('env', 'defined') | map(attribute='stack') | list) }}
+  no_log: true

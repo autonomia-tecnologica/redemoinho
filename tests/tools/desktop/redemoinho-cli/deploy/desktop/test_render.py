@@ -103,12 +103,12 @@ def test_real_catalog_has_no_vps_or_people_keys():
         assert key not in data
 
 
-def test_real_catalog_vaultwarden_is_app_login_behind_admin_gate():
-    """vault. (Vaultwarden, 28/11/2026): login do próprio app, sem forward_auth, gate de IP admin."""
+def test_real_catalog_vaultwarden_is_oidc_login_behind_admin_gate():
+    """vault. (Vaultwarden, #595): OIDC do próprio app no Authelia, sem forward_auth, gate de IP admin."""
     data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     vault = next(s for s in data["services"] if s["name"] == "vaultwarden")
     assert vault["exposure"] == "admin"
-    assert vault["login"] == "app"
+    assert vault["login"] == "oidc"
     assert vault["gate"] == "admin"
     assert vault["host"] == "vault"
     assert vault["port"] == 8222
@@ -413,7 +413,7 @@ def test_env_overrides_replace_catalog_placeholders(tmp_path, monkeypatch):
     assert data["domain"] == "casa.example"
     assert data["nodes"]["desktop"] == "192.0.2.10"
     assert data["nodes"]["nas"] == "192.0.2.11"
-    assert data["authelia"]["upstream"] == "192.0.2.12:9091"
+    assert data["authelia"]["upstream"] == "192.0.2.11:9091", "o Authelia mora no NAS (arch-328)"
 
 
 def test_main_domain_override(tmp_path):
@@ -611,7 +611,7 @@ def test_real_nas_caddy_radicale_is_admin_authelia_loopback():
     assert "radicale.example.test {" in text
     block = text.split("radicale.example.test {", 1)[1].split("\n}\n", 1)[0]
     assert "import admin-ips.caddy" in block
-    assert "forward_auth 192.0.2.6:9091" in block
+    assert "forward_auth 192.0.2.5:9092" in block, "o Authelia mora no NAS (arch-328)"
     assert "copy_headers Remote-User" in block
     assert "reverse_proxy 127.0.0.1:5232" in block
 

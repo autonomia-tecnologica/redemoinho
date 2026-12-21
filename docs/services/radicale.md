@@ -9,7 +9,7 @@ aparelho (DAVx⁵ + Etar/Tasks), não do servidor.
 - Dados: `$APPS_ROOT/radicale` (`/CAMINHO/DO/DISCO-DE-MIDIA/Apps/radicale`, bind de `/mnt/Protected/Apps/radicale`,
   no LV cifrado). Dono `946:944` (grupo `media`).
 - Escuta só em `127.0.0.1:5232` do NAS. O Caddy do NAS atende `radicale.<dominio>` (`login: authelia`).
-- Login: Authelia da VPS, em `one_factor` (regra `radicale.` em `ansible/files/vps/host/authelia/configuration.yml`),
+- Login: Authelia do NAS, em `one_factor` (regra `radicale.` em `services/nas/authelia/configuration.yml`),
   aceitando Basic para o DAVx⁵ e para o Thunderbird (`HeaderAuthorization`; o `basic_challenge` da
   entrada no catálogo põe o desafio para o Thunderbird, que só manda credencial depois dele). O
   Radicale confia no `Remote-User` do Caddy (`[auth] type = http_remote_user`, que lê `Remote-User`;

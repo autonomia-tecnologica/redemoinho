@@ -3,8 +3,12 @@
 #
 # Acesso: só admin pela tailnet. O Caddy do NAS atende vault.<dominio> com o gate de IP admin
 # (admin-ips.caddy, como um serviço admin com login OIDC). Sem forward_auth: os apps do Bitwarden não passam pelo Authelia.
-# Login: o do próprio Vaultwarden (senha mestra + TOTP nativo). Sem ADMIN_TOKEN: o painel /admin fica
-# desligado e nenhum segredo novo existe em disco.
+# Login (sec-206 item 1): SSO pelo OIDC do Authelia do NAS (client `vaultwarden` em
+# services/nas/authelia/configuration.yml, admins com um fator). O login próprio (e-mail + senha
+# mestra) fica como reserva, SSO_ONLY=false, porque o cofre guarda a senha do Authelia. A senha mestra
+# continua decifrando o cofre e o TOTP nativo continua pedido depois do SSO. Sem ADMIN_TOKEN: o painel
+# /admin fica desligado. O segredo do client nasce no NAS (role nas, nas_oidc_clients, só se faltar) e o
+# deploy do NAS o grava no .env, sem cofre e sem passar pela VPS (sec-208); ver docs/services/vaultwarden.md.
 # Dados: $APPS_ROOT/vaultwarden (SQLite, dono 948:944). O backup é o da unit nas-backup
 # (bin/backup-vaultwarden.sh, que faz o dump consistente do banco, não cópia crua).
 # Escuta só no loopback do NAS; a porta do container é 8080 (uid 948 não bind em 80, sem NET_BIND).
@@ -30,6 +34,25 @@ services:
       SIGNUPS_ALLOWED: "true"
       INVITATIONS_ALLOWED: "false"
       SHOW_PASSWORD_HINT: "false"
+      # SSO (nomes do .env.template e de src/config.rs do 1.37.5; wiki "Enabling SSO support using
+      # OpenId Connect"). A volta no Authelia é <DOMAIN>/identity/connect/oidc-signin.
+      SSO_ENABLED: "true"
+      # Reserva: e-mail + senha mestra continuam. "true" aqui desliga o login próprio.
+      SSO_ONLY: "false"
+      SSO_AUTHORITY: "https://auth.${DOMAIN}"
+      SSO_CLIENT_ID: "vaultwarden"
+      SSO_CLIENT_SECRET: "${SSO_CLIENT_SECRET:?defina SSO_CLIENT_SECRET (gerado no NAS; rode redemoinho deploy nas)}"
+      # openid é implícito. Sem offline_access: a sessão é a padrão do Vaultwarden (abaixo).
+      SSO_SCOPES: "email profile"
+      SSO_PKCE: "true"
+      # O SSO só autentica; a sessão segue o ciclo do próprio Vaultwarden (o mesmo do login por senha),
+      # sem depender do access token de 1h do Authelia nem de refresh token dele.
+      SSO_AUTH_ONLY_NOT_SESSION: "true"
+      # A conta que já existe é ligada pelo e-mail no primeiro login SSO (o Authelia manda
+      # email_verified). O SSO não cria conta nova; o e-mail da conta precisa ser o do Authelia.
+      SSO_SIGNUPS_ALLOWED: "false"
+      SSO_SIGNUPS_MATCH_EMAIL: "true"
+      SSO_ALLOW_UNKNOWN_EMAIL_VERIFICATION: "false"
     volumes:
       - ${APPS_ROOT:?defina APPS_ROOT no .env do NAS}/vaultwarden:/data
     ports:

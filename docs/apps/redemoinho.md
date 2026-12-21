@@ -8,7 +8,7 @@ assina e confere.
 |---|---|
 | Início | `GET /api/status` nativo: NAS (`up`/`down`), serviços e a hora da leitura |
 | Alertas | `GET /api/alerts?limit=50` nativo: título, mensagem, nível e hora |
-| Apps | WebView do portal de `ansible/files/vps/host/apps/`, identificado pela tailnet |
+| Apps | WebView do portal de `services/nas/apps/`, atrás do login do Authelia (arch-328) |
 
 O app nativo só fala com a API do Redemoinho. A aba Apps abre o portal numa WebView presa ao host
 configurado; link para outro host vai para o navegador. O portal não pede senha: o Caddy repassa o

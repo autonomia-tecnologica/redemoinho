@@ -14,6 +14,15 @@ timer diário, 03:30):
    e um tar diário em `/mnt/Backup/Vaultwarden/vaultwarden-AAAA-MM-DD.tar.gz` (0600, pasta 0700, root), com `attachments/`,
    `sends/`, `rsa_key*` e `config.json` quando existem. Guarda os 30 mais novos no HD; se o tar do dia já existe, não refaz.
    Roda entre o Radicale e o Syncthing, antes do envio ao B2.
+1c. **Authelia no HD**: `bin/backup-authelia.sh` (SSO no NAS desde o arch-328) faz um dump consistente de
+   `~/Apps/authelia/db.sqlite3` (API de backup do sqlite, só leitura, com `PRAGMA integrity_check`) e um tar diário em
+   `/mnt/Backup/Authelia/authelia-AAAA-MM-DD.tar.gz` (0600, pasta 0700, root) com o banco, `users.yml`,
+   `notifications.txt`, os segredos sem os quais o banco não serve (`authelia_storage_key`, que o cifra, inclusive o
+   TOTP; `authelia_oidc_hmac_secret` e `authelia_oidc_jwk.pem`, dos tokens OIDC; lidos de `AUTHELIA_SECRETS` do
+   `backup.env`) e um `MANIFEST.sha256`. O B2 recebe o tar cifrado pelo crypt, como o resto do HD. Fica **fora** o
+   Redis da sessão do Authelia (`~/Apps/authelia-redis`): sessão é descartável e o deploy regera a senha se faltar.
+   Sem `~/Apps/authelia` (casa sem SSO no NAS) não faz nada; sem o banco ou uma chave, falha. Guarda os 30 mais
+   novos; se o tar do dia já existe, não refaz. Roda depois do Vaultwarden.
 2. **Syncthing no HD**: `bin/backup-syncthing.sh` copia cada pasta do Syncthing do NAS
    (`~/Apps/syncthing/<Nome>`) para `/mnt/Backup/Syncthing/<Nome>/`: Biblioteca, mais `config/` (chave de API e ids do Syncthing, cifrados no B2). `rsync -a --delete`: o HD fica igual
    à pasta do Syncthing, com a lixeira `.stversions` (30 dias) junto. Caminho: Syncthing NAS → HD → B2.
@@ -66,11 +75,9 @@ Quem puxa é o NAS (não o desktop). `bin/backup-vps.sh` roda como root pela uni
   (no `/home/admin/.ssh/authorized_keys` da VPS, linha com o comentário `nas-vps-backup`). Ou seja: qualquer comando
   pedido pelo NAS é trocado pelo backup; sem shell, sem pty, sem encaminhamento de porta, e só do IP do NAS na tailnet.
 - o lado remoto (`bin/backup-vps-remote.py`, instalado na VPS pelo `redemoinho deploy vps` em
-  `/srv/infra/backup/`) escreve um tar.gz pela saída: os bancos do Headscale e do Authelia (snapshot pela API de backup
-  do sqlite), `noise_private.key`, `derp_server_private.key`, o JWK do Authelia, `authelia_storage_key` (sem ela o TOTP
-  guardado no banco não abre; decidido pelo <usuario>), `users.yml` e `MANIFEST.sha256`.
-  Fica **fora** do tar o Redis da sessão do Authelia (`/srv/vpn/redis`): sessão é descartável
-  e a senha dele é regerada na restauração.
+  `/srv/infra/backup/`) escreve um tar.gz pela saída: o banco do Headscale (snapshot pela API de backup
+  do sqlite), `noise_private.key`, `derp_server_private.key` e `MANIFEST.sha256`. O Authelia saiu da VPS (arch-328) e
+  tem backup próprio no NAS (passo 1c); os tars antigos da VPS, de antes da mudança, ainda trazem o banco dele.
 - cifra com **age** para a chave **pública** de `vps-age-recipient.txt` (a mesma de `dotfiles/.sops.yaml`; não é segredo,
   então cifrar não precisa de segredo no NAS). Grava `/mnt/Backup/VPS/vps-AAAAMMDDTHHMMSSZ.tar.gz.age`, 0600.
   Guarda os 14 mais novos (`BACKUP_KEEP`). Sem o HD montado (`/mnt/Backup`), não grava nada.
@@ -135,9 +142,12 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
 
 ## Restaurar
 
-- **VPS** (Headscale, Authelia, chaves): arquivo `/mnt/Backup/VPS/vps-*.tar.gz.age`; passos na seção "Backup da VPS" (decifrar, conferir o MANIFEST, restaurar numa VPS de teste).
-  A sessão do Authelia (Redis em `/srv/vpn/redis`) não volta: o `bootstrap.sh gen` regera a senha do Redis
-  (os dois arquivos) e todo mundo loga de novo.
+- **VPS** (Headscale e chaves): arquivo `/mnt/Backup/VPS/vps-*.tar.gz.age`; passos na seção "Backup da VPS" (decifrar, conferir o MANIFEST, restaurar numa VPS de teste).
+- **Authelia** (NAS): tar do dia em `/mnt/Backup/Authelia/`. Extrair em pasta vazia, `sha256sum -c MANIFEST.sha256`,
+  parar o stack `authelia`, pôr `db.sqlite3` e `notifications.txt` em `~/Apps/authelia/` e as três chaves em
+  `~/.config/authelia/secrets/` (dono 954:944, 0400) e rodar `redemoinho deploy nas` (o `users.yml` sai do cofre; o
+  deploy não regera chave que existe). A sessão não volta: o deploy regera a senha do Redis se faltar e todo mundo
+  loga de novo.
 - **Radicale**: tar do dia no HD (`/mnt/Backup/Radicale/`). Extrair em pasta vazia; os `.ics` ficam em
   `collections/collection-root/<usuario>/`. Conferir: 27 VTODO e 28 VEVENT nos `.ics` (o `.Radicale.cache` repete
   os itens e não conta).

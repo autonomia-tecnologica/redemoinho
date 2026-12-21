@@ -14,16 +14,6 @@ stacks_docker_cmd: docker
 # entram por MACHINE_CONFIG (stacks_src_dir/host); `requires` sao arquivos que precisam existir
 # (relativos a stacks_secrets_root) antes do `compose up`; so a existencia e conferida.
 stacks_catalog:
-  redis:
-    compose: ../../../services/vps/edge/compose.yaml
-    services: [redis]
-    force_recreate: true
-    requires: [redis/requirepass.conf]
-  authelia:
-    compose: ../../../services/vps/edge/compose.yaml
-    services: [authelia]
-    build: true
-    requires: [authelia/authelia_session_secret, authelia/authelia_storage_key]
   caddy:
     compose: ../../../services/vps/edge/compose.yaml
     services: [caddy]
@@ -32,8 +22,7 @@ stacks_catalog:
     requires: "{{ ['caddy/dns01_token'] if (vps_host_caddy_tls | default('dns01')) == 'dns01' else [] }}"
   headscale:
     compose: ../../../services/vps/edge/compose.yaml
-    services: [headscale, apps]
-    build: true
+    services: [headscale]
     requires: [headscale/headscale_oidc_client_secret]
   beszel:
     compose: ../../../services/vps/edge/compose.yaml

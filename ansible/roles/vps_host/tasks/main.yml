@@ -1,4 +1,4 @@
-- name: VPS (config do Caddy, derivados, Beszel, vigia do NAS e backup)
+- name: VPS (config do Caddy, digest do Headscale, guarda do OIDC, Beszel, vigia do NAS e backup)
   when: vps_host_enabled | bool
   become: true
   tags: [vps_host]
@@ -33,7 +33,19 @@
         group: root
         mode: "0644"
 
-    - name: Segredos derivados do Authelia (Redis da sessao e digests OIDC)
+    # arch-328: o SSO mora no NAS. Os containers antigos (orfaos do compose) saem; o dado fica no disco
+    # ate o `vps_sso_purge`, entao a volta e subir o compose antigo.
+    - name: Containers do SSO antigo removidos (dado preservado)
+      tags: [vps_config]
+      ansible.builtin.command:
+        argv: "{{ ['docker', 'rm', '-f'] + vps_host_legacy_containers }}"
+      register: vps_host_legacy_rm
+      changed_when: vps_host_legacy_rm.stdout | length > 0
+      failed_when: false
+      when: not ansible_check_mode
+
+    # sec-208: o segredo do Headscale fica so aqui; o digest e o que o deploy do NAS le para o Authelia.
+    - name: Digest OIDC do Headscale (segredo so na VPS)
       tags: [vps_derived]
       block:
         - name: Pastas dos segredos
@@ -41,12 +53,8 @@
             path: "{{ vps_host_secrets_root }}/{{ item }}"
             state: directory
             mode: "0700"
-          loop: "{{ (['authelia', 'headscale', 'redis'] + (vps_host_oidc_pairs | map(attribute='src') | map('dirname') | list)) | unique }}"
-        - name: Senha do Redis da sessao (gerada so se faltar; valor nao exibido)
-          ansible.builtin.shell:
-            cmd: umask 077 && openssl rand -hex 32 > {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_raw) | quote }}
-            creates: "{{ vps_host_secrets_root }}/{{ vps_host_redis_raw }}"
-          no_log: true
+          loop: "{{ ((vps_host_oidc_pairs | map(attribute='src') | map('dirname') | list)
+                     + (vps_host_oidc_pairs | map(attribute='dst') | map('dirname') | list)) | unique }}"
         - name: Segredo em claro de cada cliente OIDC (gerado so se faltar)
           ansible.builtin.shell:
             cmd: umask 077 && openssl rand -hex 32 | tr -d '\n' > {{ (vps_host_secrets_root ~ '/' ~ item.src) | quote }}
@@ -55,76 +63,63 @@
           loop_control:
             label: "{{ item.src }}"
           no_log: true
-        - name: Estado do snippet requirepass
-          ansible.builtin.stat:
-            path: "{{ vps_host_secrets_root }}/{{ vps_host_redis_snippet }}"
-          register: vps_host_snippet
-        - name: Estado da senha do Redis
-          ansible.builtin.stat:
-            path: "{{ vps_host_secrets_root }}/{{ vps_host_redis_raw }}"
-          register: vps_host_redis_stat
-        - name: Snippet requirepass derivado da senha (so se faltar ou a senha for mais nova)
-          when: >-
-            not vps_host_snippet.stat.exists or
-            (vps_host_redis_stat.stat.exists and vps_host_redis_stat.stat.mtime > vps_host_snippet.stat.mtime)
-          ansible.builtin.shell:
+        # O script so reescreve o digest que falta ou que nao confere com o segredo (idempotente).
+        - name: Digest pbkdf2-sha512 (formato do Authelia; so se faltar ou nao conferir)
+          ansible.builtin.script:
             cmd: >-
-              umask 077 && { printf 'requirepass '; tr -d '\n' < {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_raw) | quote }}; printf '\n'; }
-              > {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_snippet) | quote }}.tmp
-              && mv -f {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_snippet) | quote }}.tmp
-              {{ (vps_host_secrets_root ~ '/' ~ vps_host_redis_snippet) | quote }}
+              {{ role_path }}/../secrets/files/authelia_digest.py
+              {{ (vps_host_secrets_root ~ '/' ~ item.src) | quote }} {{ (vps_host_secrets_root ~ '/' ~ item.dst) | quote }}
+            executable: python3
+          loop: "{{ vps_host_oidc_pairs }}"
+          loop_control:
+            label: "{{ item.dst }}"
+          register: vps_host_digest
+          changed_when: "'changed' in vps_host_digest.stdout"
           no_log: true
-          changed_when: true
-        - name: Snippet legivel pelo container do Redis (so ele e montado; a pasta segue 0700)
+
+    # O Headscale sobe sem o OIDC quando o Authelia do NAS ainda nao responde (boot da VPS); a guarda o religa.
+    - name: Guarda do OIDC do Headscale (unit e timer)
+      tags: [vps_oidc_guard]
+      block:
+        - name: Unit da guarda
+          ansible.builtin.template:
+            src: headscale-oidc.service.j2
+            dest: "{{ vps_host_units_dir }}/headscale-oidc.service"
+            owner: root
+            group: root
+            mode: "0644"
+          register: vps_host_guard_service
+        - name: Timer da guarda
+          ansible.builtin.copy:
+            src: "{{ vps_host_src_dir }}/cloud-init/units/headscale-oidc.timer"
+            dest: "{{ vps_host_units_dir }}/headscale-oidc.timer"
+            remote_src: true
+            owner: root
+            group: root
+            mode: "0644"
+          register: vps_host_guard_timer
+        - name: Units abandonadas paradas (node-map da pagina apps)
+          ansible.builtin.systemd:
+            name: "{{ item }}"
+            state: stopped
+            enabled: false
+          loop: "{{ vps_host_obsolete_units }}"
+          failed_when: false
+        - name: Units abandonadas removidas
           ansible.builtin.file:
-            path: "{{ vps_host_secrets_root }}/{{ vps_host_redis_snippet }}"
-            mode: "0444"
-          when: not ansible_check_mode or vps_host_snippet.stat.exists
-        - name: Estado de cada digest OIDC
-          ansible.builtin.stat:
-            path: "{{ vps_host_secrets_root }}/{{ item.dst }}"
-          loop: "{{ vps_host_oidc_pairs }}"
-          loop_control:
-            label: "{{ item.dst }}"
-          register: vps_host_digest_stat
-        - name: Estado de cada segredo OIDC em claro
-          ansible.builtin.stat:
-            path: "{{ vps_host_secrets_root }}/{{ item.src }}"
-          loop: "{{ vps_host_oidc_pairs }}"
-          loop_control:
-            label: "{{ item.src }}"
-          register: vps_host_oidc_src_stat
-        - name: Digest pbkdf2-sha512 (formato do Authelia; so se faltar ou o segredo for mais novo)
-          when: >-
-            not vps_host_digest_stat.results[idx].stat.exists or
-            (vps_host_oidc_src_stat.results[idx].stat.exists and
-             vps_host_oidc_src_stat.results[idx].stat.mtime > vps_host_digest_stat.results[idx].stat.mtime)
-          ansible.builtin.command:
-            argv:
-              - python3
-              - -I
-              - -c
-              - |
-                import base64, hashlib, os, sys
-                src, dst = sys.argv[1], sys.argv[2]
-                pw = open(src, "rb").read().rstrip(b"\n")
-                salt = os.urandom(16)
-                iters = 310000
-                h = hashlib.pbkdf2_hmac("sha512", pw, salt, iters)
-                b64 = lambda b: base64.b64encode(b).decode().rstrip("=").replace("+", ".")
-                tmp = dst + ".tmp"
-                with open(tmp, "w") as f:
-                    f.write(f"$pbkdf2-sha512${iters}${b64(salt)}${b64(h)}\n")
-                os.chmod(tmp, 0o400)
-                os.replace(tmp, dst)
-              - "{{ vps_host_secrets_root }}/{{ item.src }}"
-              - "{{ vps_host_secrets_root }}/{{ item.dst }}"
-          loop: "{{ vps_host_oidc_pairs }}"
-          loop_control:
-            label: "{{ item.dst }}"
-            index_var: idx
-          changed_when: true
-          no_log: true
+            path: "{{ vps_host_units_dir }}/{{ item }}"
+            state: absent
+          loop: "{{ vps_host_obsolete_units }}"
+          register: vps_host_obsolete_removed
+        - name: systemd relido (guarda do OIDC)
+          ansible.builtin.systemd:
+            daemon_reload: true
+          when: vps_host_guard_service is changed or vps_host_guard_timer is changed or vps_host_obsolete_removed is changed
+        - name: Timer da guarda ligado
+          ansible.builtin.systemd:
+            name: headscale-oidc.timer
+            enabled: true
+            state: started
 
     - name: Agente do Beszel (agent.env a partir de arquivo local; valor nao exibido)
       tags: [vps_beszel]
@@ -252,3 +247,31 @@
             create: false
             owner: "{{ vps_host_admin_user }}"
             mode: "0600"
+
+    # Irreversivel (arch-328): apaga da VPS o dado de login que a migracao deixou (users.yml, banco e
+    # segredos do Authelia antigo, sessoes do Redis, segredos de cliente OIDC que nasciam aqui). So com a
+    # tag pedida (`redemoinho deploy vps --tags vps_sso_purge`) e so com o Authelia do NAS respondendo pelo
+    # repasse do auth.; sem isso, nada e apagado.
+    - name: Limpeza do SSO antigo da VPS (so pedida)
+      tags: [never, vps_sso_purge]
+      block:
+        - name: O Authelia do NAS responde pelo auth. (repasse do Caddy desta VPS)
+          ansible.builtin.uri:
+            url: "https://auth.{{ vps_domain }}/api/health"
+            status_code: 200
+            timeout: 10
+          register: vps_host_relay_health
+          failed_when: false
+          check_mode: false
+        - name: Sem o NAS de pe, nada e apagado
+          ansible.builtin.assert:
+            that: vps_host_relay_health.status | default(0) == 200
+            fail_msg: >-
+              auth.{{ vps_domain }}/api/health nao respondeu 200 ({{ vps_host_relay_health.status | default('sem resposta') }}):
+              o Authelia do NAS nao esta de pe pelo repasse. Rode `redemoinho deploy nas` e confira o login antes da limpeza.
+            quiet: true
+        - name: Caminhos do SSO antigo apagados
+          ansible.builtin.file:
+            path: "{{ item }}"
+            state: absent
+          loop: "{{ vps_host_sso_purge_paths + vps_host_sso_purge_extra_paths }}"

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Gera os artefatos da VPS a partir do catálogo do desktop e de people.yaml / vps.yaml.
+"""Gera os artefatos da tailnet a partir do catálogo do desktop e de people.yaml / vps.yaml.
 
 Uso:
     render_vps.py OUT_DIR [--desktop-catalog CAMINHO] [--extra-catalog CAMINHO] [--people CAMINHO]
@@ -12,11 +12,12 @@ Entradas (donos diferentes, um sentido só):
     --extra-catalog (repete)             catálogo extra (ex.: extras/media/services.yaml): só a lista
                                          `services` é mesclada; domínio, nós e Authelia são do núcleo.
     ansible/files/vps/people.yaml     pessoas, grupos e tags (esta pasta).
-    ansible/files/vps/vps.yaml        IP da VPS na tailnet e apps da VPS (esta pasta).
+    ansible/files/vps/vps.yaml        IP da VPS na tailnet e os APKs da suíte (esta pasta).
 
-OUT_DIR recebe: internal.caddy (Caddy da VPS: só o app `apps`), grants.hujson, policy.hujson,
-extra-records.json e apps.json. policy.hujson é JSON estrito (sem comentário). O desktop.caddy e
-o gate de IP de admin (admin-ips.caddy) não saem daqui: são de ansible/files/desktop/.
+OUT_DIR recebe: grants.hujson, policy.hujson, config.yaml e extra-records.json (Headscale, deploy da
+VPS) e apps.json (página apps., que mora no NAS: o deploy do NAS usa só esta saída, arch-328).
+policy.hujson é JSON estrito (sem comentário). O Caddyfile de cada nó e o gate de IP de admin
+(admin-ips.caddy) não saem daqui: são de deploy/desktop/.
 
 Só biblioteca padrão e PyYAML.
 """
@@ -60,9 +61,8 @@ CatalogError = desktop.CatalogError
 
 GROUPS = ("admins", "guest")
 NAME_RE = re.compile(r"^[a-z0-9-]+$")
-APPS_EXPOSURE = "vps"
-# Política: 443 nas apps da VPS e nas rotas do desktop (tag:homedesktop) e do NAS (tag:homenas),
-# para guest; admins tudo.
+# Política: 443 nas rotas do desktop (tag:homedesktop) e do NAS (tag:homenas) e na VPS, para guest;
+# admins tudo. A porta do Authelia (do `authelia.upstream`) só no NAS, para o repasse da VPS.
 DESKTOP_HTTPS = "tcp:443"
 NAS_HTTPS = "tcp:443"
 VPS_HTTPS = "tcp:443"
@@ -95,16 +95,8 @@ def _load_vps(path: Path) -> dict:
         ipaddress.IPv4Address(data["vps_tailnet_ip"])
     except (ValueError, TypeError) as exc:
         raise CatalogError(f"`vps_tailnet_ip` precisa ser um IPv4 da tailnet: {data['vps_tailnet_ip']!r}") from exc
-    apps = data.get("apps") or []
-    if not isinstance(apps, list):
-        raise CatalogError("vps.yaml: `apps` precisa ser uma lista")
-    for app in apps:
-        if not isinstance(app, dict):
-            raise CatalogError("cada item de `apps` precisa ser um mapa")
-        port = app.get("port")
-        if not isinstance(port, int) or not 1 <= port <= 65535:
-            raise CatalogError(f"app {app.get('name')}: `port` precisa ser inteiro de 1 a 65535")
-    data["apps"] = apps
+    if data.get("apps"):
+        raise CatalogError("vps.yaml: `apps` saiu (arch-328); a página apps. é o serviço `apps` do catálogo, no NAS")
     suite_apps = data.get("suite_apps")
     if suite_apps is None:
         suite_apps = []
@@ -160,11 +152,7 @@ def _load_people(path: Path) -> dict:
 
 
 def _effective_vps_ip(vps: dict) -> str:
-    """IP da VPS: o `VPS_TAILNET_IP` do conf quando vier no ambiente, senão o de vps.yaml.
-
-    O `desktop.load_catalog` já troca o placeholder do Authelia pelo valor do ambiente; aqui a
-    comparação precisa usar o mesmo valor efetivo, não o placeholder público.
-    """
+    """IP da VPS: o `VPS_TAILNET_IP` do conf quando vier no ambiente, senão o de vps.yaml."""
     raw = os.environ.get("VPS_TAILNET_IP", "").strip()
     if not raw:
         return str(vps["vps_tailnet_ip"])
@@ -192,27 +180,13 @@ def load_catalog(desktop_path: Path, people_path: Path, vps_path: Path,
     vps_ip = _effective_vps_ip(vps)
 
     auth_host, _ = desktop.split_upstream(cat["authelia"]["upstream"])
-    if auth_host != vps_ip:
+    if auth_host != cat["nodes"].get("nas"):
         raise CatalogError(
-            "`authelia.upstream` (desktop) precisa usar o `VPS_TAILNET_IP` do conf "
-            "(ou o `vps_tailnet_ip` de vps.yaml; Authelia na VPS)"
+            "`authelia.upstream` (desktop) precisa usar o IP do NAS (`nodes.nas` ou o `NAS_TAILNET_IP` "
+            "do conf): o Authelia mora no NAS (arch-328)"
         )
 
-    names: set[str] = set()
-    hosts: set[str] = set()
-    for svc in cat["services"]:
-        if svc["exposure"] != "local":
-            names.add(svc["name"])
-            if svc["exposure"] != "internal":
-                hosts.add(svc["host"])
-    for app in vps["apps"]:
-        desktop._check_name("app `name`", app.get("name"), names)
-        desktop._check_name(f"{app['name']}: `host`", app.get("host"), hosts)
-        desktop._check_text(app["name"], app, "label")
-        desktop._check_text(app["name"], app, "description")
-
     cat["vps_tailnet_ip"] = vps_ip
-    cat["apps"] = vps["apps"]
     cat["suite_apps"] = vps["suite_apps"]
     cat["people"] = people["people"]
     cat["tags"] = people["tags"]
@@ -267,9 +241,9 @@ def apply_environment(catalog: dict) -> None:
         if node:
             catalog["nodes"][node] = value
 
-    vps_ip = os.environ.get("VPS_TAILNET_IP")
-    if vps_ip:
-        catalog["authelia"]["upstream"] = f"{vps_ip}:{_authelia_port(catalog)}"
+    nas_ip = os.environ.get("NAS_TAILNET_IP")
+    if nas_ip:
+        catalog["authelia"]["upstream"] = f"{nas_ip}:{_authelia_port(catalog)}"
 
     for env_name, group in (("VPN_ADMIN_USERS_JSON", "admins"), ("VPN_GUEST_USERS_JSON", "guest")):
         users = _environment_json(env_name, None)
@@ -324,31 +298,6 @@ def _authelia_port(catalog: dict) -> int:
 # ---------------------------------------------------------------- saídas
 
 
-def render_vps_caddy(catalog: dict) -> str:
-    """internal.caddy: só os apps da VPS. Importado pelo Caddyfile da VPS (host/caddy/Caddyfile)."""
-    out = [
-        "# Gerado por tools/desktop/redemoinho-cli/deploy/vps/render_vps.py a partir de vps.yaml. Não editar à mão.",
-        "# Importado pelo Caddyfile da VPS. Só os apps da VPS (apps.<dominio>); os serviços do",
-        "# desktop são atendidos pelo Caddy do desktop (desktop.caddy, ansible/files/desktop/).",
-        "# O Redemoinho (api.<dominio>, arch-135) não entra aqui: o Caddy do NAS termina",
-        "# o mTLS e a API roda no próprio NAS.",
-        "",
-    ]
-    for app in sorted(catalog["apps"], key=lambda a: a["host"]):
-        out.append(f"{_fqdn(catalog, app['host'])} {{")
-        # TLS do ponto de troca (tls.caddy, definido no Caddyfile antes deste import).
-        out.append("\timport tls_site")
-        out.append("\timport accesslog")
-        out.append("\thandle {")
-        out.append(f"\t\treverse_proxy 127.0.0.1:{app['port']} {{")
-        out.append("\t\t\theader_up X-VPN-Client-IP {remote_host}")
-        out.append("\t\t}")
-        out.append("\t}")
-        out.append("}")
-        out.append("")
-    return "\n".join(out)
-
-
 def _groups(catalog: dict) -> dict[str, list[str]]:
     groups: dict[str, list[str]] = {f"group:{g}": [] for g in GROUPS}
     for person in catalog["people"]:
@@ -372,24 +321,27 @@ def _desktop_serves(catalog: dict) -> bool:
 def _service_grants(catalog: dict) -> list[dict]:
     """Grants fora do admin (admin tem tudo, na policy).
 
-    guest: 443 no Caddy do NAS (tag:homenas) e 443 no Caddy da VPS (apps); 443 no Caddy do desktop
-    (tag:homedesktop) só se o desktop ainda servir alguma rota (`_desktop_serves`).
-    desktop (tag:homedesktop): 443, a porta do Authelia na VPS (forward_auth) e SSH (deploy), só na tailnet.
-    NAS (tag:homenas): 443, a porta do Authelia na VPS (forward_auth) e SSH só para a VPS (backup).
-    desktop -> NAS: 443 (abre os apps do NAS), SSH e 22000 (Syncthing).
+    guest: 443 no Caddy do NAS (tag:homenas) e 443 na VPS; 443 no Caddy do desktop (tag:homedesktop)
+    só se o desktop ainda servir alguma rota (`_desktop_serves`).
+    VPS (tag:proxy): só a porta do Authelia no NAS, o repasse do auth. (sec-208); nada mais no NAS.
+    desktop (tag:homedesktop): 443 e SSH (deploy) na VPS; no NAS, 443, SSH, 22000 (Syncthing) e, se o
+    desktop ainda servir rota, a porta do Authelia (forward_auth do Caddy dele).
+    NAS (tag:homenas): 443 e SSH só para a VPS (backup); o forward_auth dele é local.
     """
     authelia = f"tcp:{_authelia_port(catalog)}"
     guest_desktop = (
         [{"src": ["group:guest"], "dst": ["tag:homedesktop"], "ip": [DESKTOP_HTTPS]}]
         if _desktop_serves(catalog) else []
     )
+    desktop_auth = [authelia] if _desktop_serves(catalog) else []
     return [
         *guest_desktop,
         {"src": ["group:guest"], "dst": ["tag:homenas"], "ip": [NAS_HTTPS]},
         {"src": ["group:guest"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS]},
-        {"src": ["tag:homedesktop"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, authelia, VPS_SSH]},
-        {"src": ["tag:homenas"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, authelia, VPS_SSH]},
-        {"src": ["tag:homedesktop"], "dst": ["tag:homenas"], "ip": [NAS_HTTPS, VPS_SSH, NAS_SYNC]},
+        {"src": ["tag:proxy"], "dst": ["tag:homenas"], "ip": [authelia]},
+        {"src": ["tag:homedesktop"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, VPS_SSH]},
+        {"src": ["tag:homenas"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, VPS_SSH]},
+        {"src": ["tag:homedesktop"], "dst": ["tag:homenas"], "ip": [NAS_HTTPS, VPS_SSH, NAS_SYNC, *desktop_auth]},
         {"src": ["tag:homenas"], "dst": ["tag:homedesktop", "tag:proxy"], "ip": [BESZEL_AGENT]},
     ]
 
@@ -408,7 +360,8 @@ def _tests(catalog: dict) -> list[dict]:
     owner = _first_person(catalog, "admins") + "@"
     friend = _first_person(catalog, "guest") + "@"
     proxy_443 = f"tag:proxy:{VPS_HTTPS.split(':')[1]}"
-    authelia = f"tag:proxy:{_authelia_port(catalog)}"
+    authelia = f"tag:homenas:{_authelia_port(catalog)}"
+    old_authelia = "tag:proxy:9091"
     desktop_443 = f"tag:homedesktop:{DESKTOP_HTTPS.split(':')[1]}"
     nas_443 = f"tag:homenas:{NAS_HTTPS.split(':')[1]}"
     # Porta crua do serviço no nó dele (desktop ou NAS): não é publicada na tailnet; guest não as
@@ -426,25 +379,28 @@ def _tests(catalog: dict) -> list[dict]:
         {
             "src": friend,
             "accept": [proxy_443, *([desktop_443] if _desktop_serves(catalog) else []), nas_443],
-            "deny": ["tag:proxy:22", "tag:proxy:80", authelia, "tag:homedesktop:22",
+            "deny": ["tag:proxy:22", "tag:proxy:80", authelia, old_authelia, "tag:homedesktop:22",
                      "tag:homedesktop:80", "tag:homenas:22", "tag:homenas:80", *raw_ports,
                      beszel_desktop, beszel_proxy],
         },
         {
+            # O repasse do auth.: a VPS alcança no NAS só a porta do Authelia (sec-208).
             "src": "tag:proxy",
-            "accept": [],
+            "accept": [authelia],
             "deny": ["tag:homedesktop:22", desktop_443, "tag:homenas:22", nas_443, *raw_ports,
                      beszel_desktop],
         },
         {
             "src": "tag:homedesktop",
-            "accept": [proxy_443, authelia, "tag:proxy:22", nas_443, "tag:homenas:22"],
-            "deny": ["tag:proxy:80", "tag:homenas:80", beszel_proxy],
+            "accept": [proxy_443, "tag:proxy:22", nas_443, "tag:homenas:22",
+                       *([authelia] if _desktop_serves(catalog) else [])],
+            "deny": ["tag:proxy:80", "tag:homenas:80", beszel_proxy, old_authelia],
         },
         {
             "src": "tag:homenas",
-            "accept": [proxy_443, authelia, "tag:proxy:22", beszel_desktop, beszel_proxy],
-            "deny": ["tag:proxy:80", "tag:homedesktop:22", desktop_443, "tag:homedesktop:80"],
+            "accept": [proxy_443, "tag:proxy:22", beszel_desktop, beszel_proxy],
+            "deny": ["tag:proxy:80", "tag:homedesktop:22", desktop_443, "tag:homedesktop:80",
+                     old_authelia],
         },
     ]
 
@@ -468,7 +424,8 @@ def render_policy(catalog: dict) -> str:
 
 
 def render_extra_records(catalog: dict) -> str:
-    """Um A por host: serviço do catálogo -> IP do nó dele (`nodes`); apps da VPS -> vps_tailnet_ip.
+    """Um A por host: serviço do catálogo -> IP do nó dele (`nodes`). A página apps. é um serviço do
+    catálogo no NAS (arch-328), então o A dela também aponta para o NAS.
 
     O Redemoinho é um serviço do catálogo no nó `nas` (arch-135): o A de
     `api.<dominio>` sai daqui como qualquer outro serviço, apontando para o
@@ -477,10 +434,6 @@ def render_extra_records(catalog: dict) -> str:
     records = [
         {"name": _fqdn(catalog, s["host"]), "type": "A", "value": catalog["nodes"][s["node"]]}
         for s in routed(catalog)
-    ]
-    records += [
-        {"name": _fqdn(catalog, a["host"]), "type": "A", "value": catalog["vps_tailnet_ip"]}
-        for a in catalog["apps"]
     ]
     records.sort(key=lambda r: r["name"])
     return json.dumps(records, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
@@ -492,7 +445,8 @@ def _display(svc: dict) -> dict:
 
 
 def render_apps(catalog: dict, generated_on: str) -> str:
-    """apps.json: lido pelo app da VPS. Admin vê tudo; guest, só exposure guest.
+    """apps.json: lido pela página apps. do NAS. Admin vê tudo; guest, só exposure guest. Quem a
+    pessoa é vem do Remote-Groups do Authelia (forward_auth do Caddy do NAS), não deste arquivo.
 
     Os apps de `suite_apps` (APKs Android) entram com o deep link
     `redemoinho://<name>`; o front só os aceita no Android e o /api/apps deriva o ícone do host
@@ -505,7 +459,7 @@ def render_apps(catalog: dict, generated_on: str) -> str:
         if svc["name"] in suite_names:
             continue  # o APK da suíte substitui a entrada web do mesmo serviço
         if svc.get("app") is False:
-            continue  # serviço consumido por APK (API do Redemoinho), não app web do portal
+            continue  # serviço consumido por APK (API do Redemoinho) ou a própria página, não app do portal
         groups = ["admins"] if svc["exposure"] == "admin" else ["admins", "guest"]
         apps.append({
             "name": svc["name"],
@@ -520,11 +474,7 @@ def render_apps(catalog: dict, generated_on: str) -> str:
             "groups": list(suite_app.get("groups") or ["admins"]),
             **_display(suite_app),
         })
-    people = {p["name"]: list(p.get("groups") or []) for p in catalog["people"]}
-    # Tags entram no mesmo mapa: node-map.json põe a tag como "user" do nó tagueado.
-    for tag, groups in (catalog.get("tags") or {}).items():
-        people[tag] = sorted(groups)
-    body = {"generated_on": generated_on, "apps": apps, "people": people}
+    body = {"generated_on": generated_on, "apps": apps}
     return json.dumps(body, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
 
 
@@ -535,7 +485,6 @@ def write_outputs(catalog: dict, out_dir: Path, generated_on: str) -> list[Path]
     if public_ip:
         headscale_config = headscale_config.replace("<IP-publico-VPS>", public_ip)
     files = {
-        "internal.caddy": render_vps_caddy(catalog),
         "grants.hujson": render_grants(catalog),
         "policy.hujson": render_policy(catalog),
         "config.yaml": headscale_config,

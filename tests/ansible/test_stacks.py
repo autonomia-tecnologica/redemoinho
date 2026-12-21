@@ -31,7 +31,7 @@ class ConvergeOrFail(unittest.TestCase):
     def test_the_run_ends_failing_once_and_names_every_stack_not_up(self):
         names = [t.get("name") for t in self._tasks()]
         final = names.index("Falha unica com todas as stacks que nao subiram")
-        self.assertGreater(final, names.index("Reinicio por mudanca de config (Authelia e Headscale leem a config so na subida)"))
+        self.assertGreater(final, names.index("Reinicio por mudanca de config (o Headscale le a config so na subida)"))
         task = self._tasks()[final]
         self.assertIn("stacks_up.results", task["ansible.builtin.fail"]["msg"])
         self.assertEqual(final, len(names) - 1)
@@ -58,11 +58,10 @@ class RestartConfig(unittest.TestCase):
         self.assertNotIn("/srv/infra", env.get("INFRA", ""))
         self.assertIn("stacks_src_dir", env.get("INFRA", ""))
 
-    def test_restart_passes_tailnet_ip_for_authelia_health(self):
-        task = self._restart_task()
-        env = task.get("environment", {})
-        # O Authelia do compose escuta só no IP da tailnet; o health em 127.0.0.1:9091 falha.
-        self.assertIn("VPS_TAILNET_IP", env.get("VPS_TAILNET_IP", ""))
+    def test_up_passes_the_nas_tailnet_ip_for_the_auth_relay(self):
+        """arch-328: o Caddy da VPS repassa o auth. ao Authelia do NAS; o compose exige NAS_TAILNET_IP."""
+        text = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
+        self.assertIn('NAS_TAILNET_IP: "{{ vps_nas_tailnet_ip', text)
 
     def test_restart_guarded_by_script_and_check_mode(self):
         task = self._restart_task()
@@ -79,9 +78,16 @@ class Catalog(unittest.TestCase):
 
     def test_edge_services_use_the_compose_in_services(self):
         catalog = self.catalog()
-        for name in ("redis", "authelia", "caddy", "headscale", "beszel"):
+        for name in ("caddy", "headscale", "beszel"):
             with self.subTest(stack=name):
                 self.assertEqual(catalog[name]["compose"], "../../../services/vps/edge/compose.yaml")
+
+    def test_the_vps_is_only_a_vpn_gateway(self):
+        """arch-328: sem Authelia, Redis nem a página apps no catálogo da VPS."""
+        catalog = self.catalog()
+        self.assertEqual(set(catalog), {"caddy", "headscale", "beszel"})
+        services = {svc for stack in catalog.values() for svc in stack["services"]}
+        self.assertEqual(services, {"caddy", "headscale", "beszel-agent"})
 
     def test_no_stack_points_at_a_compose_in_ansible_host(self):
         for name, stack in self.catalog().items():

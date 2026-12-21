@@ -1,0 +1,78 @@
+# OIDC client config files (sec-208; included by stack.yml for the stack `s`, before `.env` and `up -d`).
+# A client with `file` gets a config file rendered from a template of its repo, with the secret born on the
+# NAS (tasks/oidc_clients.yml) as `oidc_secret` and the house values as `nas_values`. Manifest:
+#   file: {repo: <name>, template: <path in that repo>, dest: <path under the HOME>, restart: [<service>]}
+# The template is rendered on the controller (the published tree is that same worktree); the file lands with
+# mode 0600 in a 0700 folder, owned by the deploy user, and is only rewritten when the content changes. Then
+# only the `restart` services of the stack restart (the file bind keeps the old inode until they do).
+# The secret never goes to argv, log or --diff.
+- name: "{{ s.name }}: clientes com arquivo de config"
+  ansible.builtin.set_fact:
+    nas_oidc_file_clients: "{{ nas_oidc_clients | selectattr('file', 'defined') | selectattr('stack', 'equalto', s.name) | list }}"
+
+- name: "{{ s.name }}: arquivo de config declarado direito"
+  ansible.builtin.assert:
+    that:
+      - c.file.repo | default('') in nas_repo_path
+      - c.file.template | default('') is match('^[A-Za-z0-9_][A-Za-z0-9_./-]*$')
+      - "'..' not in (c.file.template | default('')).split('/')"
+      - c.file.dest | default('') is match('^[A-Za-z0-9_.][A-Za-z0-9_./-]*$')
+      - "'..' not in (c.file.dest | default('')).split('/')"
+      - c.file.restart | default([]) is sequence and c.file.restart | default([]) is not string
+    fail_msg: >-
+      oidc_clients/{{ c.name }}: `file` precisa de `repo` do manifesto, `template` (caminho no repo), `dest`
+      (caminho relativo ao HOME, sem `..`) e `restart` (lista de servicos do stack)
+    quiet: true
+  loop: "{{ nas_oidc_file_clients }}"
+  loop_control:
+    loop_var: c
+    label: "{{ c.name }}"
+
+# Same fail-closed rule as the `.env`: without a valid secret the stack stops here and keeps the old file.
+- name: "{{ s.name }}: segredo do cliente OIDC do arquivo presente"
+  ansible.builtin.assert:
+    that: c.name in (nas_oidc_values | default({}))
+    fail_msg: >-
+      {{ s.name }}: sem o segredo do cliente OIDC {{ c.name }} em {{ nas_oidc_dir }} (vazio ou fora do formato hex
+      de 64). Apague o arquivo e rode `redemoinho deploy nas` (regera); o {{ c.file.dest }} anterior ficou como estava.
+    quiet: true
+  loop: "{{ nas_oidc_file_clients }}"
+  loop_control:
+    loop_var: c
+    label: "{{ c.name }}"
+  when: not ansible_check_mode
+
+- name: "{{ s.name }}: pasta do arquivo de config (so o dono le)"
+  ansible.builtin.file:
+    path: "{{ (nas_home | default(ansible_facts['user_dir'], true) ~ '/' ~ c.file.dest) | dirname }}"
+    state: directory
+    mode: "0700"
+  loop: "{{ nas_oidc_file_clients }}"
+  loop_control:
+    loop_var: c
+    label: "{{ c.name }}"
+
+- name: "{{ s.name }}: arquivo de config do cliente OIDC (valor nao exibido)"
+  ansible.builtin.template:
+    src: >-
+      {{ (r.local if r.local.startswith('/') else nas_repo_root ~ '/' ~ r.local) ~ '/' ~ c.file.template }}
+    dest: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/{{ c.file.dest }}"
+    mode: "0600"
+  vars:
+    r: "{{ nas_m.repos | selectattr('name', 'equalto', c.file.repo) | first }}"
+    oidc_secret: "{{ nas_oidc_values[c.name] }}"
+  register: nas_oidc_file_res
+  loop: "{{ nas_oidc_file_clients }}"
+  loop_control:
+    loop_var: c
+    label: "{{ c.name }}"
+  when: c.name in (nas_oidc_values | default({}))
+  no_log: true
+  diff: false
+
+- name: "{{ s.name }}: servicos a reiniciar pelo arquivo de config"
+  ansible.builtin.set_fact:
+    nas_stack_restart_services: >-
+      {{ (nas_stack_restart_services | default({})) | combine({s.name:
+           (nas_oidc_file_res.results | default([]) | selectattr('changed', 'defined') | selectattr('changed')
+            | map(attribute='c') | map(attribute='file') | map(attribute='restart', default=[]) | flatten | list)}) }}

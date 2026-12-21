@@ -90,5 +90,5 @@ def test_bootstrap_up_starts_agent_after_stack_and_prepare_creates_dir():
     text = BOOTSTRAP.read_text(encoding="utf-8")
     assert "up -d beszel-agent" in text
     body = text.split("up() {", 1)[1].split("\n}\n", 1)[0]
-    assert body.index("headscale apps") < body.index("up -d beszel-agent")
+    assert body.index("up -d headscale") < body.index("up -d beszel-agent")
     assert '"$SECRETS/beszel"' in text

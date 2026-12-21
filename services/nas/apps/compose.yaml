@@ -1,0 +1,32 @@
+# Página de aplicações (apps.<dominio>) no NAS (arch-328). Container só dela (regra do NAS).
+#
+# Acesso: serviço `apps` do catálogo (exposure guest, login authelia): o Caddy do NAS faz o forward_auth no
+# Authelia e repassa o Remote-Groups; o app mostra só os apps do grupo (falha fechada sem o cabeçalho).
+# Publica só no loopback do NAS (127.0.0.1:8700): ninguém fala com o app sem passar pelo Caddy.
+# Dados: $APPS_ROOT/apps (só leitura aqui): apps.json, que o deploy do NAS gera no controlador a partir do
+# catálogo (render_vps.py), e icons/ com os ícones das extensões. Nada a fazer backup: tudo se regera.
+# Imagem construída daqui (Dockerfile ao lado), com tag exata.
+
+name: apps
+
+services:
+  apps:
+    build: .
+    image: infra/apps:0.5.0
+    restart: unless-stopped
+    # Dentro do container escuta em todas as interfaces dele; no host, só o loopback é publicado.
+    command: ["--host", "0.0.0.0", "--port", "8700", "--data", "/data"]
+    volumes:
+      - ${APPS_ROOT:?defina APPS_ROOT (instance/redemoinho.yaml)}/apps:/data:ro
+    ports:
+      - "127.0.0.1:8700:8700"
+    healthcheck:
+      test: ["CMD", "python3", "-I", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8700/', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    mem_limit: 128m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]

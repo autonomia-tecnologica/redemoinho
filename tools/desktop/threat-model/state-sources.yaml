@@ -52,7 +52,7 @@ sources:
     description: configuração do Authelia (política de acesso, 2FA, regulação de tentativas, sessão)
     status: defined
     paths:
-      - services/vps/edge/authelia/configuration.yml
+      - services/nas/authelia/configuration.yml
   - id: firewall
     description: nftables de cada máquina e os roles de firewall
     status: defined

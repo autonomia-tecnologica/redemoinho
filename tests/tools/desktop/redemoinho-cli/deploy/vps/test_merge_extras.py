@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
 SCRIPT = ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "vps" / "merge_extras.py"
-CORE = ROOT / "services" / "vps" / "edge" / "authelia" / "configuration.yml"
+CORE = ROOT / "services" / "nas" / "authelia" / "configuration.yml"
 MEDIA = ROOT / "extras" / "media" / "authelia"
 ACCESS = MEDIA / "access_control.yml"
 CLIENTS = MEDIA / "oidc-clients.yml"
@@ -33,9 +33,13 @@ class RealFragments(unittest.TestCase):
     def merged(self) -> str:
         return merge_extras.merge(CORE.read_text(encoding="utf-8"), str(ACCESS), str(CLIENTS))
 
-    def test_core_alone_has_no_guest_rule(self):
+    def test_core_alone_has_no_media_guest_rule(self):
+        """O único guest do núcleo é a página apps. (NAS, arch-328); o da mídia vem do fragmento."""
         core = CORE.read_text(encoding="utf-8")
-        self.assertNotIn("group:guest", core, "se o núcleo passar a declarar, o merge vira no-op e este teste muda")
+        rules = core.split("\naccess_control:", 1)[1].split("\nidentity_providers:", 1)[0]
+        guest = [block for block in rules.split("- domain:")[1:] if "group:guest" in block]
+        self.assertEqual(len(guest), 1, "se o núcleo passar a declarar mídia, o merge vira no-op e este teste muda")
+        self.assertIn("'apps.{{ env \"VPN_DOMAIN\" }}'", guest[0])
 
     def test_every_fragment_rule_reaches_authelia_before_the_wildcard(self):
         text = self.merged()

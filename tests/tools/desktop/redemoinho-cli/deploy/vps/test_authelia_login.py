@@ -1,4 +1,4 @@
-"""Login do Authelia só com senha + 2º fator, sem VPS.
+"""Login do Authelia (no NAS, arch-328), sem máquina real.
 
 - Troca de senha pelo portal desligada: authentication_backend.password_reset.disable: true
   (Authelia 4.39.28, config.template.yml). Chave no nível errado o Authelia não sobe.
@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 REPO = ROOT
 
-CONF = REPO / "services" / "vps" / "edge" / "authelia" / "configuration.yml"
+CONF = REPO / "services" / "nas" / "authelia" / "configuration.yml"
 
 
 def _block(text: str, top: str) -> list[str]:

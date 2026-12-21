@@ -15,8 +15,8 @@
 #   5. grava people: em people.yaml e a policy regenerada em host/headscale/policy.hujson.
 # A senha sai UMA vez, no terminal. Não é gravada em lugar nenhum: passe ao guest por fora.
 #
-# Depois: `redemoinho deploy vps` (envia users.yml e policy). Não precisa reiniciar o Authelia à mão: o
-# `up` da VPS reinicia o Authelia quando o users.yml muda (cloud-init/config-restart.sh, por hash).
+# Depois: `redemoinho deploy vps` (policy) e `redemoinho deploy nas` (users.yml; o Authelia mora no NAS desde o
+# arch-328). Não precisa reiniciar o Authelia à mão: o deploy do NAS reinicia o Authelia quando o users.yml muda.
 #
 # Variáveis (opcionais): VPN_DOMAIN, SECRETS, SOPSCFG, CATALOG, DESKTOP_CATALOG, VPS_CONFIG, POLICY_OUT,
 #   GUEST_HASH_CMD (teste: substitui o docker; deve imprimir "Random Password:" e "Digest:").
@@ -132,6 +132,6 @@ PW=""
 echo
 echo "Próximos passos:"
 echo "  1. Conferir: git -C $repo diff --stat"
-echo "  2. redemoinho deploy vps --check; depois redemoinho deploy vps (envia users.yml e a policy)."
-echo "  3. (sem passo manual: o up do deploy reinicia o Authelia porque users.yml mudou)"
+echo "  2. redemoinho deploy vps --check; depois redemoinho deploy vps (envia a policy)."
+echo "  3. redemoinho deploy nas (envia o users.yml; o deploy reinicia o Authelia porque users.yml mudou)"
 echo "  4. Depois que o guest entrar, conferir com tools/desktop/redemoinho-cli/deploy/vps/acl-probe.sh --dry-run."

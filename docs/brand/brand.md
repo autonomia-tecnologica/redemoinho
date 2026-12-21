@@ -39,7 +39,7 @@ A família de interface mora em `brand/ui/` e é outra grade: viewBox 24, traço
 `chevron-right`; `refresh`, `close` e `arrow-left` só quando o front precisar.
 
 A fonte é `brand/ui/`; `apps/brand-generator/ui/make_ui_icons.py` valida a família e copia os SVG para
-`ansible/files/vps/host/apps/static/icons/ui/` (portal web e app Android). A Waybar e o Rofi seguem com o tema
+`services/nas/apps/static/icons/ui/` (portal web e app Android). A Waybar e o Rofi seguem com o tema
 do sistema.
 
 ## Identidade das duas marcas
@@ -66,7 +66,7 @@ está em `identity/` e o sistema de interface continua em `design.md`.
 
 `tokens.json` é a fonte única legível por máquina. O artefato Android gerado
 (`brand/dist/android/Luna.java` e `values/colors.xml`, copiado pelos `build.py` dos dois
-APKs) e `ansible/files/vps/host/apps/static/app.css` repetem os valores, e `tests/brand/theme/test_tokens.py` cobra
+APKs) e `services/nas/apps/static/app.css` repetem os valores, e `tests/brand/theme/test_tokens.py` cobra
 a paridade: mudou cor, escala, grade ou fonte, muda o JSON primeiro e roda os testes. A UI do Linux
 usa Noto Sans (`type.family`/`type.linux`) em Sway, Waybar, Rofi, Wofi, Dunst, GTK, KDE e portal; o
 mono (`type.mono`) fica no terminal, no código e na CLI. Google Sans fica em `type.android` (UI dos
@@ -95,7 +95,7 @@ rótulo 12/600 caixa alta; grade 4–32, raios 12/16, barra 6.
 | `apps/brand-generator/services/make_services.py` | classifica os 8, valida a grade própria, compõe o logo oficial na placa, gera a grade de prévia, as máscaras e os PNG, e sincroniza o portal |
 | `apps/brand-generator/lib/svg_raster.py` | único ponto do raster: SVG para PNG e leitura/escrita de PNG |
 | `apps/brand-generator/services/service_preview.py` | folha da grade e das máscaras com as miniaturas de 16, 32 e 48 px |
-| `apps/brand-generator/ui/make_ui_icons.py` | valida os ícones de interface e copia os SVG para `ansible/files/vps/host/apps/static/icons/ui/`; `--check` compara byte a byte |
+| `apps/brand-generator/ui/make_ui_icons.py` | valida os ícones de interface e copia os SVG para `services/nas/apps/static/icons/ui/`; `--check` compara byte a byte |
 | `apps/brand-generator/theme/make_theme.py` | CLI fina: gera os temas de plataforma em `dist/` a partir de `tokens.json` |
 | `apps/brand-generator/theme/` | pacote do gerador: `core.py` (tokens, cor/contraste e escrita), `generate.py` (montagem e `--check`) e um módulo por plataforma que só devolve texto/bytes |
 | `apps/brand-generator/desktop/make_icon_theme.py` | gera o tema de ícones XDG e a variante chapada (`symbolic`) a partir de `brand/desktop/icons.json`; `--check` |
@@ -178,10 +178,10 @@ Saída de `apps/brand-generator/services/make_services.py` (em `brand/dist/servi
 e o símbolo) em 96 px, com nome e miniaturas reais de 16, 32 e 48 px, mais a de 16 ampliada 4×
 em vizinho mais próximo), `masks-<nome>.png` de cada serviço (círculo, squircle e quadrado
 arredondado, com as miniaturas de 16, 32 e 48), `svg/<nome>.svg` composto e `<nome>-512.png` de
-cada ícone. A mesma composição é gravada em `ansible/files/vps/host/apps/static/icons/`.
+cada ícone. A mesma composição é gravada em `services/nas/apps/static/icons/`.
 
 Saída de `apps/brand-generator/ui/make_ui_icons.py`: cópia byte a byte de `brand/ui/*.svg` em
-`ansible/files/vps/host/apps/static/icons/ui/`, servida pelo portal (não passa por `dist/`).
+`services/nas/apps/static/icons/ui/`, servida pelo portal (não passa por `dist/`).
 
 O `DESIGN.md` tem os comandos de aplicação de cada arquivo. O `dist/` é regenerável e fica fora do
 git; o que for adotado de vez entra no `dotfiles/` ou por um item próprio, sempre a

@@ -19,7 +19,17 @@
   become: "{{ nas_values_become | bool }}"
   diff: false
 
-- name: Rede da LAN e cliente do nobreak (nftables-lan.nft)
+# The VPS address is the only remote source of the Authelia port (9092): a plain IPv4 or the define
+# would let a value inject nft syntax into the ruleset.
+- name: IP da VPS na tailnet para o nftables (so IPv4)
+  tags: [files, firewall]
+  when: nas_values.LAN_NET is defined and nas_values.NUT_CLIENT is defined
+  ansible.builtin.assert:
+    that: (nas_values.VPS_TAILNET_IP | default('') | string) is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$')
+    fail_msg: "nftables do NAS: VPS_TAILNET_IP (IPv4 da VPS na tailnet) precisa estar em instance/redemoinho.yaml"
+    quiet: true
+
+- name: Rede da LAN, cliente do nobreak e VPS na tailnet (nftables-lan.nft)
   tags: [files, firewall]
   when:
     - nas_values.LAN_NET is defined
@@ -29,6 +39,7 @@
       # Gerado pelo role `nas` a partir de instance/redemoinho.yaml.
       define lan_net = {{ nas_values.LAN_NET }}
       define nut_client = {{ nas_values.NUT_CLIENT }}
+      define vps_tailnet_ip = {{ nas_values.VPS_TAILNET_IP }}
     dest: "{{ nas_etc_root }}/nftables-lan.nft"
     owner: root
     group: root
@@ -100,6 +111,7 @@
       # Gerado pelo role `nas` a partir de instance/redemoinho.yaml.
       APPS_ROOT={{ nas_values.APPS_ROOT }}
       VPS_SSH={{ nas_values.VPS_SSH }}
+      AUTHELIA_SECRETS={{ nas_sso_secrets_dir }}
     dest: "{{ nas_etc_root }}/redemoinho/backup.env"
     owner: root
     group: root

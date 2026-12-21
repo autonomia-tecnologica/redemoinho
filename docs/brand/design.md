@@ -235,7 +235,7 @@ a tela principal não mostra; ele não vira a tela principal.
 
 - Interface: 24 px, viewBox 24, traço 2, pontas e juntas redondas, `currentColor`; sem preenchimento,
   cor fixa, texto, filtro, imagem nem script. Fonte em `brand/ui/`, nome em inglês; o
-  `apps/brand-generator/ui/make_ui_icons.py` valida a grade e copia para `ansible/files/vps/host/apps/static/icons/ui/`.
+  `apps/brand-generator/ui/make_ui_icons.py` valida a grade e copia para `services/nas/apps/static/icons/ui/`.
 - Família de interface desta fatia: `search`, `external-link` e `chevron-right`. `refresh`, `close` e
   `arrow-left` entram quando o front precisar. O portal usa a lupa inline no campo de busca e o ícone
   de destino no fim da linha (`external-link` para `https://`, `chevron-right` para `redemoinho://`),

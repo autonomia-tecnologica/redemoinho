@@ -53,7 +53,7 @@ role `admin_user` migra a conta antiga do host_vars e grava o hostname/Tailscale
 
 O container do Caddy (compose, Dockerfile) é de `services/nas/caddy/` e roda no NAS (ver o README de lá). A VPS só
 **lê** o `services.yaml` daqui (um sentido: `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py` gera a policy, os
-grants, o `extra-records.json`, o `apps.json` e o `internal.caddy`). Nenhum script desta pasta importa nada de
+grants, o `config.yaml` e o `extra-records.json`; o `apps.json` vai para o NAS). Nenhum script desta pasta importa nada de
 `ansible/files/vps/`: o único contato é ler `ansible/files/vps/people.yaml` como dado (grupos e tags), e o
 daemon de alertas não fala com a VPS (lê a central do Redemoinho no NAS e o tópico de fora; o backup, que fala por SSH, roda no NAS).
 
@@ -102,8 +102,8 @@ Serviço guest não tem gate de IP: a porta é a tailnet e a ACL (grupo `guest` 
 tag (`tag:homedesktop` → `admins`, em `people.yaml`); nó sem tag pertence ao usuário. Sem nó no grupo,
 o gate vale `192.0.2.1` e fecha. Só IPs válidos entram no arquivo.
 
-Login: `login` ausente = `authelia`, o padrão do catálogo: a rota usa o `forward_auth` do Authelia da
-VPS (`<IP-tailnet>:9091`). A exceção ao padrão é explícita no `services.yaml` e diz o motivo no `note`:
+Login: `login` ausente = `authelia`, o padrão do catálogo: a rota usa o `forward_auth` do Authelia do
+NAS (`<IP-tailnet-NAS>:9092`, o `authelia.upstream`; arch-328). A exceção ao padrão é explícita no `services.yaml` e diz o motivo no `note`:
 serviço `oidc` faz o login direto no Authelia, sem `forward_auth`; Vaultwarden faz login no próprio app
 (`login: app`); LanguageTool não tem login (`login: none`, atrás do gate de IP admin). Serviço guest com
 login authelia tem regra `one_factor` própria no Authelia (admins e guest). Radicale (`radicale.`, sem
@@ -127,7 +127,7 @@ extras declara. Forma do bloco gerado (dentro do `route` que tira os `Remote-*` 
         request_header -Remote-Groups
         request_header -Remote-Name
         request_header -Remote-Email
-        forward_auth 192.0.2.6:9091 {
+        forward_auth 192.0.2.5:9092 {
             uri /api/authz/forward-auth
             copy_headers Remote-User Remote-Groups Remote-Name Remote-Email
             header_up -Authorization

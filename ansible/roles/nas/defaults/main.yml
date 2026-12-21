@@ -38,8 +38,9 @@ nas_media_mount: ""
 nas_caddy_tls: dns01
 
 # O repo é o estado: o `.env` de cada stack é gerado e sobrescrito a cada deploy (o anterior fica ao
-# lado, com data no nome). Segredo vem do cofre sops da instância, por nome de stack: `stack_secrets:
-# {<stack>: {VARIAVEL: chave_do_cofre}}` no redemoinho.yaml. `stack_keep_env: [<stack>]` é a dívida
+# lado, com data no nome). Segredo que só existe porque a pessoa o tem (token de provedor, chave de VPN)
+# vem do cofre sops da instância, por nome de stack: `stack_secrets: {<stack>: {VARIAVEL: chave_do_cofre}}`
+# no redemoinho.yaml; segredo efêmero não entra no cofre (`nas_oidc_clients`, abaixo). `stack_keep_env: [<stack>]` é a dívida
 # declarada: stack cujo segredo ainda só existe no host e por isso não é sobrescrito.
 nas_vault_file: "{{ nas_values_file | dirname }}/dotfiles/secrets.enc.yaml"
 nas_secrets: >-
@@ -47,8 +48,66 @@ nas_secrets: >-
       if nas_values.DNS_TOKEN_VAULT_KEY is defined and nas_caddy_tls == 'dns01' else {})
      | combine(nas_values_doc.stack_secrets | default({})) }}
 nas_keep_env: "{{ nas_values_doc.stack_keep_env | default([]) }}"
+# Cliente OIDC do Authelia (sec-208): o segredo em claro nasce no NAS (hex, so se faltar, sem cofre) em
+# `nas_oidc_dir/<name>` e so mora aqui; o Authelia do NAS le so o digest pbkdf2 (`digest`, na pasta de
+# segredos dele, tasks/sso.yml). `stack` + `env` = o `.env` do stack recebe o valor em claro. A instancia e
+# as extensoes somam os delas na secao `oidc_clients` do manifesto (mesmo formato). `stack` + `file` (template,
+# dest, restart): the stack gets a config file with the secret instead of an `.env` line (tasks/oidc_files.yml). Perdeu o arquivo: o
+# deploy seguinte regera, refaz o digest e reinicia o Authelia e o stack.
+nas_oidc_clients_core:
+  - {name: vaultwarden, digest: vaultwarden_oidc_client_secret_digest, stack: vaultwarden, env: SSO_CLIENT_SECRET}
+nas_oidc_clients: "{{ nas_oidc_clients_core + (nas_m.oidc_clients | default([])) }}"
+nas_oidc_dir: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/oidc-clients"
+
+# SSO no NAS (arch-328; tasks/sso.yml, so no stack `authelia`). Authelia roda como `nas_sso_uid` (conta propria,
+# grupo media): dono dos dados ($APPS_ROOT/authelia) e da pasta de segredos (~/.config/authelia/secrets).
+nas_sso_uid: 954
+nas_sso_gid: 944
+nas_sso_secrets_dir: "{{ nas_home | default(ansible_facts['user_dir'], true) }}/.config/authelia/secrets"
+# Config do repo (no controlador) e o merge dos fragmentos das extensoes (`nas_sso_authelia_fragments`:
+# [{access: <access_control.yml>, clients: <oidc-clients.yml>}], caminhos no controlador).
+nas_sso_core_config: "{{ role_path }}/../../../services/nas/authelia/configuration.yml"
+nas_sso_merge_script: "{{ role_path }}/../../../tools/desktop/redemoinho-cli/deploy/vps/merge_extras.py"
+nas_sso_authelia_fragments: []
+# users.yml do Authelia: chave do cofre sops (o mesmo `nas_vault_file` dos stacks). Vazio = nao escreve.
+nas_sso_users_key: vpn_authelia_users_yml
+# Unico segredo que o NAS le da VPS: o digest do cliente OIDC do Headscale (o segredo em claro fica na VPS,
+# que e onde o Headscale mora). So o digest, que nao serve para logar; se a VPS nao responde e o NAS ja tem
+# o digest, segue com ele. Host do inventario, endereco (o IP da tailnet, como no `redemoinho deploy vps`) e
+# pasta dos segredos la. `nas_vps_become: false` so para teste local.
+nas_vps_digests: [headscale/headscale_oidc_client_secret_digest]
+nas_vps_host: vps
+nas_vps_address: "{{ nas_values.VPS_TAILNET_IP | default(nas_vps_host) }}"
+nas_vps_secrets_root: /etc/infra/secrets
+nas_vps_become: true
+# Migracao unica do SSO da VPS (arch-328): sem banco no NAS, o deploy copia da VPS o banco (snapshot pela API
+# de backup do sqlite), as notificacoes e os segredos que o banco precisa (chave de storage, hmac e JWK do
+# OIDC); o `sub` OIDC de cada pessoa mora no banco, entao um banco novo quebraria os vinculos do Headscale,
+# Vaultwarden e Immich. VPS inacessivel = falha (nunca sobe vazio por engano). Nada e apagado na VPS (isso e
+# `redemoinho deploy vps --tags vps_sso_purge`). Casa nova, sem SSO antigo: a VPS sem o banco e instalacao limpa.
+nas_sso_migrate_from_vps: true
+nas_sso_vps_data: /srv/vpn/authelia
+# Copia consistente do banco na VPS (API de backup do sqlite), apagada logo depois da leitura.
+nas_sso_vps_snapshot: /run/authelia-migrate.sqlite3
+nas_sso_vps_secrets: authelia
+nas_sso_migrated_secrets: [authelia_storage_key, authelia_oidc_hmac_secret, authelia_oidc_jwk.pem]
+
+# Pagina apps. no NAS (arch-328; tasks/apps.yml, so no stack `apps`): o apps.json sai do render do catalogo
+# no controlador (os argumentos vem do `redemoinho deploy nas`) e vai, com os icones das extensoes, para
+# $APPS_ROOT/apps (dono `nas_apps_uid`, o do container).
+nas_apps_uid: 10001
+nas_apps_render_script: "{{ role_path }}/../../../tools/desktop/redemoinho-cli/deploy/vps/render_vps.py"
+nas_apps_render_args: []
+nas_apps_extra_icons: []
 # Pastas de dados que o stack precisa antes de subir (relativas a APPS_ROOT).
 nas_data_dirs:
+  authelia:
+    - { path: authelia, uid: 954, gid: 944 }
+    # O entrypoint do Redis troca o dono para o usuario `redis` da imagem ao subir.
+    - { path: authelia-redis, uid: 0, gid: 0 }
+  apps:
+    - { path: apps, uid: 10001, gid: 10001 }
+    - { path: apps/icons, uid: 10001, gid: 10001 }
   lute:
     - { path: lute, uid: 953, gid: 944 }
     - { path: lute/backups, uid: 953, gid: 944 }
