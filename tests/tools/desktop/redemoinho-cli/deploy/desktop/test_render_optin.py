@@ -109,6 +109,8 @@ def test_lint_checks_a_declared_disabled_service_too(tmp_path):
 
 
 def test_shared_compose_stays_up_while_one_service_is_on():
+    cli = Path(__file__).resolve().parents[6] / "tools" / "desktop" / "redemoinho-cli"
+    sys.path[:0] = [str(cli), str(cli / "deploy")]
     from redemoinho_deploy import plan
 
     cat = {"services": [{"name": "a", "compose": "x.yaml"}, {"name": "b", "compose": "x.yaml"}]}

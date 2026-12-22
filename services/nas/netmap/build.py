@@ -70,6 +70,15 @@ def merge_extra_services(catalog_path: Path, extra_paths: list[Path]) -> str:
     catalog = yaml.safe_load(catalog_path.read_text(encoding="utf-8"))
     if not isinstance(catalog, dict) or not isinstance(catalog.get("services"), list):
         raise ValueError(f"catálogo inválido: {catalog_path}")
+    sys.path.insert(0, str(REPO_ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "desktop"))
+    import service_manifest
+
+    # Services declared by service.yaml (arch-329) are not in a hand-written catalog; skip a name
+    # the data catalog still carries (an older copy) instead of failing on the duplicate.
+    known = {svc.get("name") for svc in catalog["services"] if isinstance(svc, dict)}
+    catalog["services"].extend(
+        entry for entry in service_manifest.compile_all(REPO_ROOT, REPO_ROOT) if entry["name"] not in known
+    )
     for extra_path in extra_paths:
         extra = yaml.safe_load(extra_path.read_text(encoding="utf-8"))
         if not isinstance(extra, dict) or not isinstance(extra.get("services"), list):
@@ -138,13 +147,12 @@ def main(argv: list[str] | None = None) -> int:
 
     merged: Path | None = None
     try:
-        if args.extra_catalog:
-            text = merge_extra_services(args.catalog, args.extra_catalog)
-            fd, handle = tempfile.mkstemp(prefix="netmap-catalog-", suffix=".yaml")
-            os.close(fd)
-            merged = Path(handle)
-            merged.write_text(text, encoding="utf-8")
-            args.catalog = merged
+        text = merge_extra_services(args.catalog, args.extra_catalog)
+        fd, handle = tempfile.mkstemp(prefix="netmap-catalog-", suffix=".yaml")
+        os.close(fd)
+        merged = Path(handle)
+        merged.write_text(text, encoding="utf-8")
+        args.catalog = merged
 
         try:
             expected = generate(args.catalog, args.people, args.vps)

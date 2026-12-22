@@ -1,0 +1,18 @@
+{
+  "adguard": 3,
+  "apps": 5,
+  "authelia": 6,
+  "backup": 4,
+  "beszel": 4,
+  "caddy": 5,
+  "cups": 2,
+  "languagetool": 3,
+  "lute": 3,
+  "netmap": 2,
+  "ntfy": 3,
+  "nut": 2,
+  "radicale": 4,
+  "syncthing": 3,
+  "uptime-kuma": 3,
+  "vaultwarden": 5
+}

@@ -1,0 +1,10 @@
+version: 1
+service: adguard
+node: nas
+description: DNS Seguro
+note: AdGuard Home no NAS (services/nas/adguard, container com network_mode host). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.<dominio> com o gate de IP admin e o forward_auth do Authelia (admins, um fator pelo curinga). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.
+routes:
+  - host: adguard
+    label: AdGuard
+    port: 3000
+    exposure: admin

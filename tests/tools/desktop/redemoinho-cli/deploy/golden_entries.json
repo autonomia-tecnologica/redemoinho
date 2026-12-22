@@ -1,0 +1,58 @@
+[
+ {
+  "compose": "services/nas/adguard/compose.yaml",
+  "description": "DNS Seguro",
+  "exposure": "admin",
+  "host": "adguard",
+  "label": "AdGuard",
+  "name": "adguard",
+  "node": "nas",
+  "note": "AdGuard Home no NAS (services/nas/adguard, container com network_mode host). Painel em 127.0.0.1:3000 do NAS; o Caddy do NAS (host network) atende adguard.<dominio> com o gate de IP admin e o forward_auth do Authelia (admins, um fator pelo curinga). Sem usuário próprio no AdGuard (lista de users vazia, sem tela de login). A 53 (DNS) não passa por aqui.",
+  "port": 3000
+ },
+ {
+  "compose": "services/nas/ntfy/compose.yaml",
+  "description": "Notificações push",
+  "exposure": "internal",
+  "label": "ntfy",
+  "name": "ntfy",
+  "node": "nas",
+  "note": "ntfy no NAS (services/nas/ntfy, container próprio). Serviço de push da casa. Interno, escuta só em 127.0.0.1:8093 do NAS, sem rota no Caddy e sem Authelia. Os publicadores locais (Kuma, Beszel, NUT, heartbeat) e o Redemoinho usam tokens próprios no loopback; nenhuma conta humana no ntfy.",
+  "port": 8093
+ },
+ {
+  "basic_challenge": true,
+  "compose": "services/nas/radicale/compose.yaml",
+  "description": "Agenda, contatos e tarefas",
+  "exposure": "admin",
+  "host": "radicale",
+  "label": "Radicale",
+  "name": "radicale",
+  "node": "nas",
+  "note": "Radicale no NAS (services/nas/radicale, container próprio); agenda, contatos e tarefas para o DAVx⁵ e o Thunderbird. Login pelo Authelia (regra one_factor só para radicale., Basic aceito para o DAVx⁵ e para o Thunderbird); o desafio Basic (`basic_challenge`) é para o Thunderbird, que só manda credencial depois do `WWW-Authenticate` (o DAVx⁵ manda de cara). O Caddy do NAS copia Remote-User do forward_auth. Dados no disco B até o NVMe protegido.",
+  "port": 5232
+ },
+ {
+  "compose": "services/nas/languagetool/compose.yaml",
+  "description": "Corretor de textos",
+  "exposure": "admin",
+  "host": "languagetool",
+  "label": "LanguageTool",
+  "login": "none",
+  "name": "languagetool",
+  "node": "nas",
+  "note": "LanguageTool no NAS (services/nas/languagetool; saiu do desktop). Porta só em 127.0.0.1 do NAS; o Caddy do NAS atende languagetool.<dominio>. Sem login (ltex-ls-plus, VS Code e review.py não fazem login); gate de IP admin-ips.caddy (admin, por tag ou usuário).",
+  "port": 8081
+ },
+ {
+  "compose": "services/nas/lute/compose.yaml",
+  "description": "Leitura de idiomas com revisão",
+  "exposure": "admin",
+  "host": "lute",
+  "label": "Lute",
+  "name": "lute",
+  "node": "nas",
+  "note": "Lute v3 no NAS (services/nas/lute, container próprio); leitura de idiomas com marcação de palavras, estados e revisão espaçada (russo pré-definido). Login pelo Authelia no padrão do catálogo (forward_auth) e gate de IP admin; a interface do Lute não tem login próprio. Dados em $APPS_ROOT/lute; backup pela unit nas-backup (bin/backup-lute.sh). Desligado por padrão: só sobe se a instância listar lute em SERVICES_ENABLED.",
+  "port": 5001
+ }
+]
