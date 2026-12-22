@@ -216,8 +216,8 @@ def _apply_opt_in(data: dict, enabled: list[str] | None) -> None:
 
 def _compiled_core_services(path: Path, written: list) -> list[dict]:
     """Serviços do núcleo declarados em `services/*/*/service.yaml` (arch-329), fora do catálogo à mão."""
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from redemoinho_deploy import service_manifest
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import service_manifest
 
     try:
         compiled = service_manifest.core_services(path)

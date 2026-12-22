@@ -70,8 +70,8 @@ def merge_extra_services(catalog_path: Path, extra_paths: list[Path]) -> str:
     catalog = yaml.safe_load(catalog_path.read_text(encoding="utf-8"))
     if not isinstance(catalog, dict) or not isinstance(catalog.get("services"), list):
         raise ValueError(f"catálogo inválido: {catalog_path}")
-    sys.path.insert(0, str(REPO_ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy"))
-    from redemoinho_deploy import service_manifest
+    sys.path.insert(0, str(REPO_ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "desktop"))
+    import service_manifest
 
     # Services declared by service.yaml (arch-329) are not in a hand-written catalog; skip a name
     # the data catalog still carries (an older copy) instead of failing on the duplicate.

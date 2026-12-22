@@ -2,21 +2,17 @@
 
 arch-329: a service is a folder; the catalog entry, and later the stack, Caddy, Authelia and
 firewall pieces, are generated from its `service.yaml` and never edited by hand per service.
-This module only reads: it discovers manifests, validates them and returns plain dicts. The
-caller decides where they go (S1 compares them with the hand-written catalog in shadow).
+This module only reads: it discovers manifests, validates them and returns plain dicts. It imports
+nothing from the CLI because the render runs on the NAS from the published artifact: the caller passes
+`loads` (the render passes PyYAML, the CLI its own minimal reader). service.yaml stays in the subset
+both read, and a test keeps them in agreement.
 """
 from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Callable
 
-# The render runs on the NAS from the published artifact (python3 -I, PyYAML, no redemoinho_cli),
-# and the CLI runs on the desktop (maybe without PyYAML): service.yaml stays in the subset both read.
-try:
-    import yaml as _yaml
-    _loads, _YamlError = _yaml.safe_load, _yaml.YAMLError
-except ImportError:  # pragma: no cover - depends on the interpreter
-    from redemoinho_cli.base.yaml_min import YamlError as _YamlError, loads as _loads
 
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{1,30}$")
 EXPOSURES = ("admin", "guest", "local", "internal")
@@ -44,11 +40,20 @@ def discover(root: Path) -> list[Path]:
     return sorted((root / "services").glob("*/*/service.yaml")) if (root / "services").is_dir() else []
 
 
-def load(path: Path) -> dict:
+def _default_loads(text: str):
+    import yaml
+
+    try:
+        return yaml.safe_load(text)
+    except yaml.YAMLError as error:
+        raise ValueError(str(error)) from error
+
+
+def load(path: Path, loads: Callable[[str], object] | None = None) -> dict:
     """Read and validate one manifest; the folder name is the stack unless `stack` says otherwise."""
     try:
-        data = _loads(path.read_text(encoding="utf-8")) or {}
-    except (_YamlError, OSError, UnicodeDecodeError) as error:
+        data = (loads or _default_loads)(path.read_text(encoding="utf-8")) or {}
+    except (ValueError, OSError, UnicodeDecodeError) as error:
         raise ServiceError(f"{path}: não consegui ler: {error}") from error
     where = str(path)
     if not isinstance(data, dict):
@@ -119,11 +124,11 @@ def catalog_entries(spec: dict, path: Path, checkout: Path) -> list[dict]:
     return entries
 
 
-def compile_all(root: Path, checkout: Path) -> list[dict]:
+def compile_all(root: Path, checkout: Path, loads: Callable[[str], object] | None = None) -> list[dict]:
     """All catalog entries of the manifests under `root`; a repeated name or host is an error."""
     entries, seen = [], {}
     for path in discover(root):
-        spec = load(path)
+        spec = load(path, loads)
         for entry in catalog_entries(spec, path, checkout):
             for field in ("name", "host", "port"):
                 value = entry.get(field)
@@ -136,7 +141,7 @@ def compile_all(root: Path, checkout: Path) -> list[dict]:
     return entries
 
 
-def core_services(catalog_path: Path) -> list[dict]:
+def core_services(catalog_path: Path, loads: Callable[[str], object] | None = None) -> list[dict]:
     """Entries compiled from the repo that owns `catalog_path` (ansible/files/desktop/services.yaml).
 
     A catalog outside a checkout (a test fixture, a temp copy) has no service folders and yields [].
@@ -145,4 +150,4 @@ def core_services(catalog_path: Path) -> list[dict]:
     root = parents[3] if len(parents) > 3 else None
     if root is None or catalog_path.resolve().parts[-4:] != ("ansible", "files", "desktop", "services.yaml"):
         return []
-    return compile_all(root, root)
+    return compile_all(root, root, loads)

@@ -1,10 +1,10 @@
 {
   "adguard": 3,
   "apps": 5,
-  "authelia": 7,
-  "backup": 6,
+  "authelia": 6,
+  "backup": 4,
   "beszel": 4,
-  "caddy": 7,
+  "caddy": 5,
   "cups": 2,
   "languagetool": 3,
   "lute": 3,

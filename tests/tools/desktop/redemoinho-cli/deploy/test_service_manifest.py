@@ -7,9 +7,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[5]
 CLI = REPO / "tools" / "desktop" / "redemoinho-cli"
-sys.path[:0] = [str(CLI), str(CLI / "deploy")]
+sys.path[:0] = [str(CLI), str(CLI / "deploy" / "desktop")]
 
-from redemoinho_deploy import service_manifest as sm  # noqa: E402
+import service_manifest as sm  # noqa: E402
+from redemoinho_cli.base import yaml_min  # noqa: E402
 
 GOLDEN = Path(__file__).with_name("golden_entries.json")
 GOOD = """\
@@ -45,6 +46,11 @@ class GoldenTest(unittest.TestCase):
         text = (REPO / "ansible/files/desktop/services.yaml").read_text(encoding="utf-8")
         for name in json.loads(GOLDEN.read_text(encoding="utf-8")):
             self.assertNotIn(f"- name: {name}\n", text)
+
+    def test_pyyaml_and_the_cli_reader_agree_on_every_manifest(self):
+        for path in sm.discover(REPO):
+            text = path.read_text(encoding="utf-8")
+            self.assertEqual(yaml_min.loads(text), sm._default_loads(text), str(path))
 
     def test_every_service_folder_with_a_manifest_is_discovered(self):
         found = {p.parent.name for p in sm.discover(REPO)}

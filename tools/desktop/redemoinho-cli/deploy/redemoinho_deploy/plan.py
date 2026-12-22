@@ -24,7 +24,16 @@ from pathlib import Path
 
 from redemoinho_cli.ext import api
 
-from . import service_manifest
+
+def _service_manifest():
+    """The compiler lives next to the render (it runs on the NAS too); load it by file location."""
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "desktop" / "service_manifest.py"
+    spec = importlib.util.spec_from_file_location("service_manifest", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 # `obsolete` e `credentials` também vêm do fragmento: quem abandona o caminho ou injeta a credencial
 # é a extensão dona do app. Como toda seção do fragmento, cada entrada precisa de `name`.
@@ -77,9 +86,10 @@ def catalog(checkout: Path) -> dict:
     if not path.is_file():
         return {}
     data = _load_yaml(path)
+    manifest = _service_manifest()
     try:
-        compiled = service_manifest.compile_all(checkout, checkout)
-    except service_manifest.ServiceError as error:
+        compiled = manifest.compile_all(checkout, checkout, api.yaml_loads)
+    except manifest.ServiceError as error:
         raise PlanError(str(error)) from error
     data["services"] = [*(data.get("services") or []), *compiled]
     return data

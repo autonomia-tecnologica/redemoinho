@@ -11,7 +11,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[5]
 BASELINE = Path(__file__).with_name("inventory_baseline.json")
-# Shared files where a service used to be declared by hand. Generated files are not listed.
+# Core files only (the extension is another repo and absent from CI). Shared files where a service used to be declared by hand. Generated files are not listed.
 SHARED = (
     "ansible/files/desktop/services.yaml",
     "ansible/files/nas/deploy.example.yaml",
@@ -21,8 +21,6 @@ SHARED = (
     "ansible/roles/nas/tasks/stack.yml",
     "services/nas/authelia/configuration.yml",
     "services/nas/authelia/access_control.yml",
-    "extras/media/services.yaml",
-    "extras/media/deploy/nas.yaml",
 )
 
 
