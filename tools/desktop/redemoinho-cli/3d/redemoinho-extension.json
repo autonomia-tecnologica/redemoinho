@@ -9,8 +9,8 @@
       "description": "Abre um GLB no navegador, num visualizador local que recarrega quando o arquivo muda: liga e desliga partes, cores, aramado e corte",
       "subcommands": {},
       "args": {
-        "<arquivo.glb>": "o arquivo .glb a mostrar",
-        "--port <porta>": "porta de escuta (padrão: qualquer porta livre)",
+        "<file.glb>": "o arquivo .glb a mostrar",
+        "--port <port>": "porta de escuta (padrão: qualquer porta livre)",
         "--no-open": "não abre o navegador; só imprime o endereço"
       },
       "entry": "view3d.command:main"

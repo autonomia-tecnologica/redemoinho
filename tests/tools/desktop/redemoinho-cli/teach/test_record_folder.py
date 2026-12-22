@@ -332,7 +332,7 @@ def test_subcommand_help_is_drawn_by_the_cli_and_sway_calls_still_run():
     for shortcut in (["scene", "5"], ["scene", "6"], ["record", "toggle"], ["record", "toggle_pause"]):
         assert cli_main.help_request(command, shortcut) is None
     text = cli_main.subcommand_help_text("teach", "start", command.subcommands["start"], command.args["start"])
-    assert "redemoinho teach start <aula>" in text and "Argumentos:" in text
+    assert "redemoinho teach start <lesson>" in text and "Argumentos:" in text
 
 
 @pytest.mark.parametrize("argv, expected", [

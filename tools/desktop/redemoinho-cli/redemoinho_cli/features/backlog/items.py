@@ -22,7 +22,7 @@ PRIORITIES = ("P0", "P1", "P2", "P3")
 # When everything is urgent nothing is: `check` refuses more open P0 items than this (har-080).
 URGENT_LIMIT = 5
 DEFAULT_PRIORITY = "P2"
-# Campo `Status` do backlog (decisões em decisions/data/): `ready`, `blocked: <motivo>` ou `done`.
+# Campo `Status` do backlog (decisões em decisions/data/): `ready`, `blocked: <reason>` ou `done`.
 # Quando presente e válido, vence a seção; ausente ou inválido, vale a seção (ver `status_raw`).
 HARNESS_STATUS = ("ready", "blocked", "done")
 # Tracker fields of format 2 (decisões em decisions/data/). Values are pt-BR labels of the file.
@@ -93,7 +93,7 @@ def document(path):
     `Descrição:` and no fallback source), "status": ready|refine|blocked, "status_reason": str
     ("" unless blocked), "deps": [int], "paths": [str], "priority": P0|P1|P2|P3, "accept": str,
     "blocked": bool, "cycle": bool, "unblocks": int, "typo": [int], "cross": [int]}. `status` comes
-    from the item's `Status:` line (ready | blocked: <motivo>) when valid, else from its section.
+    from the item's `Status:` line (ready | blocked: <reason>) when valid, else from its section.
     "status_raw" is set when the `Status:` value is invalid (diagnostics only).
     "gone": ids below "Próximo id" that the file no longer lists (taken as delivered; the skill shows
     them so a typo or a lost item is not mistaken for a delivery). "legacy": ids under the old

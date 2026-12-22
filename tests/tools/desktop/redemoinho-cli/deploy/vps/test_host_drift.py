@@ -138,7 +138,7 @@ def _oidc_data() -> dict:
     import yaml
     text = (AUTHELIA / "configuration.yml").read_text(encoding="utf-8")
     # Resolve o template como o Authelia faria: VPN_DOMAIN vira o domínio do catálogo e
-    # cada `secret "<caminho>"` vira `SECRET:<caminho>` (o valor real não está no repo).
+    # cada `secret "<path>"` vira `SECRET:<path>` (o valor real não está no repo).
     flat = re.sub(r'\{\{\s*env "VPN_DOMAIN"\s*\}\}', CATALOG["domain"], text)
     flat = re.sub(r'\{\{\s*secret "([^"]+)"[^}]*\}\}', r"SECRET:\1", flat)
     return yaml.safe_load(flat)

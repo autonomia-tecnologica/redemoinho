@@ -10,7 +10,7 @@ Uso:
     redemoinho --help | -h
     redemoinho --version | -V
     redemoinho list
-    redemoinho <nome> [args...]
+    redemoinho <name> [args...]
 """
 
 import sys

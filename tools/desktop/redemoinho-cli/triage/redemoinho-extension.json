@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "id": "triagem",
+  "id": "triage",
   "api": 2,
   "commands": {
-    "triagem": {
+    "triage": {
       "description": "Triagem de pedido: procura o que já existe para o que a pessoa quer fazer e diz o nível de autonomia da IA",
-      "entry": "redemoinho_triagem.command:main",
+      "entry": "redemoinho_triage.command:main",
       "autonomy": "read"
     }
   }

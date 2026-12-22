@@ -6,7 +6,7 @@
 - Os cortes vêm da primeira trilha de vídeo do projeto (vinheta incluída), então o que for ajustado no
   Kdenlive vale no render. O projeto não é alterado.
 - edicao.json: lista de {"at": segundo da timeline, "clip": nome, "backdrop": bool}. O clipe é
-  <clips>/<nome>.webm (VP9 com alfa) e dura o que o arquivo dura.
+  <clips>/<name>.webm (VP9 com alfa) e dura o que o arquivo dura.
 - backdrop: enquanto o clipe está na tela, a câmera desfocada e dessaturada fica a 30% sobre o fundo
   da marca, com 0,6 s de fade na entrada e na saída. Clipes encostados compartilham o mesmo fundo.
 - Sem backdrop (cartão de texto), a câmera fica nítida.
@@ -41,7 +41,7 @@ CHUNK = 20 * FPS
 
 
 def clock_frames(clock):
-    """Relógio `hh:mm:ss.mmm` (projeto salvo pelo Kdenlive) ou quadros inteiros (projeto do `editar`)."""
+    """Relógio `hh:mm:ss.mmm` (projeto salvo pelo Kdenlive) ou quadros inteiros (projeto do `edit`)."""
     if ":" not in clock:
         return int(clock)
     hours, minutes, seconds = clock.split(":")
@@ -71,7 +71,7 @@ def project_cuts(path):
 
 
 def lesson_anim_dir(project):
-    """O projeto mora em <output_dir>/<aula>/edicao/; as animações, na pasta `anim/` da aula."""
+    """O projeto mora em <output_dir>/<lesson>/edicao/; as animações, na pasta `anim/` da aula."""
     return config.scripts_dir() / Path(project).resolve().parent.parent.name / "anim"
 
 

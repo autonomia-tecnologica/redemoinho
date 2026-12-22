@@ -3,12 +3,12 @@
 # (sops+age) e imprime só a chave PÚBLICA. A privada nunca vai para a tela, argv, arquivo em claro
 # nem para a sessão da LLM. Não precisa do `wg` instalado (usa python `cryptography`).
 #
-# Uso: generate-wireguard-key.sh <chave>   ex.: surfshark_wireguard_private_key
+# Uso: generate-wireguard-key.sh <key>   ex.: surfshark_wireguard_private_key
 # Se a chave já existir no cofre, NÃO sobrescreve (aborta): apagar à mão primeiro, de propósito.
 set -euo pipefail
 SECRETS="${SECRETS:-$HOME/Repos/redemoinho/instance/dotfiles/secrets.enc.yaml}"
 SOPSCFG="$(dirname "$SECRETS")/.sops.yaml"
-[ $# -eq 1 ] || { echo "uso: $0 <chave-do-cofre>" >&2; exit 2; }
+[ $# -eq 1 ] || { echo "uso: $0 <vault-key>" >&2; exit 2; }
 
 KEY="$1" SECRETS="$SECRETS" SOPSCFG="$SOPSCFG" python3 -I - <<'PY'
 import base64, os, subprocess, sys, tempfile, yaml

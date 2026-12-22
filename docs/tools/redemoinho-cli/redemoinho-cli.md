@@ -29,7 +29,7 @@ redemoinho completion install      # grava o shim de zsh e bash
 redemoinho completion bash|zsh|fish
 redemoinho vm ...                  # máquinas virtuais Redemoinho
 redemoinho emulation build|run ... # VM vitrine do desktop para Windows/macOS
-redemoinho 3d <arquivo.glb>        # visualizador local do GLB (export.py/check.py são bibliotecas)
+redemoinho 3d <file.glb>        # visualizador local do GLB (export.py/check.py são bibliotecas)
 redemoinho web-helper --url URL    # Chromium headless isolado (--dump-dom, --screenshot)
 redemoinho waydroid-helper ...     # APKs da suíte no Waydroid
 redemoinho pii-scan ...            # dado pessoal em árvore e histórico
@@ -146,25 +146,25 @@ textos de `i18n/pt-BR.json`. O formato é validado por `redemoinho backlog --che
 está em `decisions/data/`, e o detalhe histórico em `docs/harness/rules/`.
 
 ```text
-redemoinho backlog [--repo <nome>]           # a tela (sem terminal, o mesmo que --plain)
+redemoinho backlog [--repo <name>]           # a tela (sem terminal, o mesmo que --plain)
 redemoinho backlog --plain                   # texto: sessões, sessões paradas e tarefas
-redemoinho backlog --check <arquivo.json>    # valida uma sessão e mostra a ordem da fila
-redemoinho backlog --wait [<sessão>] [--timeout SEG]
+redemoinho backlog --check <file.json>    # valida uma sessão e mostra a ordem da fila
+redemoinho backlog --wait [<session>] [--timeout SEC]
 redemoinho backlog spaces [--all] | list | check | parallel | show N | dir
-redemoinho backlog add "Título" Campo=valor ... [--refine] | set N Campo valor
+redemoinho backlog add "Título" Field=value ... [--refine] | set N Campo valor
 redemoinho backlog take N | release N | done N   # --session <slug> ou REDEMOINHO_SESSION; --force
-redemoinho backlog discard <sessão> | discard --stale [--stale-hours H]
+redemoinho backlog discard <session> | discard --stale [--stale-hours H]
 ```
 
 - Três níveis, Enter desce e Esc sobe. **Repos**: o núcleo e cada repo próprio em
-  `instance/repos/<nome>/`, com tarefas, sessões, decisões abertas, falhas e sessões paradas. **Menu do
+  `instance/repos/<name>/`, com tarefas, sessões, decisões abertas, falhas e sessões paradas. **Menu do
   repo** (sempre o início dele, mesmo com uma sessão só): Sessões em cima (o que falta decidir e rodar,
   falhas e "sem atividade há X") e as tarefas em duas abas, Refinadas e Não refinadas (por prioridade
   e pilar, com tipo, tamanho, quem está com o item e o que o bloqueia); Tab troca de aba. **Sessão**
   (Resumo, Fila e Feito) ou
   **tarefa** (todos os campos). Com um repo só, ou com `--repo`, a tela começa no menu do repo.
 - Sem `--repo`, vale o repo da pasta atual (ou o núcleo). A sessão de outro repo mora em
-  `backlog/repos/<nome>/` do núcleo; `dir` diz onde e cria a pasta 0700. Repo de terceiro não entra.
+  `backlog/repos/<name>/` do núcleo; `dir` diz onde e cria a pasta 0700. Repo de terceiro não entra.
 - Na sessão: o Resumo diz primeiro o que precisa de você, com a conta e a ordem, e depois o que foi feito.
   A Fila tem uma linha por item, em grupos (precisa de você, esperando, já respondido), e o item escolhido
   inteiro ao lado ou embaixo: a pergunta, o que foi feito, como ver, por que sua opinião importa, a
@@ -256,11 +256,11 @@ fora do dotfiles); `--body` imprime só a função gerada, que é o que o shim g
 
 A árvore da CLI segue o comando que a pessoa roda:
 
-- `redemoinho <nome>` de um comando do núcleo → `tools/desktop/redemoinho-cli/<nome>/`: script e assets
+- `redemoinho <name>` de um comando do núcleo → `tools/desktop/redemoinho-cli/<name>/`: script e assets
   daquele comando ficam dentro da pasta dele (`vm/`, `emulation/`, `web-helper/`, `waydroid-helper/`,
-  `pii-scan/`, `secrets/`); os testes moram no espelho `tests/tools/desktop/redemoinho-cli/<nome>/`.
+  `pii-scan/`, `secrets/`); os testes moram no espelho `tests/tools/desktop/redemoinho-cli/<name>/`.
 - Comando de ambiente pode ser uma **extensão**: mora fora do pacote
-  (`tools/desktop/redemoinho-cli/<nome>/` ou `extras/<assunto>/`), é declarado em `extensions` no
+  (`tools/desktop/redemoinho-cli/<name>/` ou `extras/<assunto>/`), é declarado em `extensions` no
   `commands.json` e tem o próprio manifesto, i18n e servidor (se declarado). São extensões `teach/`,
   `deploy/`, `vars/` (com `set`, `get` e `unset`), `theme/`, `atchi/` (tipo `exec`, que roda
   `tools/desktop/atchi`) e `3d` (`3d/`).
@@ -305,13 +305,13 @@ partial match: `har` não casa `harness`.
 | `type` | `python` (padrão, mesmo processo) ou `exec` (executável da própria pasta) |
 | `capabilities` | `loopback-server` e `opens-browser`, quando a extensão precisa delas |
 | `commands` | mapa nome → `description`, `subcommands` e `entry` (`modulo:funcao`) ou `path`/`cwd` no tipo `exec` |
-| `commands.<nome>.complete` | opcional: subcomando → subcomando que lista os candidatos do argumento (`{"start": "lessons"}`); o completion roda `redemoinho <nome> lessons` com a saída em pipe e lê uma linha `valor<TAB>descrição` por candidato |
-| `commands.<nome>.own_help` | api 2, opcional: `true` faz a extensão escrever a própria ajuda (`vars`) |
-| `commands.<nome>.notes` | opcional: linhas que a CLI mostra no fim da ajuda do comando (atalhos, dicas) |
-| `commands.<nome>.args` | api 3, opcional: `{subcomando: {argumento: texto}}` (sem subcomandos, `{argumento: texto}`); a CLI desenha `<nome> <sub> --help`. `commands.json` aceita `complete`, `notes` e `args` para os comandos do núcleo |
+| `commands.<name>.complete` | opcional: subcomando → subcomando que lista os candidatos do argumento (`{"start": "lessons"}`); o completion roda `redemoinho <name> lessons` com a saída em pipe e lê uma linha `valor<TAB>descrição` por candidato |
+| `commands.<name>.own_help` | api 2, opcional: `true` faz a extensão escrever a própria ajuda (`vars`) |
+| `commands.<name>.notes` | opcional: linhas que a CLI mostra no fim da ajuda do comando (atalhos, dicas) |
+| `commands.<name>.args` | api 3, opcional: `{subcomando: {argumento: texto}}` (sem subcomandos, `{argumento: texto}`); a CLI desenha `<name> <sub> --help`. `commands.json` aceita `complete`, `notes` e `args` para os comandos do núcleo |
 
 O loader lê só JSON: a ajuda, o `list` e o completion listam a extensão sem importar o código dela.
-A ajuda de uma extensão com subcomandos (`redemoinho <nome>`, `--help` ou `-h`) é desenhada pela CLI a
+A ajuda de uma extensão com subcomandos (`redemoinho <name>`, `--help` ou `-h`) é desenhada pela CLI a
 partir do manifesto, com o mesmo banner e as mesmas cores do `redemoinho --help`; sem `own_help`, a
 extensão não guarda texto de ajuda próprio. O completion também é só da CLI: a extensão declara em `complete` de onde vêm
 os candidatos e não carrega código de shell. O shim instalado confere o `commands.json` e cada
@@ -330,7 +330,7 @@ em `redemoinho_cli/core/values.py`) e o YAML mínimo (`api.yaml_loads`, `api.yam
 
 ## Segurança
 
-- `<nome>` é comparado exatamente com a allowlist. Desconhecido → mensagem curta, lista dos nomes
+- `<name>` é comparado exatamente com a allowlist. Desconhecido → mensagem curta, lista dos nomes
   permitidos e exit `2`, sem tentar `PATH`, sem shell, sem glob e sem executar nada.
 - Nomes com `/`, `\`, `.`, `..`, espaço ou fora do regex são rejeitados com exit `2`.
 - `path` absoluto, com `..` ou que resolva (inclusive via symlink) para fora da raiz é recusado.
@@ -346,10 +346,10 @@ em `redemoinho_cli/core/values.py`) e o YAML mínimo (`api.yaml_loads`, `api.yam
    interno, `builtin: true` (mais `subcommands`); para externo, `path` e, se precisar, `fallback`/`cwd`.
    Registre o handler em `COMMANDS` de `redemoinho_cli/app/builtins.py` e escreva o texto ao usuário em
    `i18n/pt-BR.json`.
-2. Extensão: crie a pasta (`tools/desktop/redemoinho-cli/<nome>/` ou `extras/<assunto>/`) com o
+2. Extensão: crie a pasta (`tools/desktop/redemoinho-cli/<name>/` ou `extras/<assunto>/`) com o
    `redemoinho-extension.json`, o pacote Python (ou o executável) e o i18n próprio; acrescente o
    caminho em `extensions` no `commands.json`. A suíte vai para o espelho em `tests/`.
-3. Crie `tools/desktop/redemoinho-cli/<nome>/` com scripts, testes e assets do comando do núcleo;
+3. Crie `tools/desktop/redemoinho-cli/<name>/` com scripts, testes e assets do comando do núcleo;
    sinônimo declara a pasta do dono no campo `folder`.
 4. Abra a mudança para revisão. O `commands.json` é o único lugar que define nomes; não existe
    descoberta automática.

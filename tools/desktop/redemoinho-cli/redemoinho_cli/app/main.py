@@ -58,7 +58,7 @@ def help_text(commands: dict[str, dict], theme: Theme | None = None) -> str:
         usage(" --help | -h        ", "idem"),
         usage(" --version | -V     ", "versão do checkout"),
         usage(" list               ", "lista os comandos permitidos"),
-        usage(" <nome> [args...]   ", "executa o comando <nome>"),
+        usage(" <name> [args...]   ", "executa o comando <name>"),
         "",
         paint("heading", "Comandos permitidos:"),
     ]
@@ -93,7 +93,7 @@ def extension_help_text(
         f"{paint('brand', f'{PROGRAM} {name}')}: {description}",
         "",
         paint("heading", "Uso:"),
-        f"  {paint('command', f'{PROGRAM} {name}')} <subcomando> [args...]",
+        f"  {paint('command', f'{PROGRAM} {name}')} <subcommand> [args...]",
         "",
         paint("heading", "Subcomandos:"),
         *(f"  {paint('command', sub.ljust(width))}  {text}" for sub, text in subcommands.items()),

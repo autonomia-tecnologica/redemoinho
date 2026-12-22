@@ -42,7 +42,7 @@ class Cli(unittest.TestCase):
         self.assertIn("screenshot", proc.stderr)
         self.assertIn("--headless", proc.stderr)
         for word in ("click", "move", "key", "type", "--layout", "shared", "mounts",
-                     "--mount", "mounts <nome> rm", "redemoinho vm type [--layout us|br] --stdin"):
+                     "--mount", "mounts <name> rm", "redemoinho vm type [--layout us|br] --stdin"):
             self.assertIn(word, proc.stderr)
 
     def test_status_uses_redemoinho_vm_directly(self):
@@ -146,7 +146,7 @@ class Cli(unittest.TestCase):
 
 
 class SharedCli(unittest.TestCase):
-    """A pasta `<base>/<nome>/shared`: criada no install, garantida no start e no `shared`."""
+    """A pasta `<base>/<name>/shared`: criada no install, garantida no start e no `shared`."""
 
     NAME = "arch"
 

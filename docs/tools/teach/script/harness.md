@@ -230,6 +230,6 @@ O `check` confere o formato do roteiro (acima). O `open` gera o PDF (chromium) e
 
 ## Roteiro e artigo são opcionais
 
-Uma lesson nasce com `redemoinho teach new "<título>"` e só precisa do `lesson.json`; a descrição nasce vazia e é opcional (a CLI não gera texto).
+Uma lesson nasce com `redemoinho teach new "<title>"` e só precisa do `lesson.json`; a descrição nasce vazia e é opcional (a CLI não gera texto).
 As regras deste documento (formato do roteiro, 2 páginas) valem **quando existe um `script.md`**;
 um vídeo livre não é obrigado a ter roteiro nem artigo.

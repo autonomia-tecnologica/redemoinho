@@ -1,4 +1,4 @@
-"""`redemoinho triagem "<pedido>"`: the owner of the effect "a request with no path yet" (har-209).
+"""`redemoinho triage "<request>"`: the owner of the effect "a request with no path yet" (har-209).
 
 The lookup is deterministic: it tokenizes the request and counts how many distinct words each known
 thing shares with it (commands, extension commands, decisions, open backlog items, extras). The

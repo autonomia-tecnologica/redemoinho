@@ -15,21 +15,21 @@
         "nas": {
           "--check": "só mostra o que mudaria (--check --diff do Ansible), sem escrever",
           "--tags <tags>": "roda só as tags do playbook",
-          "--login-user <usuário>": "primeira rodada da migração: conecta como <usuário> (vence o inventário)",
+          "--login-user <user>": "primeira rodada da migração: conecta como <user> (vence o inventário)",
           "-K, --ask-become-pass": "pede a senha de administrador no terminal (padrão)",
           "--no-ask-become-pass": "só para máquina com elevação sem senha"
         },
         "vps": {
           "--check": "só mostra o que mudaria (--check --diff do Ansible), sem escrever",
           "--tags <tags>": "roda só as tags do playbook",
-          "--login-user <usuário>": "primeira rodada da migração: conecta como <usuário> (vence o inventário)",
+          "--login-user <user>": "primeira rodada da migração: conecta como <user> (vence o inventário)",
           "-K, --ask-become-pass": "pede a senha de administrador no terminal (padrão)",
           "--no-ask-become-pass": "só para máquina com elevação sem senha"
         },
         "desktop": {
           "--check": "só mostra o que mudaria (--check --diff do Ansible), sem escrever",
           "--tags <tags>": "roda só as tags do playbook",
-          "--login-user <usuário>": "primeira rodada da migração: conecta como <usuário> (vence o inventário)",
+          "--login-user <user>": "primeira rodada da migração: conecta como <user> (vence o inventário)",
           "-K, --ask-become-pass": "pede a senha de administrador no terminal (padrão)",
           "--no-ask-become-pass": "só para máquina com elevação sem senha"
         }

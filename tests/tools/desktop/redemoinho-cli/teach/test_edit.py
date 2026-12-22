@@ -1,4 +1,4 @@
-"""`redemoinho teach editar`: whisper e projeto do Kdenlive no mesmo pedido."""
+"""`redemoinho teach edit`: whisper e projeto do Kdenlive no mesmo pedido."""
 import json
 import sys
 from pathlib import Path
@@ -54,8 +54,8 @@ def test_editar_transcreve_primeiro_e_corta_com_as_palavras(tmp_path, monkeypatc
     ran = []
     monkeypatch.setattr(command.subprocess, "run", lambda cmd, *a, **k: ran.append(cmd) or type("R", (), {"returncode": 0})())
     ctx = _Ctx()
-    args = command.build_parser().parse_args(["editar", "Aula"])
-    assert command.cmd_editar(ctx, args) == 0
+    args = command.build_parser().parse_args(["edit", "Aula"])
+    assert command.cmd_edit(ctx, args) == 0
     assert len(ran) == 2
     whisper, project = ran
     assert project[project.index("--project") - 1].endswith("aula-previa.kdenlive")
@@ -70,8 +70,8 @@ def test_editar_nao_corta_se_o_whisper_falhar(tmp_path, monkeypatch):
     _setup(tmp_path, monkeypatch)
     ran = []
     monkeypatch.setattr(command.subprocess, "run", lambda cmd, *a, **k: ran.append(cmd) or type("R", (), {"returncode": 3})())
-    args = command.build_parser().parse_args(["editar", "Aula"])
-    assert command.cmd_editar(_Ctx(), args) == 3
+    args = command.build_parser().parse_args(["edit", "Aula"])
+    assert command.cmd_edit(_Ctx(), args) == 3
     assert len(ran) == 1
 
 
@@ -80,8 +80,8 @@ def test_editar_project_only_espera_o_whisper_antes_do_corte(tmp_path, monkeypat
     ran = []
     monkeypatch.setattr(command.subprocess, "Popen", lambda *a, **k: (_ for _ in ()).throw(AssertionError("Popen")))
     monkeypatch.setattr(command.subprocess, "run", lambda cmd, *a, **k: ran.append(cmd) or type("R", (), {"returncode": 0})())
-    args = command.build_parser().parse_args(["editar", "Aula", "--project-only"])
-    assert command.cmd_editar(_Ctx(), args) == 0
+    args = command.build_parser().parse_args(["edit", "Aula", "--project-only"])
+    assert command.cmd_edit(_Ctx(), args) == 0
     assert len(ran) == 2
     assert "transcribe" in " ".join(ran[0]) and "--project" in ran[1]
     assert ran[0] is not ran[1]
@@ -94,17 +94,17 @@ def test_editar_project_only_reaproveita_palavras_existentes(tmp_path, monkeypat
     words.write_text("[]")
     ran = []
     monkeypatch.setattr(command.subprocess, "run", lambda cmd, *a, **k: ran.append(cmd) or type("R", (), {"returncode": 0})())
-    args = command.build_parser().parse_args(["editar", "Aula", "--project-only"])
-    assert command.cmd_editar(_Ctx(), args) == 0
+    args = command.build_parser().parse_args(["edit", "Aula", "--project-only"])
+    assert command.cmd_edit(_Ctx(), args) == 0
     assert len(ran) == 1 and "--project" in ran[0]
 
 
-def test_manifesto_lista_editar():
+def test_manifest_lists_edit():
     manifest = json.loads((ROOT / "redemoinho-extension.json").read_text(encoding="utf-8"))
     teach = manifest["commands"]["teach"]
-    assert "editar" in teach["subcommands"]
-    assert "<aula>" in teach["args"]["editar"]
-    assert "--project-only" in teach["args"]["editar"]
+    assert "edit" in teach["subcommands"]
+    assert "<lesson>" in teach["args"]["edit"]
+    assert "--project-only" in teach["args"]["edit"]
 
 
 def test_drop_ranges_tira_a_repeticao_e_divide_o_trecho():
@@ -120,8 +120,8 @@ def test_editar_passa_cortes_json_da_aula(tmp_path, monkeypatch):
     (tmp_path / "scripts" / "aula" / "cortes.json").write_text("[[1, 2]]")
     ran = []
     monkeypatch.setattr(command.subprocess, "run", lambda cmd, *a, **k: ran.append(cmd) or type("R", (), {"returncode": 0})())
-    args = command.build_parser().parse_args(["editar", "Aula"])
-    assert command.cmd_editar(_Ctx(), args) == 0
+    args = command.build_parser().parse_args(["edit", "Aula"])
+    assert command.cmd_edit(_Ctx(), args) == 0
     assert ran[1][ran[1].index("--cuts") + 1] == str(tmp_path / "scripts" / "aula" / "cortes.json")
 
 

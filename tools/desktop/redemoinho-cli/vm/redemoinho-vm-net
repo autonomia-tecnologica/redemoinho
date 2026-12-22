@@ -56,7 +56,7 @@ check_file() {
 }
 
 # Pasta shared: diretório absoluto, sem '..', sem link, do usuário que chamou. O lançador monta
-# o caminho como <base>/<nome>/shared; o helper só confere o que recebeu.
+# o caminho como <base>/<name>/shared; o helper só confere o que recebeu.
 check_dir() {
   local d="$1" what="$2" owner
   [[ "$d" == /* && "$d" != *..* && -d "$d" && ! -L "$d" ]] \

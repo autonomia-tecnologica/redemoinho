@@ -104,7 +104,7 @@ def _match(pattern: re.Pattern[str], value: object, what: str) -> str:
 
 
 def parse_pins(text: str) -> dict[str, Image]:
-    """`<id> <arquivo> <url> sha256:<hash>` per line; comments and blank lines are skipped."""
+    """`<id> <file> <url> sha256:<hash>` per line; comments and blank lines are skipped."""
     images: dict[str, Image] = {}
     for number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()

@@ -260,7 +260,7 @@ def run(ctx, host, check, tags, login_user=None, ask_become=True):
     if tags:
         argv += ["--tags", tags]
     # A primeira rodada da migração de login ainda roda na conta antiga; a flag vence o inventário
-    # sem editar valor pessoal e sem passo manual (`-e ansible_user=<antiga>`).
+    # sem editar valor pessoal e sem passo manual (`-e ansible_user=<old>`).
     if login_user:
         argv += ["-e", f"ansible_user={login_user}"]
     env = dict(os.environ)

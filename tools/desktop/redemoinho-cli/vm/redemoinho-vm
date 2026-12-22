@@ -6,27 +6,27 @@
 #                                                   termo, mostra releases, edições e archs
 #   redemoinho vm fetch <os> [release] [edition]    baixa a imagem (sha256) e imprime o caminho do ISO
 #   redemoinho vm deps                               instala/atualiza o quickget fixado (sem root)
-#   redemoinho vm live <arquivo.iso|os> [release] [edition] [--ram R] [--cpus N] [--headless]
+#   redemoinho vm live <file.iso|os> [release] [edition] [--ram R] [--cpus N] [--headless]
 #                                                   ISO ou sistema do catálogo, sem disco (nada persiste)
-#   redemoinho vm install <nome> [--iso F | --from OS] [--release R] [--edition E]
+#   redemoinho vm install <name> [--iso F | --from OS] [--release R] [--edition E]
 #                --disk-size NG [--mount M]... [--ram R] [--cpus N] [--headless]
-#                                                   cria <base>/<nome>/ com disk.qcow2, vm.json e
+#                                                   cria <base>/<name>/ com disk.qcow2, vm.json e
 #                                                   shared/; dá boot pela ISO (se houver) com o disco
-#   redemoinho vm start <nome> [--ephemeral] [--mount M]... [--headless]
+#   redemoinho vm start <name> [--ephemeral] [--mount M]... [--headless]
 #                                                   boot pelo disco da VM, sem ISO; RAM e CPU do
 #                                                   vm.json; --ephemeral descarta as mudanças
-#   redemoinho vm snapshot <nome> list|create T|restore T|delete T
+#   redemoinho vm snapshot <name> list|create T|restore T|delete T
 #                                                   snapshots internos do qcow2 (VM desligada)
-#   redemoinho vm shared [<nome>]                          imprime a pasta shared da VM no host
-#   redemoinho vm mounts [<nome>]                          imprime as pastas extras da VM (host -> /mnt/tag)
-#   redemoinho vm mounts <nome> rm <tag>                   tira a pasta extra do vm.json (sem subir a VM)
-#   redemoinho vm view [<nome>]                            reabre a janela da VM que está no ar
-#   redemoinho vm screenshot <arquivo.png>                 captura a tela do guest pelo QMP (screendump)
+#   redemoinho vm shared [<name>]                          imprime a pasta shared da VM no host
+#   redemoinho vm mounts [<name>]                          imprime as pastas extras da VM (host -> /mnt/tag)
+#   redemoinho vm mounts <name> rm <tag>                   tira a pasta extra do vm.json (sem subir a VM)
+#   redemoinho vm view [<name>]                            reabre a janela da VM que está no ar
+#   redemoinho vm screenshot <file.png>                 captura a tela do guest pelo QMP (screendump)
 #   redemoinho vm click X Y [--button B] [--output WxH]    clique do ponteiro absoluto pelo QMP (usb-tablet)
 #   redemoinho vm move X Y [--output WxH]                  move o ponteiro, sem clicar
-#   redemoinho vm key <nome>                               tecla ou combo (ctrl+c, super+return, f5) pelo QMP
+#   redemoinho vm key <name>                               tecla ou combo (ctrl+c, super+return, f5) pelo QMP
 #   redemoinho vm type [--layout us|br] "texto" | --stdin   texto ASCII imprimível pelo QMP
-#   redemoinho vm stop [--force] [<nome>]                  desliga limpo (ACPI); --force manda quit (corta a VM)
+#   redemoinho vm stop [--force] [<name>]                  desliga limpo (ACPI); --force manda quit (corta a VM)
 #   redemoinho vm status                                   mostra a VM no ar, se houver
 #   redemoinho vm list                                     mostra as VMs da pasta base, com RAM e CPUs
 #   redemoinho vm path [<dir>]                             mostra ou grava a pasta base das VMs
@@ -40,8 +40,8 @@
 #   teclas mortas do br (`^`, `` ` `` e `~`) fecham com espaço.
 #   `type --stdin` (ou `type -`) lê o texto da entrada padrão, para senha nunca aparecer em argv.
 #
-# Cada VM tem uma pasta `shared/` em <base>/<nome>/ (QEMU 9p, tag hostshare), criada pelo `install`
-# e garantida pelo `start`; `redemoinho vm shared <nome>` imprime o caminho. `--mount HOST[:TAG[:ro]]`
+# Cada VM tem uma pasta `shared/` em <base>/<name>/ (QEMU 9p, tag hostshare), criada pelo `install`
+# e garantida pelo `start`; `redemoinho vm shared <name>` imprime o caminho. `--mount HOST[:TAG[:ro]]`
 # acrescenta uma pasta extra do host como outra tag 9p (o guest a monta em /mnt/<tag> pelo unit
 # `redemoinho-vm-mounts`, instalado uma vez; sem TAG, o nome da pasta vira a tag).
 #
@@ -79,23 +79,23 @@ usage() {
 uso: redemoinho vm catalog [termo]
      redemoinho vm fetch <os> [release] [edition]
      redemoinho vm deps
-     redemoinho vm live <arquivo.iso|os> [release] [edition] [--ram <N>G] [--cpus <N>] [--headless]
-     redemoinho vm install <nome> [--iso <arquivo> | --from <os>] [--release R] [--edition E]
+     redemoinho vm live <file.iso|os> [release] [edition] [--ram <N>G] [--cpus <N>] [--headless]
+     redemoinho vm install <name> [--iso <file> | --from <os>] [--release R] [--edition E]
                   --disk-size <N>G [--mount HOST[:TAG][:ro]]... [--ram <N>G] [--cpus <N>] [--headless]
-     redemoinho vm start <nome> [--ephemeral] [--mount HOST[:TAG][:ro]]... [--headless]
-     redemoinho vm snapshot <nome> list | create <tag> | restore <tag> | delete <tag>
-     redemoinho vm shared [<nome>]
-     redemoinho vm mounts [<nome>]
-     redemoinho vm mounts <nome> rm <tag>
-     redemoinho vm view [<nome>]
-     redemoinho vm screenshot <arquivo.png>
+     redemoinho vm start <name> [--ephemeral] [--mount HOST[:TAG][:ro]]... [--headless]
+     redemoinho vm snapshot <name> list | create <tag> | restore <tag> | delete <tag>
+     redemoinho vm shared [<name>]
+     redemoinho vm mounts [<name>]
+     redemoinho vm mounts <name> rm <tag>
+     redemoinho vm view [<name>]
+     redemoinho vm screenshot <file.png>
      redemoinho vm click X Y [--button left|right|middle] [--output WxH]
      redemoinho vm move X Y [--output WxH]
-     redemoinho vm key <nome>          (ex.: enter, tab, esc, f5, ctrl+c, super+return)
+     redemoinho vm key <name>          (ex.: enter, tab, esc, f5, ctrl+c, super+return)
      redemoinho vm type [--layout us|br] "texto"   (ASCII imprimível, sem acento; padrão us)
      redemoinho vm type [--layout us|br] --stdin | -
                                 (lê o texto da entrada padrão; senha nunca em argv)
-     redemoinho vm stop [--force] [<nome>]
+     redemoinho vm stop [--force] [<name>]
      redemoinho vm status
      redemoinho vm list
      redemoinho vm path [<dir>]
@@ -108,11 +108,11 @@ uso: redemoinho vm catalog [termo]
      snapshot: qemu-img no qcow2 da VM desligada (create/list/restore/delete).
      X e Y são pixel do output do guest (padrão 1920x1080; `--output WxH`).
      --layout us|br em `type`: tabela do guest (us, padrão; br é ABNT2, tecla morta fecha com espaço).
-     shared: pasta 9p de cada VM, em <base>/<nome>/shared (host); `redemoinho vm shared` mostra a do ar.
+     shared: pasta 9p de cada VM, em <base>/<name>/shared (host); `redemoinho vm shared` mostra a do ar.
      --mount: pasta extra do host (tag 9p própria; o guest monta em /mnt/<tag> pelo unit
               `redemoinho-vm-mounts`, instalado uma vez). `:ro` monta somente leitura; sem TAG, o nome
               da pasta vira a tag. `start` acrescenta e grava no vm.json; `mounts` lista e
-              `mounts <nome> rm <tag>` remove.
+              `mounts <name> rm <tag>` remove.
 USO
   exit 1
 }
@@ -143,7 +143,7 @@ alive() { [[ -d "/proc/$1" ]]; }
 
 # Estado da VM no ar, em $runtime: vm.name (nome) e helper.pid (pid do `setsid pkexec` que sobe o
 # redemoinho-vm-net). O pkexec faz exec do script, então o processo vivo tem comm=bash e cmdline
-# "bash <caminho>/redemoinho-vm-net up ...": por isso o helper é reconhecido pelo cmdline (legível mesmo
+# "bash <path>/redemoinho-vm-net up ...": por isso o helper é reconhecido pelo cmdline (legível mesmo
 # sendo processo root), não pelo comm. onair preenche ONAIR_NAME e ONAIR_PID e devolve 0 se há VM;
 # se o pid morreu, limpa o estado que sobrou.
 ONAIR_NAME=""
@@ -272,7 +272,7 @@ run_vm() {
   # 4) Janela destacada; o terminal volta agora. Headless: nada abre no desktop do host.
   if (( headless )); then
     echo "$prog: VM '$name' no ar, headless (sem janela). Pode fechar o terminal." >&2
-    echo "$prog: tela: redemoinho vm screenshot <arquivo.png>; desligar: redemoinho vm stop; situação: redemoinho vm status" >&2
+    echo "$prog: tela: redemoinho vm screenshot <file.png>; desligar: redemoinho vm stop; situação: redemoinho vm status" >&2
     return 0
   fi
   open_viewer "$sock" "$helper_pid" "$log"
@@ -287,7 +287,7 @@ resolve_iso() {
 }
 
 # quickget é só catálogo, download e checksum: MIT, release fixada em deps/pins/quickget.txt, extraída
-# sem root para $toolbase/quickemu-<versão>/. O motor (QEMU+netns, QMP, shared) continua nosso.
+# sem root para $toolbase/quickemu-<version>/. O motor (QEMU+netns, QMP, shared) continua nosso.
 ensure_quickget() {
   [[ -n "$quickget" ]] && { [[ -x "$quickget" ]] || die "quickget não executável: $quickget"; return 0; }
   local line pkg ver url hash dir tmp got name
@@ -504,7 +504,7 @@ cmd_live() {
     esac
   done
   [[ ${#pos[@]} -ge 1 && ${#pos[@]} -le 3 ]] \
-    || die "uso: redemoinho vm live <arquivo.iso|os> [release] [edition] [--ram <N>G] [--cpus <N>] [--headless]"
+    || die "uso: redemoinho vm live <file.iso|os> [release] [edition] [--ram <N>G] [--cpus <N>] [--headless]"
   refuse_on_air
   hwtxt="$(hw_of "$ram" "$cpus")" || die "--ram ou --cpus inválido (RAM de 1G a 32G, CPUs de 1 a 16)"
   mapfile -t hwv <<< "$hwtxt"
@@ -606,17 +606,17 @@ cmd_start() {
         [[ $# -ge 2 ]] || die "falta valor para --mount"
         mounts+=("$2"); shift 2 ;;
       -*) die "opção desconhecida: $1" ;;
-      *) [[ -z "$name" ]] || die "uso: redemoinho vm start <nome> [--ephemeral] [--mount HOST[:TAG][:ro]]... [--headless]"
+      *) [[ -z "$name" ]] || die "uso: redemoinho vm start <name> [--ephemeral] [--mount HOST[:TAG][:ro]]... [--headless]"
          check_name "$1"; name="$1"; shift ;;
     esac
   done
-  [[ -n "$name" ]] || die "uso: redemoinho vm start <nome> [--ephemeral] [--mount HOST[:TAG][:ro]]... [--headless]"
+  [[ -n "$name" ]] || die "uso: redemoinho vm start <name> [--ephemeral] [--mount HOST[:TAG][:ro]]... [--headless]"
   need python3
   refuse_on_air
   base="$(base_path)"
   cfg="$base/$name/vm.json"
   if [[ ! -f "$cfg" ]]; then
-    die "VM '$name' não existe em $base. Para rodar sem disco: 'redemoinho vm live $name'; para instalar: 'redemoinho vm install <outro-nome> --from $name --disk-size 30G'."
+    die "VM '$name' não existe em $base. Para rodar sem disco: 'redemoinho vm live $name'; para instalar: 'redemoinho vm install <other-name> --from $name --disk-size 30G'."
   fi
   vmtxt="$(python3 -I "$lib" config-vm < "$cfg")" || die "config da VM '$name' inválida: $cfg"
   mapfile -t vmv <<< "$vmtxt"
@@ -651,14 +651,14 @@ cmd_start() {
 # Caminho da pasta shared no host. Sem nome, usa a VM no ar; com nome, exige a VM e cria a
 # pasta se faltar (o install e o start já criam; aqui é conveniência para copiar arquivos).
 cmd_shared() {
-  [[ $# -le 1 ]] || die "uso: redemoinho vm shared [<nome>]"
+  [[ $# -le 1 ]] || die "uso: redemoinho vm shared [<name>]"
   local name="" base
   if [[ $# -eq 1 ]]; then
     check_name "$1"
     name="$1"
   fi
   if [[ -z "$name" ]]; then
-    onair || die "nenhuma VM no ar (redemoinho vm shared <nome>)"
+    onair || die "nenhuma VM no ar (redemoinho vm shared <name>)"
     name="$ONAIR_NAME"
   fi
   base="$(base_path)"
@@ -670,7 +670,7 @@ cmd_shared() {
 }
 
 # Pastas extras da VM (as do vm.json), no host: origem, tag e o ponto em /mnt no guest.
-# `mounts <nome> rm <tag>` tira a pasta do vm.json sem subir a VM.
+# `mounts <name> rm <tag>` tira a pasta do vm.json sem subir a VM.
 cmd_mounts() {
   local name="" base cfg mtext m host rest tag ro remove="" vmtxt vmv=() tmpspec
   local -a kept=() mountargs=()
@@ -678,13 +678,13 @@ cmd_mounts() {
     0) ;;
     1) check_name "$1"; name="$1" ;;
     3)
-      [[ "$2" == rm ]] || die "uso: redemoinho vm mounts [<nome>] | redemoinho vm mounts <nome> rm <tag>"
+      [[ "$2" == rm ]] || die "uso: redemoinho vm mounts [<name>] | redemoinho vm mounts <name> rm <tag>"
       check_name "$1"; name="$1"; remove="$3"
       ;;
-    *) die "uso: redemoinho vm mounts [<nome>] | redemoinho vm mounts <nome> rm <tag>" ;;
+    *) die "uso: redemoinho vm mounts [<name>] | redemoinho vm mounts <name> rm <tag>" ;;
   esac
   if [[ -z "$name" ]]; then
-    onair || die "nenhuma VM no ar (redemoinho vm mounts <nome>)"
+    onair || die "nenhuma VM no ar (redemoinho vm mounts <name>)"
     name="$ONAIR_NAME"
   fi
   base="$(base_path)"
@@ -726,7 +726,7 @@ cmd_mounts() {
 }
 
 cmd_view() {
-  [[ $# -le 1 ]] || die "uso: redemoinho vm view [<nome>]"
+  [[ $# -le 1 ]] || die "uso: redemoinho vm view [<name>]"
   if [[ $# -eq 1 ]]; then check_name "$1"; fi
   onair || die "nenhuma VM no ar (redemoinho vm status)"
   if [[ $# -eq 1 && "$1" != "$ONAIR_NAME" ]]; then die "a VM no ar é '$ONAIR_NAME', não '$1'"; fi
@@ -739,10 +739,10 @@ cmd_view() {
 # Captura a tela do guest pelo QMP (screendump, lista fechada da lib) e grava PNG com ImageMagick.
 # O QEMU só grava PPM, então o destino .png é convertido de um PPM temporário no runtime (0700).
 cmd_screenshot() {
-  [[ $# -eq 1 ]] || die "uso: redemoinho vm screenshot <arquivo.png>"
+  [[ $# -eq 1 ]] || die "uso: redemoinho vm screenshot <file.png>"
   local out="$1" dir tmp
   case "$out" in
-    "~") die "uso: redemoinho vm screenshot <arquivo.png>" ;;
+    "~") die "uso: redemoinho vm screenshot <file.png>" ;;
     "~/"*) out="$HOME/${out#\~/}" ;;
     /*) ;;
     *) die "use caminho absoluto (ou ~/...): $out" ;;
@@ -818,7 +818,7 @@ cmd_pointer() {
 
 # Tecla (ou combo de modificadores + tecla final) pelo QMP; nomes e qcodes são fechados na lib.
 cmd_key() {
-  [[ $# -eq 1 ]] || die "uso: redemoinho vm key <nome> (ex.: enter, tab, esc, f5, ctrl+c, super+return)"
+  [[ $# -eq 1 ]] || die "uso: redemoinho vm key <name> (ex.: enter, tab, esc, f5, ctrl+c, super+return)"
   local name="$1"
   onair || die "nenhuma VM no ar (redemoinho vm status)"
   need python3
@@ -880,7 +880,7 @@ cmd_stop() {
     case "$1" in
       --force) force=1 ;;
       -*) die "opção desconhecida: $1" ;;
-      *) [[ -z "$want" ]] || die "uso: redemoinho vm stop [--force] [<nome>]"
+      *) [[ -z "$want" ]] || die "uso: redemoinho vm stop [--force] [<name>]"
          check_name "$1"; want="$1" ;;
     esac
     shift
@@ -908,13 +908,13 @@ cmd_stop() {
 # estar aberto). `list` mostra as tags; create/restore/delete exigem a tag.
 cmd_snapshot() {
   [[ $# -ge 2 && $# -le 3 ]] \
-    || die "uso: redemoinho vm snapshot <nome> list | create <tag> | restore <tag> | delete <tag>"
+    || die "uso: redemoinho vm snapshot <name> list | create <tag> | restore <tag> | delete <tag>"
   local name="$1" action="$2" tag="${3:-}" base cfg disk vmtxt op
   local -a vmv=()
   check_name "$name"
   case "$action" in
-    list) [[ $# -eq 2 ]] || die "uso: redemoinho vm snapshot <nome> list" ;;
-    create|restore|delete) [[ $# -eq 3 ]] || die "uso: redemoinho vm snapshot <nome> $action <tag>" ;;
+    list) [[ $# -eq 2 ]] || die "uso: redemoinho vm snapshot <name> list" ;;
+    create|restore|delete) [[ $# -eq 3 ]] || die "uso: redemoinho vm snapshot <name> $action <tag>" ;;
     *) die "ação de snapshot desconhecida: $action (list, create, restore ou delete)" ;;
   esac
   base="$(base_path)"
@@ -975,7 +975,7 @@ cmd_list() {
     fi
     printf '%-32s %-16s %-6s %-5s %s\n' "$name" "$state" "$ram" "$cpus" "$disk"
   done
-  (( found )) || echo "$prog: nenhuma VM em $base (redemoinho vm install <nome> ...)" >&2
+  (( found )) || echo "$prog: nenhuma VM em $base (redemoinho vm install <name> ...)" >&2
 }
 
 cmd_path() {

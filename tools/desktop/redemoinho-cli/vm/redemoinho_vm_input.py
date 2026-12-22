@@ -23,7 +23,7 @@ from redemoinho_vm_common import (
 def parse_output(text):
     """`--output WxH` em pixel do guest (ex.: 1920x1080); devolve (largura, altura)."""
     if not isinstance(text, str) or not OUTPUT.match(text):
-        raise LibError(f"--output no formato <largura>x<altura> (ex.: {DEFAULT_OUTPUT}): {text!r}")
+        raise LibError(f"--output no formato <width>x<height> (ex.: {DEFAULT_OUTPUT}): {text!r}")
     width, height = (int(v) for v in text.split("x"))
     if width > OUTPUT_MAX or height > OUTPUT_MAX:
         raise LibError(f"--output grande demais (máximo {OUTPUT_MAX} por lado): {text!r}")

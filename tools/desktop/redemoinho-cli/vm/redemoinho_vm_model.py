@@ -208,7 +208,7 @@ def format_mount(host, tag, ro):
 
 
 def config_json(name, disk, mem=DEFAULT_MEM_MB, cpus=DEFAULT_CPUS, mounts=None):
-    """Conteúdo de <base>/<nome>/vm.json: nome, disco, RAM (MB), CPUs e pastas extras da VM."""
+    """Conteúdo de <base>/<name>/vm.json: nome, disco, RAM (MB), CPUs e pastas extras da VM."""
     check_name(name)
     check_path(disk, "o disco")
     check_mem(mem)
