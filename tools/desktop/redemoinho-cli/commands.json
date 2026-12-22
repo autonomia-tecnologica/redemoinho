@@ -275,5 +275,6 @@
                  "tools/desktop/redemoinho-cli/deploy", "tools/desktop/redemoinho-cli/vars",
                  "tools/desktop/redemoinho-cli/theme", "tools/desktop/redemoinho-cli/crossing",
                  "tools/desktop/redemoinho-cli/atchi",
-                 "tools/desktop/redemoinho-cli/triage"]
+                 "tools/desktop/redemoinho-cli/triage",
+                 "tools/desktop/redemoinho-cli/device"]
 }

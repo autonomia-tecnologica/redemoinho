@@ -1,0 +1,14 @@
+{
+  "device.help": "Inscrição de aparelho no Redemoinho.\n\n  {program} device list      pedidos pendentes\n  {program} device approve   aprova um pedido\n  {program} device deny      nega um pedido\n\nNo aparelho, toque em Inscrever. Aqui, digite o começo do nonce que aparece na tela dele. O endereço da API vem de instance/apps/redemoinho/config.json.",
+  "device.none": "nenhum pedido pendente; no aparelho, toque em Inscrever e gere o pedido",
+  "device.item": "  {device}  (pedido em {created_at})",
+  "device.pending": "Pedidos pendentes:",
+  "device.ask": "Primeiros {size} caracteres do nonce na tela do aparelho: ",
+  "device.no_match": "nenhum pedido começa com esse texto; nada foi alterado. Se o seu pedido não está aqui, gere outro no aparelho",
+  "device.approved": "aprovado: {device} (série {serial}, válido até {until}). O aparelho recebe o certificado sozinho",
+  "device.denied": "negado: {device}",
+  "device.no_url": "não achei api_url em {path}",
+  "device.old_api": "a API não tem a lista de pedidos; atualize o NAS: {program} deploy nas --tags api",
+  "device.error": "erro: {detail}",
+  "device.cancelled": "cancelado; nada foi alterado"
+}

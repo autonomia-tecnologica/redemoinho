@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "device",
+  "api": 2,
+  "commands": {
+    "device": {
+      "description": "Inscrição de aparelho: lista os pedidos, aprova ou nega, sem copiar CSR nem nonce inteiro",
+      "subcommands": {
+        "approve": "aprova um pedido (confere o nonce da tela do aparelho e pede a passphrase da CA)",
+        "list": "lista os pedidos pendentes",
+        "deny": "nega um pedido"
+      },
+      "entry": "redemoinho_device.command:main",
+      "own_help": true
+    }
+  }
+}

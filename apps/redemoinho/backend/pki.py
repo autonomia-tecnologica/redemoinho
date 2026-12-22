@@ -489,6 +489,56 @@ def _error_detail(raw: bytes) -> str:
     return ""
 
 
+# The pending queue carries one CSR per request.
+MAX_REPLY = 1024 * 1024
+
+
+def admin_request(
+    url: str,
+    path: str,
+    admin_cert: Path,
+    admin_key: Path,
+    ca_file: Path,
+    *,
+    body: dict | None = None,
+    timeout: float = 10.0,
+) -> dict:
+    """Call an admin route of the Redemoinho API: GET, or POST when there is a body."""
+    for file in (admin_cert, admin_key, ca_file):
+        if not Path(file).is_file():
+            raise EnrollError(f"arquivo ausente: {file}")
+
+    request = urllib.request.Request(
+        f"{url.rstrip('/')}{path}",
+        data=None if body is None else json.dumps(body).encode("utf-8"),
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="GET" if body is None else "POST",
+    )
+    # O TLS da API é o do Caddy (Let's Encrypt), então a confiança padrão é a do
+    # sistema; `ca_file` só acrescenta a CA local, para o servidor de teste.
+    context = ssl.create_default_context()
+    context.load_verify_locations(cafile=str(ca_file))
+    context.load_cert_chain(str(admin_cert), str(admin_key))
+    try:
+        with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
+            raw = response.read(MAX_REPLY + 1)
+    except urllib.error.HTTPError as exc:
+        detail = _error_detail(exc.read(4096))
+        message = f"API recusou o pedido (HTTP {exc.code})"
+        raise EnrollError(f"{message}: {detail}" if detail else message) from exc
+    except (urllib.error.URLError, ssl.SSLError, OSError) as exc:
+        raise EnrollError(f"não consegui falar com a API em {url}: {exc}") from exc
+    if len(raw) > MAX_REPLY:
+        raise EnrollError("resposta da API grande demais")
+    try:
+        document = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise EnrollError("resposta da API não é JSON") from exc
+    if not isinstance(document, dict):
+        raise EnrollError("resposta da API não é um objeto JSON")
+    return document
+
+
 def approve_enrollment(
     nonce: str,
     certificate_pem: str,
@@ -504,38 +554,10 @@ def approve_enrollment(
         raise EnrollError("nonce inválido (16 a 128 caracteres A-Z a-z 0-9 _ -)")
     if not certificate_pem.startswith("-----BEGIN CERTIFICATE-----"):
         raise EnrollError("certificado emitido não está em PEM")
-    for path in (admin_cert, admin_key, ca_file):
-        if not Path(path).is_file():
-            raise EnrollError(f"arquivo ausente: {path}")
-
-    endpoint = f"{url.rstrip('/')}/api/enroll/{quote(nonce, safe='')}/approve"
-    data = json.dumps({"certificate": certificate_pem}).encode("utf-8")
-    request = urllib.request.Request(
-        endpoint,
-        data=data,
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
-        method="POST",
+    document = admin_request(
+        url, f"/api/enroll/{quote(nonce, safe='')}/approve", admin_cert, admin_key, ca_file,
+        body={"certificate": certificate_pem}, timeout=timeout,
     )
-    # O TLS da API é o do Caddy (Let's Encrypt), então a confiança padrão é a do
-    # sistema; `ca_file` só acrescenta a CA local, para o servidor de teste.
-    context = ssl.create_default_context()
-    context.load_verify_locations(cafile=str(ca_file))
-    context.load_cert_chain(str(admin_cert), str(admin_key))
-    try:
-        with urllib.request.urlopen(request, timeout=timeout, context=context) as response:
-            raw = response.read(64 * 1024 + 1)
-    except urllib.error.HTTPError as exc:
-        detail = _error_detail(exc.read(4096))
-        message = f"API recusou o pedido (HTTP {exc.code})"
-        raise EnrollError(f"{message}: {detail}" if detail else message) from exc
-    except (urllib.error.URLError, ssl.SSLError, OSError) as exc:
-        raise EnrollError(f"não consegui falar com a API em {url}: {exc}") from exc
-    if len(raw) > 64 * 1024:
-        raise EnrollError("resposta da API grande demais")
-    try:
-        document = json.loads(raw.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError) as exc:
-        raise EnrollError("resposta da API não é JSON") from exc
-    if not isinstance(document, dict) or document.get("state") != "approved":
+    if document.get("state") != "approved":
         raise EnrollError("a API não confirmou a aprovação")
     return document

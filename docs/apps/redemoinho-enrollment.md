@@ -59,6 +59,10 @@ concluir o enrollment no aparelho.
 | 7 | app | instala o certificado na entrada `redemoinho-device` do Keystore e passa a assinar as requisições |
 | 8 | app | a aba Início chama `GET /api/status` em mTLS e mostra NAS, serviços e a hora |
 
+No dia a dia a etapa 5 é `redemoinho device approve`: ele busca o CSR na API (`GET /api/enroll`, só
+admin) e pede os primeiros 8 caracteres do nonce que o aparelho mostra. `device list` e `device deny`
+listam e negam. O `admin.py` fica para criar a CA, o admin e revogar.
+
 O `sign` sozinho não entrega o certificado ao aparelho. O aparelho só recebe o PEM pela etapa 5, que
 usa o certificado de admin. O comando de aprovação e os demais estão em
 [`redemoinho-pki`](redemoinho-pki.md).

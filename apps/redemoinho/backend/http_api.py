@@ -18,6 +18,7 @@ certificado de agente só publica heartbeat e não lê nada):
     GET  /api/alerts?limit=N              aparelho
     POST /api/heartbeat                   agente (CN redemoinho-agent-<máquina>, heartbeat.py)
     POST /api/enroll                      sem certificado (nonce de uso único)
+    GET  /api/enroll                      admin (pedidos pendentes)
     GET  /api/enroll/<nonce>              sem certificado (o nonce é a capacidade)
     POST /api/enroll/<nonce>/approve      admin
 
@@ -255,6 +256,8 @@ def make_handler(app: App):
                 self._route_device(self._netmap)
             elif path == "/api/alerts":
                 self._route_device(self._alerts)
+            elif path == "/api/enroll":
+                self._route_admin(self._enroll_pending, path)
             elif path.startswith("/api/enroll/"):
                 self._route_enrollment_get(path)
             else:
@@ -509,6 +512,10 @@ def make_handler(app: App):
                 return
             certificate = row["certificate"] if row["state"] == "approved" else None
             self._send(200, {"state": row["state"], "certificate": certificate})
+
+        def _enroll_pending(self, path: str, device: Device) -> None:
+            app.store.prune_enrollments()
+            self._send(200, {"pending": app.store.pending_enrollments()})
 
         def _enroll_approve(self, path: str, device: Device) -> None:
             nonce = unquote(path[len("/api/enroll/"):-len("/approve")]).strip("/")

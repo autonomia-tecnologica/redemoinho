@@ -272,6 +272,15 @@ class Store:
             )
             return cur.rowcount == 1
 
+    def pending_enrollments(self) -> list[dict]:
+        """Pedidos à espera de decisão, do mais antigo ao mais novo (rota de admin)."""
+        with self._session() as conn:
+            rows = conn.execute(
+                "SELECT nonce, device, csr, created_at FROM enrollments "
+                "WHERE state = 'pending' ORDER BY created_at, nonce"
+            ).fetchall()
+        return [dict(row) for row in rows]
+
     def count_pending(self) -> int:
         """Pedidos ainda pendentes: base do teto global de enrollment."""
         with self._session() as conn:
