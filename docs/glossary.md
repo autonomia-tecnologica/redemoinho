@@ -800,7 +800,6 @@ Proposta de assistente pessoal do Redemoinho, ainda não pronta: um classificado
 serviço externo) escolhe entre ações pré-definidas e o código executa. Hoje é uma linha de comando
 em `tools/desktop/atchi/`.
 
-Aprofundar: [`tools/atchi/atchi.md`](tools/atchi/atchi.md).
 
 ### bitwarden-helper
 

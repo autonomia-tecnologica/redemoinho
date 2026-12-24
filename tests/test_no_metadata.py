@@ -46,8 +46,6 @@ EXCEPTIONS = (
      "exemplo do formato de linha do log da sessão (timestamp ISO que o código gera)"),
     ("services/nas/apps/static/sw.js", 'const VERSION =',
      "versão do cache do service worker: valor funcional, o teste do app confere"),
-    ("tools/desktop/atchi/atchi/core/tables_types.py", "is not a date",
-     "exemplo de data inválida que o validador deve recusar"),
     ("docs/network/isometric.md", '"generated_at": "2026-',
      "exemplo de dado do modelo de rede; não é metadado de autoria"),
     ("docs/network/isometric.md", '"since": "2026-',

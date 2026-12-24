@@ -99,14 +99,10 @@ jobs:
             dir: tests/tools/desktop/redemoinho-cli/web-helper
           - name: tools/desktop/redemoinho-cli/waydroid-helper
             dir: tests/tools/desktop/redemoinho-cli/waydroid-helper
-          - name: tools/desktop/atchi
-            dir: tests/tools/desktop/atchi
           - name: tools/desktop/redemoinho-cli/pii-scan
             dir: tests/tools/desktop/redemoinho-cli/pii-scan
           - name: tools/desktop/bitwarden-helper
             dir: tests/tools/desktop/bitwarden-helper
-          - name: tools/desktop/threat-model
-            dir: tests/tools/desktop/threat-model
     steps:
       - name: Bootstrap Arch
         run: pacman -Syu --needed --noconfirm git make

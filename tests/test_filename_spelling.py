@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PROJECT_WORDS = {
     "acl", "adguard", "ae", "agents", "ansible", "api", "apk", "app", "apps", "arch",
     "autonomia", "bilmond",
-    "atchi", "auth", "authelia", "autologin", "beszel", "bitwarden", "bw", "cad",
+    "auth", "authelia", "autologin", "beszel", "bitwarden", "bw", "cad",
     "caddy", "caddyfile", "cli", "claude", "cliphist", "cmd", "com", "conftest",
     "cups", "cupsd", "crypttab", "deps", "docker", "dockerfile", "docs", "dotfiles", "dunst",
     "gamer", "ghostty", "gitleaksignore", "githooks", "gitignore", "gltf", "gltfloader", "godot",
@@ -27,7 +27,7 @@ PROJECT_WORDS = {
     "stignore", "svg", "syncthing", "systemd", "tui", "uptime", "vaultwarden", "vcs", "vimeo",
     "vps", "waybar", "waydroid", "wayland", "wireguard", "wl", "wofi", "xclip", "xsel", "yazi",
     "android", "editorconfig", "firefox", "github", "ltex", "nvim", "shellcheckrc", "sway",
-    "threatmodel", "zprofile",
+    "zprofile",
 }
 FIXED_ROOT_MARKDOWN = {
     "AGENTS.md", "ARCH.md", "CLAUDE.md", "MANIFESTO.md", "README.md", "SECURITY.md",

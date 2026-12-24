@@ -1,8 +1,0 @@
-# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
-technique: T1485
-domain: enterprise-attack
-entries:
-- id: T1485
-  applicability: applicable
-- id: T1485.001
-  applicability: applicable

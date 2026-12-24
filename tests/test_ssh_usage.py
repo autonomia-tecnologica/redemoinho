@@ -90,7 +90,6 @@ INVENTORY: dict[str, tuple[str, str]] = {
     "tools/desktop/redemoinho-cli/vm/redemoinho_vm_lib.py": ("other", "comentário: pasta em sshfs na VM"),
     "tools/desktop/redemoinho-cli/vm/redemoinho_vm_model.py": ("other", "comentário: pasta em sshfs na VM"),
     "tools/desktop/redemoinho-cli/vm/redemoinho_vm_qemu.py": ("other", "comentário: 9p sobre sshfs"),
-    "tools/desktop/threat-model/state-sources.yaml": ("sshd", "o modelo de ameaça lê a config do sshd"),
 }
 
 # O lab é extensão opcional (worktree próprio): as entradas de SSH dele só valem quando o comando

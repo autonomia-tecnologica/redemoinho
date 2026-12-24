@@ -8,14 +8,12 @@ target-version = "py312"
 line-length = 100
 
 # Pasta gerada, cache, instância privada e projeto aninhado com configuração
-# própria ficam fora. `tools/desktop/atchi` tem `pyproject.toml` e gate de lint dele.
 extend-exclude = [
 	"instance",
 	"media",
 	"games",
 	"dist",
 	"brand/dist",
-	"tools/desktop/atchi",
 ]
 
 [lint]

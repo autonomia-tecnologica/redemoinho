@@ -21,7 +21,7 @@ DASH_EXCEPTIONS = {
     "tools/desktop/redemoinho-cli/vm/guest/install-arch.sh": "dívida de texto",
     "tools/desktop/redemoinho-cli/vm/guest/provision-sway.sh": "dívida de texto",
 }
-OUTSIDE = ("decisions/", "backlog/", "tools/desktop/threat-model/catalog/")
+OUTSIDE = ("decisions/", "backlog/")
 SHELL_EXCEPTIONS = {
     "tests/tools/desktop/redemoinho-cli/deploy/vps/nft_lab.py": "laboratório local, comando fixo",
 }

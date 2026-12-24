@@ -1,8 +1,0 @@
-# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
-technique: T1011
-domain: enterprise-attack
-entries:
-- id: T1011
-  applicability: applicable
-- id: T1011.001
-  applicability: applicable

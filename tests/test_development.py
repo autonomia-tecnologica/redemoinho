@@ -65,7 +65,6 @@ class DevelopmentStandard(unittest.TestCase):
             "pins/circuitpython.txt",
             "pins/lab-images.txt",
             "arch/lab.txt",
-            "pins/mitre-attack.txt",
             "pins/ohmyzsh.txt",
             "pins/quickget.txt",
             "python/cad.txt",

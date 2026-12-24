@@ -55,7 +55,7 @@ class HouseValues(unittest.TestCase):
 
 
     def test_dns_provider_is_caught_outside_the_allowed_folders(self):
-        allowed = "tools/desktop/threat-model/state.yaml"
+        allowed = "tools/desktop/redemoinho-cli/teach/board/anim/vendor/x.js"
         for name in (allowed, "compose.yaml"):
             path = self.tmp_path / name
             path.parent.mkdir(parents=True, exist_ok=True)
