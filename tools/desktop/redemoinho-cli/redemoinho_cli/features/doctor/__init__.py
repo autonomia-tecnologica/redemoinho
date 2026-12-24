@@ -1,1 +1,0 @@
-"""The `redemoinho doctor` command."""

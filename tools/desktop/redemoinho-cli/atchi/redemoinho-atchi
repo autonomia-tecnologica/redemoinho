@@ -1,6 +1,0 @@
-#!/bin/sh
-# `redemoinho atchi`: the app lives in tools/desktop/atchi; prefer its venv, else the module.
-set -eu
-cd "$(dirname "$(readlink -f "$0")")/../../atchi"
-if [ -e .venv/bin/atchi ]; then exec "$PWD/.venv/bin/atchi" "$@"; fi
-exec python3 -m atchi "$@"

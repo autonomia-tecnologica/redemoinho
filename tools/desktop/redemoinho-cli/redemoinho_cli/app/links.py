@@ -1,19 +1,21 @@
 """The `~/.local/bin/redemoinho` link.
 
-One step of `redemoinho harness update`: it points the link at this checkout's dispatcher.
+One step of `redemoinho install`: it points the link at this checkout's dispatcher.
 """
 import os
 from pathlib import Path
 
 from redemoinho_cli.base.i18n import t
-from redemoinho_cli.features.harness import common
+
+ROOT = Path(__file__).resolve().parents[2]   # CLI root
+CLI_DIR = Path(".local", "bin")
 
 
 def step(apply):
     """`~/.local/bin/redemoinho` points at this checkout's dispatcher."""
     print(t("config.section.bin"))
-    link = Path.home() / common.CLI_DIR / "redemoinho"
-    target = common.ROOT / "redemoinho"
+    link = Path.home() / CLI_DIR / "redemoinho"
+    target = ROOT / "redemoinho"
     if link.exists() and not link.is_symlink():
         print(t("config.bin.not_link", path=str(link)))
         return 1, True
