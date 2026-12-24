@@ -12,8 +12,6 @@ python-cryptography
 python-pytest
 # Leitura de YAML (valores da instância, manifestos, inventário do Ansible).
 python-yaml
-# Tela de terminal de `redemoinho backlog`; sem ela, texto simples e os testes da tela pulam.
-python-textual
 # Controle de versão: o repo é o estado da rede; deploy e testes leem o git.
 git
 # Os alvos `make test`, `make lint`, `make check` e afins.

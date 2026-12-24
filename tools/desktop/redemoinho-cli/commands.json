@@ -1,126 +1,13 @@
 {
   "schema": 2,
   "commands": {
-    "harness": {
-      "description": "Política de segurança do agente: instala e atualiza, e gere as regras do ambiente de IA (exceções do sandbox e permissões)",
-      "builtin": true,
-      "subcommands": {
-        "install": "instala a política e os hooks (passo a passo; --dry-run só mostra)",
-        "remove": "desfaz a instalação a partir do manifesto (--dry-run só mostra)",
-        "update": "leva política, config, settings, hooks, autocomplete e o link ~/.local/bin/redemoinho à cópia instalada (--dry-run só mostra)",
-        "config": "mostra a config efetiva",
-        "list": "regras do ambiente de IA: aprovadas e pendentes (--tool filtra), com o que a permissão anula",
-        "propose": "propõe uma regra (fica pendente): <kind> <pattern> --category C --owner O --reason T [--decision ID] [--tool T]",
-        "approve": "aprova uma pendente: só a pessoa, num terminal, digitando o id; grava a fonte e gera as configurações",
-        "reject": "descarta uma proposta pendente (só a pessoa, num terminal)",
-        "pending": "ids das propostas pendentes, um por linha (alimenta o autocomplete)",
-        "render": "gera o trecho de configuração de cada ferramenta (--tool escolhe, --print só mostra)",
-        "explain": "diz o que bloqueia um comando (permissão ou sandbox/credencial) e o comando que a pessoa roda"
-      },
-      "complete": {
-        "approve": "pending",
-        "reject": "pending"
-      }
-    },
     "install": {
       "description": "Instala a CLI (aponta ~/.local/bin/redemoinho para este checkout) e o que cada extensão precisa (--dry-run só mostra)",
       "builtin": true
     },
-    "hooks": {
-      "description": "Registra os hooks do gate nas settings do Claude Code",
-      "builtin": true,
-      "subcommands": {
-        "install": "registra os hooks do gate"
-      }
-    },
     "logo": {
       "description": "Mostra a logo animada; sai com q ou Ctrl+C",
       "builtin": true
-    },
-    "doctor": {
-      "description": "Confere a cópia instalada contra o repositório",
-      "builtin": true
-    },
-    "backlog": {
-      "description": "Tela única de tarefas (backlog/backlog.jsonl) e sessões de cada repo próprio; sem argumento abre a tela (--plain imprime, --check valida, --wait espera, --repo escolhe o repo). A Fila é a aba queue da sessão; o backlog é o banco de tarefas.",
-      "builtin": true,
-      "notes": [
-        "uso: redemoinho backlog [--repo <name>] [--stale-hours H] [--session <slug>] [--force] [subcomando | --plain | --check <file.json> | --wait [<session>] [--timeout SEC]]",
-        "Sem argumento abre a tela: repos, depois tarefas e sessões do repo, depois a sessão. Subcomandos: spaces [--all] (só os repos que merecem olhar; --all, todos), list, check, parallel, show N, dir, handoff, queue [session], add \"Título\" Field=value... [--refine], set N Campo valor, take N, release N, done N, discard <session> | discard --stale.",
-        "Sem --repo vale o repo da pasta atual (ou o redemoinho).",
-        "--wait sai com: 0 tudo fechado, 10 decisão respondida, 20 tarefa falhou, 30 --timeout acabou, 40 sessão descartada pela pessoa, 2 uso errado, 1 arquivo ilegível.",
-        "A Fila é a aba queue da sessão; o backlog é o banco de tarefas."
-      ],
-      "args": {
-        "spaces": {
-          "--all": "todos os repos, não só os que merecem olhar"
-        },
-        "list": {},
-        "check": {},
-        "parallel": {},
-        "show": {
-          "<N>": "id do item"
-        },
-        "dir": {},
-        "add": {
-          "<title>": "título do item",
-          "Field=value": "campos iniciais",
-          "--refine": "cria para refinar"
-        },
-        "set": {
-          "<N>": "id do item",
-          "<field>": "nome do campo",
-          "<value>": "novo valor"
-        },
-        "take": {
-          "<N>": "id do item",
-          "--session <slug>": "sessão que reserva"
-        },
-        "release": {
-          "<N>": "id do item"
-        },
-        "done": {
-          "<N>": "id do item"
-        },
-        "discard": {
-          "[session]": "sessão a descartar",
-          "--stale": "as sessões paradas"
-        },
-        "queue": {
-          "[session]": "sessão (padrão: a sua)"
-        },
-        "handoff": {}
-      },
-      "subcommands": {
-        "spaces": "repos próprios com tarefas, sessões e falhas",
-        "list": "itens abertos por prioridade e pilar",
-        "check": "confere ciclos, dependências e campos",
-        "parallel": "ids que podem rodar em paralelo",
-        "show": "todos os campos de um item",
-        "dir": "onde ficam backlog/backlog.jsonl e a pasta de sessões do repo",
-        "add": "cria um item com o próximo id (trava o arquivo)",
-        "set": "muda um campo de um item (trava o arquivo)",
-        "take": "reserva um item para a sessão (--session ou REDEMOINHO_SESSION)",
-        "release": "libera a reserva",
-        "done": "fecha o item (sai do arquivo)",
-        "discard": "descarta uma sessão, ou as paradas (--stale), com confirmação digitada",
-        "queue": "imprime a Fila da sessão exatamente como a tela lista",
-        "handoff": "passagem de contexto para a próxima ferramenta de IA (texto puro, só dos arquivos do repo)"
-      }
-    },
-    "decisions": {
-      "description": "Revisa as decisões canônicas: aprovar ou reprovar com nota, na mesma tela do backlog",
-      "builtin": true,
-      "subcommands": {
-        "review": "abre a tela de revisão (--plain imprime; --all, --topic e --file filtram)",
-        "context": "imprime o estado vigente para agente, sem as reprovadas (a única leitura da IA)",
-        "check": "valida o estado (sai 1 com erro)",
-        "summary": "imprime o relatório sem a árvore",
-        "report": "imprime o relatório completo",
-        "open": "lista as abertas prontas para decidir",
-        "topic": "mostra os nós decididos de um assunto",
-        "import": "normaliza a extração para decisions/data"
-      }
     },
     "emulation": {
       "description": "Gera e abre a VM vitrine do desktop para Windows/macOS",
@@ -271,10 +158,13 @@
       }
     }
   },
-  "extensions": ["tools/desktop/redemoinho-cli/3d", "tools/desktop/redemoinho-cli/teach",
-                 "tools/desktop/redemoinho-cli/deploy", "tools/desktop/redemoinho-cli/vars",
-                 "tools/desktop/redemoinho-cli/theme", "tools/desktop/redemoinho-cli/crossing",
-                 "tools/desktop/redemoinho-cli/atchi",
-                 "tools/desktop/redemoinho-cli/triage",
-                 "tools/desktop/redemoinho-cli/device"]
+  "extensions": [
+    "tools/desktop/redemoinho-cli/3d",
+    "tools/desktop/redemoinho-cli/teach",
+    "tools/desktop/redemoinho-cli/deploy",
+    "tools/desktop/redemoinho-cli/vars",
+    "tools/desktop/redemoinho-cli/theme",
+    "tools/desktop/redemoinho-cli/crossing",
+    "tools/desktop/redemoinho-cli/device"
+  ]
 }

@@ -60,9 +60,7 @@ SUITES := \
 	tools/desktop/redemoinho-cli/web-helper \
 	tools/desktop/redemoinho-cli/waydroid-helper \
 	tools/desktop/redemoinho-cli/pii-scan \
-	tools/desktop/atchi \
-	tools/desktop/bitwarden-helper \
-	tools/desktop/threat-model
+	tools/desktop/bitwarden-helper
 
 SUITE_root := .
 SUITE_apps/shared := tests/apps/shared
@@ -95,16 +93,14 @@ SUITE_tools/desktop/redemoinho-cli/3d := tests/tools/desktop/redemoinho-cli/3d
 SUITE_tools/desktop/redemoinho-cli/web-helper := tests/tools/desktop/redemoinho-cli/web-helper
 SUITE_tools/desktop/redemoinho-cli/waydroid-helper := tests/tools/desktop/redemoinho-cli/waydroid-helper
 SUITE_tools/desktop/redemoinho-cli/pii-scan := tests/tools/desktop/redemoinho-cli/pii-scan
-SUITE_tools/desktop/atchi := tests/tools/desktop/atchi
 SUITE_tools/desktop/bitwarden-helper := tests/tools/desktop/bitwarden-helper
-SUITE_tools/desktop/threat-model := tests/tools/desktop/threat-model
 
-# A suíte do atchi importa o pacote `atchi`, que mora na pasta-mãe.
-IMPORT_PATH_tools/desktop/atchi := tools/desktop/atchi
 # A suíte geral da CLI mora na raiz do espelho, que também tem as pastas de cada
 # comando. `unittest discover` não desce em pasta que não é pacote, então roda só
 # os testes gerais; as suítes de comando rodam nos próprios alvos.
 RUNNER_tools/desktop/redemoinho-cli := unittest
+# A suíte do ansible sobe um ansible-playbook por teste: roda um processo por núcleo.
+RUNNER_ansible := parallel
 # A raiz também não usa pytest: os testes pytest moram nas suítes espelhadas, que
 # rodam nos próprios alvos. Sem isto, a detecção recursiva escolhe pytest e a
 # descoberta colide entre arquivos de mesmo nome em pastas diferentes.
@@ -114,8 +110,7 @@ TEST_TARGETS := $(addprefix test-,$(SUITES))
 
 .DEFAULT_GOAL := help
 .PHONY: help test check lint deps deps-ansible secrets pii pii-gate hooks apks $(TEST_TARGETS) \
-	brand theme icons wallpaper ui services identity test-brand brand-test brand-check \
-	test-threat-model threat-model-fetch threat-model-catalog
+	brand theme icons wallpaper ui services identity test-brand brand-test brand-check
 
 # Roda uma suíte. Pasta sem `tests` é ignorada, para o checkout que não trouxe
 # uma suíte opcional não falhar por ausência. Quando o valor da suíte já é a
@@ -130,6 +125,7 @@ case "$$target" in \
 	*) dir='$(ROOT)'"$$target"; tests=tests ;; \
 esac; \
 if [ ! -d "$$dir/$$tests" ]; then echo "skip $$suite/$$tests (suíte ausente)"; \
+elif [ "$$runner" = parallel ]; then echo "== $$suite (pytest em paralelo)"; ( cd "$$dir" && $(PYTHON) '$(ROOT)tests/parallel.py' "$$tests" ); \
 elif [ "$$runner" = pytest ] || { [ "$$runner" != unittest ] && grep -rqE '^[[:space:]]*(from[[:space:]]+pytest|import[[:space:]]+pytest)' --include='*.py' "$$dir/$$tests"; }; then \
 	echo "== $$suite (pytest)"; ( cd "$$dir" && $(PYTHON) -m pytest -q "$$tests" ); \
 else echo "== $$suite"; ( cd "$$dir" && $(PYTHON) -m unittest discover -s "$$tests" -p '$(PATTERN)' ); fi
@@ -145,10 +141,6 @@ help:
 	@echo "  theme icons wallpaper ui services identity"
 	@echo "                             geram cada superfície a partir de brand/"
 	@echo "  brand-test brand-check   testes e conferência da marca"
-	@echo "  test-threat-model        atalho de test-tools/desktop/threat-model"
-	@echo "  threat-model-fetch       baixa o STIX do ATT&CK fixado em deps/pins/mitre-attack.txt"
-	@echo "                             para frameworks/mitre-attack/<versão>/ (idempotente)"
-	@echo "  threat-model-catalog     gera tools/desktop/threat-model/catalog/ a partir do STIX baixado"
 	@echo "  deps-ansible             instala as coleções do Galaxy em ansible/requirements.yml"
 	@echo "  deps                     instala $(DEPS_FILE) com pacman se já for root;"
 	@echo "                             fora disso, imprime o comando para a pessoa"
@@ -207,16 +199,6 @@ brand-test:
 brand-check:
 	@$(MAKE) --no-print-directory -C "$(ROOT)$(BRAND_GENERATOR)" check
 
-# Modelo de ameaça (docs/tools/threat-model.md). O fetch é o único alvo com rede: baixa só as
-# URLs fixadas em deps/pins/mitre-attack.txt, confere o sha256 e não baixa de novo o que já confere.
-test-threat-model: test-tools/desktop/threat-model
-
-threat-model-fetch:
-	@$(PYTHON) "$(ROOT)tools/desktop/threat-model/cli.py" fetch
-
-threat-model-catalog:
-	@$(PYTHON) "$(ROOT)tools/desktop/threat-model/cli.py" import
-
 apks:
 	@set -eu; \
 	for f in "$(ANDROID_SDK)"; do \
@@ -258,7 +240,7 @@ lint:
 	@status=0; \
 	if command -v ruff >/dev/null 2>&1; then \
 		echo "== ruff"; \
-		git ls-files -z -co --exclude-standard '*.py' '*.pyi' ':!tools/desktop/atchi/*' \
+		git ls-files -z -co --exclude-standard '*.py' '*.pyi' \
 			| xargs -0 -r ruff check || status=1; \
 	else \
 		echo "skip ruff (ausente; ver deps/arch/dev.txt)"; \

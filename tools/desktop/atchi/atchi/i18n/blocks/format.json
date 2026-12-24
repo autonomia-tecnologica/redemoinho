@@ -1,6 +1,0 @@
-{
-  "pt_BR": {
-    "day": "{day}/{month}/{year}",
-    "instant": "{day}/{month}/{year} {hour}:{minute}"
-  }
-}

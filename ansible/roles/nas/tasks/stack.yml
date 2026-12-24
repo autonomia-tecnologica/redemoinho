@@ -220,6 +220,7 @@
   check_mode: false
   # Em --check o .env ainda pode nao existir: a leitura falha em silencio e o apply (up -d) falha alto.
   failed_when: false
+  when: ansible_check_mode
 
 - name: "{{ s.name }}: servicos rodando"
   ansible.builtin.command:
@@ -228,10 +229,12 @@
   changed_when: false
   check_mode: false
   failed_when: false
+  when: ansible_check_mode
 
 - name: "{{ s.name }}: fora do ar"
   ansible.builtin.set_fact:
     nas_stack_down: "{{ nas_stack_declared.stdout_lines | difference(nas_stack_running.stdout_lines) }}"
+  when: ansible_check_mode
 
 # Trava antes do `up -d`: variavel sem valor vira string vazia e o Docker monta a pasta do compose
 # onde deveriam estar os dados (ja derrubou um servico de midia). Montagem `:ro` da arvore publicada e legitima.

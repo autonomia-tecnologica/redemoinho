@@ -1,5 +1,5 @@
 #!/bin/sh
-# F01 (docs/harness/enforced.yaml): pii-scan antes do push, só nas linhas dos commits empurrados.
+# pii-scan antes do push, só nas linhas dos commits empurrados.
 # O pre-commit fica só com o gitleaks (rápido); a árvore inteira continua na CI e no `make pii`.
 # Falha fechada: achado bloqueante, scan que falha ou python3 ausente bloqueiam o push.
 # `--no-verify` pula este hook; a CI cobre o caso.

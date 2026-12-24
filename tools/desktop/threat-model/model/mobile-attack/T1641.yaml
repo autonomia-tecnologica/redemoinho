@@ -1,8 +1,0 @@
-# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
-technique: T1641
-domain: mobile-attack
-entries:
-- id: T1641
-  applicability: applicable
-- id: T1641.001
-  applicability: applicable

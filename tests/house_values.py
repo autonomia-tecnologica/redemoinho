@@ -27,12 +27,9 @@ MIN_PEOPLE_LENGTH = 4
 NOT_IDENTIFYING = {"TZ", "PRINTER_DRV_MODEL", "CADDY_CONFIG"}
 
 # Valor que também é palavra pública: a chave continua conferida em todo o resto (arch-049), menos nas
-# pastas abaixo. `DNS_PROVIDER`: id de fonte do modelo de ameaça (só o dono mexe) e biblioteca de terceiros.
+# pastas abaixo. `DNS_PROVIDER`: biblioteca de terceiros.
 ALLOWED_IN = {
     "DNS_PROVIDER": (
-        "docs/tools/threat-model.md",
-        "tools/desktop/threat-model/",
-        "tests/tools/desktop/threat-model/",
         "tools/desktop/redemoinho-cli/teach/board/anim/vendor/",
     ),
 }
