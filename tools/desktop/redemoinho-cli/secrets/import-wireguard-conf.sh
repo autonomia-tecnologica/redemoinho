@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Lê um .conf de WireGuard baixado de um provedor (ex.: Surfshark) e grava no cofre
-# (instance/dotfiles/secrets.enc.yaml, sops+age) <prefixo>_wireguard_private_key e <prefixo>_wireguard_addresses.
+# (instance/dotfiles/secrets.enc.yaml, sops+age) <prefix>_wireguard_private_key e <prefix>_wireguard_addresses.
 # Nada é impresso: a chave privada não vai para a tela, argv nem para a sessão da LLM.
 # Não sobrescreve chave que já exista no cofre. NÃO apaga o .conf: ele tem a privada em claro, apague
-# depois (shred -u <arquivo>).
+# depois (shred -u <file>).
 #
-# Uso: import-wireguard-conf.sh <arquivo.conf> <prefixo>   ex.: ~/Downloads/br-sao.conf surfshark
+# Uso: import-wireguard-conf.sh <file.conf> <prefix>   ex.: ~/Downloads/br-sao.conf surfshark
 set -euo pipefail
 SECRETS="${SECRETS:-$HOME/Repos/redemoinho/instance/dotfiles/secrets.enc.yaml}"
 SOPSCFG="$(dirname "$SECRETS")/.sops.yaml"
-[ $# -eq 2 ] || { echo "uso: $0 <arquivo.conf> <prefixo>" >&2; exit 2; }
+[ $# -eq 2 ] || { echo "uso: $0 <file.conf> <prefix>" >&2; exit 2; }
 
 CONF="$1" PREFIX="$2" SECRETS="$SECRETS" SOPSCFG="$SOPSCFG" python3 -I - <<'PY'
 import configparser, os, subprocess, sys, tempfile, yaml

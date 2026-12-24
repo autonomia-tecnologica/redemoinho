@@ -247,7 +247,8 @@ def unclear(spec, answered=()):
         name = item.get("key") or item["name"]
         if name in answered:
             continue
-        problems += [f"{name}: missing `{part}`" for part in ("done", "see", "consequence") if not item[part]]
+        needed = ("done",) if item.get("kind") == "review" else ("done", "consequence")
+        problems += [f"{name}: missing `{part}`" for part in needed if not item[part]]
         for part, limit in LIMITS.items():
             measure(f"{name}.{part}", item.get(part) or "", limit)
         for option in item.get("options") or []:

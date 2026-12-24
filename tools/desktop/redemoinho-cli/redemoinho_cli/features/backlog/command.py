@@ -4,10 +4,10 @@ With no argument on a terminal it opens the screen (`tui/app.py`, Textual, loade
 pipe it prints the same as `--plain`.
 
     [--repo NOME] [--stale-hours H]   space and idle limit; without --repo, the repo of the current folder
-    --plain | --check <arquivo> | --wait [<sessão>] [--timeout SEG]
+    --plain | --check <file> | --wait [<session>] [--timeout SEC]
     spaces [--all] | list | check | parallel | show N | dir | handoff
-    add "Título" Campo=valor ... [--refine] | set N Campo valor | take N | release N | done N
-    discard <sessão> | discard --stale     (the person only: needs a terminal and the typed word)
+    add "Título" Field=value ... [--refine] | set N Campo valor | take N | release N | done N
+    discard <session> | discard --stale     (the person only: needs a terminal and the typed word)
 
 The session that writes says who it is with `--session <slug>` or `REDEMOINHO_SESSION`; `--force`
 overrides another session's reservation. Every word the person reads comes from i18n.

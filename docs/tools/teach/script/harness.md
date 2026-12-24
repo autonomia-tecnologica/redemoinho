@@ -9,6 +9,12 @@ O roteiro é um **markdown curto**, impresso como uma folha A4 **bonita, em font
 2 páginas), para a pessoa focar no conteúdo. Ele não mostra o que fazer em cena e não é o artigo:
 é o lembrete do que ele estudou **e de como quer contar**.
 
+O teach é ferramenta, não obrigação: a pessoa pode não querer usar **nada** dele ao vivo e editar
+tudo depois, no Kdenlive. O vídeo pode começar pela gravação (e o roteiro vir depois, de memória) ou
+começar pelo roteiro (quando o preparo pede mais). O nível de preparo muda; o contrato do texto não.
+O `script.md` vale para os dois caminhos: o que for para a edição, e não para a folha, vai em
+`> Lembrar:` ou `> Mídias:` e a sessão decide como usar no pós.
+
 Estrutura (só `x` e `x.x` levam número):
 
 ```text
@@ -29,6 +35,15 @@ Estrutura (só `x` e `x.x` levam número):
 - **Mídias** nunca se misturam aos bullets. São uma caixa `> Mídias:` que diz quais slides existem
   naquele assunto (`anim:exemplo`, `video:arquivo.mp4`, `img:arquivo.png`), só para lembrar. Não diz
   quando mostrar; a pessoa decide na hora.
+- **Fonte da mídia (ABNT).** Toda mídia de terceiro (vídeo, imagem, áudio) leva no rodapé, **fora**
+  da caixa do vídeo, a sua referência em ABNT NBR 6023, além do título curto: autor ou veículo,
+  título, ano, URL e "Acesso em:". Se o arquivo veio de um vídeo, canal ou página, a referência diz
+  de onde foi extraído; "Divulgação" sem autor vira "Divulgação" na falta de autor. A referência
+  é curta e cabe em 2–3 linhas (até ~330 caracteres); o compositor (`compose_media.py --title
+  --source`) coloca no rodapé.
+  **Conferir antes de escrever:** abrir a página/link e ver autor, ano e URL. Fonte não inventada,
+  quando não houver, diz "Divulgação" ou "sem identificação". A mesma referência do rodapé entra na
+  seção "Citado no vídeo" da descrição do YouTube. O acervo guarda a fonte no `INDEX.md` do pool.
 - **Caixas ficam no fim do tópico**, depois dos bullets. A caixa de um bloco inteiro fica logo
   abaixo do `# bloco`.
 - O cabeçalho do PDF (título e duração) vem do `lesson.json`; o roteiro não tem título próprio.
@@ -230,6 +245,6 @@ O `check` confere o formato do roteiro (acima). O `open` gera o PDF (chromium) e
 
 ## Roteiro e artigo são opcionais
 
-Uma lesson nasce com `redemoinho teach new "<título>"` e só precisa do `lesson.json`; a descrição nasce vazia e é opcional (a CLI não gera texto).
+Uma lesson nasce com `redemoinho teach new "<title>"` e só precisa do `lesson.json`; a descrição nasce vazia e é opcional (a CLI não gera texto).
 As regras deste documento (formato do roteiro, 2 páginas) valem **quando existe um `script.md`**;
 um vídeo livre não é obrigado a ter roteiro nem artigo.

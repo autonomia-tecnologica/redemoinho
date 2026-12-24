@@ -505,7 +505,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="avisos (telefone, e-mail, rg, cep, pix, placa) também barram")
     ap.add_argument("--summary", action="store_true",
                     help="mostra só o que barra; avisos ficam na contagem")
-    ap.add_argument("--except", dest="exception", metavar="[COMMIT:]ARQUIVO:LINHA",
+    ap.add_argument("--except", dest="exception", metavar="[COMMIT:]FILE:LINE",
                     help=f"registra um falso positivo em {ALLOW_FILE}")
     ap.add_argument("--category", help="categoria da exceção")
     ap.add_argument("--reason", help="por que é falso positivo")

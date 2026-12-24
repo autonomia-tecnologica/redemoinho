@@ -1,5 +1,6 @@
 """Layout, serial frames and Wayland encoding, without a compositor or a board."""
 
+import itertools
 import os
 import sys
 import tempfile
@@ -68,13 +69,13 @@ class LayoutTest(unittest.TestCase):
         self.assertAlmostEqual(pointer.x, 10.0)
         self.assertAlmostEqual(pointer.y, 5.0)
 
-    def test_relative_mode_moves_the_same_screen_fraction(self):
+    def test_relative_mode_moves_the_same_screen_fraction_away_from_the_edge(self):
         host = {"name": "A", "x": 0, "y": 0, "width": 2000, "height": 1000,
                 "width_mm": 500.0, "height_mm": 250.0}
         layout = geometry.Layout(settings(offset=0, start=0, end=190, mode="relative"), 0.25, host)
         pointer = geometry.Pointer(layout, 0, speed=2.0)
         pointer.move(200, 100, dragging=True)
-        self.assertAlmostEqual(pointer.x, 60.0)
+        self.assertAlmostEqual(pointer.x, 100.0)  # along the edge: physical
         self.assertAlmostEqual(pointer.y, 38.0)
 
     def test_leaving_the_right_corner_returns_to_the_right_side_in_both_modes(self):
@@ -150,6 +151,79 @@ class EdgeTest(unittest.TestCase):
         reader.uint()  # timestamp
         self.assertEqual((reader.uint(), reader.uint(), reader.uint(), reader.uint()),
                          (2888, 1059, 3840, 1080))
+
+
+def real_monitor(name="B", x=1920):
+    """A 27 inch 1080p panel as the compositor reports it."""
+    return {"name": name, "x": x, "y": 0, "width": 1920, "height": 1080,
+            "width_mm": 600, "height_mm": 340}
+
+
+def real_settings(mode="absolute", edge="bottom"):
+    """A 14 inch MacBook panel at the start of a monitor edge."""
+    data = settings(edge, offset=0, start=0,
+                    end=302.4 if edge in ("top", "bottom") else 196.4, mode=mode)
+    data["target"].update(width_mm=302.4, height_mm=196.4)
+    return data
+
+
+class RealSizesTest(unittest.TestCase):
+    """The millimetres typed in settings, checked on real panel sizes from entry to exit."""
+
+    def layout(self, mode="absolute", edge="bottom"):
+        host = real_monitor()
+        pixels, millimetres = config.along(edge, host)
+        return geometry.Layout(real_settings(mode, edge), millimetres / pixels, host)
+
+    def test_strip_has_the_physical_size_of_the_target_on_every_edge(self):
+        for name, size in {"bottom": (968, 1), "top": (968, 1),
+                           "left": (1, 624), "right": (1, 624)}.items():
+            with self.subTest(edge=name):
+                self.assertEqual(self.layout(edge=name).surface()[2:], size)
+
+    def test_both_modes_exit_where_the_hand_took_it(self):
+        cases = ((0, 0), (100, 500), (900, -500), (484, 400), (967, -967))
+        for mode, (entry, moved) in itertools.product(config.MODES, cases):
+            with self.subTest(mode=mode, entry=entry, moved=moved):
+                session = FakeSession()
+                session.globals["zwp_pointer_constraints_v1"] = 7
+                monitors = [real_monitor("A", 0), real_monitor()]
+                session.monitors = lambda: monitors
+                strip = edge.Edge(session)
+                layout = self.layout(mode)
+                crossing = command.Crossing(strip, layout, mock.Mock(), 1.0, 40, lambda key: None)
+                output = types.SimpleNamespace(proxy=99, **real_monitor())
+                strip.show(crossing, output, layout.surface())
+                strip.entry = (float(entry), 0.0)
+                crossing.enter()
+                crossing.motion(0, 40)
+                crossing.motion(0, 200)
+                crossing.motion(moved, 0)
+                crossing.motion(0, -999)
+                self.assertIsNone(crossing.target)
+                warp = [body for object_id, opcode, body in session.wl.sent
+                        if object_id == strip.virtual and opcode == 1][-1]
+                reader = wire.Reader(warp)
+                reader.uint()  # timestamp
+                x, y, width, height = (reader.uint() for _ in range(4))
+                self.assertAlmostEqual(x, 1920 + entry + moved, delta=1)
+                self.assertEqual((y, width, height), (1059, 3840, 1080))
+
+    def test_side_edges_keep_the_place_in_both_modes(self):
+        for mode, name in itertools.product(config.MODES, ("left", "right")):
+            with self.subTest(mode=mode, edge=name):
+                layout = self.layout(mode, name)
+                pointer = geometry.Pointer(layout, 100)
+                pointer.move(0, 300, dragging=True)
+                self.assertAlmostEqual(layout.return_point(pointer)[1], 400)
+
+    def test_relative_mode_crosses_the_target_height_with_the_monitor_height(self):
+        pointer = geometry.Pointer(self.layout("relative"), 0)
+        pointer.move(484, 540, dragging=True)
+        self.assertAlmostEqual(pointer.x, 302.4 / 2, delta=0.2)
+        self.assertAlmostEqual(pointer.y, 196.4 / 2)
+        pointer.move(484, 540, dragging=True)
+        self.assertEqual(pointer.absolute(), (32767, 32767))
 
 
 class ConfigTest(unittest.TestCase):

@@ -109,7 +109,7 @@ class HarnessTest(unittest.TestCase):
         (self.harness / "enforced.yaml").write_text(text, encoding="utf-8")
 
     def env(self):
-        env = dict(os.environ, HOME=str(self.home), AT_HARNESS_DIR=str(self.harness),
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT), HOME=str(self.home), AT_HARNESS_DIR=str(self.harness),
                    AT_HARNESS_STATE=str(self.state), REDEMOINHO_SESSION="sess-a")
         env.pop("WS_PYTHON", None)   # the launcher exports it; a set value changes the rendered hook command
         return env

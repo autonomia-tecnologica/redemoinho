@@ -1,6 +1,7 @@
 {
   "Ctrl-s": "lua:writing.save",
   "F8": "lua:writing.next_warning",
+  "F6": "lua:writing.protect_word",
   "F7": "lua:writing.previous_warning",
   "F9": "command:print"
 }

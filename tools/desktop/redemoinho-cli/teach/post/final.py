@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render final de uma aula com o kit de publicação, sem passo manual (`redemoinho teach final <aula>`).
+"""Render final de uma aula com o kit de publicação, sem passo manual (`redemoinho teach final <lesson>`).
 
 Entradas: o projeto do Kdenlive, a pasta `anim/` da aula e `publicacao.json` (título, descrição, tags,
 capítulos e thumb, escritos antes). Confere tudo antes de começar e para dizendo o que falta. Depois
@@ -106,10 +106,10 @@ def make_thumbs(lesson, video, thumb):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("aula")
+    parser.add_argument("lesson")
     parser.add_argument("--check", action="store_true", help="só confere as entradas")
     args = parser.parse_args()
-    slug = config.resolve_lesson(args.aula)
+    slug = config.resolve_lesson(args.lesson)
     lesson, project, anim, pub, cuts, events = preflight(slug)
     print(f"ok: {len(events)} animações e publicação completa", flush=True)
     if args.check:

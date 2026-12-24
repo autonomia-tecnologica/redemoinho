@@ -1,5 +1,5 @@
 {
-  "usage": "uso: {program} triagem \"<o que a pessoa quer fazer>\"",
+  "usage": "uso: {program} triagem \"<request>\"",
   "request": "Pedido: {request}",
   "none": "nada",
   "source.commands": "Comandos do redemoinho e extensões: {hits}",

@@ -23,8 +23,6 @@ LEGACY = {
         "playbook e units legacy do desktop; outra sessão migra para o ansible público",
     "services/tizenlite-watchdog":
         "ferramenta pessoal da TV; migrar para o público ou para o extras",
-    "services/visualizer":
-        "decisão arch-131: o visualizer saiu para a instância (revisão da pessoa)",
 }
 
 # Under the instance areas, only these names are values. Everything else is definition and belongs

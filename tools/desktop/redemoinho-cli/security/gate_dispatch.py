@@ -117,7 +117,7 @@ def subagent_denial(data, directory):
         return _subagent_message(
             "o prompt não cita item do backlog. Cite `#N` ou `item N` de um item existente com "
             "`Status: ready` e reservado para esta sessão "
-            "(`redemoinho backlog take N --session <sessão>`). Busca e leitura não precisam de item: "
+            "(`redemoinho backlog take N --session <session>`). Busca e leitura não precisam de item: "
             "use `subagent_type` `Explore`, `Plan` ou `web-fetch` (read-only).")
     items = read_backlog_items(backlog)
     session = os.environ.get(SESSION_ENV, "").strip()
@@ -135,7 +135,7 @@ def subagent_denial(data, directory):
         owner = (record.get("session") or "").strip()
         if not owner:
             problems.append(f"item #{item_id} não está reservado; rode "
-                            f"`redemoinho backlog take {item_id} --session <sessão>`")
+                            f"`redemoinho backlog take {item_id} --session <session>`")
             continue
         if session and owner != session:
             problems.append(f"item #{item_id} está reservado para a sessão {owner}, não para {session}; "

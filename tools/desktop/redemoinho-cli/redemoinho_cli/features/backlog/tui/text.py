@@ -190,11 +190,11 @@ def entry_sections(entry, state, failed=()):
     """What the person needs to answer: the question, what was done, how to see it and why it matters. Of an
     entry already answered, only the parts the session wrote."""
     item = entry["item"]
-    see = [t("sessions.see.review")] if entry["kind"] == "review" else []
-    parts = (("done", item.get("done"), ()), ("see", item.get("see"), see), ("matters", item.get("consequence"), ()))
+    review = entry["kind"] == "review"
+    parts = (("why_review" if review else "done", item.get("done")), ("matters", item.get("consequence")))
     return [_question_section(entry, state, failed),
-            *[_said("sessions.block." + key, content, extra) for key, content, extra in parts
-              if content or extra or entry["status"] != "done"]]
+            *[_said("sessions.block." + key, content) for key, content in parts
+              if content or (entry["status"] != "done" and not (review and key == "matters"))]]
 
 
 def answer_sections(entry):
@@ -235,11 +235,15 @@ def detail_rows(entry, state):
     return [(t("sessions.detail." + key), value) for key, value in pairs if value]
 
 
+def support_sections(entry, state):
+    """What comes after the diff of a review: the answer and the options, then the support, dimmed."""
+    rows = [(label, [(value, "muted", False)]) for label, value in detail_rows(entry, state)]
+    return [*answer_sections(entry), Section([(t("sessions.block.details"), "muted", True)], rows)]
+
+
 def detail_sections(entry, state, failed=()):
     """The whole entry, in the fixed order, with the support last and dimmed."""
-    rows = [(label, [(value, "muted", False)]) for label, value in detail_rows(entry, state)]
-    return [*entry_sections(entry, state, failed), *answer_sections(entry),
-            Section([(t("sessions.block.details"), "muted", True)], rows)]
+    return [*entry_sections(entry, state, failed), *support_sections(entry, state)]
 
 
 def relation_parts(state, item, option=None):

@@ -349,3 +349,38 @@ function init()
     base_init_print()
     config.MakeCommand("print", print_buffer, config.NoComplete)
 end
+
+-- F6: protect the word under the cursor everywhere (adds it to `protegidas` in the
+-- rules file through review.py --protect), then re-check so its mark goes away.
+-- For one spot only, wrap the word in _italics_ or `backticks` in the text itself.
+local function word_at(line, x)
+    local function inword(i)
+        local b = line:byte(i)
+        return b ~= nil and (b >= 0x80 or line:sub(i, i):match("%w") ~= nil)
+    end
+    local pos = byte_len(line, x) + 1
+    if not inword(pos) then pos = pos - 1 end
+    if pos < 1 or not inword(pos) then return nil end
+    local first, last = pos, pos
+    while inword(first - 1) do first = first - 1 end
+    while inword(last + 1) do last = last + 1 end
+    return line:sub(first, last)
+end
+
+function protect_word(bp)
+    local cursor = bp.Buf:GetActiveCursor()
+    local word = word_at(bp.Buf:Line(cursor.Loc.Y), cursor.Loc.X)
+    if not word then
+        micro.InfoBar():Message("Escrita: nenhuma palavra sob o cursor")
+        return true
+    end
+    local output, err = shell.ExecCommand(SCRIPT, "--protect", word)
+    if err ~= nil then
+        micro.InfoBar():Error("Escrita: não consegui proteger '" .. word .. "': " .. tostring(output))
+        return true
+    end
+    micro.InfoBar():Message("Escrita: '" .. word .. "' protegida em todos os arquivos")
+    last_checked[bp.Buf.Path or ""] = nil
+    schedule(bp)
+    return true
+end

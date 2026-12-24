@@ -27,10 +27,13 @@ from textual.widgets import (Input, Label, ListItem, ListView, OptionList, Stati
                              TabbedContent, TabPane)
 from textual.widgets.option_list import Option
 
+from rich.console import Group
+
+from redemoinho_cli.features.backlog import diff as reader
 from redemoinho_cli.features.backlog import model as sessions
 from redemoinho_cli.features.backlog import queue
 from redemoinho_cli.features.backlog import relations as rel
-from redemoinho_cli.features.backlog.tui import layout, text
+from redemoinho_cli.features.backlog.tui import diff as diff_view, layout, text
 from redemoinho_cli.base.i18n import t
 from redemoinho_cli.ui.screen import (CSS as SHARED_CSS, FLOOR, GAP, POLL_SECONDS, TAB_BINDINGS, Styles, TabNavigation,
                         brand_palette, brand_theme, palette, refill)
@@ -288,11 +291,38 @@ class DetailScreen(TabNavigation, Screen):
         if entry is None:
             return
         failed = set(sessions.failed_tasks(self.state))
-        self.query_one("#queue-detail-text", Static).update(
-            layout.draw(self.st, text.detail_sections(entry, self.state, failed)))
+        self.query_one("#queue-detail-text", Static).update(self._entry_view(entry, failed))
         if self.shown != entry["node"]:
             self.query_one("#queue-detail").scroll_home(animate=False)
         self.shown = entry["node"]
+
+    def _entry_view(self, entry, failed):
+        """The entry in full. A review shows its own diff between the reason and the options, so the person
+        reads what changed right where they answer."""
+        st, state = self.st, self.state
+        if entry["kind"] != "review":
+            return layout.draw(st, text.detail_sections(entry, state, failed))
+        return Group(layout.draw(st, text.entry_sections(entry, state, failed)),
+                     self._inline_diff(entry), layout.draw(st, text.support_sections(entry, state)))
+
+    def _inline_diff(self, entry):
+        """The diff of a review as lines for the width of the pane (git only reads)."""
+        found = sessions.read_review(self.entry.path, entry["id"])
+        title = layout.draw(self.st, [text.Section([(t("sessions.block.diff"), "accent", True)])])
+        if found is None:
+            return Group(title, self.st.text((t("sessions.problem.unreadable"), "warn", False)))
+        review, raw = found
+        parsed = reader.parse(raw, review["paths"])
+        shown, _ = diff_view.lines(parsed, index=False)
+        pane = self.query_one("#queue-detail").scrollable_content_region.width
+        if pane <= 0:       # not laid out yet: the pane is 55% of a wide screen, the whole width otherwise
+            pane = int(self.size.width * (0.55 if self.has_class("-wide") else 1))
+        width = max(20, min(pane - 6, layout.TEXT_WIDTH))
+        return Group(title, *[line for _, line in diff_view.wrapped(self.st, self.app.console, shown, width)])
+
+    def on_resize(self):
+        if self.shown is not None and self.query_one(TabbedContent).active == "queue":
+            self.call_after_refresh(self.show_entry)
 
     def on_list_view_highlighted(self, event):
         if event.list_view.id == "queue-list":

@@ -22,6 +22,8 @@ Este documento diz o que a CLI protege, o que não protege hoje e o que é só a
 - **Forçado (código).** O gate (`security/gate.py`) nega leitura de segredo e escrita em freio, e barra o
   despacho de subagente sem item de backlog reservado; o `deny` da settings gerada vem do `enforced.yaml`.
   Este é o único tipo de freio que conta como barreira.
+  O gate só age em sessão aberta dentro de um checkout do redemoinho; aberta em outro repositório, ele não
+  faz nada. O `deny` e o `sandbox` gravados em `~/.claude/settings.json` continuam valendo em toda pasta.
 - **Inferência (texto).** O texto de regra que a LLM lê em cada sessão saiu do ambiente. O que resta é
   orientação: a LLM pode ignorá-la, por erro, por instrução de outra fonte ou por contexto mal interpretado.
   Regra escrita não é proteção.

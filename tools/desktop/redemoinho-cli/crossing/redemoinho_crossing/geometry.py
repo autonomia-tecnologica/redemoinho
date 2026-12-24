@@ -71,15 +71,24 @@ class Pointer:
         return self.layout.offset_mm + (self.x if self.layout.horizontal else self.y)
 
     def scales(self, speed):
-        """Physical millimetres on the target per host pixel, for x and y."""
+        """Millimetres on the target per host pixel, for x and y.
+
+        Along the crossing edge both modes use the scale of the entry and of the return, so the
+        pointer comes back where the hand took it. The mode only changes the other axis.
+        """
         layout = self.layout
         if layout.host is None:
             return layout.mm_per_pixel * speed, layout.mm_per_pixel * speed
         width, height = layout.host["width"], layout.host["height"]
         if layout.mode == "relative":
-            return (layout.width_mm / width * speed, layout.height_mm / height * speed)
-        return (layout.host["width_mm"] / width * speed,
-                layout.host["height_mm"] / height * speed)
+            x, y = layout.width_mm / width, layout.height_mm / height
+        else:
+            x, y = layout.host["width_mm"] / width, layout.host["height_mm"] / height
+        if layout.horizontal:
+            x = layout.mm_per_pixel
+        else:
+            y = layout.mm_per_pixel
+        return x * speed, y * speed
 
     def move(self, dx, dy, dragging=False):
         """Applies a movement in host pixels. False means it went back to the host."""

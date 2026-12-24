@@ -5,7 +5,8 @@ The gate reads the installed policy (`enforced.yaml`) and is not the harness: th
 `harness/` and this mechanism lives in `security/`.
 
 Hook mode (no arguments) reads the hook JSON from stdin. The reminders never break the session: any
-error, invalid input or missing session id exits 0 with no decision (fail open). The security part
+error, invalid input or missing session id exits 0 with no decision (fail open). A session opened
+outside a redemoinho checkout is left alone by every hook (`in_scope`). The security part
 (PreToolUse on Read, Bash, Glob, Grep, Write, Edit, NotebookEdit: item F11/F12 lists) fails CLOSED:
 unreadable rules, an internal error or unparseable stdin deny the call. Events handled:
 
@@ -39,6 +40,7 @@ Stdlib only, and no import from the CLI package: this file is installed on its o
 """
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -168,6 +170,15 @@ def handle_hook(data, directory):
             return
 
 
+def in_scope(data):
+    """True when the session was opened inside a redemoinho checkout.
+
+    Claude Code exports the folder where it was opened (CLAUDE_PROJECT_DIR); it wins over `cwd`, which
+    follows `cd`, so leaving the folder mid-session does not turn the gate off. With neither, stays on."""
+    opened = os.environ.get("CLAUDE_PROJECT_DIR") or (data.get("cwd") if isinstance(data, dict) else None)
+    return not opened or _context.repo_root(opened) is not None
+
+
 def run_hook():
     """Reminders fail open; the security part fails closed (see the module docstring)."""
     try:
@@ -178,6 +189,8 @@ def run_hook():
     closed = (isinstance(data, dict) and data.get("hook_event_name") == "PreToolUse"
               and data.get("tool_name") in SECURITY_TOOLS + SUBAGENT_TOOLS)
     try:
+        if not in_scope(data):
+            return
         handle_hook(data, harness_dir())
     except Exception as error:
         if closed:

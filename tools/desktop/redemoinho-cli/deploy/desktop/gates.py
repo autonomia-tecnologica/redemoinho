@@ -33,7 +33,7 @@ NOBODY_IP = "192.0.2.1"
 GATE_GROUPS = {
     "admin-ips.caddy": ("admins",),
 }
-# O `install` copia para o destino o Caddyfile do nó (desktop.caddy, ou desktop-<nó>.caddy; vem do
+# O `install` copia para o destino o Caddyfile do nó (desktop.caddy, ou desktop-<node>.caddy; vem do
 # render.py, nome em `install --config`) e o admin-ips.caddy.
 
 

@@ -10,7 +10,7 @@
         "update": "leva política, config, settings, hooks, autocomplete e o link ~/.local/bin/redemoinho à cópia instalada (--dry-run só mostra)",
         "config": "mostra a config efetiva",
         "list": "regras do ambiente de IA: aprovadas e pendentes (--tool filtra), com o que a permissão anula",
-        "propose": "propõe uma regra (fica pendente): <kind> <padrão> --category C --owner O --reason T [--decision ID] [--tool T]",
+        "propose": "propõe uma regra (fica pendente): <kind> <pattern> --category C --owner O --reason T [--decision ID] [--tool T]",
         "approve": "aprova uma pendente: só a pessoa, num terminal, digitando o id; grava a fonte e gera as configurações",
         "reject": "descarta uma proposta pendente (só a pessoa, num terminal)",
         "pending": "ids das propostas pendentes, um por linha (alimenta o autocomplete)",
@@ -45,8 +45,8 @@
       "description": "Tela única de tarefas (backlog/backlog.jsonl) e sessões de cada repo próprio; sem argumento abre a tela (--plain imprime, --check valida, --wait espera, --repo escolhe o repo). A Fila é a aba queue da sessão; o backlog é o banco de tarefas.",
       "builtin": true,
       "notes": [
-        "uso: redemoinho backlog [--repo <nome>] [--stale-hours H] [--session <slug>] [--force] [subcomando | --plain | --check <arquivo.json> | --wait [<sessão>] [--timeout SEG]]",
-        "Sem argumento abre a tela: repos, depois tarefas e sessões do repo, depois a sessão. Subcomandos: spaces [--all] (só os repos que merecem olhar; --all, todos), list, check, parallel, show N, dir, handoff, queue [sessão], add \"Título\" Campo=valor... [--refine], set N Campo valor, take N, release N, done N, discard <sessão> | discard --stale.",
+        "uso: redemoinho backlog [--repo <name>] [--stale-hours H] [--session <slug>] [--force] [subcomando | --plain | --check <file.json> | --wait [<session>] [--timeout SEC]]",
+        "Sem argumento abre a tela: repos, depois tarefas e sessões do repo, depois a sessão. Subcomandos: spaces [--all] (só os repos que merecem olhar; --all, todos), list, check, parallel, show N, dir, handoff, queue [session], add \"Título\" Field=value... [--refine], set N Campo valor, take N, release N, done N, discard <session> | discard --stale.",
         "Sem --repo vale o repo da pasta atual (ou o redemoinho).",
         "--wait sai com: 0 tudo fechado, 10 decisão respondida, 20 tarefa falhou, 30 --timeout acabou, 40 sessão descartada pela pessoa, 2 uso errado, 1 arquivo ilegível.",
         "A Fila é a aba queue da sessão; o backlog é o banco de tarefas."
@@ -63,14 +63,14 @@
         },
         "dir": {},
         "add": {
-          "<título>": "título do item",
-          "Campo=valor": "campos iniciais",
+          "<title>": "título do item",
+          "Field=value": "campos iniciais",
           "--refine": "cria para refinar"
         },
         "set": {
           "<N>": "id do item",
-          "<campo>": "nome do campo",
-          "<valor>": "novo valor"
+          "<field>": "nome do campo",
+          "<value>": "novo valor"
         },
         "take": {
           "<N>": "id do item",
@@ -83,11 +83,11 @@
           "<N>": "id do item"
         },
         "discard": {
-          "[sessão]": "sessão a descartar",
+          "[session]": "sessão a descartar",
           "--stale": "as sessões paradas"
         },
         "queue": {
-          "[sessão]": "sessão (padrão: a sua)"
+          "[session]": "sessão (padrão: a sua)"
         },
         "handoff": {}
       },
@@ -188,8 +188,8 @@
           "--headless": "sem janela local"
         },
         "install": {
-          "<nome>": "nome da VM",
-          "--iso <arquivo>": "ISO local",
+          "<name>": "nome da VM",
+          "--iso <file>": "ISO local",
           "--from <os>": "ISO do catálogo",
           "--release <R>": "versão",
           "--edition <E>": "edição",
@@ -200,23 +200,23 @@
           "--headless": "sem janela local"
         },
         "start": {
-          "<nome>": "VM instalada",
+          "<name>": "VM instalada",
           "--ephemeral": "disco rascunho; as mudanças somem no fim",
           "--mount HOST[:TAG][:ro]": "pasta extra do host (pode repetir)",
           "--headless": "sem janela local"
         },
         "shared": {
-          "[nome]": "VM (padrão: a que está no ar)"
+          "[name]": "VM (padrão: a que está no ar)"
         },
         "mounts": {
-          "[nome]": "VM",
+          "[name]": "VM",
           "rm <tag>": "remove a pasta extra"
         },
         "view": {
-          "[nome]": "VM (padrão: a que está no ar)"
+          "[name]": "VM (padrão: a que está no ar)"
         },
         "screenshot": {
-          "<arquivo.png>": "onde gravar a captura"
+          "<file.png>": "onde gravar a captura"
         },
         "click": {
           "<X> <Y>": "pixel do guest",
@@ -229,7 +229,7 @@
         },
         "stop": {
           "--force": "desliga à força",
-          "[nome]": "VM (padrão: a que está no ar)"
+          "[name]": "VM (padrão: a que está no ar)"
         },
         "status": {},
         "list": {},
@@ -275,5 +275,6 @@
                  "tools/desktop/redemoinho-cli/deploy", "tools/desktop/redemoinho-cli/vars",
                  "tools/desktop/redemoinho-cli/theme", "tools/desktop/redemoinho-cli/crossing",
                  "tools/desktop/redemoinho-cli/atchi",
-                 "tools/desktop/redemoinho-cli/triagem"]
+                 "tools/desktop/redemoinho-cli/triage",
+                 "tools/desktop/redemoinho-cli/device"]
 }

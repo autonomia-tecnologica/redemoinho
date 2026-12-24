@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Mapa fala -> timeline: onde cada palavra dita cai no vídeo cortado, para sincronizar as batidas.
 
-    python3 post/anim/beats.py <projeto.kdenlive> <words.json> --from 681.4 --to 703.5 [palavra ...]
-    python3 post/anim/beats.py <projeto.kdenlive> <words.json> --at 530.25      # só converte um segundo da gravação
+    python3 post/anim/beats.py <project.kdenlive> <words.json> --from 681.4 --to 703.5 [palavra ...]
+    python3 post/anim/beats.py <project.kdenlive> <words.json> --at 530.25      # só converte um segundo da gravação
 
 - `--from/--to`: intervalo da gravação (segundos do take). Imprime o início da cena na timeline e, para
   cada palavra pedida (ou todas, sem lista), o deslocamento em segundos desde esse início. É o número
-  que vai dentro de `scenes.js` (`seg(t, <deslocamento>, ...)`).
+  que vai dentro de `scenes.js` (`seg(t, <offset>, ...)`).
 - A timeline é a do projeto do Kdenlive (vinheta incluída), então o resultado vale para o render final.
 - Tempo cortado (repetição, pausa encurtada) não existe na timeline; a palavra sai como "cortada".
 """

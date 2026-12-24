@@ -140,5 +140,34 @@ class DiffScreenTest(SessionFixture):
         self.open("", (80, 24), steps)
 
 
+class InlineDiffTest(SessionFixture):
+    """The diff of a review is read in the queue itself, between the reason and the options."""
+
+    def test_the_review_shows_its_diff_in_the_entry(self):
+        from unittest import mock
+        from session_fixtures import write_spec
+        review = {"kind": "review", "key": "grafo", "question": "Os assuntos estão certos?", "paths": ["b.py"],
+                  "done": "Onze assuntos novos do vídeo.", "recommended": "aprovar"}
+        write_spec(self.path, {"schema": 3, "title": "t", "session": "demo-1", "summary": "s", "done": [],
+                               "queue": [review]})
+        found = (dict(review, paths=["docs/", "b.py"]), NEW + CHANGED)
+
+        async def run():
+            app = session_app()
+            with mock.patch.object(sessions, "read_review", return_value=found):
+                async with app.run_test(size=(120, 40)) as pilot:
+                    await pilot.press("enter")
+                    await pilot.pause(0.3)
+                    await pilot.press("right")
+                    await pilot.pause(0.5)
+                    shown = "\n".join(screen_lines(app))
+                    for words in ("Por que mudou", "Onze assuntos novos do vídeo.", "O que mudou",
+                                  "+ x = 1", "+ ++ traço que entrou"):
+                        self.assertIn(words, shown)
+                    self.assertNotIn("Como ver", shown)
+
+        asyncio.run(run())
+
+
 if __name__ == "__main__":
     unittest.main()

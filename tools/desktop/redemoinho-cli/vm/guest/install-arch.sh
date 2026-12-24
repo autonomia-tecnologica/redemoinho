@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instala o Arch Linux base no disco /dev/vda do guest do redemoinho vm, rodando DENTRO do ISO live.
 #
-# O host prepara a pasta shared da VM (redemoinho vm shared <nome>) com este script e repo.tar.gz; no
+# O host prepara a pasta shared da VM (redemoinho vm shared <name>) com este script e repo.tar.gz; no
 # console live, o guia monta o 9p e chama:
 #
 #   mkdir -p /mnt/shared

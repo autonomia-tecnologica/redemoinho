@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Cenas animadas de uma aula em webm VP9 com alfa, de forma determinística.
 
-    python3 post/anim/render.py <aula>/anim [cena ...]            # canvas/scenes.js -> clips/<cena>.webm
-    python3 post/anim/render.py <aula>/anim --stills folha.png cena:3,9 [...]   # quadros para conferir
+    python3 post/anim/render.py <lesson>/anim [cena ...]            # canvas/scenes.js -> clips/<scene>.webm
+    python3 post/anim/render.py <lesson>/anim --stills folha.png cena:3,9 [...]   # quadros para conferir
 
 - engine.js (aqui) tem o desenho comum; canvas/scenes.js (na aula) declara `SCENES['nome']` com `dur` e
   `draw(t)`, ou `card: [chamada, [linhas]]` para o cartão de texto.

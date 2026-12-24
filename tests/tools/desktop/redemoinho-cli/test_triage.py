@@ -1,4 +1,4 @@
-"""`redemoinho triagem` (har-209): evidence per source, the candidate outcome and the autonomy level."""
+"""`redemoinho triage` (har-209): evidence per source, the candidate outcome and the autonomy level."""
 import json
 import sys
 import tempfile
@@ -8,9 +8,9 @@ from types import SimpleNamespace
 
 CLI = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 sys.path.insert(0, str(CLI))
-sys.path.insert(0, str(CLI / "triagem"))
+sys.path.insert(0, str(CLI / "triage"))
 
-from redemoinho_triagem import command  # noqa: E402
+from redemoinho_triage import command  # noqa: E402
 
 
 def make_repo(tmp):
@@ -66,7 +66,7 @@ class TriageTest(unittest.TestCase):
 
     def test_main_prints_the_autonomy_line_and_rejects_empty(self):
         said, errors = [], []
-        strings = json.loads((CLI / "triagem" / "i18n" / "pt-BR.json").read_text(encoding="utf-8"))
+        strings = json.loads((CLI / "triage" / "i18n" / "pt-BR.json").read_text(encoding="utf-8"))
         ctx = SimpleNamespace(
             t=lambda key, **kw: strings.get(key, key).format(**kw),
             out=SimpleNamespace(say=said.append, err=errors.append),

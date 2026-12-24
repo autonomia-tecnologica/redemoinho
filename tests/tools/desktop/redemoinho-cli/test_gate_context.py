@@ -1,5 +1,9 @@
 """Forced harness context (har-209, har-210): the gate injects the rules, the session does not choose to read them."""
 import importlib.util
+import json
+import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -28,7 +32,7 @@ class GateContextTest(unittest.TestCase):
             self.assertTrue(self.handle("SessionStart"))
         out = self.sent[0]["hookSpecificOutput"]
         self.assertEqual(out["hookEventName"], "SessionStart")
-        for expected in ("har-210", "regra do repo", "har-209` triagem", "redemoinho triagem"):
+        for expected in ("har-210", "regra do repo", "har-209` triagem", "redemoinho triage"):
             self.assertIn(expected, out["additionalContext"])
 
     def test_failure_to_load_decisions_is_said_not_silent(self):
@@ -38,13 +42,30 @@ class GateContextTest(unittest.TestCase):
 
     def test_prompt_gets_the_triage_reminder(self):
         self.assertTrue(self.handle("UserPromptSubmit", cwd=self.root / "decisions"))
-        self.assertIn("redemoinho triagem", self.sent[0]["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("redemoinho triage", self.sent[0]["hookSpecificOutput"]["additionalContext"])
 
     def test_outside_a_checkout_and_other_events_do_nothing(self):
         with tempfile.TemporaryDirectory() as other:
             self.assertFalse(self.handle("SessionStart", cwd=other))
         self.assertFalse(self.handle("PreToolUse"))
         self.assertEqual(self.sent, [])
+
+    def run_gate(self, opened, cwd):
+        payload = {"hook_event_name": "PreToolUse", "session_id": "s", "cwd": str(cwd),
+                   "tool_name": "Read", "tool_input": {"file_path": "/x"}}
+        env = {**os.environ, "AT_HARNESS_DIR": str(self.root / "missing")}  # no rules: in scope it denies
+        env.pop("CLAUDE_PROJECT_DIR", None)
+        if opened:
+            env["CLAUDE_PROJECT_DIR"] = str(opened)
+        return subprocess.run([sys.executable, str(SECURITY / "gate.py")], input=json.dumps(payload),
+                              env=env, capture_output=True, text=True, check=True).stdout
+
+    def test_gate_only_acts_when_opened_inside_a_checkout(self):
+        with tempfile.TemporaryDirectory() as other:
+            self.assertEqual(self.run_gate(other, other), "")
+            self.assertEqual(self.run_gate(None, other), "")
+            self.assertIn("deny", self.run_gate(self.root, self.root))
+            self.assertIn("deny", self.run_gate(self.root / "decisions", other))  # `cd` out keeps the gate
 
 
 if __name__ == "__main__":

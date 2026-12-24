@@ -17,7 +17,7 @@
  *                 ator adicionou à cena).
  * Soft reset exige getPoses+home+applyPoses; sem eles cai em hardReset curto.
  *
- * URL: ?t=<0..1> congela normalizado (legado); ?ts=<segundos> congela em
+ * URL: ?t=<0..1> congela normalizado (legado); ?ts=<seconds> congela em
  * segundos absolutos.
  */
 import * as THREE from "three";
