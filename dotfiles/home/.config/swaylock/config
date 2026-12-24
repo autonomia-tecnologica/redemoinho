@@ -1,0 +1,33 @@
+# Gerado por apps/brand-generator/theme/make_theme.py a partir de brand/tokens.json; não editar à mão.
+
+# Tela de bloqueio. Copie para ~/.config/swaylock/config.
+# O fundo é o navy do papel de parede, o anel de digitação é o acento e a
+# senha errada usa o vermelho suave com a palavra.
+color=#061b31
+font=Noto Sans
+font-size=13
+key-hl-color=#8fd0f0
+bs-hl-color=#8fd0f0
+caps-lock-key-hl-color=#d9b26a
+caps-lock-bs-hl-color=#d9b26a
+separator-color=#274b60
+ring-color=#8fd0f0
+ring-ver-color=#8fd0f0
+ring-clear-color=#94aebf
+ring-wrong-color=#d98080
+ring-caps-lock-color=#d9b26a
+inside-color=#102a3a
+inside-ver-color=#102a3a
+inside-clear-color=#102a3a
+inside-wrong-color=#102a3a
+inside-caps-lock-color=#102a3a
+line-color=#274b60
+line-ver-color=#8fd0f0
+line-clear-color=#274b60
+line-wrong-color=#d98080
+line-caps-lock-color=#d9b26a
+text-color=#e6f3fa
+text-ver-color=#e6f3fa
+text-clear-color=#94aebf
+text-wrong-color=#d98080
+text-caps-lock-color=#d9b26a

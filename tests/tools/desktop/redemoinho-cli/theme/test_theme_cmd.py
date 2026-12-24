@@ -43,7 +43,8 @@ class ThemeCommandTest(unittest.TestCase):
         result = self.run_theme("--dry-run")
         self.assertEqual(result.returncode, 0, result.stderr)
         out = result.stdout
-        for text in ("make_theme.py", "make_icons.py", "waybar/style.css", "rofi/redemoinho.rasi",
+        for text in ("make_theme.py", "make_icons.py", "swaylock/config", "waybar/style.css",
+                     "rofi/redemoinho.rasi",
                      "gtk-3.0/gtk.css", "gtk-3.0/settings.ini", "gtk-4.0/gtk.css",
                      "gtk-4.0/settings.ini", "qt6ct/redemoinho.conf", "qt6ct/qt6ct.conf",
                      ".config/qt6ct/colors/redemoinho.conf", ".config/qt6ct/qt6ct.conf",

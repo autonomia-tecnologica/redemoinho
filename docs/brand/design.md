@@ -434,6 +434,8 @@ gerador, o tema sai dele e ninguém digita hex.
 | documento (relatório, PDF, carta) | na tela: `#08161f`; para imprimir: `#f7fbfd` | tela: `#e6f3fa`; papel: `#10304b` | tela: `#8fd0f0`; papel: `#1d5f8a` (links e títulos de seção) | tela: os do escuro; papel: os do `print` |
 | tela de boot, login e bloqueio | papel de parede da marca (`#061b31` com a espiral a 8%) | `#e6f3fa` | anel de digitação `#8fd0f0` | senha errada `#d98080` com a palavra |
 
+O console TTY (login em texto) não recebe tema gerado; usar as cores desta tabela nele é opcional.
+
 ### Forma por superfície
 
 | superfície | tipografia | raio e espaço | ícone | nunca fazer |
@@ -507,8 +509,8 @@ Nada disso está implementado ainda.
 
 - `tokens.json`: fonte única legível por máquina (rampas, papéis, tipo, grade, terminal, plataformas e o bloco `print` para papel e tecido claro).
 - `apps/brand-generator/theme/make_theme.py`: CLI fina; o pacote `apps/brand-generator/theme/` tem o núcleo e um gerador por plataforma que
-  produz os temas em `dist/` (Sway, Waybar, Ghostty, GTK, KDE com cores e fontes, Qt6ct,
-  VLC, Firefox, Rofi, Wofi, Claude Code, CSS, Android, papéis de parede e a prévia
+  produz os temas em `dist/` (Sway, Swaylock, Waybar, Ghostty, GTK, KDE com cores e fontes,
+  Qt6ct, VLC, Firefox, Rofi, Wofi, Claude Code, CSS, Android, papéis de parede e a prévia
   HTML). `--check` falha se `dist/` estiver velho.
 - `apps/brand-generator/desktop/install_vlc.py`: mescla `dist/vlc/redemoinho.conf` dentro de `[qt]` do `vlcrc`, com backup e
   `--dry-run`/`--check`; o `redemoinho theme` chama.
@@ -532,7 +534,7 @@ make -C apps/brand-generator test
 Aplicar tudo de uma vez (recomendado; gera, copia com backup e recarrega):
 
 ```
-redemoinho theme              # Sway, Waybar, Rofi, Ghostty, GTK, KDE e VLC
+redemoinho theme              # Sway, Swaylock, Waybar, Rofi, Ghostty, GTK, KDE e VLC
 redemoinho theme --dry-run    # só mostra
 redemoinho theme --firefox    # instala o user.js e o userChrome.css
 ```
@@ -542,6 +544,9 @@ Ou arquivo por arquivo (exemplos; o `dist/` tem o caminho de cada um):
 ```
 # Sway: o include das cores já mora no redemoinho-sway.conf, que o config inclui
 include ~/.config/sway/redemoinho-colors.conf
+
+# Tela de bloqueio (Swaylock)
+cp brand/dist/swaylock/config ~/.config/swaylock/config
 
 # Ghostty: copiar o tema e apontar no config
 cp brand/dist/ghostty/redemoinho ~/.config/ghostty/themes/

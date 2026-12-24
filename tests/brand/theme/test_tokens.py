@@ -380,6 +380,7 @@ DIST = ROOT / "brand/dist"
 # Arquivos adotados no dotfiles: cópia exata do que o make_theme.py gera.
 ADOPTED = {
     "sway/redemoinho-colors.conf": "dotfiles/home/.config/sway/redemoinho-colors.conf",
+    "swaylock/config": "dotfiles/home/.config/swaylock/config",
     "waybar/style.css": "dotfiles/home/.config/waybar/style.css",
     "rofi/redemoinho.rasi": "dotfiles/home/.config/rofi/redemoinho.rasi",
     "ghostty/redemoinho": "dotfiles/home/.config/ghostty/themes/redemoinho",

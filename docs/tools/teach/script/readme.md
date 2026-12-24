@@ -2,6 +2,8 @@
 
 O roteiro é um markdown curto, impresso em A4 em fonte sem serifa (até 2 páginas). Ele não é o
 fluxo da aula nem uma lista do que fazer: é o lembrete do que você estudou e de como quer contar.
+Ele sai do `texto.md` da lesson, onde a pessoa escreve o storytelling com a IA como assistente de
+roteiro (fact-checking, referências e blanks sem mudar o tom).
 
 ## Fluxo
 

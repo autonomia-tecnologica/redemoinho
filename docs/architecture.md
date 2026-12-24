@@ -162,8 +162,9 @@ valendo.
 
 - Uma fonte, `brand/tokens.json`, e um gerador, `apps/brand-generator/theme/make_theme.py`. Nenhuma superfície visual
   ganha estilo próprio fora do artefato gerado; valor fixo em CSS/config de app é dívida.
-- Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Waybar (`style.css`),
-  Rofi (`redemoinho.rasi`), GTK 3/4 (`gtk.css` + `settings.ini`),
+- Cada superfície declara de onde lê o tema: Sway (`redemoinho-colors.conf`), Swaylock
+  (`swaylock/config`), Waybar (`style.css`), Rofi (`redemoinho.rasi`), GTK 3/4 (`gtk.css` +
+  `settings.ini`),
   Ghostty (`themes/redemoinho`), Qt (`QT_QPA_PLATFORMTHEME=qt6ct` + paleta em
   `~/.config/qt6ct`, e os apps KF6 pelo `Redemoinho.colors` e por `kde/fonts.ini` no
   `kdeglobals`), Firefox (`user.js` + `chrome/userChrome.css`) e terminal.

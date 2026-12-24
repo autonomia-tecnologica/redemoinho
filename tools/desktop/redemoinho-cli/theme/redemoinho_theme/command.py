@@ -110,6 +110,7 @@ class Theme:
         self.say("theme.adopting")
         pairs = (
             (dist / "sway/redemoinho-colors.conf", cfg / "sway/redemoinho-colors.conf"),
+            (dist / "swaylock/config", cfg / "swaylock/config"),
             (dist / "waybar/style.css", cfg / "waybar/style.css"),
             (dist / "waybar/redemoinho.png", cfg / "waybar/redemoinho.png"),
             (dist / "rofi/redemoinho.rasi", cfg / "rofi/redemoinho.rasi"),

@@ -23,6 +23,7 @@ from theme_support import TOKENS, TEXT_SUFFIXES, BuildCase, mt, text_of
 EXPECTED = {
     "sway/redemoinho-colors.conf",
     "sway/redemoinho-bar-colors.snippet",
+    "swaylock/config",
     "waybar/style.css",
     "ghostty/redemoinho",
     "gtk-3.0/gtk.css",
