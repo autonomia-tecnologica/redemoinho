@@ -25,15 +25,13 @@ SHARED = (
 
 
 def points(service: str) -> list[str]:
-    """Shared files that mention `service` as a whole word, plus its docs page."""
+    """Shared files that mention `service` as a whole word."""
     word = re.compile(rf"(?<![\w-]){re.escape(service)}(?![\w-])")
     found = []
     for rel in SHARED:
         path = REPO / rel
         if path.is_file() and word.search(path.read_text(encoding="utf-8", errors="replace")):
             found.append(rel)
-    if (REPO / "docs" / "services" / f"{service}.md").is_file():
-        found.append(f"docs/services/{service}.md")
     return found
 
 
