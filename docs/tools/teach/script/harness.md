@@ -61,16 +61,23 @@ técnica e a versão ELI5 de cada ponto. Números, nomes, datas, listas e exceç
 da memória, então vão dentro da frase ou na caixa `Lembrar`. O papel carrega o detalhe; a voz carrega
 a aula.
 
+## O processo oficial de produção de conteúdo
+
+1. A pessoa escreve o storytelling do jeito dela no `texto.md` da lesson.
+2. A IA é assistente de roteiro: preenche os blanks preservando a voz e o tom, faz fact-checking e adiciona referências.
+3. A pessoa valida o artigo.
+4. O roteiro (`script.md`) é gerado a partir do artigo; a pessoa grava.
+5. A IA faz a versão inicial no Kdenlive, a pessoa faz os cortes macro e a IA ajuda na edição encaixando animações enquanto a pessoa acompanha. O render só sai quando a pessoa manda; o fluxo evita fazê-la reabrir o Kdenlive (hot refresh se precisar).
+
 ## O que a IA faz e o que não faz
 
-A IA é **parceira de estrutura e de fato**, não ghostwriter.
+A IA é **assistente de roteiro e de edição**, com a pessoa na direção.
 
-- Pode organizar os blocos, cortar, apontar buraco, sugerir hierarquia e conferir se cabe.
-- Pode revisar datas, nomes, números e definições e sugerir a correção mínima.
+- Preenche os blanks do storytelling mantendo a voz e o tom, e devolve o texto para a pessoa validar.
+- Faz fact-checking, aponta erro claro e adiciona referências relevantes.
+- Organiza os blocos, corta, aponta buraco, sugere hierarquia e confere se cabe no roteiro.
 - Pode rascunhar a frase técnica e a ELI5 de um bullet curto, mas a pessoa decide a fala e o tom.
-- Não escreve o fluxo da aula, não escreve parágrafo, não escreve artigo.
-- Não inventa demonstração, número, fonte ou história. Se faltar, pergunta.
-- Não acrescenta ideia nova para "enriquecer". O trabalho é cortar e lembrar.
+- Não reescreve por estilo nem muda o tom; não inventa demonstração, número, fonte ou história; se faltar, pergunta.
 - Não transforma a aula solta em aula engessada para parecer mais segura.
 
 ## O formato do vídeo

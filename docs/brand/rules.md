@@ -53,8 +53,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
 
 - **Regra:** a superfície é o navy escuro. Desktop, portal e apps não têm tema claro
   (ARCH.md, 207).
-- **Hoje:** Sway, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, Wofi, o portal e os APKs Android
-  usam o escuro como única superfície.
+- **Hoje:** Sway, Swaylock, Waybar, Ghostty, GTK, KDE, Firefox, Rofi, Wofi, o portal e os APKs
+  Android usam o escuro como única superfície.
 - **Cobrança:** os testes de tema conferem o escuro; uma variante clara que volte ao gerador, ao
   portal ou aos apps falha o teste.
 
@@ -64,8 +64,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   **Noto Sans**. O mono (`Hack Nerd Font Mono`) fica no terminal, no código, na CLI e nos editores;
   não é fonte de rótulo, menu, barra ou lista de apps. No Android a UI é Google Sans; sem a família,
   cai no sans do aparelho (Roboto, SamsungOne), nada é embarcado, porque Google Sans não é FOSS.
-- **Hoje:** Sway, Waybar, Rofi, Wofi, Dunst, GTK, KDE/Dolphin e o portal no desktop usam
-  `type.family` (Noto Sans) na escala `type.desktop`; o Ghostty, o yazi e o código continuam em
+- **Hoje:** Sway, Swaylock, Waybar, Rofi, Wofi, Dunst, GTK, KDE/Dolphin e o portal no desktop
+  usam `type.family` (Noto Sans) na escala `type.desktop`; o Ghostty, o yazi e o código continuam em
   `type.mono`. Início, Alertas, Apps e o portal no WebView usam `type.android`
   (`Google Sans` → `Roboto` → `sans-serif`).
 - **Cobrança:** o teste de tokens cobra as duas pilhas em `tokens.json` e a escala fixa do desktop;
@@ -91,7 +91,8 @@ A estrutura de ícones por classe e plataforma está em `ICONS.md`.
   nunca presas a um derivado. Android e web são portas que herdam os tokens; não inventam valor
   próprio nem viram a fonte. O **launcher Android** é uma porta Android; o menu do Sway
   (Rofi) não é esse launcher.
-- **Hoje:** o desktop usa Sway, Waybar, Ghostty, GTK, Firefox, Rofi e o tema de ícones XDG; o gerador
+- **Hoje:** o desktop usa Sway, Swaylock, Waybar, Ghostty, GTK, Firefox, Rofi e o tema de ícones
+  XDG; o gerador
   de PNG usa `librsvg`; o esquema KDE/Dolphin continua gerado como compatibilidade. Android e web
   consomem `tokens.json`.
 - **Cobrança:** `brand/desktop/` é a primeira fatia e fala de Sway/Arch base; o teste de tokens cobra

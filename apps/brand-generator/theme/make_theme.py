@@ -65,6 +65,7 @@ from theme.kde import kde_colors, kde_fonts, kde_section
 from theme.preview import preview_html
 from theme.rofi import rofi_theme
 from theme.sway import sway_bar_snippet, sway_colors
+from theme.swaylock import swaylock_config
 from theme.vlc import VLC_SLIDER_STOPS, vlc_config, vlc_slider_colours
 from theme.wallpaper import wallpaper_svg
 from theme.waybar import waybar_style

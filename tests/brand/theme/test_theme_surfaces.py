@@ -1,6 +1,6 @@
 """Superfícies de terminal e desktop geradas pelo `make_theme.py`.
 
-Cobre Ghostty, Sway, Waybar, KDE, Firefox, Yazi e Dunst. Os fixtures
+Cobre Ghostty, Sway, Swaylock, Waybar, KDE, Firefox, Yazi e Dunst. Os fixtures
 compartilhados estão em `theme_support.py`.
 
 Rodar: python3 -m unittest discover -s tests/brand/theme -p 'test_*.py'
@@ -19,6 +19,7 @@ from theme_support import (
     BuildCase,
     contrast,
     css_rule,
+    hex_colors,
     ini_section,
     mt,
 )
@@ -83,6 +84,45 @@ class SwayTests(BuildCase):
             f"urgent_workspace {urgent['background']} {urgent['background']} {urgent['text']}",
             text,
         )
+
+
+class SwaylockTests(BuildCase):
+    def config(self) -> dict[str, str]:
+        values: dict[str, str] = {}
+        for line in self.read("swaylock/config").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            key, sep, value = line.partition("=")
+            self.assertEqual(sep, "=", line)
+            self.assertNotIn(key, values)
+            values[key] = value
+        return values
+
+    def test_colors_and_font_come_from_tokens(self):
+        cfg = self.config()
+        dark = TOKENS["theme"]["dark"]
+        self.assertEqual(cfg["color"], TOKENS["wallpaper"]["background"])
+        self.assertEqual(cfg["font"], mt.ui_family(TOKENS))
+        self.assertEqual(cfg["font-size"], str(mt.pt_to_px(mt.desktop_size(TOKENS, "body"))))
+        self.assertEqual(cfg["ring-color"], dark["accent"])
+        self.assertEqual(cfg["ring-ver-color"], dark["accent"])
+        self.assertEqual(cfg["ring-wrong-color"], dark["bad"])
+        self.assertEqual(cfg["text-color"], dark["text"])
+        self.assertEqual(cfg["text-wrong-color"], dark["bad"])
+        self.assertEqual(cfg["inside-color"], dark["surface"])
+        self.assertEqual(cfg["inside-wrong-color"], dark["surface"])
+        tokens_colors = hex_colors(TOKENS)
+        for key, value in cfg.items():
+            if key in ("font", "font-size"):
+                continue
+            with self.subTest(key=key):
+                self.assertIn(value, tokens_colors)
+
+    def test_config_is_generated_and_never_uses_white(self):
+        text = self.read("swaylock/config")
+        self.assertIn(mt.HEADER, text)
+        self.assertNotIn("#ffffff", text.lower())
 
 
 class WaybarTests(BuildCase):

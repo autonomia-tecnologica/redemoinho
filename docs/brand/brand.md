@@ -60,15 +60,16 @@ saiu do projeto e da barra; um cliente de mídia saiu do catálogo de ícones e 
 ## Identidade (Luna)
 
 A identidade visual completa (princípios, rampas, papéis (a identidade é o escuro), tipografia, grade,
-componentes e o mapa de cada plataforma (Sway, Ghostty, GTK, KDE/Dolphin, Firefox, Rofi/Wofi,
-Android, Web, Claude Code)) está em `design.md`. A marca das duas organizações próprias
+componentes e o mapa de cada plataforma (Sway, Swaylock, Ghostty, GTK, KDE/Dolphin, Firefox,
+Rofi/Wofi, Android, Web, Claude Code)) está em `design.md`. A marca das duas organizações próprias
 está em `identity/` e o sistema de interface continua em `design.md`.
 
 `tokens.json` é a fonte única legível por máquina. O artefato Android gerado
 (`brand/dist/android/Luna.java` e `values/colors.xml`, copiado pelos `build.py` dos dois
 APKs) e `services/nas/apps/static/app.css` repetem os valores, e `tests/brand/theme/test_tokens.py` cobra
 a paridade: mudou cor, escala, grade ou fonte, muda o JSON primeiro e roda os testes. A UI do Linux
-usa Noto Sans (`type.family`/`type.linux`) em Sway, Waybar, Rofi, Wofi, Dunst, GTK, KDE e portal; o
+usa Noto Sans (`type.family`/`type.linux`) em Sway, Swaylock, Waybar, Rofi, Wofi, Dunst, GTK, KDE
+e portal; o
 mono (`type.mono`) fica no terminal, no código e na CLI. Google Sans fica em `type.android` (UI dos
 APKs e o mesmo portal no WebView).
 
@@ -151,6 +152,7 @@ sobre o halo.
 Saída de `brand/dist/`:
 
 - `sway/redemoinho-colors.conf` e `sway/redemoinho-bar-colors.snippet`
+- `swaylock/config` (tela de bloqueio do Sway)
 - `waybar/style.css`
 - `ghostty/redemoinho`
 - `gtk-3.0/gtk.css` e `gtk-4.0/gtk.css`
@@ -185,6 +187,7 @@ Saída de `apps/brand-generator/ui/make_ui_icons.py`: cópia byte a byte de `bra
 
 O `DESIGN.md` tem os comandos de aplicação de cada arquivo. O `dist/` é regenerável e fica fora do
 git; o que for adotado de vez entra no `dotfiles/` ou por um item próprio, sempre a
-partir dos tokens. Hoje o `dotfiles/` já adotou `sway/redemoinho-colors.conf`, `waybar/style.css`,
-`rofi/redemoinho.rasi`, `ghostty/redemoinho` e `gtk-{3,4}.0/gtk.css`; o `tests/brand/theme/test_tokens.py`
-cobra que essas cópias sejam idênticas ao gerado.
+partir dos tokens. Hoje o `dotfiles/` já adotou `sway/redemoinho-colors.conf`,
+`swaylock/config`, `waybar/style.css`, `rofi/redemoinho.rasi`, `ghostty/redemoinho` e
+`gtk-{3,4}.0/gtk.css`; o `tests/brand/theme/test_tokens.py` cobra que essas cópias sejam
+idênticas ao gerado.

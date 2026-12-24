@@ -30,6 +30,7 @@ from .preview import preview_html
 from .qt import qt6ct_colors, qt6ct_config
 from .rofi import rofi_theme
 from .sway import sway_bar_snippet, sway_colors
+from .swaylock import swaylock_config
 from .vlc import vlc_config
 from .wallpaper import wallpaper_svg
 from .waybar import waybar_style
@@ -43,6 +44,7 @@ def render(tokens: dict, source: pathlib.Path) -> dict[str, str | bytes]:
     files: dict[str, str | bytes] = {
         "sway/redemoinho-colors.conf": sway_colors(tokens),
         "sway/redemoinho-bar-colors.snippet": sway_bar_snippet(tokens),
+        "swaylock/config": swaylock_config(tokens),
         "waybar/style.css": waybar_style(tokens),
         "ghostty/redemoinho": ghostty_theme(tokens),
         "gtk-3.0/gtk.css": gtk_css(tokens, 3),
