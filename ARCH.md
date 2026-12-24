@@ -16,6 +16,17 @@ O Redemoinho é a rede de casa em uma pasta: o Ansible aplica, a CLI `redemoinho
 | `tests/` | Os testes, espelhando as pastas acima |
 | `instance/` | Valores e dados da casa, fora do git público |
 
+## Máquinas
+
+| Máquina | Playbook | Recebe | Serviços |
+|---|---|---|---|
+| NAS | `nas.yml` | repos, units, stacks, API, NUT | `SERVICES_ENABLED` na instância |
+| VPS | `site.yml` | `machine_roles.vps` | `stacks_selected` na instância |
+| Desktop | `site.yml` | `machine_roles.desktop` | os roles `desktop_*` |
+
+A lista por máquina está em `ansible/playbooks/group_vars/all.yml`; a instância só sobrepõe se precisar.
+No fim de cada deploy saem as tarefas mais lentas.
+
 ## Regras que o código não garante sozinho
 
 - Segredo nunca entra no repositório, no chat, em argumento ou em variável de ambiente.

@@ -1,0 +1,7 @@
+# O que cada máquina recebe, na ordem. A instância só precisa declarar features para mudar o padrão.
+# Os serviços de cada máquina: `stacks_selected` (VPS) e `SERVICES_ENABLED` (NAS), na instância.
+# O NAS tem playbook próprio (nas.yml) e não usa esta lista.
+machine_roles:
+  vps: [bootstrap, vps_sync, base, secrets, vps_host, firewall, stacks, tailnet, ssh_lock]
+  desktop: [desktop_packages, desktop_dotfiles, desktop_theme, desktop_services, desktop_login, desktop_secrets]
+redemoinho_features: "{{ machine_roles[inventory_hostname] | default([]) }}"
