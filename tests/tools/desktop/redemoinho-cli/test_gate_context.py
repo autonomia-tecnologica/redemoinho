@@ -32,7 +32,7 @@ class GateContextTest(unittest.TestCase):
             self.assertTrue(self.handle("SessionStart"))
         out = self.sent[0]["hookSpecificOutput"]
         self.assertEqual(out["hookEventName"], "SessionStart")
-        for expected in ("har-210", "regra do repo", "har-209` triagem", "redemoinho triagem"):
+        for expected in ("har-210", "regra do repo", "har-209` triagem", "redemoinho triage"):
             self.assertIn(expected, out["additionalContext"])
 
     def test_failure_to_load_decisions_is_said_not_silent(self):
@@ -42,7 +42,7 @@ class GateContextTest(unittest.TestCase):
 
     def test_prompt_gets_the_triage_reminder(self):
         self.assertTrue(self.handle("UserPromptSubmit", cwd=self.root / "decisions"))
-        self.assertIn("redemoinho triagem", self.sent[0]["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("redemoinho triage", self.sent[0]["hookSpecificOutput"]["additionalContext"])
 
     def test_outside_a_checkout_and_other_events_do_nothing(self):
         with tempfile.TemporaryDirectory() as other:

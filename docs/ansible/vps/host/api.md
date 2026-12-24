@@ -26,6 +26,7 @@ em loopback; no modo direto (teste/local) o serviço fala TLS na porta `8710`.
 | `POST /api/heartbeat` | agente (CN `redemoinho-agent-<máquina>`) | `200 {"host":"<máquina>","state":"ok"}` |
 | `GET /api/alerts?limit=N` | aparelho | `{"bus":"ok|stale|unknown","alerts":[{"schema","id","dedup_key","source","asset","kind","severity","title","message","since","observed_at","state","acknowledged_at","resolved_at","silenced_until","silence_reason","freshness","level","at"}]}` |
 | `POST /api/enroll` | nenhum (nonce) | `201 {"state":"pending"}` |
+| `GET /api/enroll` | admin | `200 {"pending":[{"nonce","device","csr","created_at"}]}` |
 | `GET /api/enroll/<nonce>` | nenhum (nonce) | `{"state":"pending|approved|denied","certificate":"PEM"|null}` |
 | `POST /api/enroll/<nonce>/approve` | admin | `200 {"state":"approved|denied"}` |
 

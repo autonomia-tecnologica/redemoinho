@@ -6,7 +6,7 @@
     "vars": {
       "description": "Valores da casa (não secretos): guarda, mostra e apaga",
       "subcommands": {
-        "set": "guarda um valor (--export <arquivo> escreve no arquivo do deploy)",
+        "set": "guarda um valor (--export <file> escreve no arquivo do deploy)",
         "get": "mostra um valor",
         "unset": "apaga um valor",
         "list": "lista os valores"

@@ -357,7 +357,7 @@ def cmd_script(ctx, args: argparse.Namespace) -> int:
 
 
 def render_name(suffix: str, ext: str, now: datetime | None = None) -> str:
-    """`<data> <hora> <sufixo>.<ext>`: ordena a pasta de renders e o último é o mais recente."""
+    """`<data> <time> <suffix>.<ext>`: ordena a pasta de renders e o último é o mais recente."""
     return f"{(now or datetime.now()).strftime('%Y-%m-%d %H-%M-%S')} {suffix}.{ext}"
 
 
@@ -396,7 +396,7 @@ def cmd_polish(ctx, args: argparse.Namespace) -> int:
     return code
 
 
-def cmd_editar(ctx, args: argparse.Namespace) -> int:
+def cmd_edit(ctx, args: argparse.Namespace) -> int:
     """Um pedido de edição: entrega o projeto do Kdenlive e solta o whisper em paralelo."""
     slug = config.resolve_lesson(args.lesson)
     folder = config.record_dir(slug)
@@ -457,7 +457,7 @@ def cmd_subtitles(ctx, args: argparse.Namespace) -> int:
             return 1
         video = renders[-1]
     out = Path(args.out) if args.out else config.scripts_dir() / slug / f"{slug}.pt-BR.srt"
-    # as palavras do render ficam à parte das do take (`editar`): os tempos são outros
+    # as palavras do render ficam à parte das do take (`edit`): os tempos são outros
     words = config.CACHE / "subtitles" / f"{slug}.render.words.json"
     cmd = [sys.executable, "-I", module, "make", str(video), str(out),
            "--words", str(words),
@@ -480,7 +480,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("start")
-    p.add_argument("lesson", nargs="?", metavar="aula")
+    p.add_argument("lesson", nargs="?", metavar="lesson")
     p.set_defaults(func=cmd_start)
     p = sub.add_parser("stop")
     p.set_defaults(func=cmd_stop)
@@ -527,7 +527,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--article", action="store_true")
 
     p = sub.add_parser("polish")
-    p.add_argument("lesson", nargs="?", metavar="aula")
+    p.add_argument("lesson", nargs="?", metavar="lesson")
     p.add_argument("--take")
     p.add_argument("--start", type=float, default=0.0)
     p.add_argument("--preview", action="store_true")
@@ -536,13 +536,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-vignette", action="store_true")
     p.set_defaults(func=cmd_polish)
 
-    p = sub.add_parser("editar")
-    p.add_argument("lesson", nargs="?", metavar="aula")
+    p = sub.add_parser("edit")
+    p.add_argument("lesson", nargs="?", metavar="lesson")
     p.add_argument("--project-only", action="store_true")
-    p.set_defaults(func=cmd_editar)
+    p.set_defaults(func=cmd_edit)
 
     p = sub.add_parser("subtitles")
-    p.add_argument("lesson", nargs="?", metavar="aula")
+    p.add_argument("lesson", nargs="?", metavar="lesson")
     p.add_argument("--video")
     p.add_argument("--out")
     p.add_argument("--check")
@@ -552,7 +552,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_subtitles)
 
     p = sub.add_parser("final")
-    p.add_argument("lesson", metavar="aula")
+    p.add_argument("lesson", metavar="lesson")
     p.add_argument("--check", action="store_true")
     p.set_defaults(func=cmd_final)
 

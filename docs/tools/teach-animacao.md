@@ -7,7 +7,7 @@ que outra sessão chegue ao mesmo resultado. Se uma decisão não estiver aqui, 
 pergunte à pessoa e acrescente neste arquivo.
 
 O motor é `tools/desktop/redemoinho-cli/teach/post/anim/engine.js`. Quem anima só escreve
-`instance/teach/lessons/<aula>/anim/canvas/scenes.js` e `anim/edicao.json`; não mexe no motor para
+`instance/teach/lessons/<lesson>/anim/canvas/scenes.js` e `anim/edicao.json`; não mexe no motor para
 resolver uma cena (se faltar uma peça, ela entra no motor, com nome e nesta lista).
 
 ## 1. O que entra e o que sai
@@ -15,10 +15,10 @@ resolver uma cena (se faltar uma peça, ela entra no motor, com nome e nesta lis
 | Arquivo | Quem escreve | O que é |
 |---|---|---|
 | `<projeto>.kdenlive` | a pessoa (salvo no Kdenlive) | os cortes e os **guias**: cada comentário é um pedido de apoio visual |
-| `~/.cache/teach-helper/subtitles/<aula>.words.json` | `redemoinho teach editar` | palavras do whisper com início e fim, no tempo da gravação |
+| `~/.cache/teach-helper/subtitles/<lesson>.words.json` | `redemoinho teach edit` | palavras do whisper com início e fim, no tempo da gravação |
 | `anim/canvas/scenes.js` | a sessão | uma `SCENES['nn-nome']` por pedido |
 | `anim/edicao.json` | a sessão | `[{"at": segundo da timeline, "clip": "nn-nome", "backdrop": true}]` |
-| `anim/clips/<nome>.webm` | `post/anim/render.py` | VP9 `yuva420p`, 1920x1080, 30 fps, fundo transparente |
+| `anim/clips/<name>.webm` | `post/anim/render.py` | VP9 `yuva420p`, 1920x1080, 30 fps, fundo transparente |
 | `<saida>.mp4` | `post/render_final.py` | o vídeo final: 1080p60, áudio -14 LUFS |
 
 `at` é o segundo **da timeline do projeto** (vinheta de 4 s incluída), não da gravação. `backdrop: true`
@@ -31,8 +31,8 @@ câmera fica nítida (cartão de texto). Clipes não podem se sobrepor: o render
    `pos / 60` é o segundo da timeline). Sempre o arquivo que a pessoa salvou por último.
 2. **Entender o trecho.** Para cada guia, `post/anim/beats.py` converte fala em timeline:
    ```sh
-   python3 post/anim/beats.py <projeto>.kdenlive <aula>.words.json --at <segundo da timeline em quadros/60>   # só converte
-   python3 post/anim/beats.py <projeto>.kdenlive <aula>.words.json --from <rec ini> --to <rec fim> palavra ...
+   python3 post/anim/beats.py <projeto>.kdenlive <lesson>.words.json --at <segundo da timeline em quadros/60>   # só converte
+   python3 post/anim/beats.py <projeto>.kdenlive <lesson>.words.json --from <rec ini> --to <rec fim> palavra ...
    ```
    A saída é o início da cena na timeline e o deslocamento (em segundos) de cada palavra pedida. Esses
    números vão dentro da cena: `seg(t, <deslocamento>, ...)`.
@@ -40,10 +40,10 @@ câmera fica nítida (cartão de texto). Clipes não podem se sobrepor: o render
    uma linha de cartão.
 4. **Escrever a cena** (seções 4 a 7) e rodar os quadros de teste:
    ```sh
-   python3 post/anim/render.py <aula>/anim --stills folha.png nn-nome:0.5,3,6 outra:2
+   python3 post/anim/render.py <lesson>/anim --stills folha.png nn-nome:0.5,3,6 outra:2
    ```
    Abrir a folha e olhar de verdade (texto cortado, sobreposição, elemento fora do tempo). Corrigir e repetir.
-5. **Renderizar os clipes:** `python3 post/anim/render.py <aula>/anim` (todos) ou com nomes.
+5. **Renderizar os clipes:** `python3 post/anim/render.py <lesson>/anim` (todos) ou com nomes.
 6. **Prévia 480p** e conferir quadros nos pontos das animações:
    `python3 post/render_final.py <projeto>.kdenlive edicao.json <saida>.mp4 --clips clips --preview`
 7. **Render final** sem `--preview`, e conferir com `ffprobe` (1920x1080, 60 fps, duração igual à do
@@ -185,7 +185,7 @@ Constantes: `W`, `H` (1920, 1080), `B` (cores da marca) e `E` (curvas). Os taman
 | `cartao(...)` | via `SCENES[...] = { style: 'flat', dur, card: [chamada, [linhas], fonte] }` |
 | `withA(a, fn)`, `at(x, y, escala, fn)`, `dot`, `ring`, `line`, `rr` | utilitários de desenho |
 
-Uma cena é `SCENES['nn-nome'] = { style: 'flat', dur: <segundos>, draw(t) { ... } }` ou, para cartão,
+Uma cena é `SCENES['nn-nome'] = { style: 'flat', dur: <seconds>, draw(t) { ... } }` ou, para cartão,
 `{ style: 'flat', dur, card: [...] }`. Nome com número de ordem (`01-...`) para os clipes ordenarem na pasta.
 
 Peças que faltavam e foram **acrescentadas ao motor** nesta aula (por isso existem): curvas `E`, `seg`,
@@ -209,7 +209,7 @@ destaque (spotlight) sobre trecho de código, ícones (hoje as peças são forma
 
 ## 11. Armadilhas já encontradas
 
-- O projeto salvo pelo Kdenlive escreve `in`/`out` como relógio (`00:00:03.983`); o gerado pelo `editar`,
+- O projeto salvo pelo Kdenlive escreve `in`/`out` como relógio (`00:00:03.983`); o gerado pelo `edit`,
   como quadros. `render_final.clock_frames` aceita os dois.
 - A linha de baixo da viga ficava sobre o rótulo do rack: rótulo vai **acima** do objeto.
 - Objeto que "cai" aparecia no topo antes da hora: entrada tem fade próprio além do movimento.

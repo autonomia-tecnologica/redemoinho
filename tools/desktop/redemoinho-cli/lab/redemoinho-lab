@@ -4,8 +4,8 @@
   redemoinho lab plan [--only N,..] [--accel auto|kvm|tcg]   topologia, recursos, imagens e ações
   redemoinho lab up [--only N,..] [--accel auto|kvm|tcg]     baixa/confere imagens, gera estado, sobe hub e VMs
   redemoinho lab status [--json]                              VMs, IPs, portas de gerência e saúde
-  redemoinho lab ssh [--mgmt] <nó> [comando...]               SSH pela tailnet do lab (controlador) ou pela gerência
-  redemoinho lab logs <nó|hub> [--lines N]                    serial do nó ou log do hub
+  redemoinho lab ssh [--mgmt] <node> [comando...]               SSH pela tailnet do lab (controlador) ou pela gerência
+  redemoinho lab logs <node|hub> [--lines N]                    serial do nó ou log do hub
   redemoinho lab apply [vps|nas|desktop]                      bootstrap, roles e borda (tailnet, ssh_lock) pelo deploy real
   redemoinho lab test borda|casa|desktop|celular              casos da borda (C4 a C10), da casa (C8, C11, C13, C14, app),
                                                               do desktop (Sway, dotfiles, tema) ou do celular (Waydroid, C12 a C14)

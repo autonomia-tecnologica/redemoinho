@@ -4,11 +4,11 @@
 # O pacote de cada APK vem do próprio arquivo (`aapt2 dump badging`); quando o aapt2 não está
 # disponível, cai no mapa de reserva `packages.json`, ao lado deste script.
 #
-# Uso: waydroid-apk.sh <comando> [argumentos]
+# Uso: waydroid-apk.sh <command> [argumentos]
 #   status
 #   install --all | --apk CAMINHO...
 #   list
-#   launch <pacote|slug>
+#   launch <package|slug>
 #   test
 #
 # Variáveis:
@@ -30,14 +30,14 @@ SESSION_LOG=$CACHE_DIR/session.log
 
 usage() {
   cat <<'EOF'
-Uso: waydroid-apk.sh <comando> [argumentos]
+Uso: waydroid-apk.sh <command> [argumentos]
 
 Comandos:
   status                         Mostra o estado da sessão do Waydroid.
   install --all                  Instala o APK da suíte (Redemoinho).
   install --apk CAMINHO...       Instala os APKs indicados.
   list                           Lista os apps instalados no Waydroid.
-  launch <pacote|slug>           Abre um app pelo pacote ou pelo slug (redemoinho).
+  launch <package|slug>           Abre um app pelo pacote ou pelo slug (redemoinho).
   test                           Instala e abre o APK da suíte.
 
 Variáveis:
@@ -222,7 +222,7 @@ cmd_install() {
 }
 
 cmd_launch() {
-  (($# == 1)) || die "uso: waydroid-apk.sh launch <pacote|slug>"
+  (($# == 1)) || die "uso: waydroid-apk.sh launch <package|slug>"
   local target=$1 pkg
   if [[ $target == *.* ]]; then
     pkg=$target

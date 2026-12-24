@@ -115,7 +115,7 @@ def resolve_lesson(name: str | None = None, cfg: dict | None = None) -> str:
             name = _by_title(name, available, cfg) or name
         if name in available:
             return name
-    have = ", ".join(available) or "nenhuma; crie uma com `redemoinho teach new <título>`"
+    have = ", ".join(available) or "nenhuma; crie uma com `redemoinho teach new <title>`"
     if name:
         raise ValueError(f"a aula `{name}` não existe em scripts/; existem: {have}")
     raise ValueError(f"diga qual é a aula; existem: {have}")

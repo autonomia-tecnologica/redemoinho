@@ -237,7 +237,7 @@ def up(topology: Topology, paths: Paths, only: list[str] | None, accel: str) -> 
         say(f"falhou ao subir; desligando o que subiu: {exc}")
         down(topology, paths, timeout=0, force=True)
         raise
-    say(f"pronto; `{PROG} status` mostra a saúde e `{PROG} ssh <nó>` entra pela gerência")
+    say(f"pronto; `{PROG} status` mostra a saúde e `{PROG} ssh <node>` entra pela gerência")
     return 0
 
 

@@ -21,7 +21,7 @@
         "new": "cria uma aula",
         "script": "roteiro em markdown, impresso em A4",
         "polish": "edita a gravação: vinheta, estabilização, pausas curtas, áudio normalizado e o projeto do Kdenlive",
-        "editar": "pedido de edição: transcreve com o whisper e entrega o projeto do Kdenlive",
+        "edit": "pedido de edição: transcreve com o whisper e entrega o projeto do Kdenlive",
         "subtitles": "transcreve a gravação em pt-BR e monta o SRT, com conferência determinística",
         "final": "render final com animações, thumb, legenda e publish.md; recusa se faltar peça",
         "pool": "lista ou abre o pool de mídia",
@@ -30,7 +30,7 @@
       },
       "args": {
         "start": {
-          "<aula>": "aula a abrir, pelo título ou pela pasta (obrigatória)"
+          "<lesson>": "aula a abrir, pelo título ou pela pasta (obrigatória)"
         },
         "stop": {},
         "status": {},
@@ -38,50 +38,50 @@
           "<n>": "1 câmera · 2 desenho · 3 mídias · 4 vinheta · 5 desktop · 6 pausa"
         },
         "record": {
-          "<ação>": "start, stop, toggle, pause, resume, toggle_pause ou status"
+          "<action>": "start, stop, toggle, pause, resume, toggle_pause ou status"
         },
         "list": {},
         "new": {
-          "<título>": "título da aula, como \"Introdução\" (a pasta é derivada dele)",
-          "--slug <nome>": "nome da pasta, se não quiser o derivado do título",
-          "-d, --description <frase>": "uma frase sobre o vídeo (opcional)"
+          "<title>": "título da aula, como \"Introdução\" (a pasta é derivada dele)",
+          "--slug <name>": "nome da pasta, se não quiser o derivado do título",
+          "-d, --description <phrase>": "uma frase sobre o vídeo (opcional)"
         },
         "script": {
-          "[ação]": "harness (padrão), new, check, print ou open",
-          "[caminho]": "aula ou arquivo do roteiro",
+          "[action]": "harness (padrão), new, check, print ou open",
+          "[path]": "aula ou arquivo do roteiro",
           "--article": "imprime ou abre o artigo (texto.md)"
         },
         "polish": {
-          "<aula>": "aula, pelo título ou pela pasta (obrigatória)",
-          "--take <nome>": "gravação (parte do nome ou caminho; padrão: a maior da pasta)",
-          "--start <segundos>": "começa neste segundo da gravação",
+          "<lesson>": "aula, pelo título ou pela pasta (obrigatória)",
+          "--take <name>": "gravação (parte do nome ou caminho; padrão: a maior da pasta)",
+          "--start <seconds>": "começa neste segundo da gravação",
           "--preview": "vídeo pequeno e rápido, com o áudio na qualidade final",
           "--project": "só o projeto do Kdenlive (.kdenlive), com os cortes e a vinheta, sem renderizar",
           "--no-stabilize": "não estabiliza",
           "--no-vignette": "não coloca a vinheta de abertura"
         },
-        "editar": {
-          "<aula>": "aula, pelo título ou pela pasta (obrigatória)",
+        "edit": {
+          "<lesson>": "aula, pelo título ou pela pasta (obrigatória)",
           "--project-only": "só o projeto do Kdenlive, sem soltar o whisper"
         },
         "subtitles": {
-          "<aula>": "aula (obrigatória, menos com --check); usa o render mais recente",
-          "--video <arquivo>": "vídeo para transcrever (padrão: o último `editado` da aula)",
-          "--out <arquivo>": "SRT de saída (padrão: na pasta da aula, como <aula>.pt-BR.srt)",
+          "<lesson>": "aula (obrigatória, menos com --check); usa o render mais recente",
+          "--video <file>": "vídeo para transcrever (padrão: o último `editado` da aula)",
+          "--out <file>": "SRT de saída (padrão: na pasta da aula, como <lesson>.pt-BR.srt)",
           "--check <srt>": "confere um SRT existente e sai",
           "--refresh": "transcreve de novo, mesmo com o sidecar de palavras",
-          "--python <caminho>": "intérprete com faster-whisper (padrão: o do config)",
-          "--model <caminho>": "modelo do faster-whisper (padrão: models/faster-whisper-medium)"
+          "--python <path>": "intérprete com faster-whisper (padrão: o do config)",
+          "--model <path>": "modelo do faster-whisper (padrão: models/faster-whisper-medium)"
         },
         "final": {
-          "<aula>": "aula, pelo título ou pela pasta (obrigatória)",
+          "<lesson>": "aula, pelo título ou pela pasta (obrigatória)",
           "--check": "só confere as entradas"
         },
         "pool": {
-          "[ação]": "list ou open (padrão: open)"
+          "[action]": "list ou open (padrão: open)"
         },
         "media": {
-          "<nome>": "mídia do pool a mostrar"
+          "<name>": "mídia do pool a mostrar"
         },
         "doctor": {}
       },
@@ -92,7 +92,7 @@
         "Atalhos do Sway (instalados por `redemoinho install`):",
         "  Ctrl+1 câmera · Ctrl+2 desenho · Ctrl+3 mídias · Ctrl+4 vinheta · Ctrl+5 desktop · Ctrl+6 pausa",
         "  Ctrl+Enter grava · Ctrl+Shift+Enter pausa e retoma",
-        "`redemoinho teach list` lista as aulas; `redemoinho teach start <aula>` grava."
+        "`redemoinho teach list` lista as aulas; `redemoinho teach start <lesson>` grava."
       ],
       "entry": "teach.command:main"
     }

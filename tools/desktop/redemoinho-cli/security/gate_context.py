@@ -22,12 +22,12 @@ ROLE = (
     "Mostre as decisões que ela já tomou e que pesam no pedido; conflito entre vontades dela é esperado: "
     "exponha e ajude a resolver, sem recusar nem validar. Você mostra riscos e como voltar; a trava é do "
     "freio determinístico, não sua.\n"
-    "Pedido sem caminho pelo redemoinho, ou bloqueio de um freio: rode `redemoinho triagem \"<pedido>\"` e "
+    "Pedido sem caminho pelo redemoinho, ou bloqueio de um freio: rode `redemoinho triage \"<request>\"` e "
     "responda com a proposta de ferramenta (existe, existe pela metade ou não existe) e a autonomia "
     "que você terá (har-209, har-187). Nunca termine em só \"não posso\".\n"
 )
 REMINDER = (
-    "Lembrete do harness: pedido de ação ou bloqueio de freio passa por `redemoinho triagem \"<pedido>\"` "
+    "Lembrete do harness: pedido de ação ou bloqueio de freio passa por `redemoinho triage \"<request>\"` "
     "(har-209). Bloqueio não é recusa: proponha a ferramenta, o risco e como voltar (har-187, arch-010).")
 
 

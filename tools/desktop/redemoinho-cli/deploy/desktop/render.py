@@ -5,7 +5,7 @@ Uso:
     render.py OUT_DIR [--node NOME] [--catalog CAMINHO] [--extra-catalog CAMINHO] [--domain DOMINIO]
     render.py --lint [--catalog CAMINHO] [--extra-catalog CAMINHO] [--infra-dir CAMINHO]
 
-OUT_DIR recebe: desktop.caddy (sem --node, nó desktop: legado) ou desktop-<NOME>.caddy (ex.: nas, a entrada
+OUT_DIR recebe: desktop.caddy (sem --node, nó desktop: legado) ou desktop-<NAME>.caddy (ex.: nas, a entrada
 única da rede). O Caddy de cada nó roda no próprio nó (container, network_mode host) e escuta só no IP da
 tailnet desse nó. --node
 gera só os serviços com `node: NOME` do catálogo, com bind no IP desse nó. Não gera nada da VPS: isso
@@ -525,7 +525,7 @@ def _static_tls(catalog: dict) -> str:
 
 
 def config_file_name(catalog: dict, node: str) -> str:
-    """desktop.caddy para o desktop (o nome de sempre); desktop-<nó>.caddy para os outros."""
+    """desktop.caddy para o desktop (o nome de sempre); desktop-<node>.caddy para os outros."""
     return "desktop.caddy" if node == catalog["desktop_pc"] else f"desktop-{node}.caddy"
 
 

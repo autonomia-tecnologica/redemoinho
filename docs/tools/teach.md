@@ -50,7 +50,7 @@ redemoinho teach script open Aleatoriedade
 
 Quando a pessoa pedir edição de uma aula, a sessão já entrega o projeto do Kdenlive e solta o whisper
 (`subtitles.py transcribe`) em paralelo, sem esperar pedido nem fim do projeto: a transcrição é sempre
-necessária. O comando pronto é `redemoinho teach editar <aula>` (seção "Pedido de edição").
+necessária. O comando pronto é `redemoinho teach edit <lesson>` (seção "Pedido de edição").
 
 Sem caminho, `redemoinho teach script open` usa o roteiro mais recente e abre o PDF no navegador padrão.
 O PDF é A4, sans serif, até 2 páginas. 
@@ -276,17 +276,17 @@ redemoinho teach polish Introdução --project            # só o projeto do Kde
 redemoinho teach script open Introdução                  # o roteiro, em PDF
 ```
 
-### Pedido de edição (`editar`)
+### Pedido de edição (`edit`)
 
 Quando a pessoa pedir edição de uma aula, o fluxo é sempre o mesmo: o projeto do Kdenlive sai na
-hora (`<output_dir>/<aula>/edicao/<aula>-previa.kdenlive`, com as pausas encurtadas e a vinheta) e o
+hora (`<output_dir>/<lesson>/edicao/<lesson>-previa.kdenlive`, com as pausas encurtadas e a vinheta) e o
 whisper (`subtitles.py transcribe`) roda primeiro no mesmo comando (o corte usa as palavras), gravando as palavras em
-`~/.cache/teach-helper/subtitles/<aula>.words.json`. A transcrição é sempre necessária: ela não
+`~/.cache/teach-helper/subtitles/<lesson>.words.json`. A transcrição é sempre necessária: ela não
 espera o pedido nem o fim do projeto, e na prévia ela também manda no corte.
 
 ```sh
-redemoinho teach editar Segurança                         # whisper e depois o projeto do Kdenlive
-redemoinho teach editar Segurança --project-only          # só o projeto, sem soltar o whisper
+redemoinho teach edit Segurança                         # whisper e depois o projeto do Kdenlive
+redemoinho teach edit Segurança --project-only          # só o projeto, sem soltar o whisper
 ```
 
 O corte da prévia é determinístico e usa a transcrição: depois de encurtar as pausas, cada trecho
@@ -296,8 +296,8 @@ fiapo de ruído); trecho maior que 1 s sem palavra fica, porque pode ser uma res
 muda o limite. O `--project-only` espera o whisper terminar para usar as palavras antes de cortar
 (e reaproveita o `words.json` se ele já existir).
 
-Repetições e falsos começos saem por `instance/teach/lessons/<aula>/cortes.json`, uma lista de
-`[início, fim]` em segundos da gravação original. O `editar` passa o arquivo ao `polish.py --cuts`
+Repetições e falsos começos saem por `instance/teach/lessons/<lesson>/cortes.json`, uma lista de
+`[início, fim]` em segundos da gravação original. O `edit` passa o arquivo ao `polish.py --cuts`
 quando ele existe; a sessão monta a lista lendo a transcrição e o corte só entra depois que a pessoa
 confirma.
 
@@ -322,9 +322,9 @@ Marcador solto (o comentário do guia) é um pedido de apoio visual naquele pont
 início e fim: a animação começa no guia e dura o tamanho que o conteúdo pede. O fluxo, para toda aula:
 
 1. A sessão lê os guias do `.kdenlive` último (o que a pessoa salvou) e a transcrição
-   (`~/.cache/teach-helper/subtitles/<aula>.words.json`) para saber o que está sendo dito no entorno
+   (`~/.cache/teach-helper/subtitles/<lesson>.words.json`) para saber o que está sendo dito no entorno
    do marcador e dimensionar cada cena.
-2. Cada animação mora em `instance/teach/lessons/<aula>/anim/`, no padrão descrito em "Apoio visual:
+2. Cada animação mora em `instance/teach/lessons/<lesson>/anim/`, no padrão descrito em "Apoio visual:
    padrão das próximas aulas".
 3. O vídeo final sai do render em camadas (abaixo); os guias são só o pedido.
 
@@ -345,7 +345,7 @@ O `subtitles` transcreve o último `editado.mp4` da aula com o faster-whisper (m
 `models/`) e monta o SRT com as convenções de legenda de filme: duas linhas de até 42 caracteres,
 entre 0,8 s e 6 s por cue, no máximo 20 caracteres por segundo, corte em pontuação (nunca num
 respiro), sem fragmento solto e com as linhas equilibradas. O SRT fica na pasta da
-aula (`instance/teach/lessons/<aula>/<aula>.pt-BR.srt`); o cache das palavras fica em
+aula (`instance/teach/lessons/<lesson>/<lesson>.pt-BR.srt`); o cache das palavras fica em
 `~/.cache/teach-helper/subtitles/`.
 
 ```sh
@@ -368,12 +368,12 @@ o intérprete que tem o faster-whisper.
 
 ## Fluxo de um vídeo
 
-1. `redemoinho teach start <aula>` grava em `recordings/`.
-2. `redemoinho teach polish <aula> --project` escreve o projeto do Kdenlive em `renders/`; os cortes
+1. `redemoinho teach start <lesson>` grava em `recordings/`.
+2. `redemoinho teach polish <lesson> --project` escreve o projeto do Kdenlive em `renders/`; os cortes
    finos são feitos na timeline.
-3. `redemoinho teach polish <aula>` renderiza o `editado.mp4` em `renders/` (vinheta e áudio em
+3. `redemoinho teach polish <lesson>` renderiza o `editado.mp4` em `renders/` (vinheta e áudio em
    -14 LUFS; a estabilização só entra se a câmera precisar).
-4. `redemoinho teach subtitles <aula>` transcreve o `editado.mp4` e escreve o SRT pt-BR na pasta da
+4. `redemoinho teach subtitles <lesson>` transcreve o `editado.mp4` e escreve o SRT pt-BR na pasta da
    aula; a revisão do texto é da sessão de IA, fora da CLI.
 5. Publique e registre a linha em `instance/teach/publications.jsonl` (aula, YouTube, vídeo, legenda,
    thumb).
@@ -381,8 +381,8 @@ o intérprete que tem o faster-whisper.
 O render final é um comando só (`har-211`):
 
 ```sh
-redemoinho teach final <aula> --check   # confere projeto, animações e publicacao.json
-redemoinho teach final <aula>           # vídeo, thumb, legenda e publish.md
+redemoinho teach final <lesson> --check   # confere projeto, animações e publicacao.json
+redemoinho teach final <lesson>           # vídeo, thumb, legenda e publish.md
 ```
 
 `publicacao.json`, na pasta da aula, traz `titulo`, `descricao`, `tags`, `capitulos` (`[segundo, nome]`),
@@ -390,7 +390,7 @@ redemoinho teach final <aula>           # vídeo, thumb, legenda e publish.md
 whisper erra ficam em `assets/legenda-glossario.json`.
 
 O vídeo fica fora da instância (`~/Videos/.../renders/`); projeto, legenda, thumb e texto de
-publicação ficam na aula, em `instance/teach/lessons/<aula>/`. O backup dos vídeos ainda não foi
+publicação ficam na aula, em `instance/teach/lessons/<lesson>/`. O backup dos vídeos ainda não foi
 decidido; o YouTube não é o arquivo.
 
 ## Estrutura
@@ -440,8 +440,8 @@ decidido; o YouTube não é o arquivo.
   descrito com todas as decisões em `docs/tools/teach-animacao.md` (o harness de animação, válido para
   qualquer LLM). O vídeo de Segurança segue só como histórico do estilo antigo.
 - Animação é canvas 2D, função pura do tempo, com profundidade quando ajudar. O motor é
-  `post/anim/engine.js`; a aula só escreve `anim/canvas/scenes.js`. `post/anim/render.py <aula>/anim`
-  gera `anim/clips/<nº>-<nome>.webm` (VP9 `yuva420p`, 1920x1080 30 fps, fundo transparente) e recusa
+  `post/anim/engine.js`; a aula só escreve `anim/canvas/scenes.js`. `post/anim/render.py <lesson>/anim`
+  gera `anim/clips/<nº>-<name>.webm` (VP9 `yuva420p`, 1920x1080 30 fps, fundo transparente) e recusa
   relógio e sorteio do navegador, para a mesma cena sair sempre igual. `--stills folha.png cena:3,9`
   mostra quadros antes do render.
 - Paleta da marca (`#1a1a1a`, violeta `#7c3aed`, branco), Quicksand e JetBrains Mono; cabeça da cena no
@@ -466,14 +466,14 @@ O padrão do canal é o painel roxo com logo e título à esquerda e a foto à d
 dependências das cenas e da thumbnail estão em `deps/arch/teach.txt`.
 
 ```sh
-python3 post/thumbnail.py "Linha um|linha dois" <aula>/thumb.png --video <gravação> --at T1,T2,T3 \
+python3 post/thumbnail.py "Linha um|linha dois" <lesson>/thumb.png --video <gravação> --at T1,T2,T3 \
     --crop X,Y,L,A --panel left   # três opções; a pessoa escolhe o número
 ```
 
 ### Render final em camadas
 
 ```sh
-cd instance/teach/lessons/<aula>/anim
+cd instance/teach/lessons/<lesson>/anim
 python3 <repo>/tools/desktop/redemoinho-cli/teach/post/render_final.py <previa>.kdenlive edicao.json \
     <saida>.mp4 --clips clips --preview   # 480p para revisar; sem --preview, 1080p60
 ```

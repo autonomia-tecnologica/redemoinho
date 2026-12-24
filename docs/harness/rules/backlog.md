@@ -26,7 +26,7 @@ contexto.
 ## Escrita pela CLI e coordenação entre sessões
 
 - Várias sessões, de qualquer ferramenta, mexem no mesmo backlog ao mesmo tempo. Por isso a sessão
-  não edita o backlog à mão: usa `redemoinho backlog add "Título" Campo=valor ...` (o id vem do
+  não edita o backlog à mão: usa `redemoinho backlog add "Título" Field=value ...` (o id vem do
   `Próximo id`, atribuído pelo código), `set N Campo valor`, `take N`, `release N` e `done N`.
 - Cada escrita trava o arquivo (flock na pasta de sessões do repo), relê sob a trava, grava por
   troca atômica e anota uma linha em `backlog.log` na mesma pasta. Se o arquivo mudou à mão no meio,
