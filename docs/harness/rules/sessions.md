@@ -127,10 +127,12 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 - `queue[]`: a fila, na ordem que a sessão recomenda. Todo item tem `kind` (`decision`, `command` ou
   `review`) e pode ter `why` (por que está nesta posição, em uma frase). Os ids (`key` de decisão e
   revisão, `name` de comando) são únicos na fila inteira.
-- Todo item diz três coisas à pessoa, em linguagem simples e curta: `done` (o que foi feito), `see` (como
-  ver o resultado) e `consequence` (por que a opinião dela importa). `redemoinho backlog --check` recusa
-  item sem uma das três, salvo o que já foi respondido ou rodado. Arquivo antigo, sem elas, ainda abre na
-  tela, que diz "A sessão não disse.".
+- Todo item diz à pessoa só o que ela precisa para responder, em linguagem simples e curta: `done` (o que
+  foi feito e, na revisão de diff, por que mudou) e `consequence` (o que está em jogo: na decisão, os prós e
+  contras de cada opção). A revisão de diff só exige `done`: o diff aparece na própria entrada da Fila, e o
+  que não tem diff a pessoa não precisa olhar. `see` ainda é aceito, mas não é exigido nem mostrado.
+  `redemoinho backlog --check` recusa item sem o que é exigido, salvo o que já foi respondido ou rodado.
+  Arquivo antigo, sem eles, ainda abre na tela, que diz "A sessão não disse.".
 - Tamanho máximo, também conferido pelo `--check`, em caracteres: `question` e `label` 90, `done` 280,
   `see` 200, `consequence` 300, `why` 120, `description` 200, cada opção 100, `summary` 400 no total e
   cada `done[].text` 200. O que passa disso vai para o fundamento (`basis`) ou para um documento.

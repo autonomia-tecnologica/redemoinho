@@ -70,7 +70,7 @@
   "ui.pointer": "Ponteiro",
   "ui.mode": "modo do ponteiro",
   "ui.mode.absolute": "absoluto (mesmo tamanho físico)",
-  "ui.mode.relative": "relativo (mesma porcentagem da tela)",
+  "ui.mode.relative": "relativo (porcentagem da tela ao se afastar da borda)",
   "ui.speed": "velocidade no alvo",
   "ui.push": "força para atravessar (px)",
   "ui.text": "Texto",

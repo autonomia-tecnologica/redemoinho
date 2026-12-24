@@ -238,8 +238,7 @@ O modelo de ameaça do ambiente (ativos, fronteiras e táticas Enterprise e Mobi
   repo de definição: os playbooks no `ansible/`; o inventário e os `host_vars` ficam na instância. Só o nome
   do provedor, o domínio, o IP e a credencial são valores da instância.
 - Ainda estão na instância, à espera de migração (nomeados no freio, item do backlog): o playbook e
-  as units legacy do desktop; o vigia da TV; e o `visualizer`
-  (decisão: só a pessoa pode rever).
+  as units legacy do desktop; e o vigia da TV.
 - O que é útil mas não é a definição da rede (mídia, jogos e afins) mora em extensão declarada pela instância,
   com o clone de trabalho em `extras/`, repo aninhado fora do git do repo de definição
   (não é submodule). Os clones antigos `media/` e `games/` ficam até a migração, que mexe em

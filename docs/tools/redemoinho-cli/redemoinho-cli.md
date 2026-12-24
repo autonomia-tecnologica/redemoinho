@@ -90,9 +90,11 @@ ela nem o título levam coautoria ou rastro de ferramenta; fora disso o publish 
 `redemoinho publish` age no repo git da pasta atual e existe para a sessão de IA usar a credencial da
 pessoa sem recebê-la (arch-053, sec-200). Envia a branch atual ao `origin`; no GitHub abre o PR contra a
 principal (ou mostra o que já existe). Não faz commit: mudanças pendentes viram aviso com a lista.
+Com `--main`, envia a branch principal, sem PR, a qualquer remoto permitido, público ou privado; sem a flag, a
+principal é recusada.
 
-- Recusa: branch principal (a que o remoto informa, além de `main` e `master`), remoto que não informa a
-  principal, remoto vazio, push forçado, tags, apagar branch, merge, refspec, HEAD destacado, branch com
+- Recusa: branch principal sem `--main` (a que o remoto informa, além de `main` e `master`), remoto que não
+  informa a principal, remoto vazio (as duas últimas só quando a flag não é passada), push forçado, tags, apagar branch, merge, refspec, HEAD destacado, branch com
   `-` inicial ou `:`, caminho local e protocolo que não seja HTTPS ou SSH.
 - Não usa a config do repo nem a global do git: a rede roda num repo temporário que só toma emprestados os
   objetos. Hooks, helpers, `insteadOf`, `pushurl`, `sshCommand`, `fsmonitor` e filtros não rodam. Por
@@ -111,8 +113,6 @@ O que a instância declara fica em `instance/publish.yaml`, no checkout do redem
 publicado). Todas as chaves são listas e opcionais:
 
 ```yaml
-main_push:                    # URLs exatas do origin que podem receber a principal (no GitHub, só privado)
-  - nas:repos/instance.git
 hosts:                        # servidores além do github.com para onde o publish envia
   - nas
 personal_credential_owners:   # donos no GitHub para os quais, sem token no cofre, vale o login do gh

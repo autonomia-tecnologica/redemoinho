@@ -72,23 +72,39 @@ def _file_lines(file):
     return out
 
 
-def lines(diff):
-    """The whole diff as `(hanging indent, parts)` lines, and the line where each file starts."""
+def lines(diff, index=True):
+    """The whole diff as `(hanging indent, parts)` lines, and the line where each file starts. `index` puts
+    the list of files first; the entry of the queue leaves it out, as the files are right below."""
     out, starts = [(0, [(line, "warn", False)]) for line in diff.loose], []
     if not diff.files:
         return out or [(0, [(t("sessions.review.empty"), "muted", False)])], starts
-    out.append((0, [(t("sessions.diff.index"), "accent", True)]))
+    if index:
+        out.append((0, [(t("sessions.diff.index"), "accent", True)]))
+        for number, file in enumerate(diff.files, start=1):
+            out.append((5, [(f"{number:>3}  ", "muted", False), (file.path, "text", False),
+                            (f"  {_state(file)}  {_counts(file.added, file.removed)}", "muted", False)]))
     for number, file in enumerate(diff.files, start=1):
-        out.append((5, [(f"{number:>3}  ", "muted", False), (file.path, "text", False),
-                        (f"  {_state(file)}  {_counts(file.added, file.removed)}", "muted", False)]))
-    for number, file in enumerate(diff.files, start=1):
-        out += [(0, []), (0, [])]
+        out += [(0, []), (0, [])] if index or number > 1 else [(0, [])]
         starts.append(len(out))
         out.append((0, [(f"━━ {number}/{len(diff.files)}  {file.path}", "accent", True),
                         (f"  {_state(file)}  {_counts(file.added, file.removed)}", "muted", False)]))
         out.append((0, []))
         out += _file_lines(file)
     return out, starts
+
+
+def wrapped(st, console, diff_lines, width):
+    """Each line cut to `width`, as `(index of the line, text)`, with the continuation under the text and
+    not under the sign."""
+    for number, (indent, parts) in enumerate(diff_lines):
+        line = st.text(*parts)
+        if cell_len(line.plain) <= width:
+            yield number, line
+            continue
+        for i, piece in enumerate(line.wrap(console, width - indent)):
+            if i:
+                piece.pad_left(indent)
+            yield number, piece
 
 
 class DiffScreen(Screen):
@@ -123,15 +139,7 @@ class DiffScreen(Screen):
 
     def _wrapped(self, width):
         """Each line cut to `width`, with the continuation under the text and not under the sign."""
-        for number, (indent, parts) in enumerate(self.lines):
-            line = self.st.text(*parts)
-            if cell_len(line.plain) <= width:
-                yield number, line
-                continue
-            for i, piece in enumerate(line.wrap(self.app.console, width - indent)):
-                if i:
-                    piece.pad_left(indent)
-                yield number, piece
+        yield from wrapped(self.st, self.app.console, self.lines, width)
 
     def redraw(self):
         """Writes every line for the width there is; a new width keeps the person on the same file."""

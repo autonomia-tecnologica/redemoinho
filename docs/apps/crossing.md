@@ -38,8 +38,11 @@ O modo do ponteiro é escolhido em `redemoinho crossing settings`:
 
 - **absoluto**: o movimento do ponteiro no host desloca a mesma distância física na tela do alvo,
   independente do tamanho das duas telas.
-- **relativo**: o movimento do ponteiro no host desloca a mesma porcentagem da tela física do alvo,
-  então atravessar a tela inteira exige o mesmo deslocamento relativo nos dois lados.
+- **relativo**: ao se afastar da borda de travessia, o movimento desloca a mesma porcentagem da tela
+  do alvo, então atravessá-la nesse sentido exige o mesmo deslocamento relativo nos dois lados.
+
+Ao longo da borda de travessia, os dois modos usam a distância física: com velocidade 1, o ponteiro
+volta ao host no ponto para onde a mão o levou.
 
 Telas adicionais do alvo são cadastradas em `redemoinho crossing settings` com largura, altura e
 posição em milímetros relativas à tela principal, na mesma disposição organizada no alvo. A travessia

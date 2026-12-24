@@ -50,7 +50,9 @@ class CheckTest(SessionFixture):
 
     def test_every_kind_is_refused_without_each_part(self):
         for number, name in enumerate(("pasta", "diff", "aplica", "apaga")):
-            for part in ("done", "see", "consequence"):
+            for part in ("done", "consequence"):
+                if name == "diff" and part == "consequence":
+                    continue          # a review only needs the reason it changed
                 with self.subTest(name=name, part=part):
                     data = spec()
                     del data["queue"][number][part]
@@ -94,8 +96,13 @@ class EntryTextTest(SessionFixture):
 
     def test_the_blocks_come_in_the_fixed_order(self):
         titles = [s.title[0][0] for s in text.detail_sections(entry_of(self.state, "pasta"), self.state)]
-        self.assertEqual(titles, ["Onde fica a pasta?", "O que foi feito", "Como ver", "Por que sua opinião importa",
+        self.assertEqual(titles, ["Onde fica a pasta?", "O que foi feito", "O que está em jogo",
                                   "Resposta recomendada", "Opções", "Detalhes"])
+
+    def test_a_review_names_the_reason_and_has_no_how_to_see(self):
+        titles = [s.title[0][0] for s in text.detail_sections(entry_of(self.state, "diff"), self.state)]
+        self.assertEqual(titles[1], "Por que mudou")
+        self.assertNotIn("Como ver", titles)
 
     def test_support_is_only_in_the_details_and_dimmed(self):
         for which, words in (("pasta", ("ARCH.md", "demo-1/pasta")), ("diff", ("src/",)), ("aplica", ("a" * 150,))):

@@ -46,7 +46,7 @@ class AskGateTest(unittest.TestCase):
         self.config.write_text(f"notifications: true\nask_gate: {mode}\n", encoding="utf-8")
 
     def env(self):
-        env = dict(os.environ, HOME=str(self.home), AT_WS_CONFIG=str(self.config),
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=str(ROOT), HOME=str(self.home), AT_WS_CONFIG=str(self.config),
                    WS_STATE=str(self.state), AT_HARNESS_DIR=str(self.harness),
                    AT_HARNESS_STATE=str(self.root / "harness-state"))
         env.pop("WS_PYTHON", None)

@@ -147,7 +147,8 @@ class GlobalMergeTest(unittest.TestCase):
             script = (
                 "import sys; sys.path.insert(0, %r); import json; from redemoinho_cli.features.harness import hooks; "
                 "print(json.dumps(hooks.install_claude_hooks(%r)))" % (str(ROOT), str(target)))
-            env = dict(os.environ, HOME=str(home), AT_HARNESS_DIR=str(HARNESS), WS_STATE=str(home / "s"))
+            env = dict(os.environ, CLAUDE_PROJECT_DIR=str(REPO), HOME=str(home), AT_HARNESS_DIR=str(HARNESS),
+                       WS_STATE=str(home / "s"))
             env.pop("WS_PYTHON", None)
             proc = subprocess.run([sys.executable, "-c", script], env=env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, proc.stderr)
@@ -161,7 +162,7 @@ class RealRulesHookTest(unittest.TestCase):
     """The hook with the repo's own enforced.yaml and a throwaway HOME."""
 
     def run_gate(self, home, payload):
-        env = dict(os.environ, HOME=str(home), AT_HARNESS_DIR=str(HARNESS),
+        env = dict(os.environ, CLAUDE_PROJECT_DIR=str(REPO), HOME=str(home), AT_HARNESS_DIR=str(HARNESS),
                    AT_HARNESS_STATE=str(home / "state"))
         env.pop("WS_PYTHON", None)
         proc = subprocess.run([sys.executable, str(GATE)], input=json.dumps(payload), env=env,
