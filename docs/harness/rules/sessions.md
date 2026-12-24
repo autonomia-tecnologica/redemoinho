@@ -26,8 +26,8 @@ Detalhe do que o `HARNESS.md` resume na seção **Conversa** e na seção **Oper
 - A Fila é uma lista com uma linha por item (posição, tipo, pergunta curta e estado), em três grupos:
   o que precisa da pessoa, o que espera outro item e o que já foi respondido ou rodado. O item em que ela
   pode agir leva `▶ agora`; os outros abrem depois dele. O item escolhido aparece inteiro ao lado da lista
-  (embaixo dela no terminal estreito), sempre na mesma ordem: a pergunta, "O que foi feito", "Como ver",
-  "Por que sua opinião importa", a resposta recomendada e as opções. O que é apoio (posição, ligações,
+  (embaixo dela no terminal estreito), sempre na mesma ordem: a pergunta, "O que foi feito" (numa revisão,
+  "Por que mudou", seguido do diff em "O que mudou"), "O que está em jogo", a resposta recomendada e as opções. O que é apoio (posição, ligações,
   fundamento, comando inteiro, caminhos e referência) fica no fim, em "Detalhes". Enter responde ou roda,
   depois de confirmar; `d` mostra o diff de uma revisão; PgDn e PgUp rolam o texto. A sessão nunca
   executa. A tela se atualiza sozinha enquanto está aberta; quando uma tarefa falha,
