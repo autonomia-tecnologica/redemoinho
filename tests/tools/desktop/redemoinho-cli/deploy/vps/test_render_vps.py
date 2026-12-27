@@ -382,7 +382,7 @@ def test_policy_homenas_ssh_only_to_proxy(catalog):
 def test_policy_grants_keep_admin_and_count(catalog):
     data = json.loads(render.render_policy(catalog))
     assert data["grants"][0] == {"src": ["group:admins"], "dst": ["*"], "ip": ["*"]}
-    assert len(data["grants"]) == 9
+    assert len(data["grants"]) == 10
 
 
 def test_policy_tests_cover_plan_cases(catalog):
@@ -403,13 +403,24 @@ def test_policy_tests_cover_plan_cases(catalog):
     assert tests["tag:proxy"]["accept"] == ["tag:homenas:9091"]
     assert {"tag:homedesktop:22", "tag:homedesktop:443", "tag:homenas:22", "tag:homenas:443"} <= set(tests["tag:proxy"]["deny"])
     assert tests["tag:homedesktop"]["accept"] == [
-        "tag:proxy:443", "tag:proxy:22", "tag:homenas:443", "tag:homenas:22", "tag:homenas:9091"]
+        "tag:proxy:443", "tag:proxy:22", "tag:homenas:443", "tag:homenas:22", "tag:homenas:9091",
+        "tag:console:5555", "tag:console:8022"]
     assert tests["tag:homedesktop"]["deny"] == ["tag:proxy:80", "tag:homenas:80", "tag:proxy:45876", "tag:proxy:9091"]
     # NAS: 443 e SSH (backup) para o proxy; o Authelia é local; não alcança o desktop.
     assert tests["tag:homenas"]["accept"] == ["tag:proxy:443", "tag:proxy:22",
                                               "tag:homedesktop:45876", "tag:proxy:45876"]
     assert {"tag:homedesktop:22", "tag:homedesktop:443"} <= set(tests["tag:homenas"]["deny"])
     assert "tag:proxy:22" not in tests["tag:homenas"]["deny"]
+
+
+def test_console_tag_only_receives_from_desktop(catalog):
+    data = json.loads(render.render_policy(catalog))
+    assert [g for g in data["grants"] if "tag:console" in g["dst"]] == [
+        {"src": ["tag:homedesktop"], "dst": ["tag:console"], "ip": ["tcp:5555", "tcp:8022"]}]
+    assert not [g for g in data["grants"] if "tag:console" in g["src"]]
+    tests = {t["src"]: t for t in data["tests"]}
+    for src in ("joao@", "tag:homenas"):
+        assert {"tag:console:5555", "tag:console:8022"} <= set(tests[src]["deny"])
 
 
 def test_policy_tests_need_admin_and_friend(tmp_path):

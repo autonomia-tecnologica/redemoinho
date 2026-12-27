@@ -298,6 +298,11 @@ def _authelia_port(catalog: dict) -> int:
 # ---------------------------------------------------------------- saídas
 
 
+# Aparelho sem dono na tailnet (console de jogos): só o desktop entra nele (adb e SSH do Termux),
+# e ele não é origem de nenhum grant.
+CONSOLE_PORTS = ["tcp:5555", "tcp:8022"]
+
+
 def _groups(catalog: dict) -> dict[str, list[str]]:
     groups: dict[str, list[str]] = {f"group:{g}": [] for g in GROUPS}
     for person in catalog["people"]:
@@ -343,6 +348,7 @@ def _service_grants(catalog: dict) -> list[dict]:
         {"src": ["tag:homenas"], "dst": ["tag:proxy"], "ip": [VPS_HTTPS, VPS_SSH]},
         {"src": ["tag:homedesktop"], "dst": ["tag:homenas"], "ip": [NAS_HTTPS, VPS_SSH, NAS_SYNC, *desktop_auth]},
         {"src": ["tag:homenas"], "dst": ["tag:homedesktop", "tag:proxy"], "ip": [BESZEL_AGENT]},
+        {"src": ["tag:homedesktop"], "dst": ["tag:console"], "ip": CONSOLE_PORTS},
     ]
 
 
@@ -381,7 +387,7 @@ def _tests(catalog: dict) -> list[dict]:
             "accept": [proxy_443, *([desktop_443] if _desktop_serves(catalog) else []), nas_443],
             "deny": ["tag:proxy:22", "tag:proxy:80", authelia, old_authelia, "tag:homedesktop:22",
                      "tag:homedesktop:80", "tag:homenas:22", "tag:homenas:80", *raw_ports,
-                     beszel_desktop, beszel_proxy],
+                     beszel_desktop, beszel_proxy, "tag:console:5555", "tag:console:8022"],
         },
         {
             # O repasse do auth.: a VPS alcança no NAS só a porta do Authelia (sec-208).
@@ -393,14 +399,20 @@ def _tests(catalog: dict) -> list[dict]:
         {
             "src": "tag:homedesktop",
             "accept": [proxy_443, "tag:proxy:22", nas_443, "tag:homenas:22",
-                       *([authelia] if _desktop_serves(catalog) else [])],
+                       *([authelia] if _desktop_serves(catalog) else []),
+                       "tag:console:5555", "tag:console:8022"],
             "deny": ["tag:proxy:80", "tag:homenas:80", beszel_proxy, old_authelia],
         },
         {
             "src": "tag:homenas",
             "accept": [proxy_443, "tag:proxy:22", beszel_desktop, beszel_proxy],
             "deny": ["tag:proxy:80", "tag:homedesktop:22", desktop_443, "tag:homedesktop:80",
-                     old_authelia],
+                     old_authelia, "tag:console:5555", "tag:console:8022"],
+        },
+        {
+            "src": "tag:console",
+            "accept": [],
+            "deny": [proxy_443, "tag:proxy:22", nas_443, "tag:homenas:22", "tag:homedesktop:22", desktop_443],
         },
     ]
 
@@ -413,6 +425,7 @@ def render_policy(catalog: dict) -> str:
             "tag:proxy": ["group:admins"],
             "tag:homedesktop": ["group:admins"],
             "tag:homenas": ["group:admins"],
+            "tag:console": ["group:admins"],
         },
         "grants": [
             {"src": ["group:admins"], "dst": ["*"], "ip": ["*"]},
