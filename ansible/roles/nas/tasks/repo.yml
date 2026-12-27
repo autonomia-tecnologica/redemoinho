@@ -132,24 +132,11 @@
         - not (nas_repo_uptodate | bool)
         - not ansible_check_mode
 
-    - name: "{{ repo.name }}: conteudo atual"
-      ansible.builtin.find:
-        paths: "{{ repo.path }}"
-        file_type: any
-        hidden: true
-        recurse: false
-      register: nas_repo_entries
-      when:
-        - not (nas_repo_uptodate | bool)
-        - not ansible_check_mode
-
+    # Uma chamada so: apagar item por item custava uma ida ao host por arquivo da raiz.
     - name: "{{ repo.name }}: limpa a arvore antiga"
-      ansible.builtin.file:
-        path: "{{ item.path }}"
-        state: absent
-      loop: "{{ nas_repo_entries.files | default([]) }}"
-      loop_control:
-        label: "{{ item.path }}"
+      ansible.builtin.command:
+        argv: [find, "{{ repo.path }}", -mindepth, "1", -delete]
+      changed_when: true
       when:
         - not (nas_repo_uptodate | bool)
         - not ansible_check_mode

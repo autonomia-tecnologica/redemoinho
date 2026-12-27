@@ -1,6 +1,0 @@
-# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
-technique: T1471
-domain: mobile-attack
-entries:
-- id: T1471
-  applicability: applicable

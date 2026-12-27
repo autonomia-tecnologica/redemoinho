@@ -1,6 +1,0 @@
-# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
-technique: T1675
-domain: enterprise-attack
-entries:
-- id: T1675
-  applicability: not_applicable

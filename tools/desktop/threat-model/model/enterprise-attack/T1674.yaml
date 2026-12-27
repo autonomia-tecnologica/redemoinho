@@ -1,6 +1,0 @@
-# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
-technique: T1674
-domain: enterprise-attack
-entries:
-- id: T1674
-  applicability: applicable

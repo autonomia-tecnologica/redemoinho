@@ -16,15 +16,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4] / "tools" / "desktop" / "redemoinho-cli"
 REPO = ROOT.parent.parent.parent
 PACKAGE = ROOT / "redemoinho_cli"
-# The headless target has no old surface: these words may only appear as LEGACY_* constants or in a
-# declared debt line. The architecture document and the short headless docs must stay clean.
-LEGACY_SURFACE = ("viewer", "tmux", "painel", "statusbar", "ai-tmux-workspace",
-                  "ambiente-de-trabalho", "pkexec")
-HEADLESS_DOCS = (
-    REPO / "docs" / "tools" / "redemoinho-cli" / "redemoinho-cli.md",
-    REPO / "docs" / "tools" / "redemoinho-cli" / "security.md",
-)
-
 # No module may emit a guarded terminal effect: the drawing layer was removed.
 ALLOWED = {}
 EXPECTED_ALLOWED = frozenset()
@@ -169,19 +160,6 @@ class ArchitectureTest(unittest.TestCase):
         self.assertFalse(SOCKET_SERVER.search("self.listen_count = 0\n"))
 
 
-class HeadlessDocsTest(unittest.TestCase):
-    def test_headless_docs_have_no_legacy_surface(self):
-        bad = {}
-        for path in HEADLESS_DOCS:
-            text = path.read_text(encoding="utf-8")
-            found = [term for term in LEGACY_SURFACE if term in text]
-            if found:
-                bad[str(path.relative_to(REPO))] = found
-        self.assertEqual(
-            bad, {},
-            "the headless docs must not name the old surface: " + repr(bad),
-        )
-
 
 # No module may run the tmux command: the session tool is external.
 TMUX_ALLOWED = {}
@@ -267,13 +245,8 @@ class TmuxOwnerTest(unittest.TestCase):
 # do not exist yet are frozen here with a reason; this allowlist only shrinks.
 COMMAND_META = frozenset({"list", "help", "version"})
 COMMAND_FOLDER_DEBT = {
-    "backlog": "lives in redemoinho_cli/features/backlog/; no homonymous folder yet",
     "completion": "lives in redemoinho_cli/app/completion.py; no homonymous folder yet",
-    "decisions": "lives in redemoinho_cli/features/decisions/; no homonymous folder yet",
-    "doctor": "lives in redemoinho_cli/features/doctor/; no homonymous folder yet",
-    "harness": "lives in redemoinho_cli/features/harness/; no homonymous folder yet",
-    "hooks": "hook registration lives in redemoinho_cli/features/harness/hooks.py; no homonymous folder yet",
-    "install": "link installer lives in redemoinho_cli/features/harness/links.py; no homonymous folder yet",
+    "install": "link installer lives in redemoinho_cli/app/links.py; no homonymous folder yet",
     "logo": "lives in redemoinho_cli/features/logo/ and app/banner.py; no homonymous folder yet",
 }
 

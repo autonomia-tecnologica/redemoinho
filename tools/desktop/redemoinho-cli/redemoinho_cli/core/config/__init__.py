@@ -1,1 +1,1 @@
-"""Config of the workspace: store (read/write), profiles, settings and merge."""
+"""Config of the CLI: read and write of the person's config file."""

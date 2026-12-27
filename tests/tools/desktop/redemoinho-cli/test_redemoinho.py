@@ -255,15 +255,13 @@ class RealCommandsTest(unittest.TestCase):
     def test_real_allowlist_has_expected_names(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))
         self.assertEqual(data["schema"], 2)
-        self.assertEqual(set(data["commands"]), {"harness", "install", "hooks", "doctor", "backlog",
-                                                 "decisions",
-                                                 "completion",
+        self.assertEqual(set(data["commands"]), {"install", "completion",
                                                  "vm", "emulation", "web-helper",
                                                  "waydroid-helper", "pii-scan", "secrets", "publish", "logo", "lab"})
         cli = "tools/desktop/redemoinho-cli/"
         self.assertEqual(data["extensions"], [*(cli + name for name in (
             "3d", "teach", "deploy", "vars", "theme", "crossing",
-            "atchi", "triage", "device"))])
+            "device"))])
 
     def test_real_extensions_stay_inside_repo(self) -> None:
         data = json.loads(COMMANDS.read_text(encoding="utf-8"))

@@ -1,6 +1,0 @@
-# Triagem de aplicabilidade (item 413); revisão do arquiteto por exceção.
-technique: T1688
-domain: enterprise-attack
-entries:
-- id: T1688
-  applicability: not_applicable
