@@ -1,0 +1,43 @@
+# Quem pode o quê. Fonte única: access/model.py decide a partir daqui e nega o que não está escrito.
+# Papel diz para que a máquina serve; o nome (desktop, nas, vps) é só o apelido dela.
+schema: 1
+
+roles:
+  trusted_device: {trusted: true, tag: "tag:homedesktop"}
+  untrusted_device: {trusted: false, tag: "tag:console"}
+  local_server: {trusted: true, tag: "tag:homenas"}
+  border_server: {trusted: true, tag: "tag:proxy"}
+
+# `authority` assina certificados e concede prazo ao agente. Só um aparelho confiável.
+machines:
+  desktop: {role: trusted_device, authority: true}
+  phone: {role: trusted_device}
+  console: {role: untrusted_device}
+  nas: {role: local_server}
+  vps: {role: border_server}
+
+# Pessoa e aparelho são eixos separados: a permissão sai dos dois.
+people: [admin, guest, agent]
+
+rules:
+  - {person: admin, from: trusted_device, actions: [apps, admin_web, ssh, sudo]}
+  - {person: admin, from: trusted_device, authority: true, actions: [sign, grant]}
+  - {person: guest, from: trusted_device, actions: [apps]}
+  - {person: guest, from: untrusted_device, actions: [apps]}
+
+# O agente não tem regra própria: só usa o que o admin concede, com prazo, e nunca estas ações.
+never_granted: [sign, grant]
+
+# Fluxos de rede entre máquinas (tags da tailnet). A política do headscale tem que ser igual a isto.
+flows:
+  - {from: border_server, to: [local_server], ports: [9092]}
+  - {from: trusted_device, to: [border_server], ports: [443, 22]}
+  - {from: local_server, to: [border_server], ports: [443, 22]}
+  - {from: trusted_device, to: [local_server], ports: [443, 22, 22000]}
+  - {from: local_server, to: [trusted_device, border_server], ports: [45876]}
+  - {from: trusted_device, to: [untrusted_device], ports: [5555, 8022]}
+# Fluxos por grupo de pessoa. `guest` só chega ao 443.
+groups:
+  - {group: "group:admins", to: ["*"], ports: ["*"]}
+  - {group: "group:guest", to: [local_server], ports: [443]}
+  - {group: "group:guest", to: [border_server], ports: [443]}
