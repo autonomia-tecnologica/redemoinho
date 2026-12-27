@@ -31,19 +31,16 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 ## Comece por
 
 - [`MANIFESTO.md`](MANIFESTO.md): por que o projeto existe; só o idealizador edita.
-- [`ARCH.md`](ARCH.md): arquitetura e segurança em bullets, a entrada do repositório.
+- [`ARCH.md`](ARCH.md): arquitetura, segurança e validação.
 - [`docs/architecture.md`](docs/architecture.md): mapa completo, pastas, donos e dívidas.
-- [`decisions/readme.md`](decisions/readme.md): decisões como estado JSONL.
 
-## Como a pessoa trabalha com a IA
+## Como a IA trabalha aqui
 
-- O canal é o `redemoinho backlog`; a **Fila** é a aba `queue` da sessão, com o que decidir, rodar e
-  avaliar, na ordem recomendada. O backlog é o banco de tarefas; a Fila é a sessão. Decisão, comando
-  e diff vão para a Fila, nunca soltos no chat.
-- As regras são os registros JSONL em `decisions/data/`, consultados por `redemoinho decisions`.
-- A IA implementa, testa e valida; segurança, arquitetura, push e deploy são da pessoa.
-- O controle determinístico é o `forced-harness`: uma TUI agnóstica que orquestra backlog, plano e
-  tarefa e chama Claude, Codex e OpenCode como subagentes.
+1. Leia este arquivo e o [`ARCH.md`](ARCH.md).
+2. Faça o pedido até o fim, sem pedir confirmação: código, teste, commit, envio do branch e pull request
+   com `redemoinho publish`.
+3. Branch e worktree são responsabilidade da sessão.
+4. Só pare no que é da pessoa: merge, `sudo`, deploy e acesso remoto.
 
 ## Pastas
 
@@ -56,7 +53,6 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 | `dotfiles/` | [`docs/dotfiles/dotfiles.md`](docs/dotfiles/dotfiles.md) | o ambiente do desktop; `home/` espelha o `$HOME` |
 | `brand/` | [`docs/brand/brand.md`](docs/brand/brand.md) | dado da marca: tokens, símbolo, ícones e markdown; o código gerador mora em `apps/brand-generator/` |
 | `deps/` | [`docs/deps.md`](docs/deps.md) | dependências por ecossistema: Arch, Python e pins |
-| `decisions/` | [`decisions/readme.md`](decisions/readme.md) | estado canônico das decisões em JSONL, revisão e arquivo morto |
 
 ## Documentos de base
 
@@ -70,7 +66,7 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 
 ## Git, remote e deploy
 
-- O repo de definição é o estado da rede; o push é da pessoa. A instância (`instance/`) é privada, tem repo
+- O repo de definição é o estado da rede; o merge é da pessoa. A instância (`instance/`) é privada, tem repo
   próprio no NAS e guarda só o dado individual.
 - O que é útil mas não é definição da rede mora em extensão declarada pela instância, com o clone em `extras/`.
 - Deploy: `redemoinho deploy <host>` (`nas`, `vps`, `desktop`); `--check` mostra o que muda antes de

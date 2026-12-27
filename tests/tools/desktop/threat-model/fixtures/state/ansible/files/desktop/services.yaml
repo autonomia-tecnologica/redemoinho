@@ -1,5 +1,0 @@
-services:
-  - name: api
-    login: authelia
-  - name: metrics
-    login: authelia

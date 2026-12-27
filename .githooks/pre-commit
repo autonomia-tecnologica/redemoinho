@@ -1,5 +1,5 @@
 #!/bin/sh
-# F01 (docs/harness/enforced.yaml): gitleaks antes do commit; o pii-scan fica no pre-push
+# gitleaks antes do commit; o pii-scan fica no pre-push
 # (só nos commits empurrados) e na CI. Falha fechada: segredo achado ou ferramenta ausente bloqueia.
 # `--no-verify` pula este hook; o gitleaks e o pii-scan da CI cobrem esse caso.
 # Instalacao: `make hooks`.

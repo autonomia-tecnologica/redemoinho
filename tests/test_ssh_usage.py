@@ -83,14 +83,11 @@ INVENTORY: dict[str, tuple[str, str]] = {
         "other", "publish: repassa o socket do ssh-agent da pessoa ao git para remoto SSH (#533)"),
     "tools/desktop/redemoinho-cli/publish/publish_git.py": (
         "other", "publish: envio de branch por SSH, só para github.com e servidor declarado na instância"),
-    "tools/desktop/redemoinho-cli/security/gate_common.py": ("other", "política do agente protege ~/.ssh"),
-    "tools/desktop/redemoinho-cli/security/settings.json": ("other", "política do agente nega ssh e scp"),
     "tools/desktop/redemoinho-cli/deploy/redemoinho_deploy/command.py": ("deploy", "o deploy exige chave no ssh-agent"),
     "tools/desktop/redemoinho-cli/vm/redemoinho-vm-net": ("other", "comentário: pasta em sshfs na VM"),
     "tools/desktop/redemoinho-cli/vm/redemoinho_vm_lib.py": ("other", "comentário: pasta em sshfs na VM"),
     "tools/desktop/redemoinho-cli/vm/redemoinho_vm_model.py": ("other", "comentário: pasta em sshfs na VM"),
     "tools/desktop/redemoinho-cli/vm/redemoinho_vm_qemu.py": ("other", "comentário: 9p sobre sshfs"),
-    "tools/desktop/threat-model/state-sources.yaml": ("sshd", "o modelo de ameaça lê a config do sshd"),
 }
 
 # O lab é extensão opcional (worktree próprio): as entradas de SSH dele só valem quando o comando

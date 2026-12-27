@@ -80,35 +80,9 @@ class CliTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 2)
                 self.assertIn("comando desconhecido", result.stderr)
 
-    def test_harness_and_hooks_reject_unknown_subcommands(self):
-        for command in ("harness", "hooks"):
-            for rest in ([], ["nope"]):
-                with self.subTest(command=command, rest=rest):
-                    result = self.run_cli(command, *rest)
-                    self.assertEqual(result.returncode, 2)
-                    self.assertIn("uso: redemoinho", result.stderr)
 
-    def test_harness_config_runs_with_a_temporary_home(self):
-        result = self.run_cli("harness", "config")
-        self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_backlog_runs_against_the_monorepo_backlog(self):
-        if not (ROOT.parent.parent.parent / "BACKLOG.md").is_file():
-            self.skipTest("checkout without the monorepo backlog")
-        listing = self.run_cli("backlog", "list")
-        self.assertEqual(listing.returncode, 0, listing.stderr)
-        self.assertIn("P", listing.stdout)
-        checked = self.run_cli("backlog", "check")
-        self.assertIn(checked.returncode, (0, 1), checked.stderr)
-        self.assertNotIn("Traceback", checked.stderr)
 
-    def test_decisions_review_plain_reads_the_canonical_state(self):
-        data = ROOT.parent.parent.parent / "docs" / "decisions" / "data"
-        if not any(data.glob("*.jsonl")):
-            self.skipTest("checkout without the canonical decisions")
-        result = self.run_cli("decisions", "review", "--plain", "--all")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("arch-001", result.stdout)
 
     def test_theme_dry_run_writes_nothing_under_home(self):
         result = self.run_cli("theme", "--dry-run")
@@ -119,12 +93,6 @@ class CliTest(unittest.TestCase):
     def test_theme_rejects_unknown_options(self):
         result = self.run_cli("theme", "--nope")
         self.assertEqual(result.returncode, 2)
-
-
-class BacklogPathTest(unittest.TestCase):
-    def test_backlog_is_inside_the_monorepo_backlog_directory(self):
-        root = Path("/repo/tools/desktop/redemoinho-cli")
-        self.assertEqual(cli.backlog_path(root), Path("/repo/backlog/backlog.jsonl"))
 
 
 class CompletionTest(unittest.TestCase):
