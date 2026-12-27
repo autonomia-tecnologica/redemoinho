@@ -6,6 +6,7 @@
 |---|---|---|
 | `trusted_device` | desktop, celular pessoal | onde a pessoa trabalha |
 | `untrusted_device` | celular de jogo, aparelho de visita | só é alcançado ou usa os apps |
+| `local_untrusted_device` | TV | só usa os apps, na rede de casa, fora da tailnet |
 | `local_server` | nas | dados, serviços, Authelia e API |
 | `border_server` | vps | porta para a internet e coordenação da tailnet |
 
@@ -22,6 +23,9 @@ são exatamente os `flows` e `groups` dele. Mudou a rede, muda o modelo.
 
 **Ainda não é aplicado:** SSH, `sudo`, o Authelia e a API não consultam `access/model.py`. A política
 da tailnet também dá a `group:admins` acesso total a partir de qualquer nó sem tag.
+
+A rede de casa não está no modelo: o firewall do NAS aceita de qualquer aparelho dela SSH (22), DNS,
+streaming (8096) e impressão (631). A TV alcança a porta do SSH, protegida só pela chave.
 
 ## Em aberto
 

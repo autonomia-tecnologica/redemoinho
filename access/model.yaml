@@ -5,6 +5,7 @@ schema: 1
 roles:
   trusted_device: {trusted: true, tag: "tag:homedesktop"}
   untrusted_device: {trusted: false, tag: "tag:console"}
+  local_untrusted_device: {trusted: false}  # só na rede de casa, fora da tailnet (sem tag)
   local_server: {trusted: true, tag: "tag:homenas"}
   border_server: {trusted: true, tag: "tag:proxy"}
 
@@ -13,6 +14,7 @@ machines:
   desktop: {role: trusted_device, authority: true}
   phone: {role: trusted_device}
   console: {role: untrusted_device}
+  tv: {role: local_untrusted_device}
   nas: {role: local_server}
   vps: {role: border_server}
 
@@ -24,6 +26,9 @@ rules:
   - {person: admin, from: trusted_device, authority: true, actions: [sign, grant]}
   - {person: guest, from: trusted_device, actions: [apps]}
   - {person: guest, from: untrusted_device, actions: [apps]}
+
+  - {person: admin, from: local_untrusted_device, actions: [apps]}
+  - {person: guest, from: local_untrusted_device, actions: [apps]}
 
 # O agente não tem regra própria: só usa o que o admin concede, com prazo, e nunca estas ações.
 never_granted: [sign, grant]
