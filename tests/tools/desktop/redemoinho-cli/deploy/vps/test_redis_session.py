@@ -1,11 +1,11 @@
 """Sessão do Authelia no Redis, no NAS (arch-328): compose, redis.conf, config e deploy.
 
-- services/nas/authelia/compose.yaml: serviço `redis` (tag exata), rede do host, AOF em
+- services/local-server/authelia/compose.yaml: serviço `redis` (tag exata), rede do host, AOF em
   `$APPS_ROOT/authelia-redis`, `mem_limit`, `no-new-privileges`, conf e snippet `requirepass` montados `:ro`,
   healthcheck que lê a senha do snippet (nunca em argv) e o Authelia esperando `service_healthy`.
-- `services/nas/authelia/redis.conf`: só loopback, AOF com `everysec`, `noeviction`, `include` do snippet
+- `services/local-server/authelia/redis.conf`: só loopback, AOF com `everysec`, `noeviction`, `include` do snippet
   (nenhum valor de senha no arquivo).
-- `services/nas/authelia/configuration.yml`: `session.redis` em `127.0.0.1:6379`, senha por `secret`.
+- `services/local-server/authelia/configuration.yml`: `session.redis` em `127.0.0.1:6379`, senha por `secret`.
 - role `nas` (tasks/sso.yml): gera a senha (só se faltar) e o snippet 0444; mudança reinicia o stack.
 - A VPS não tem mais Redis nem Authelia.
 - Nenhum valor de senha no repo: `requirepass` seguido de hex não aparece em arquivo nenhum.
@@ -25,15 +25,15 @@ import yaml
 
 DEPLOY = ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy"
 SCRIPTS = DEPLOY / "vps"
-VPS = ROOT / "ansible" / "files" / "vps"
+VPS = ROOT / "ansible" / "files" / "border-server"
 REPO = ROOT
-SSO = REPO / "services" / "nas" / "authelia"
+SSO = REPO / "services" / "local-server" / "authelia"
 COMPOSE = SSO / "compose.yaml"
 REDIS_CONF = SSO / "redis.conf"
 AUTHELIA_CONFIG = SSO / "configuration.yml"
-SSO_TASKS = REPO / "ansible" / "roles" / "nas" / "tasks" / "sso.yml"
+SSO_TASKS = REPO / "ansible" / "roles" / "local_server" / "tasks" / "sso.yml"
 BOOTSTRAP = VPS / "cloud-init" / "bootstrap.sh"
-EDGE = REPO / "services" / "vps" / "edge" / "compose.yaml"
+EDGE = REPO / "services" / "border-server" / "edge" / "compose.yaml"
 
 # `requirepass` seguido de um valor hex (o bug que este teste existe para pegar).
 LEAKED_PASSWORD = re.compile(r"requirepass[ \t]+[0-9a-fA-F]{16,}")
@@ -162,11 +162,11 @@ def test_deploy_generates_the_password_once_and_derives_the_snippet():
     assert gen["no_log"] is True
     snippet = next(t for t in tasks if t["name"] == "SSO: snippet requirepass do Redis")
     copy = snippet["ansible.builtin.copy"]
-    assert copy["content"].startswith("requirepass {{ nas_sso_redis_pw.content | b64decode | trim }}")
+    assert copy["content"].startswith("requirepass {{ local_server_sso_redis_pw.content | b64decode | trim }}")
     # 0444: o redis-server roda como `redis` na imagem e o arquivo é montado sozinho.
     assert copy["mode"] == "0444" and snippet["no_log"] is True
     restart = next(t for t in tasks if t["name"] == "SSO: reinicia o Authelia se algo mudou")
-    assert "nas_sso_redis_snippet is changed" in restart["when"]
+    assert "local_server_sso_redis_snippet is changed" in restart["when"]
 
 
 def test_the_vps_has_no_redis_anymore():

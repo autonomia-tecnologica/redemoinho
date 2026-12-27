@@ -1,0 +1,362 @@
+# SSO no NAS (arch-328, sec-208): o Authelia e o Redis da sessao. Incluido por stack.yml so para o stack
+# `authelia`, depois das pastas de dados e antes do `.env` e do `up -d`; falha aqui so derruba este stack
+# (guarded.yml). Ordem: migracao unica da VPS (banco e os segredos que o banco precisa), segredos que faltam,
+# digests dos clientes OIDC, users.yml do cofre, config fundida. Mudou algo, o stack reinicia.
+- name: "SSO: valores da casa"
+  ansible.builtin.assert:
+    that:
+      - local_server_values.TAILNET_IP_NAS | default('') | length > 0
+      - local_server_values.DOMAIN | default('') | length > 0
+      - local_server_values.APPS_ROOT | default('') | length > 0
+    fail_msg: "authelia: TAILNET_IP_NAS, DOMAIN e APPS_ROOT precisam estar em instance/redemoinho.yaml"
+    quiet: true
+
+# A VPS e alcancada pelo IP da tailnet (`local_server_border_server_address`): o inventario do NAS nao repete o IP dela.
+- name: "SSO: caminhos"
+  ansible.builtin.set_fact:
+    local_server_sso_data: "{{ local_server_values.APPS_ROOT }}/authelia"
+    local_server_sso_conf: "{{ local_server_home | default(ansible_facts['user_dir'], true) }}/.config/authelia/configuration.yml"
+
+- name: "SSO: pasta dos segredos (so o Authelia le)"
+  ansible.builtin.file:
+    path: "{{ local_server_sso_secrets_dir }}"
+    state: directory
+    owner: "{{ local_server_sso_uid | string }}"
+    group: "{{ local_server_sso_gid | string }}"
+    mode: "0700"
+  become: "{{ local_server_values_become | bool }}"
+
+- name: "SSO: banco no NAS"
+  ansible.builtin.stat:
+    path: "{{ local_server_sso_data }}/db.sqlite3"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_db
+
+# Migracao unica: so sem banco no NAS. O banco guarda o `sub` OIDC de cada pessoa (vinculos do Headscale,
+# Vaultwarden, Immich) e e cifrado pela chave de storage: os dois vem juntos, a chave primeiro, o banco por
+# ultimo (o banco e o marco de "migrado"). Nada e apagado na VPS.
+- name: "SSO: migracao da VPS (so sem banco no NAS)"
+  when: not local_server_sso_db.stat.exists and local_server_sso_migrate_from_border_server | bool and not ansible_check_mode
+  block:
+    - name: "SSO: banco antigo na VPS"
+      ansible.builtin.stat:
+        path: "{{ local_server_sso_border_server_data }}/db.sqlite3"
+      delegate_to: "{{ local_server_border_server_host }}"
+      become: "{{ local_server_border_server_become | bool }}"
+      vars:
+        ansible_host: "{{ local_server_border_server_address }}"
+      register: local_server_sso_border_server_db
+      ignore_unreachable: true
+
+    - name: "SSO: sem a VPS nao ha migracao (nem banco vazio por engano)"
+      ansible.builtin.assert:
+        that: not (local_server_sso_border_server_db.unreachable | default(false)) and local_server_sso_border_server_db.stat is defined
+        fail_msg: >-
+          authelia: a VPS nao respondeu e o NAS ainda nao tem o banco do Authelia. Um banco novo trocaria o `sub`
+          OIDC de todo mundo (Headscale, Vaultwarden, Immich). Ligue a VPS e rode `redemoinho deploy nas` de novo;
+          numa casa nova, sem SSO antigo, ponha `local_server_sso_migrate_from_border_server: false` nos host_vars do NAS.
+        quiet: true
+
+    - name: "SSO: copia o banco e os segredos dele"
+      when: local_server_sso_border_server_db.stat.exists
+      block:
+        # Copia consistente com o Authelia antigo no ar: API de backup do sqlite, para um arquivo 0600 em /run.
+        - name: "SSO: snapshot do banco na VPS"
+          ansible.builtin.command:
+            argv:
+              - python3
+              - -c
+              - >-
+                import os,sqlite3,sys; os.umask(0o077);
+                s=sqlite3.connect('file:'+sys.argv[1]+'?mode=ro', uri=True); d=sqlite3.connect(sys.argv[2]);
+                s.backup(d); d.close(); s.close()
+              - "{{ local_server_sso_border_server_data }}/db.sqlite3"
+              - "{{ local_server_sso_border_server_snapshot }}"
+          delegate_to: "{{ local_server_border_server_host }}"
+          become: "{{ local_server_border_server_become | bool }}"
+          vars:
+            ansible_host: "{{ local_server_border_server_address }}"
+          changed_when: false
+
+        - name: "SSO: le o snapshot (valor nao exibido)"
+          ansible.builtin.slurp:
+            src: "{{ local_server_sso_border_server_snapshot }}"
+          delegate_to: "{{ local_server_border_server_host }}"
+          become: "{{ local_server_border_server_become | bool }}"
+          vars:
+            ansible_host: "{{ local_server_border_server_address }}"
+          register: local_server_sso_border_server_snap_read
+          no_log: true
+
+        - name: "SSO: le as notificacoes (pode faltar)"
+          ansible.builtin.slurp:
+            src: "{{ local_server_sso_border_server_data }}/notifications.txt"
+          delegate_to: "{{ local_server_border_server_host }}"
+          become: "{{ local_server_border_server_become | bool }}"
+          vars:
+            ansible_host: "{{ local_server_border_server_address }}"
+          register: local_server_sso_border_server_notes
+          failed_when: false
+          no_log: true
+
+        - name: "SSO: le os segredos que o banco precisa (valor nao exibido)"
+          ansible.builtin.slurp:
+            src: "{{ local_server_border_server_secrets_root }}/{{ local_server_sso_border_server_secrets }}/{{ item }}"
+          delegate_to: "{{ local_server_border_server_host }}"
+          become: "{{ local_server_border_server_become | bool }}"
+          vars:
+            ansible_host: "{{ local_server_border_server_address }}"
+          register: local_server_sso_border_server_keys
+          loop: "{{ local_server_sso_migrated_secrets }}"
+          no_log: true
+
+        - name: "SSO: segredos no NAS antes do banco (nao sobrescreve)"
+          ansible.builtin.copy:
+            content: "{{ item.content | b64decode }}"
+            dest: "{{ local_server_sso_secrets_dir }}/{{ item.item }}"
+            owner: "{{ local_server_sso_uid | string }}"
+            group: "{{ local_server_sso_gid | string }}"
+            mode: "0400"
+            force: false
+          become: "{{ local_server_values_become | bool }}"
+          loop: "{{ local_server_sso_border_server_keys.results }}"
+          loop_control:
+            label: "{{ item.item }}"
+          no_log: true
+          diff: false
+
+        - name: "SSO: notificacoes no NAS"
+          ansible.builtin.copy:
+            content: "{{ local_server_sso_border_server_notes.content | b64decode }}"
+            dest: "{{ local_server_sso_data }}/notifications.txt"
+            owner: "{{ local_server_sso_uid | string }}"
+            group: "{{ local_server_sso_gid | string }}"
+            mode: "0600"
+            force: false
+          become: "{{ local_server_values_become | bool }}"
+          when: local_server_sso_border_server_notes.content is defined
+          no_log: true
+          diff: false
+
+        # Binario: decodifica na maquina, grava ao lado e confere a integridade antes de pôr no lugar.
+        - name: "SSO: banco no NAS (por ultimo; confere a integridade antes)"
+          ansible.builtin.command:
+            argv:
+              - python3
+              - -c
+              - >-
+                import base64,os,sqlite3,sys; os.umask(0o077); dst=sys.argv[1]; tmp=dst+'.migrate';
+                open(tmp,'wb').write(base64.b64decode(sys.stdin.read()));
+                c=sqlite3.connect(tmp); ok=c.execute('pragma integrity_check').fetchone()[0]; c.close();
+                (ok=='ok') or sys.exit('banco copiado com defeito: '+ok);
+                os.chown(tmp,int(sys.argv[2]),int(sys.argv[3])); os.replace(tmp,dst)
+              - "{{ local_server_sso_data }}/db.sqlite3"
+              - "{{ local_server_sso_uid | string }}"
+              - "{{ local_server_sso_gid | string }}"
+            stdin: "{{ local_server_sso_border_server_snap_read.content }}"
+            creates: "{{ local_server_sso_data }}/db.sqlite3"
+          become: "{{ local_server_values_become | bool }}"
+          register: local_server_sso_migrated
+          no_log: true
+      always:
+        - name: "SSO: apaga o snapshot na VPS"
+          ansible.builtin.file:
+            path: "{{ local_server_sso_border_server_snapshot }}"
+            state: absent
+          delegate_to: "{{ local_server_border_server_host }}"
+          become: "{{ local_server_border_server_become | bool }}"
+          vars:
+            ansible_host: "{{ local_server_border_server_address }}"
+          ignore_unreachable: true
+
+# Os que a migracao nao trouxe (ou casa nova): gerados aqui, so se faltarem. A sessao e o reset nao migram
+# (cada pessoa loga uma vez de novo no NAS); a senha do Redis e nova.
+- name: "SSO: segredos do Authelia (hex, so se faltarem)"
+  ansible.builtin.shell:
+    cmd: umask 077 && openssl rand -hex 32 | tr -d '\n' > {{ (local_server_sso_secrets_dir ~ '/' ~ item) | quote }}
+    creates: "{{ local_server_sso_secrets_dir }}/{{ item }}"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_gen_hex
+  loop: [authelia_session_secret, authelia_storage_key, authelia_reset_jwt_secret, authelia_oidc_hmac_secret, authelia_redis_password]
+  no_log: true
+
+- name: "SSO: chave JWK do OIDC (rsa, so se faltar)"
+  ansible.builtin.command:
+    argv: [openssl, genpkey, -algorithm, RSA, -pkeyopt, "rsa_keygen_bits:4096", -out, "{{ local_server_sso_secrets_dir }}/authelia_oidc_jwk.pem"]
+    creates: "{{ local_server_sso_secrets_dir }}/authelia_oidc_jwk.pem"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_gen_jwk
+  no_log: true
+
+- name: "SSO: le a senha do Redis (valor nao exibido)"
+  ansible.builtin.slurp:
+    src: "{{ local_server_sso_secrets_dir }}/authelia_redis_password"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_redis_pw
+  no_log: true
+
+# O redis-server roda como `redis` na imagem: o snippet e 0444 (o arquivo e montado sozinho no container).
+- name: "SSO: snippet requirepass do Redis"
+  ansible.builtin.copy:
+    content: "requirepass {{ local_server_sso_redis_pw.content | b64decode | trim }}\n"
+    dest: "{{ local_server_sso_secrets_dir }}/redis_requirepass.conf"
+    owner: "{{ local_server_sso_uid | string }}"
+    group: "{{ local_server_sso_gid | string }}"
+    mode: "0444"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_redis_snippet
+  no_log: true
+  diff: false
+
+# Digest de cada cliente OIDC nascido no NAS (tasks/oidc_clients.yml): reescrito so se faltar ou nao conferir.
+- name: "SSO: digest de cada cliente OIDC (so se faltar ou nao conferir)"
+  ansible.builtin.script:
+    cmd: >-
+      {{ role_path }}/../secrets/files/authelia_digest.py
+      {{ (local_server_oidc_dir ~ '/' ~ c.name) | quote }} {{ (local_server_sso_secrets_dir ~ '/' ~ c.digest) | quote }}
+    executable: python3
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_digests
+  changed_when: "'changed' in local_server_sso_digests.stdout"
+  loop: "{{ local_server_oidc_clients }}"
+  loop_control:
+    loop_var: c
+    label: "{{ c.digest }}"
+  no_log: true
+
+# O unico arquivo que vem da VPS: o digest do Headscale (o segredo em claro fica la, sec-208).
+- name: "SSO: digest do Headscale na VPS (so o digest)"
+  ansible.builtin.slurp:
+    src: "{{ local_server_border_server_secrets_root }}/{{ item }}"
+  delegate_to: "{{ local_server_border_server_host }}"
+  become: "{{ local_server_border_server_become | bool }}"
+  vars:
+    ansible_host: "{{ local_server_border_server_address }}"
+  register: local_server_sso_border_server_digest
+  loop: "{{ local_server_border_server_digests }}"
+  ignore_unreachable: true
+  failed_when: false
+  no_log: true
+
+- name: "SSO: digest do Headscale no NAS (so no formato pbkdf2 do Authelia)"
+  ansible.builtin.copy:
+    content: "{{ r.content | b64decode | trim }}\n"
+    dest: "{{ local_server_sso_secrets_dir }}/{{ r.item | basename }}"
+    owner: "{{ local_server_sso_uid | string }}"
+    group: "{{ local_server_sso_gid | string }}"
+    mode: "0400"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_digest_copy
+  loop: "{{ local_server_sso_border_server_digest.results | default([]) }}"
+  loop_control:
+    loop_var: r
+    label: "{{ r.item }}"
+  when: >-
+    r.content is defined and
+    (r.content | b64decode | trim) is match('^\$pbkdf2-sha512\$[0-9]+\$[A-Za-z0-9./]+\$[A-Za-z0-9./]+$')
+  no_log: true
+  diff: false
+
+- name: "SSO: digests da VPS no NAS"
+  ansible.builtin.stat:
+    path: "{{ local_server_sso_secrets_dir }}/{{ item | basename }}"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_digest_local
+  loop: "{{ local_server_border_server_digests }}"
+
+- name: "SSO: sem o digest do Headscale o Authelia nao sobe"
+  ansible.builtin.assert:
+    that: local_server_sso_digest_local.results | rejectattr('stat.exists') | list | length == 0
+    fail_msg: >-
+      authelia: sem {{ local_server_sso_digest_local.results | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}
+      no NAS e a VPS nao entregou (fora do ar ou ainda nao gerado). Rode `redemoinho deploy vps --tags border_server_derived`
+      e depois `redemoinho deploy nas`.
+    quiet: true
+  when: not ansible_check_mode
+
+- name: "SSO: VPS fora do ar, segue com o digest que o NAS ja tem"
+  ansible.builtin.debug:
+    msg: "authelia: a VPS nao entregou o digest do Headscale; o NAS segue com o que ja tinha"
+  # Inacessivel, o loop pode nem ter `results` (o Ansible para no primeiro item).
+  when: >-
+    (local_server_sso_border_server_digest.unreachable | default(false))
+    or (local_server_sso_border_server_digest.results | default([]) | rejectattr('content', 'defined') | list | length > 0)
+
+- name: "SSO: users.yml do cofre"
+  ansible.builtin.copy:
+    content: "{{ lookup('community.sops.sops', local_server_vault_file, extract='[\"' ~ local_server_sso_users_key ~ '\"]') | trim }}\n"
+    dest: "{{ local_server_sso_data }}/users.yml"
+    owner: "{{ local_server_sso_uid | string }}"
+    group: "{{ local_server_sso_gid | string }}"
+    mode: "0600"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_users
+  when: local_server_sso_users_key | length > 0
+  no_log: true
+  diff: false
+
+- name: "SSO: dono e modo dos segredos (o Authelia le, ninguem mais)"
+  ansible.builtin.shell:
+    cmd: >-
+      cd {{ local_server_sso_secrets_dir | quote }} &&
+      out=$(find . -maxdepth 1 -type f ! -name redis_requirepass.conf
+      \( ! -user {{ local_server_sso_uid }} -o -perm /0377 \) -print) &&
+      [ -z "$out" ] || { chown {{ local_server_sso_uid }}:{{ local_server_sso_gid }} $out && chmod 0400 $out && echo changed; }
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_perms
+  changed_when: "'changed' in local_server_sso_perms.stdout"
+
+# A config do repo com os fragmentos das extensoes (regras de acesso e clientes OIDC) fundidos no controlador;
+# na maquina vai so o resultado. Nao tem segredo (o Authelia le os arquivos de /secrets).
+- name: "SSO: config fundida no controlador"
+  delegate_to: localhost
+  become: false
+  block:
+    - name: "SSO: copia de trabalho"
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .authelia.yml
+      register: local_server_sso_tmp
+      check_mode: false
+      changed_when: false
+    - name: "SSO: config do repo"
+      ansible.builtin.copy:
+        src: "{{ local_server_sso_core_config }}"
+        dest: "{{ local_server_sso_tmp.path }}"
+        mode: "0600"
+      check_mode: false
+      changed_when: false
+    - name: "SSO: fragmentos das extensoes"
+      ansible.builtin.command:
+        argv: [python3, -I, "{{ local_server_sso_merge_script }}", "{{ local_server_sso_tmp.path }}", "{{ f.access }}", "{{ f.clients }}"]
+      loop: "{{ local_server_sso_authelia_fragments }}"
+      loop_control:
+        loop_var: f
+        label: "{{ f.access | dirname }}"
+      check_mode: false
+      changed_when: false
+
+- name: "SSO: configuration.yml no NAS"
+  ansible.builtin.copy:
+    src: "{{ local_server_sso_tmp.path }}"
+    dest: "{{ local_server_sso_conf }}"
+    mode: "0644"
+  register: local_server_sso_config
+
+- name: "SSO: copia de trabalho apagada"
+  ansible.builtin.file:
+    path: "{{ local_server_sso_tmp.path }}"
+    state: absent
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  changed_when: false
+
+# O Authelia le config, segredos e users.yml so na subida: mudou, o stack reinicia antes do `up -d`.
+- name: "SSO: reinicia o Authelia se algo mudou"
+  ansible.builtin.set_fact:
+    local_server_stack_restart: "{{ (local_server_stack_restart | default([])) + ['authelia'] }}"
+  when: >-
+    (local_server_sso_migrated | default({})) is changed or local_server_sso_gen_hex is changed or local_server_sso_gen_jwk is changed
+    or local_server_sso_redis_snippet is changed or local_server_sso_digests is changed or local_server_sso_digest_copy is changed
+    or (local_server_sso_users | default({})) is changed or local_server_sso_perms is changed or local_server_sso_config is changed

@@ -29,7 +29,7 @@ def catalog(tmp_path):
 
 def test_real_catalog_has_full_hosts():
     data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
-    hosts = {s["name"]: s["host"] for s in render.desktop_services(data)}
+    hosts = {s["name"]: s["host"] for s in render.trusted_device_services(data)}
     assert hosts == {
         "radicale": "radicale",
         "vaultwarden": "vault", "languagetool": "languagetool", "lute": "lute",
@@ -86,8 +86,8 @@ def test_extra_catalog_merges_guest_service_without_gate(tmp_path):
             port: 8080
             exposure: guest
     """), encoding="utf-8")
-    core = write_catalog(tmp_path, MINIMAL.replace("desktop_pc: desktop\n",
-                                                   "desktop_pc: desktop\nnodes:\n  desktop: 192.0.2.8\n  nas: 192.0.2.5\n"))
+    core = write_catalog(tmp_path, MINIMAL.replace("trusted_device_pc: desktop\n",
+                                                   "trusted_device_pc: desktop\nnodes:\n  desktop: 192.0.2.8\n  nas: 192.0.2.5\n"))
     data = render.load_catalog(core, [extra])
     guest = next(s for s in data["services"] if s["name"] == "guestapp")
     assert guest["gate"] is None
@@ -97,9 +97,9 @@ def test_extra_catalog_merges_guest_service_without_gate(tmp_path):
 
 
 def test_real_catalog_has_no_vps_or_people_keys():
-    """O catálogo do desktop não carrega VPS, pessoas nem apps: isso é da ansible/files/vps/."""
+    """O catálogo do desktop não carrega VPS, pessoas nem apps: isso é da ansible/files/border-server/."""
     data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
-    for key in ("apps", "people", "tags", "vps_tailnet_ip"):
+    for key in ("apps", "people", "tags", "border_server_tailnet_ip"):
         assert key not in data
 
 
@@ -120,7 +120,7 @@ def test_real_catalog_vaultwarden_is_oidc_login_behind_admin_gate():
 
 
 def test_desktop_does_not_import_vps():
-    """Sentido único: o desktop não depende de ansible/files/vps/ (só o contrário)."""
+    """Sentido único: o desktop não depende de ansible/files/border-server/ (só o contrário)."""
     text = (SCRIPTS / "render.py").read_text(encoding="utf-8")
     code = [l for l in text.splitlines() if l.lstrip().startswith(("import ", "from ", "sys.path", "spec_from"))]
     assert not [l for l in code if "vps" in l or "spec_from" in l or ("sys.path" in l and "(__file__).resolve().parent))" not in l)]
@@ -261,8 +261,8 @@ def test_rejects_path_style_bypass_without_authelia(tmp_path):
 
 
 def test_rejects_bad_desktop_ip(tmp_path):
-    text = MINIMAL.replace("desktop_tailnet_ip: 192.0.2.8", "desktop_tailnet_ip: nao-e-ip")
-    with pytest.raises(render.CatalogError, match="desktop_tailnet_ip"):
+    text = MINIMAL.replace("trusted_device_tailnet_ip: 192.0.2.8", "trusted_device_tailnet_ip: nao-e-ip")
+    with pytest.raises(render.CatalogError, match="trusted_device_tailnet_ip"):
         render.load_catalog(write_catalog(tmp_path, text))
 
 
@@ -406,9 +406,9 @@ def test_env_overrides_replace_catalog_placeholders(tmp_path, monkeypatch):
     """O catálogo público é placeholder; o deploy passa os valores da casa pelo ambiente."""
     core = write_catalog(tmp_path, TWO_NODES)
     monkeypatch.setenv("VPN_DOMAIN", "casa.example")
-    monkeypatch.setenv("DESKTOP_TAILNET_IP", "192.0.2.10")
-    monkeypatch.setenv("NAS_TAILNET_IP", "192.0.2.11")
-    monkeypatch.setenv("VPS_TAILNET_IP", "192.0.2.12")
+    monkeypatch.setenv("TRUSTED_DEVICE_TAILNET_IP", "192.0.2.10")
+    monkeypatch.setenv("LOCAL_SERVER_TAILNET_IP", "192.0.2.11")
+    monkeypatch.setenv("BORDER_SERVER_TAILNET_IP", "192.0.2.12")
     data = render.load_catalog(core)
     assert data["domain"] == "casa.example"
     assert data["nodes"]["desktop"] == "192.0.2.10"
@@ -563,7 +563,7 @@ def test_lint_skips_vps_folder(tmp_path):
             image: nginx:1.27.3-alpine
             ports:
               - "7777:80"
-        """, name="vps")
+        """, name="border-server")
     assert render.lint(set(), infra) == []
 
 
@@ -632,7 +632,7 @@ def test_real_nas_caddy_basic_challenge_only_on_radicale():
     data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
     for node in ("desktop", "nas"):
         text = render.render_desktop_caddy(data, node)
-        for svc in render.desktop_services(data, node):
+        for svc in render.trusted_device_services(data, node):
             block = text.split(f"{render.fqdn(data, svc['host'])} {{", 1)[1].split("\n}\n", 1)[0]
             assert ("WWW-Authenticate" in block) is (svc["name"] == "radicale"), svc["name"]
 

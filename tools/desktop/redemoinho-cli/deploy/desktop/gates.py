@@ -6,7 +6,7 @@ Uso:
     gates.py install --stage PASTA --dest PASTA
 
 `gates` lê o status da tailnet (JSON do `tailscale status --json`) e os grupos de people.yaml
-(dado de ansible/files/vps/, só leitura; este script não importa nada de lá) e escreve uma linha
+(dado de ansible/files/border-server/, só leitura; este script não importa nada de lá) e escreve uma linha
 `remote_ip <ips>` para o gate de admin. Sem nó no grupo: `192.0.2.1` (fecha o gate).
 Serviço guest e serviço sem login do núcleo não têm gate de IP: não entram aqui.
 
@@ -56,7 +56,7 @@ def load_people(path: Path, config: Path | None = None) -> tuple[dict[str, set[s
     """people.yaml -> ({pessoa: grupos}, {tag: grupos}); nomes vêm do config da instância.
 
     O `people.yaml` público guarda só `tags`/`node_tags`/formato. `config` é o
-    `instance/redemoinho.yaml`: `values.VPS_ADMIN_USERS` e `values.VPS_GUEST_USERS` preenchem
+    `instance/redemoinho.yaml`: `values.BORDER_SERVER_ADMIN_USERS` e `values.BORDER_SERVER_GUEST_USERS` preenchem
     a lista de pessoas. Nome real é valor da instância, não do repo público.
     """
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -64,9 +64,9 @@ def load_people(path: Path, config: Path | None = None) -> tuple[dict[str, set[s
     tags = {str(t): set(g or []) for t, g in (data.get("tags") or {}).items()}
     if config is not None:
         values = (yaml.safe_load(config.read_text(encoding="utf-8")) or {}).get("values") or {}
-        for user in _users(values.get("VPS_ADMIN_USERS"), "VPS_ADMIN_USERS"):
+        for user in _users(values.get("BORDER_SERVER_ADMIN_USERS"), "BORDER_SERVER_ADMIN_USERS"):
             people[user] = {"admins"}
-        for user in _users(values.get("VPS_GUEST_USERS"), "VPS_GUEST_USERS"):
+        for user in _users(values.get("BORDER_SERVER_GUEST_USERS"), "BORDER_SERVER_GUEST_USERS"):
             people[user] = {"guest"}
     return people, tags
 
@@ -175,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     gates.add_argument("--people", required=True, type=Path,
                        help="people.yaml público (tags/node_tags/formato; só leitura)")
     gates.add_argument("--config", type=Path,
-                       help="instance/redemoinho.yaml com VPS_ADMIN_USERS/VPS_GUEST_USERS")
+                       help="instance/redemoinho.yaml com BORDER_SERVER_ADMIN_USERS/BORDER_SERVER_GUEST_USERS")
     gates.add_argument("--out", required=True, type=Path, help="pasta de saída")
 
     inst = sub.add_parser("install", help="copia para o destino só o que mudou")

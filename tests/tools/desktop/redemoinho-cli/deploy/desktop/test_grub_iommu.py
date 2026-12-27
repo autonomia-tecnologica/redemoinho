@@ -11,7 +11,7 @@ import shlex
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 
-DESKTOP_PC = ROOT / "ansible" / "files" / "desktop"
+DESKTOP_PC = ROOT / "ansible" / "files" / "trusted-device"
 GRUB = DESKTOP_PC / "etc" / "default" / "grub"
 
 

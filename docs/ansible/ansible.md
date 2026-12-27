@@ -4,7 +4,7 @@ O deploy de uma máquina é Ansible. Código, configuração e dependências fic
 instância guarda **só valor**: a config unificada `instance/redemoinho.yaml`, o inventário/`host_vars`,
 o manifesto do NAS e o cofre. Não há playbook, role, compose, unit, configuração nem pasta por stack
 na instância; quando um arquivo versionado precisa de um dado da casa, o role lê o `redemoinho.yaml` e gera
-no host o `.env`/`site.env` da stack ou o arquivo de `/etc` (`nas_media_mount`, `nas_apps_root`). Nada é aplicado sozinho: o comando é da
+no host o `.env`/`site.env` da stack ou o arquivo de `/etc` (`local_server_media_mount`, `local_server_apps_root`). Nada é aplicado sozinho: o comando é da
 pessoa e o Ansible só conecta onde ela apontar. `ansible/` só declara a máquina: playbook, role,
 task, template e a config/estado em `files/`. A lógica executável de deploy que os roles chamam no
 controlador mora em `tools/desktop/redemoinho-cli/deploy/`; os scripts de apoio de cada máquina ficam
@@ -55,11 +55,11 @@ por exemplo, roda no deploy inteiro quando a instância lista o role, sem tag `n
 ```sh
 cd ansible
 ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --list-tasks --tags tailnet   # só lista
-ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --check --tags base,vps_sync   # simula
+ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --check --tags base,border_server_sync   # simula
 ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/site.yml --tags tailnet -K            # aplica (da pessoa)
 ```
 
-Ordem da VPS: `bootstrap` (`-u root`, 1.ª vez) -> `vps_sync`, `base`, `secrets` -> `firewall` ->
+Ordem da VPS: `bootstrap` (`-u root`, 1.ª vez) -> `border_server_sync`, `base`, `secrets` -> `firewall` ->
 `stacks` -> `tailnet` -> `ssh_lock`. O `firewall` carrega o nftables depois de `nft -c -f`, arma um
 reversor (`systemd-run`, 120 s), fecha a conexão reaproveitada, exige uma **conexão nova** e só então
 cancela o reversor e grava para o boot; sem a conexão nova a tabela some sozinha. O `ssh_lock` confere
@@ -67,23 +67,23 @@ a tag na tailnet e o acesso à porta 22 pelo IP da tailnet antes de fechar a 22 
 qualquer coisa ele guarda a regra da 22, o drop-in do `ListenAddress` e o estado do `ssh.socket` em
 `/etc/infra/ssh-lock` e arma um reversor (`infra-ssh-lock-revert`, 120 s) que volta a esse estado. A
 troca só fica de pé depois de uma conexão nova confirmar o acesso; se qualquer passo falhar, o reversor
-roda na hora. O preflight exige `vps_recovery_path` (texto da instância: o caminho de volta pelo console
+roda na hora. O preflight exige `border_server_recovery_path` (texto da instância: o caminho de volta pelo console
 do provedor, com a data do teste) antes de deixar o `ssh_lock` rodar.
 
 ## NAS
 
 O NAS usa o playbook próprio `ansible/playbooks/nas.yml` (hosts `nas`), com os roles `nas` (repos, units,
 drop-ins, arquivos, `/etc`, sudoers, symlinks, stacks compose e `.env` por stack vindo de
-`instance/redemoinho.yaml`) e `nas_nut` (nobreak; desligado por `nas_nut_enabled: false`, sem tag `never`).
+`instance/redemoinho.yaml`) e `local_server_nut` (nobreak; desligado por `local_server_nut_enabled: false`, sem tag `never`).
 O role `admin_user` roda antes (`--tags identity` na primeira vez) e converge o login para
 `admin` com GID, home, chave, sudoers e dono dos clones preservados; ver [`deploy.md`](deploy.md).
 Os dados são o manifesto `instance/hosts/nas/deploy.yaml`, o `host_vars` em
 `instance/ansible/inventory/host_vars/nas/` e a config unificada `instance/redemoinho.yaml` (o role gera
 a partir dela o `site.env` de cada stack e os arquivos de valor do host). O drop-in que espera o
-disco de mídia e o sudoers vêm de templates do role, preenchidos por `nas_media_mount` e
-`nas_apps_root`. Tags `packages`, `repos`,
+disco de mídia e o sudoers vêm de templates do role, preenchidos por `local_server_media_mount` e
+`local_server_apps_root`. Tags `packages`, `repos`,
 `units`, `dropins`, `files`, `system`, `sudoers`, `symlinks`, `stacks`, `firewall` e `nut`. O
-`firewall` só age com `nas_firewall_src` declarado; o `nut` só roda com `nas_nut_enabled: true` na
+`firewall` só age com `local_server_firewall_src` declarado; o `nut` só roda com `local_server_nut_enabled: true` na
 instância. As tags só estreitam. Detalhes e comandos: [`docs/ansible/nas.md`](nas.md).
 
 ## Variáveis e segredos
@@ -114,17 +114,17 @@ sem tag exata: o compose do repo fixa as tags (freio `test_images_pinned`).
 3. Sem nome de provedor, IP, domínio ou usuário real: variável.
 4. Declare a feature na lista do host (instância) e rode `make test-ansible`.
 
-## VPS: role `vps_host`
+## VPS: role `border_server_host`
 
-Além dos roles comuns, a VPS tem o `vps_host` (`ansible/roles/vps_host/`): Caddyfile, Redis da sessão e
-digests OIDC derivados, `agent.env` do Beszel, vigia do NAS e lado da VPS do backup. Tags `vps_host`,
-`vps_config`, `vps_derived`, `vps_beszel`, `vps_watch`, `vps_backup`; sem `never`. Mapa completo,
+Além dos roles comuns, a VPS tem o `border_server_host` (`ansible/roles/border_server_host/`): Caddyfile, Redis da sessão e
+digests OIDC derivados, `agent.env` do Beszel, vigia do NAS e lado da VPS do backup. Tags `border_server_host`,
+`border_server_config`, `border_server_derived`, `border_server_beszel`, `border_server_watch`, `border_server_backup`; sem `never`. Mapa completo,
 ordem de aplicação e pendências em [`vps.md`](vps.md). Teste:
 `tests/ansible/test_vps_host.py`.
 
 ## Desktop
 
-Roles `desktop_packages`, `desktop_dotfiles`, `desktop_theme`, `desktop_services` e `desktop_secrets`,
+Roles `trusted_device_packages`, `trusted_device_dotfiles`, `trusted_device_theme`, `trusted_device_services` e `trusted_device_secrets`,
 com inventário em `instance/hosts/desktop/ansible/` (conexão `local`, papel `desktop`). Tags: `packages`,
 `dotfiles`, `zshrc`, `ohmyzsh`, `ui`, `theme`, `services`, `secrets`. Uso e comandos em
 [`docs/ansible/desktop.md`](desktop.md). Regras: sem `become` fora do `pacman -S` (tag
@@ -132,7 +132,7 @@ com inventário em `instance/hosts/desktop/ansible/` (conexão `local`, papel `d
 
 **Lacunas do desktop**: unit de sistema (`gamer-session`, `sunshine`) e `/etc` (grub, nftables) seguem
 fora (root, comando da pessoa); AUR só é reportado; pacote de grupo do pacman reaparece como faltante;
-`dunst` ainda não existe no payload (o prefixo é ignorado até existir); `desktop_secrets_files` vem
+`dunst` ainda não existe no payload (o prefixo é ignorado até existir); `trusted_device_secrets_files` vem
 vazio (a pessoa declara o que consome); `apply-env.py` (environment.d, settings) ainda é manual; o
 `redemoinho theme` real não é exercitado nos testes (só com stub); `ansible-lint` não está instalado
 aqui.

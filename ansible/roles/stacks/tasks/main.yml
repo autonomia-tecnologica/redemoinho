@@ -97,12 +97,12 @@
           # O compose da borda monta a config da maquina (caddy, headscale) daqui.
           MACHINE_CONFIG: "{{ stacks_src_dir }}/host"
           # Valores da casa que o compose interpola; nem todo .env de stack os traz.
-          VPN_DOMAIN: "{{ vps_domain }}"
-          DNS_PROVIDER: "{{ vps_dns_provider }}"
-          DNS_MODULE_VERSION: "{{ vps_dns_module_version }}"
-          VPS_TAILNET_IP: "{{ VPS_TAILNET_IP | default(ansible_host) }}"
+          VPN_DOMAIN: "{{ border_server_domain }}"
+          DNS_PROVIDER: "{{ border_server_dns_provider }}"
+          DNS_MODULE_VERSION: "{{ border_server_dns_module_version }}"
+          BORDER_SERVER_TAILNET_IP: "{{ BORDER_SERVER_TAILNET_IP | default(ansible_host) }}"
           # Destino do repasse do auth. no Caddy da VPS: o Authelia do NAS na tailnet (arch-328).
-          NAS_TAILNET_IP: "{{ vps_nas_tailnet_ip | default('') }}"
+          LOCAL_SERVER_TAILNET_IP: "{{ border_server_local_server_tailnet_ip | default('') }}"
 
     - name: Compose up, na ordem declarada
       ansible.builtin.command:
@@ -128,7 +128,7 @@
         argv: [bash, -c, '. "$1" && restart_changed', _, "{{ stacks_config_restart_script }}"]
       environment:
         # O config-restart.sh herdou INFRA=/srv/infra do deploy antigo; o deploy
-        # pelo Ansible usa stacks_src_dir (vps_infra, /srv/redemoinho/ansible/files/vps). Sem este
+        # pelo Ansible usa stacks_src_dir (border_server_infra, /srv/redemoinho/ansible/files/border-server). Sem este
         # override ele compara o hash no caminho errado e nunca reinicia o Headscale quando a
         # policy.hujson muda, então a policy nova (admin@) não entra.
         INFRA: "{{ stacks_src_dir }}"

@@ -2,13 +2,13 @@ all:
   hosts:
     vps:
       ansible_connection: local
-      redemoinho_features: [vps_host]
-      vps_host_src_dir: /tmp/unused/ansible/files/vps
+      redemoinho_features: [border_server_host]
+      border_server_host_src_dir: /tmp/unused/ansible/files/border-server
       vps_host_repo_dir: /tmp/unused
-      vps_host_admin_user: admin
-      vps_host_nas_ip: 192.0.2.5
-      vps_host_backup_enabled: true
-      vps_host_backup_pubkey: ssh-ed25519 AAAAexample nas-backup
-      vps_host_backup_from: 192.0.2.5
+      border_server_host_admin_user: admin
+      border_server_host_local_server_ip: 192.0.2.5
+      border_server_host_backup_enabled: true
+      border_server_host_backup_pubkey: ssh-ed25519 AAAAexample nas-backup
+      border_server_host_backup_from: 192.0.2.5
   vars:
     redemoinho_instance_marker: fixture

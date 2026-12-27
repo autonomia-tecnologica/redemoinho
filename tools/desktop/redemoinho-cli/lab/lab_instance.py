@@ -40,14 +40,14 @@ DESKTOP_PKGLIST = Path("dotfiles") / "pkg" / "pkglist.txt"
 PROBE_KEY = "lab_probe"
 PROBE_DEST = "/etc/redemoinho-lab/probe"
 ARTIFACT_ROOT = VM_PATHS["artifact_root"]
-VPS_ARTIFACT = f"{ARTIFACT_ROOT}/ansible/files/vps"
+VPS_ARTIFACT = f"{ARTIFACT_ROOT}/ansible/files/border-server"
 # Before the VPS joins the tailnet of the lab its deploy connects through the management port: the
-# conf value VPS_TAILNET_IP becomes `ansible_host` (deploy_vars), so it is the loopback then. Once
+# conf value BORDER_SERVER_TAILNET_IP becomes `ansible_host` (deploy_vars), so it is the loopback then. Once
 # the lab records the tailnet addresses (`lab.json`, key `tailnet`), every value is the real one.
 VPS_MANAGEMENT_HOST = "127.0.0.1"
 TAILNET_PLACEHOLDER = {"vps": VPS_MANAGEMENT_HOST, "nas": "100.64.0.10", "desktop": "100.64.0.20"}
 NAS_PACKAGES = ["ca-certificates", "curl", "jq", "nftables", "openssl", "python3-yaml", "rsync"]
-# Slice 4: the stacks of the house the lab runs (services/nas); the rest of the real manifest is
+# Slice 4: the stacks of the house the lab runs (services/local-server); the rest of the real manifest is
 # hardware or services the lab cases do not exercise.
 NAS_STACKS = ("adguard", "caddy")
 APPS_ROOT = VM_PATHS["apps_root"]
@@ -56,10 +56,10 @@ APPS_ROOT = VM_PATHS["apps_root"]
 # from the Arch `extra` repository, as in the real pkglist of the instance).
 DESKTOP_PACKAGES = ["git", "jq", "rsync", "tailscale", "waydroid"]
 DESKTOP_BASE_LIST = REPO / "dotfiles" / "pkg" / "arch-base.txt"
-# The checkout of the desktop VM: the default `desktop_checkout` of the roles (~/Repos/redemoinho),
+# The checkout of the desktop VM: the default `trusted_device_checkout` of the roles (~/Repos/redemoinho),
 # published by the lab from the working tree (lab_desktop), as the NAS gets its artifact.
 DESKTOP_CHECKOUT = "Repos/redemoinho"
-DESKTOP_FEATURES = ["bootstrap", "desktop_packages", "desktop_dotfiles", "desktop_theme"]
+DESKTOP_FEATURES = ["bootstrap", "trusted_device_packages", "trusted_device_dotfiles", "trusted_device_theme"]
 # Hardware of the real NAS the lab never declares (docs/tools/redemoinho-lab.md, fora do escopo).
 NAS_EXCLUDED = ("crypttab", "nut", "cups", "smartctl")
 # (host, playbook, inventory relative to the instance); every host goes over SSH.
@@ -100,15 +100,15 @@ def instance_values(topology: Topology, tailnet: dict[str, str] | None = None) -
             "DNS_PROVIDER": "cloudflare",
             "DNS_MODULE_VERSION": "v0.2.4",
             "DNS_TOKEN_VAULT_KEY": "lab_dns_token",
-            "VPS_TAILNET_IP": ips["vps"],
+            "BORDER_SERVER_TAILNET_IP": ips["vps"],
             "VPS_PUBLIC_IP": EDGE_PUBLIC_IP,
             "TAILNET_IP_PC": ips["desktop"],
             "TAILNET_IP_NAS": ips["nas"],
-            "VPS_ADMIN_USERS": [topology.user],
-            "VPS_GUEST_USERS": [lab_pki.GUEST_USER],
-            "VPS_SUITE_APPS": [],
+            "BORDER_SERVER_ADMIN_USERS": [topology.user],
+            "BORDER_SERVER_GUEST_USERS": [lab_pki.GUEST_USER],
+            "BORDER_SERVER_SUITE_APPS": [],
             "LAN_NET": topology.lan_cidr,
-            "NAS_LAN_IP": nas.lan.ip if nas.lan else "",
+            "LOCAL_SERVER_LAN_IP": nas.lan.ip if nas.lan else "",
             "APPS_ROOT": APPS_ROOT,
         },
         "env": {},
@@ -160,11 +160,11 @@ def nas_manifest(topology: Topology) -> dict:
 
     Without `crypttab`, NUT, CUPS and `smartctl`. The `sudoers` section stays out because the role's
     template carries the `smartctl` allowlist. The units, the drop-in and the stacks are the entries of
-    the real manifest (`ansible/files/nas/deploy.example.yaml`) with the lab user's home.
+    the real manifest (`ansible/files/local-server/deploy.example.yaml`) with the lab user's home.
     """
     user = topology.user
     units_dir = f"/home/{user}/.config/systemd/user"
-    sync = "ansible/files/desktop/systemd/caddy-sync"
+    sync = "ansible/files/trusted-device/systemd/caddy-sync"
     return {
         "version": 1,
         "ssh": "nas",
@@ -175,7 +175,7 @@ def nas_manifest(topology: Topology) -> dict:
         "system_files": [{
             "name": "sshd-sem-senha",
             "repo": "core",
-            "source": "ansible/files/nas/etc/ssh/sshd_config.d/10-sem-senha.conf",
+            "source": "ansible/files/local-server/etc/ssh/sshd_config.d/10-sem-senha.conf",
             "dest": "/etc/ssh/sshd_config.d/10-sem-senha.conf",
             "mode": "0644",
             "validate": "sshd -t -f %s",
@@ -191,18 +191,18 @@ def nas_manifest(topology: Topology) -> dict:
         ],
         "dropins": [{
             "name": "caddy-sync-nas", "repo": "core",
-            "source": "ansible/files/nas/systemd/user/caddy-sync.service.d/nas.conf",
+            "source": "ansible/files/local-server/systemd/user/caddy-sync.service.d/nas.conf",
             "dest": f"{units_dir}/caddy-sync.service.d/nas.conf", "scope": "user",
             "owner": user, "group": user, "mode": "0644", "restart": False,
         }],
-        "stacks": [{"name": name, "repo": "core", "file": f"services/nas/{name}/compose.yaml",
+        "stacks": [{"name": name, "repo": "core", "file": f"services/local-server/{name}/compose.yaml",
                     "project": name} for name in NAS_STACKS],
     }
 
 
 def vps_features() -> list[str]:
     """The feature list of the real VPS, in its order (docs/ansible/vps.md)."""
-    return ["bootstrap", "vps_sync", "base", "secrets", "vps_host", "firewall", "stacks",
+    return ["bootstrap", "border_server_sync", "base", "secrets", "border_server_host", "firewall", "stacks",
             "tailnet", "ssh_lock"]
 
 
@@ -212,7 +212,7 @@ def vps_edge_vars(topology: Topology, paths: Paths) -> dict:
     The house values reach the render and the roles through the deploy's extra-vars (deploy_vars),
     as Jinja references, exactly as the real instance does; nothing here is a value of a person.
     """
-    render = REPO / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "vps" / "render_vps.py"
+    render = REPO / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "vps" / "render_border_server.py"
     vault = str(paths.instance / VAULT)
     # $VPN_ROOT/redis is left to the container: the redis image hands it to its own user.
     dirs = [VPN_ROOT, f"{VPN_ROOT}/caddy", f"{VPN_ROOT}/caddy-data", f"{VPN_ROOT}/headscale",
@@ -221,7 +221,7 @@ def vps_edge_vars(topology: Topology, paths: Paths) -> dict:
     secret_dirs = [SECRETS_ROOT] + [f"{SECRETS_ROOT}/{d}" for d in ("caddy", "authelia",
                                                                      "headscale", "redis")]
     return {
-        "vps_sync_services_src": str(REPO / "services" / "vps"),
+        "border_server_sync_services_src": str(REPO / "services" / "border-server"),
         "base_dirs": ([{"path": d, "mode": "0711" if d == VPN_ROOT else "0755"} for d in dirs]
                       + [{"path": d, "mode": "0700"} for d in secret_dirs]
                       + [{"path": f"{VPN_ROOT}/authelia", "mode": "0700"}]),
@@ -239,13 +239,13 @@ def vps_edge_vars(topology: Topology, paths: Paths) -> dict:
             + [{"dest": f"{SECRETS_ROOT}/authelia/authelia_oidc_jwk.pem", "kind": "rsa"}]),
         "secrets_env_files": [{"dest": f"{STACKS_ENV_ROOT}/{stack}/.env",
                                "plain": {"VPN_ROOT": VPN_ROOT}} for stack in EDGE_STACKS],
-        "vps_host_src_dir": VPS_ARTIFACT,
-        "vps_host_vpn_root": VPN_ROOT,
-        "vps_host_secrets_root": SECRETS_ROOT,
-        "vps_host_admin_user": topology.user,
-        "vps_host_nas_ip": "{{ vps_nas_tailnet_ip }}",
-        # TLS swap point of the Caddy (vps_host): the lab serves the certificate of its own CA.
-        "vps_host_caddy_tls": "static",
+        "border_server_host_src_dir": VPS_ARTIFACT,
+        "border_server_host_vpn_root": VPN_ROOT,
+        "border_server_host_secrets_root": SECRETS_ROOT,
+        "border_server_host_admin_user": topology.user,
+        "border_server_host_local_server_ip": "{{ border_server_local_server_tailnet_ip }}",
+        # TLS swap point of the Caddy (border_server_host): the lab serves the certificate of its own CA.
+        "border_server_host_caddy_tls": "static",
         # The real rules minus the 80/443 rate limit, written by lab_edge.prepare (one source IP).
         "firewall_src": "/etc/infra/lab/infra.nft",
         "stacks_src_dir": VPS_ARTIFACT,
@@ -253,17 +253,17 @@ def vps_edge_vars(topology: Topology, paths: Paths) -> dict:
         "stacks_env_root": STACKS_ENV_ROOT,
         "stacks_secrets_root": SECRETS_ROOT,
         # The Headscale container trusts the CA store of the host (the lab CA is installed there).
-        "stacks_compose_overrides": [f"{ARTIFACT_ROOT}/services/vps/edge/compose.trust-host.yaml"],
+        "stacks_compose_overrides": [f"{ARTIFACT_ROOT}/services/border-server/edge/compose.trust-host.yaml"],
         "stacks_render_script": str(render),
         "stacks_render_environment": {
-            "VPN_DOMAIN": "{{ vps_domain }}",
-            "VPS_TAILNET_IP": "{{ VPS_TAILNET_IP }}",
+            "VPN_DOMAIN": "{{ border_server_domain }}",
+            "BORDER_SERVER_TAILNET_IP": "{{ BORDER_SERVER_TAILNET_IP }}",
             "VPS_PUBLIC_IP": "{{ vps_public_ip }}",
-            "DESKTOP_TAILNET_IP": "{{ vps_desktop_tailnet_ip }}",
-            "NAS_TAILNET_IP": "{{ vps_nas_tailnet_ip }}",
+            "TRUSTED_DEVICE_TAILNET_IP": "{{ vps_desktop_tailnet_ip }}",
+            "LOCAL_SERVER_TAILNET_IP": "{{ border_server_local_server_tailnet_ip }}",
             "VPN_ADMIN_USERS_JSON": "{{ vps_admin_users | to_json }}",
             "VPN_GUEST_USERS_JSON": "{{ vps_guest_users | to_json }}",
-            "VPS_SUITE_APPS_JSON": "{{ vps_suite_apps | to_json }}",
+            "BORDER_SERVER_SUITE_APPS_JSON": "{{ vps_suite_apps | to_json }}",
         },
         "stacks_render_outputs": [
             {"src": "internal.caddy", "dest": f"{VPN_ROOT}/caddy/internal.caddy"},
@@ -278,7 +278,7 @@ def vps_edge_vars(topology: Topology, paths: Paths) -> dict:
         "tailnet_hostname": "vps",
         "tailnet_tag": "tag:proxy",
         "ssh_lock_tag": "tag:proxy",
-        "vps_recovery_path": ("lab descartável: sem console; `redemoinho lab destroy` e `up` "
+        "border_server_recovery_path": ("lab descartável: sem console; `redemoinho lab destroy` e `up` "
                               "recriam a VPS do zero"),
         # The controller is a userspace tailscaled (no tun): the probe is a fresh SSH connection
         # through the inventory, which reaches the VPS only by its tailnet address.
@@ -298,7 +298,7 @@ def host_vars(topology: Topology, paths: Paths) -> dict[str, dict[str, dict]]:
                 "bootstrap_admin_user": user,
                 "bootstrap_pubkey_file": pubkey,
                 "bootstrap_admin_groups": ["sudo"],
-                "vps_sync_dest": VPS_ARTIFACT,
+                "border_server_sync_dest": VPS_ARTIFACT,
                 "base_src_dir": VPS_ARTIFACT,
                 "base_admin_user": user,
                 "secrets_sops_file": str(inst / VAULT),
@@ -307,17 +307,17 @@ def host_vars(topology: Topology, paths: Paths) -> dict[str, dict[str, dict]]:
         },
         "nas": {
             "vars": {
-                "nas_manifest_file": str(inst / NAS_MANIFEST),
-                "nas_values_file": str(inst / VALUES_FILE),
-                "nas_user": user,
-                "nas_home": f"/home/{user}",
+                "local_server_manifest_file": str(inst / NAS_MANIFEST),
+                "local_server_values_file": str(inst / VALUES_FILE),
+                "local_server_user": user,
+                "local_server_home": f"/home/{user}",
                 "admin_user_name": user,
                 # Slice 4: the Redemoinho API (role `api`) and the static side of the TLS swap point of
                 # the NAS Caddy (arch-301): the certificate of the lab CA, never DNS-01.
                 "api_enabled": True,
                 "api_ca_dir": str(paths.keys / "api"),
                 "api_src_dir": f"{ARTIFACT_ROOT}/apps/redemoinho/backend",
-                "nas_caddy_tls": "static",
+                "local_server_caddy_tls": "static",
             },
         },
         "desktop": {
@@ -326,17 +326,17 @@ def host_vars(topology: Topology, paths: Paths) -> dict[str, dict[str, dict]]:
                 "bootstrap_admin_user": user,
                 "bootstrap_pubkey_file": pubkey,
                 "bootstrap_admin_groups": ["wheel"],
-                "desktop_home": f"/home/{user}",
-                "desktop_checkout": f"/home/{user}/{DESKTOP_CHECKOUT}",
-                "desktop_packages_files": [str(inst / DESKTOP_PKGLIST)],
+                "trusted_device_home": f"/home/{user}",
+                "trusted_device_checkout": f"/home/{user}/{DESKTOP_CHECKOUT}",
+                "trusted_device_packages_files": [str(inst / DESKTOP_PKGLIST)],
                 # The role reads the lists on the controller (production: the desktop itself); in
                 # the lab the controller is the host, so the base list is the one of this checkout.
-                "desktop_packages_base_files": [str(DESKTOP_BASE_LIST)],
+                "trusted_device_packages_base_files": [str(DESKTOP_BASE_LIST)],
                 # `redemoinho theme` of the published checkout (production links ~/.local/bin by
                 # `redemoinho harness update`); no reload: the apply runs outside the Sway session.
-                "desktop_theme_command": (f"/home/{user}/{DESKTOP_CHECKOUT}/tools/desktop/"
+                "trusted_device_theme_command": (f"/home/{user}/{DESKTOP_CHECKOUT}/tools/desktop/"
                                           "redemoinho-cli/redemoinho"),
-                "desktop_theme_reload": False,
+                "trusted_device_theme_reload": False,
             },
         },
     }
@@ -357,7 +357,7 @@ def connection(topology: Topology, paths: Paths, port: int, tailnet_ip: str | No
                 "ansible_ssh_common_args": f"-o ProxyCommand={json.dumps(proxy_command(paths))}"}
     conn = {"ansible_host": "127.0.0.1", "ansible_port": port, "ansible_user": topology.user}
     if topology_vps_known(paths, topology, port):
-        # The VPS deploy forces ansible_host to VPS_TAILNET_IP (extra var), which is the recorded
+        # The VPS deploy forces ansible_host to BORDER_SERVER_TAILNET_IP (extra var), which is the recorded
         # tailnet address once known: by management, the relay pipes SSH to 127.0.0.1:<port>
         # whatever host ssh was given.
         relay = f"{sys.executable} -I {Path(__file__).resolve().parent / 'redemoinho-lab'}"

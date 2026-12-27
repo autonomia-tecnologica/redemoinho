@@ -39,33 +39,34 @@ LAB = ("redemoinho lab: VM de teste por SSH na gerência em 127.0.0.1 ou pela ta
 
 # path -> (class, reason). Monitor never appears here.
 INVENTORY: dict[str, tuple[str, str]] = {
-    "ansible/files/desktop/deploy.yaml": ("other", "pacote sshfs da montagem do backup (backup-mount)"),
-    "ansible/files/desktop/systemd/backup-mount.service": (
+    "access/model.yaml": ("other", "o modelo de acesso nomeia a ação ssh; não abre conexão"),
+    "ansible/files/trusted-device/deploy.yaml": ("other", "pacote sshfs da montagem do backup (backup-mount)"),
+    "ansible/files/trusted-device/systemd/backup-mount.service": (
         "other", "monta o HD de backup do NAS por sshfs com a chave da pessoa; acesso a dado, não monitor"),
-    "ansible/files/nas/deploy.example.yaml": ("deploy", "transporte do deploy do NAS e drop-in do sshd"),
-    "ansible/files/nas/etc/ssh/sshd_config.d/10-sem-senha.conf": ("sshd", "sshd do NAS só por chave"),
-    "ansible/files/vps/cloud-init/bootstrap.sh": ("sshd", "bootstrap da VPS: chave autorizada, porta 22"),
-    "ansible/files/vps/deploy.yaml": ("deploy", "transporte do deploy da VPS"),
-    "ansible/files/vps/host/bin/guest-revoke.sh": ("admin", "a pessoa revoga guest na VPS por SSH"),
+    "ansible/files/local-server/deploy.example.yaml": ("deploy", "transporte do deploy do NAS e drop-in do sshd"),
+    "ansible/files/local-server/etc/ssh/sshd_config.d/10-sem-senha.conf": ("sshd", "sshd do NAS só por chave"),
+    "ansible/files/border-server/cloud-init/bootstrap.sh": ("sshd", "bootstrap da VPS: chave autorizada, porta 22"),
+    "ansible/files/border-server/deploy.yaml": ("deploy", "transporte do deploy da VPS"),
+    "ansible/files/border-server/host/bin/guest-revoke.sh": ("admin", "a pessoa revoga guest na VPS por SSH"),
     "ansible/roles/admin_user/tasks/main.yml": ("sshd", "chave autorizada do admin"),
     "ansible/roles/base/defaults/main.yml": ("sshd", "nome do serviço sshd"),
     "ansible/roles/base/tasks/main.yml": ("sshd", "trava de senha do sshd"),
     "ansible/roles/bootstrap/tasks/main.yml": ("sshd", "chave autorizada no bootstrap"),
-    "ansible/roles/desktop_firewall/defaults/main.yml": ("deploy", "aviso sobre conferir o firewall por SSH"),
-    "ansible/roles/desktop_services/tasks/main.yml": ("other", "comentário: unit de montagem por SSH"),
-    "ansible/roles/nas/tasks/stack.yml": (
+    "ansible/roles/trusted_device_firewall/defaults/main.yml": ("deploy", "aviso sobre conferir o firewall por SSH"),
+    "ansible/roles/trusted_device_services/tasks/main.yml": ("other", "comentário: unit de montagem por SSH"),
+    "ansible/roles/local_server/tasks/stack.yml": (
         "other", "ssh-keygen -y deriva a chave pública do hub do Beszel; não abre conexão"),
     "ansible/roles/ssh_lock/defaults/main.yml": ("sshd", "nome do serviço sshd"),
-    "ansible/roles/vps_host/tasks/main.yml": ("sshd", "chave autorizada do admin na VPS"),
+    "ansible/roles/border_server_host/tasks/main.yml": ("sshd", "chave autorizada do admin na VPS"),
     "deps/arch/lab.txt": ("deploy", LAB),
     "dotfiles/env/manifest.yaml": ("deploy", "socket do ssh-agent da pessoa para o deploy (arch-190)"),
     "dotfiles/pkg/pkglist.txt": ("other", "pacote sshfs da montagem do backup"),
-    "services/nas/backup/bin/backup-vps-remote.py": (
+    "services/local-server/backup/bin/backup-vps-remote.py": (
         "other", "lado VPS do backup: comando forçado na chave autorizada do NAS"),
-    "services/nas/backup/bin/backup-vps.sh": (
+    "services/local-server/backup/bin/backup-vps.sh": (
         "other", "backup da VPS puxado pelo NAS por SSH com chave própria; backup, não monitor"),
-    "services/nas/nut/bin/install.sh": ("admin", "instrução manual: copiar a senha do NUT secundário"),
-    "services/nas/nut/bin/ntfy-token.sh": ("admin", "instrução manual: criar o token do NUT no NAS"),
+    "services/local-server/nut/bin/install.sh": ("admin", "instrução manual: copiar a senha do NUT secundário"),
+    "services/local-server/nut/bin/ntfy-token.sh": ("admin", "instrução manual: criar o token do NUT no NAS"),
     "tools/desktop/redemoinho-cli/commands.json": ("deploy", LAB),
     "tools/desktop/redemoinho-cli/deploy/nas/test-mirror.sh": (
         "admin", "a pessoa confere à mão o espelho do NAS (sudo cat), sob demanda, sem daemon"),
@@ -100,39 +101,39 @@ CLASSES = {"deploy", "admin", "sshd", "other"}
 
 # Frozen monitor exception (only shrinks): Beszel protocol key, not an SSH login.
 BESZEL = {
-    "services/nas/beszel/compose.yaml": "chave pública do hub no agente (KEY)",
-    "services/desktop/beszel/compose.yaml": "chave pública do hub no agente (KEY)",
-    "ansible/roles/nas/templates/sudoers-nas.j2": "ssh-keygen -y deriva a chave pública do hub",
+    "services/local-server/beszel/compose.yaml": "chave pública do hub no agente (KEY)",
+    "services/trusted-device/beszel/compose.yaml": "chave pública do hub no agente (KEY)",
+    "ansible/roles/local_server/templates/sudoers-nas.j2": "ssh-keygen -y deriva a chave pública do hub",
 }
 
 # Monitors, daemons and monitoring units. The pattern catches new ones by name.
 MONITORS = (
-    "ansible/files/desktop/bin/alerts-daemon.py",
-    "ansible/files/desktop/systemd/alerts-daemon.service",
-    "ansible/files/desktop/systemd/agent-heartbeat.service",
-    "ansible/files/desktop/systemd/agent-heartbeat.timer",
-    "ansible/files/nas/bin/watch-vps.sh",
-    "ansible/files/nas/systemd/watch-vps.service",
-    "ansible/files/nas/systemd/watch-vps.timer",
-    "ansible/files/nas/systemd/agent-heartbeat.service",
-    "ansible/files/nas/systemd/agent-heartbeat.timer",
-    "ansible/files/vps/host/bin/watch-nas.sh",
-    "ansible/files/vps/host/sudoers.d/watch-nas",
-    "ansible/files/vps/cloud-init/units/watch-nas.service",
-    "ansible/files/vps/cloud-init/units/watch-nas.timer",
-    "ansible/files/vps/cloud-init/units/agent-heartbeat.service",
-    "ansible/files/vps/cloud-init/units/agent-heartbeat.timer",
+    "ansible/files/trusted-device/bin/alerts-daemon.py",
+    "ansible/files/trusted-device/systemd/alerts-daemon.service",
+    "ansible/files/trusted-device/systemd/agent-heartbeat.service",
+    "ansible/files/trusted-device/systemd/agent-heartbeat.timer",
+    "ansible/files/local-server/bin/watch-vps.sh",
+    "ansible/files/local-server/systemd/watch-vps.service",
+    "ansible/files/local-server/systemd/watch-vps.timer",
+    "ansible/files/local-server/systemd/agent-heartbeat.service",
+    "ansible/files/local-server/systemd/agent-heartbeat.timer",
+    "ansible/files/border-server/host/bin/watch-nas.sh",
+    "ansible/files/border-server/host/sudoers.d/watch-nas",
+    "ansible/files/border-server/cloud-init/units/watch-nas.service",
+    "ansible/files/border-server/cloud-init/units/watch-nas.timer",
+    "ansible/files/border-server/cloud-init/units/agent-heartbeat.service",
+    "ansible/files/border-server/cloud-init/units/agent-heartbeat.timer",
     "apps/redemoinho/agent/agent.py",
     "apps/redemoinho/backend/heartbeat.py",
     "apps/redemoinho/backend/http_api.py",
     "apps/redemoinho/backend/upstream.py",
-    "services/nas/ntfy/bin/heartbeat.sh",
-    "services/nas/ntfy/systemd/ntfy-heartbeat.service",
-    "services/nas/ntfy/systemd/ntfy-heartbeat.timer",
-    "services/nas/uptime-kuma/bin/watchdog.sh",
-    "services/nas/uptime-kuma/bin/push.sh",
-    "services/nas/uptime-kuma/systemd/uptime-kuma-watchdog.service",
-    "services/nas/uptime-kuma/systemd/uptime-kuma-watchdog.timer",
+    "services/local-server/ntfy/bin/heartbeat.sh",
+    "services/local-server/ntfy/systemd/ntfy-heartbeat.service",
+    "services/local-server/ntfy/systemd/ntfy-heartbeat.timer",
+    "services/local-server/uptime-kuma/bin/watchdog.sh",
+    "services/local-server/uptime-kuma/bin/push.sh",
+    "services/local-server/uptime-kuma/systemd/uptime-kuma-watchdog.service",
+    "services/local-server/uptime-kuma/systemd/uptime-kuma-watchdog.timer",
 )
 MONITOR_NAME = re.compile(
     r"^(ansible|services|apps/redemoinho)/.*(alert|watch|heartbeat|monitor|vigia|watchdog|beszel|"

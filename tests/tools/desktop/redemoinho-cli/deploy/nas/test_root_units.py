@@ -13,7 +13,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[6]
-NAS = ROOT / "ansible" / "files" / "nas"
+NAS = ROOT / "ansible" / "files" / "local-server"
 
 
 def _manifest() -> dict:
@@ -60,7 +60,7 @@ class RootUnitTests(unittest.TestCase):
 
     def test_backup_scripts_are_installed_root_owned(self) -> None:
         files = {f.get("dest"): f for f in _manifest().get("files") or []}
-        unit = (ROOT / "services/nas/backup/systemd/nas-backup.service").read_text(encoding="utf-8")
+        unit = (ROOT / "services/local-server/backup/systemd/nas-backup.service").read_text(encoding="utf-8")
         for _, value in EXEC.findall(unit):
             script = value.split()[1]
             with self.subTest(script=script):

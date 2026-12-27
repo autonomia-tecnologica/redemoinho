@@ -1,14 +1,14 @@
 """Desktop of the lab (slice 5): the checkout of the VM, the headless Sway session and screenshots.
 
-The desktop VM gets Sway, the dotfiles and the theme from the real roles (`desktop_packages`,
-`desktop_dotfiles`, `desktop_theme` by `redemoinho deploy desktop`, lab_apply). What production gets
+The desktop VM gets Sway, the dotfiles and the theme from the real roles (`trusted_device_packages`,
+`trusted_device_dotfiles`, `trusted_device_theme` by `redemoinho deploy desktop`, lab_apply). What production gets
 from outside those roles, the lab does here, in the VM only:
 
 - the checkout: production clones the repo on the desktop (the only machine that clones); the lab
   publishes the working tree of the host into `~/Repos/redemoinho` of the VM, a tar with the excludes
-  of the NAS artifact (`ansible/roles/nas/tasks/repo.yml`, read from there so there is one list) and a
+  of the NAS artifact (`ansible/roles/local_server/tasks/repo.yml`, read from there so there is one list) and a
   stamp (`.redemoinho-artifact`, sha256 + `worktree`) that skips the copy when nothing changed;
-- the session: production logs in by greetd (`desktop_login`); the lab starts Sway as a user unit
+- the session: production logs in by greetd (`trusted_device_login`); the lab starts Sway as a user unit
   (`lab-sway`, lingering on) with `WLR_BACKENDS=headless` and the pixman renderer, no GPU, no window
   on the host (har-065, arch-116);
 - screenshots: `grim` of the headless output, or `screencap` of the Android in Waydroid, copied to
@@ -32,7 +32,7 @@ import lab_state
 from lab_state import Paths
 from lab_topology import Topology
 
-REPO_TASKS = lab_instance.REPO / "ansible" / "roles" / "nas" / "tasks" / "repo.yml"
+REPO_TASKS = lab_instance.REPO / "ansible" / "roles" / "local_server" / "tasks" / "repo.yml"
 EXCLUDE = re.compile(r"'--exclude=([^']+)'")
 STAMP = ".redemoinho-artifact"
 SWAY_UNIT = "lab-sway"

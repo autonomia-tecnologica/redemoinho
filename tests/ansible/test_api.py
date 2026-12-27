@@ -55,7 +55,7 @@ class ApiRole(unittest.TestCase):
         self.assertIn("no_log: true", text)
 
     def test_caddy_sync_requires_the_tls_files(self):
-        script = (ANSIBLE / "files" / "desktop" / "bin" / "caddy-sync.sh").read_text(encoding="utf-8")
+        script = (ANSIBLE / "files" / "trusted-device" / "bin" / "caddy-sync.sh").read_text(encoding="utf-8")
         self.assertIn("tls-files.txt", script)
 
     def test_playbook_includes_the_api_role(self):

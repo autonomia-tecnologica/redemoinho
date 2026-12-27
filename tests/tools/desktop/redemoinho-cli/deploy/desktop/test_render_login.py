@@ -86,5 +86,5 @@ def test_real_catalog_exceptions_are_explicit_with_note():
 def test_real_catalog_every_route_has_resolved_login():
     """Item 270: rota sempre tem um login resolvido (o default conta)."""
     data = render.load_catalog(REAL_CATALOG, enabled=REAL_ENABLED)
-    for svc in render.desktop_services(data):
+    for svc in render.trusted_device_services(data):
         assert svc["login"] in render.LOGINS, svc["name"]

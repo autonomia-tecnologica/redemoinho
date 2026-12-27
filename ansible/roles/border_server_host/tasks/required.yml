@@ -1,0 +1,7 @@
+- name: Variaveis obrigatorias de border_server_host
+  ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: border_server_host
+    preflight_required: "{{ border_server_host_required_vars + (border_server_host_backup_required_vars if border_server_host_backup_enabled | bool else []) }}"

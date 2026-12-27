@@ -116,7 +116,7 @@ def test_config_users_fill_people(people_file, tmp_path):
     """O público não tem nome real; o config da instância preenche admins e guest."""
     config = tmp_path / "redemoinho.yaml"
     config.write_text(
-        "values:\n  VPS_ADMIN_USERS: [alice]\n  VPS_GUEST_USERS: [bob, carol]\n",
+        "values:\n  BORDER_SERVER_ADMIN_USERS: [alice]\n  BORDER_SERVER_GUEST_USERS: [bob, carol]\n",
         encoding="utf-8",
     )
     people, tags = gates.load_people(people_file, config)
@@ -128,8 +128,8 @@ def test_config_users_fill_people(people_file, tmp_path):
 
 def test_config_with_invalid_users_is_an_error(people_file, tmp_path):
     config = tmp_path / "redemoinho.yaml"
-    config.write_text("values:\n  VPS_ADMIN_USERS: alice\n", encoding="utf-8")
-    with pytest.raises(ValueError, match="VPS_ADMIN_USERS"):
+    config.write_text("values:\n  BORDER_SERVER_ADMIN_USERS: alice\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="BORDER_SERVER_ADMIN_USERS"):
         gates.load_people(people_file, config)
 
 
@@ -290,7 +290,7 @@ def test_cli_install_prints_changed_names(tmp_path):
 
 def test_real_people_file_has_no_names_only_tags():
     """O people.yaml público guarda a estrutura; nomes reais vêm do config da instância."""
-    real = ROOT / "ansible" / "files" / "vps" / "people.yaml"
+    real = ROOT / "ansible" / "files" / "border-server" / "people.yaml"
     people, tags = gates.load_people(real)
     assert people == {}
     assert tags["tag:homedesktop"] == {"admins"}

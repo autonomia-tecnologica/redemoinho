@@ -2,7 +2,7 @@
 stacks_enabled: false
 stacks_required_vars: [stacks_src_dir, stacks_selected, stacks_env_root, stacks_secrets_root]
 # Pasta, na maquina, com a config da maquina que as stacks montam (arvore do artefato); o compose da
-# borda fica em services/vps/edge/ e recebe esta pasta por MACHINE_CONFIG.
+# borda fica em services/border-server/edge/ e recebe esta pasta por MACHINE_CONFIG.
 stacks_src_dir: ""
 # Nomes do catalogo, na ordem de subida. Vazio nao sobe nada.
 stacks_selected: []
@@ -15,24 +15,24 @@ stacks_docker_cmd: docker
 # (relativos a stacks_secrets_root) antes do `compose up`; so a existencia e conferida.
 stacks_catalog:
   caddy:
-    compose: ../../../services/vps/edge/compose.yaml
+    compose: ../../../services/border-server/edge/compose.yaml
     services: [caddy]
     build: true
-    # O token so e exigido no TLS por DNS-01 (vps_host_caddy_tls, ponto de troca do Caddyfile).
-    requires: "{{ ['caddy/dns01_token'] if (vps_host_caddy_tls | default('dns01')) == 'dns01' else [] }}"
+    # O token so e exigido no TLS por DNS-01 (border_server_host_caddy_tls, ponto de troca do Caddyfile).
+    requires: "{{ ['caddy/dns01_token'] if (border_server_host_caddy_tls | default('dns01')) == 'dns01' else [] }}"
   headscale:
-    compose: ../../../services/vps/edge/compose.yaml
+    compose: ../../../services/border-server/edge/compose.yaml
     services: [headscale]
     requires: [headscale/headscale_oidc_client_secret]
   beszel:
-    compose: ../../../services/vps/edge/compose.yaml
+    compose: ../../../services/border-server/edge/compose.yaml
     services: [beszel-agent]
     requires: [beszel/agent.env]
 # Arquivos de compose extras, na maquina, somados a cada `compose` com `-f` (na ordem). Vazio = so o
-# do catalogo. Ex.: services/vps/edge/compose.trust-host.yaml (Headscale confia na CA do host).
+# do catalogo. Ex.: services/border-server/edge/compose.trust-host.yaml (Headscale confia na CA do host).
 stacks_compose_overrides: []
 # Script (no controlador) que renderiza policy, extra-records etc. Vazio = nao renderiza.
-# O padrao da instancia aponta para tools/desktop/redemoinho-cli/deploy/vps/render_vps.py.
+# O padrao da instancia aponta para tools/desktop/redemoinho-cli/deploy/vps/render_border_server.py.
 stacks_render_script: ""
 stacks_render_args: []
 stacks_render_environment: {}

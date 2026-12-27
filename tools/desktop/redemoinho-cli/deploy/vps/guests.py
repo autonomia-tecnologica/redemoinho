@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Operações de guest sobre people.yaml (ansible/files/vps) e o users.yml do Authelia.
+"""Operações de guest sobre people.yaml (ansible/files/border-server) e o users.yml do Authelia.
 
 Usado por host/bin/guest-add.sh e host/bin/guest-revoke.sh. Não grava nada sozinho:
 lê da entrada padrão e escreve na saída padrão; quem grava é o script chamador.

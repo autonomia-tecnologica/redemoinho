@@ -2,7 +2,7 @@
 
 A VPS `<IP-publico-VPS>` é só gateway VPN (arch-328): Caddy (`vpn.` e o repasse do `auth.`), Headscale, o
 agente do Beszel (com o proxy de socket), nftables e fail2ban. O SSO (Authelia e o Redis da sessão) e a página
-`apps.` moram no NAS (`services/nas/authelia`, `services/nas/apps`; ver [`../nas.md`](../nas.md), seção SSO).
+`apps.` moram no NAS (`services/local-server/authelia`, `services/local-server/apps`; ver [`../nas.md`](../nas.md), seção SSO).
 Se o NAS cai, os serviços da casa caem com ele; o SSO na VPS não teria o que proteger. O `auth.` continua
 público porque o Headscale registra um aparelho novo por OIDC antes de ele estar na tailnet: o Caddy da VPS
 só repassa, pela tailnet, ao Authelia do NAS. Nenhuma porta do NAS fica aberta para a internet e nenhum dado
@@ -12,13 +12,13 @@ de login mora na VPS (sec-208).
 
 | Caminho | O que é |
 |---|---|
-| `compose.yaml` (em `services/vps/edge/`) | A definição do stack: Caddy (imagem local `infra/caddy:2.11.9-dns01`), Headscale `0.29.7`, o agente do Beszel `henrygd/beszel-agent:0.21.2` (`<IP-tailnet>:45876`) e o proxy de socket dele. Rede do host. Os caminhos abaixo são a config da máquina que ele monta por `MACHINE_CONFIG`. |
+| `compose.yaml` (em `services/border-server/edge/`) | A definição do stack: Caddy (imagem local `infra/caddy:2.11.9-dns01`), Headscale `0.29.7`, o agente do Beszel `henrygd/beszel-agent:0.21.2` (`<IP-tailnet>:45876`) e o proxy de socket dele. Rede do host. Os caminhos abaixo são a config da máquina que ele monta por `MACHINE_CONFIG`. |
 | `caddy/Dockerfile` | `caddy:2.11.9-builder` + `xcaddy build v2.11.9 --with github.com/caddy-dns/$DNS_PROVIDER@$DNS_MODULE_VERSION` (valores da instância, [`caddy.md`](../../services/caddy.md)). |
-| `caddy/Caddyfile` | `vpn.` (Headscale) e `auth.`, que é só `reverse_proxy {$NAS_TAILNET_IP}:9092` (o Authelia do NAS pela tailnet) mais a ponte `form_post` -> 303 do app Alertas. Sem curinga e sem app: a VPS não serve `apps.`. |
-| `caddy/tls/{dns01,static}.caddy` | Ponto de troca do TLS: o role `vps_host` copia um deles para `$VPN_ROOT/caddy/tls.caddy` conforme `vps_host_caddy_tls`. `dns01` (padrão) é o `acme_dns {$DNS_PROVIDER}`; `static` (só o redemoinho lab; o role exige domínio `.test`) é `tls` com o certificado de arquivo em `$VPN_ROOT/caddy/tls/`. |
+| `caddy/Caddyfile` | `vpn.` (Headscale) e `auth.`, que é só `reverse_proxy {$LOCAL_SERVER_TAILNET_IP}:9092` (o Authelia do NAS pela tailnet) mais a ponte `form_post` -> 303 do app Alertas. Sem curinga e sem app: a VPS não serve `apps.`. |
+| `caddy/tls/{dns01,static}.caddy` | Ponto de troca do TLS: o role `border_server_host` copia um deles para `$VPN_ROOT/caddy/tls.caddy` conforme `border_server_host_caddy_tls`. `dns01` (padrão) é o `acme_dns {$DNS_PROVIDER}`; `static` (só o redemoinho lab; o role exige domínio `.test`) é `tls` com o certificado de arquivo em `$VPN_ROOT/caddy/tls/`. |
 | `headscale/config.yaml` | Headscale em `127.0.0.1:8080`, OIDC (emissor `https://auth.<dominio>`, o Authelia do NAS pelo repasse), DERP embutido, `base_domain` `ts.<dominio>`. `only_start_if_oidc_is_available: false`: no boot da VPS o emissor ainda não responde (ele é alcançado pela tailnet que o próprio Headscale coordena) e o Headscale sobe no registro por CLI até a guarda religar o OIDC. |
-| `headscale/policy.hujson` | Policy completa. **Gerada** por `tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`; não editar à mão. |
-| `bin/headscale-oidc.sh` | Guarda do OIDC do Headscale (`headscale-oidc.timer`, 1 min, unit do role `vps_host`): se o `/oidc/callback` é 404 (OIDC desligado) e o discovery do `auth.` responde 200 pelo Caddy local, reinicia o Headscale uma vez. O túnel WireGuard não depende do servidor de controle. |
+| `headscale/policy.hujson` | Policy completa. **Gerada** por `tools/desktop/redemoinho-cli/deploy/vps/render_border_server.py`; não editar à mão. |
+| `bin/headscale-oidc.sh` | Guarda do OIDC do Headscale (`headscale-oidc.timer`, 1 min, unit do role `border_server_host`): se o `/oidc/callback` é 404 (OIDC desligado) e o discovery do `auth.` responde 200 pelo Caddy local, reinicia o Headscale uma vez. O túnel WireGuard não depende do servidor de controle. |
 | `bin/guest-add.sh` | Cria um visitante, rodado no desktop: usuário no Authelia (dentro do sops) e `people:` em `../people.yaml`; senha aleatória mostrada uma vez. |
 | `bin/guest-revoke.sh` | Tira um visitante, rodado no desktop: repo (`../people.yaml` e o `users.yml` do cofre) e, por SSH, apaga os nós (corte imediato). O login sai do Authelia no `redemoinho deploy nas` seguinte. |
 | `bin/watch-nas.sh` | Vigia do NAS: checa o nó `tag:homenas` e o ping ao NAS a cada 2 min e avisa no ntfy.sh. Unit `watch-nas.{service,timer}` em `cloud-init/units/`. |
@@ -26,19 +26,19 @@ de login mora na VPS (sec-208).
 
 Os dados ficam em três lugares, cada um com dono (um sentido só):
 
-- `../../desktop/services.yaml` (dono: `ansible/files/desktop/`): serviços da casa (host, porta, login, exposure, label),
+- `../../desktop/services.yaml` (dono: `ansible/files/trusted-device/`): serviços da casa (host, porta, login, exposure, label),
   inclusive a página `apps` (nó NAS) e o `authelia.upstream` (o IP do NAS na tailnet, porta 9092).
   Só é LIDO aqui.
 - `../people.yaml` (dono: esta pasta): pessoas, grupos e tags (`tag:homedesktop` -> `admins`).
 - `../vps.yaml` (dono: esta pasta): IP da VPS na tailnet e os APKs da suíte (`suite_apps`).
 
-O gerador daqui é `../../../../../tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`. Ele gera a policy, os grants,
+O gerador daqui é `../../../../../tools/desktop/redemoinho-cli/deploy/vps/render_border_server.py`. Ele gera a policy, os grants,
 o `config.yaml` e o `extra-records.json` do Headscale (deploy da VPS) e o `apps.json` (deploy do NAS, que usa só
 essa saída). O Caddyfile de cada nó é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py`.
 
 ## Domínio
 
-- Padrão `<dominio>`. Em `services/vps/edge/compose.yaml`, `VPN_DOMAIN` entra no Caddy e no Headscale
+- Padrão `<dominio>`. Em `services/border-server/edge/compose.yaml`, `VPN_DOMAIN` entra no Caddy e no Headscale
   (`HEADSCALE_*`).
 - DNS (à mão, no provedor; sem proxy): `vpn.` e `auth.` com A para o IP público `<IP-publico-VPS>`;
   **um** registro `*.<dominio>` A para `<IP-tailnet>` (o NAS na tailnet, Caddy do NAS). O A antigo de
@@ -50,7 +50,7 @@ essa saída). O Caddyfile de cada nó é gerado por `tools/desktop/redemoinho-cl
 | Host | Serviço | Exposição | Login |
 |---|---|---|---|
 | `vpn` | Headscale, só `/ts2021 /key /machine/* /register/* /oidc/* /derp* /bootstrap-dns /health /apple* /windows* /generate_204`; o resto é 404 | público | OIDC do Headscale |
-| `auth` | repasse ao Authelia do NAS (`{$NAS_TAILNET_IP}:9092`, pela tailnet; `dial_timeout 5s`) | público | o próprio portal |
+| `auth` | repasse ao Authelia do NAS (`{$LOCAL_SERVER_TAILNET_IP}:9092`, pela tailnet; `dial_timeout 5s`) | público | o próprio portal |
 
 Os serviços da casa (inclusive `apps.`) são atendidos pelo Caddy do nó dono (NAS), com `forward_auth` no
 Authelia do NAS (`<IP-tailnet-NAS>:9092`, local). O desktop, se voltar a servir rota, alcança o 9092 do NAS
@@ -62,7 +62,7 @@ decide (`group:guest` e `group:admins`).
 
 ## Grupos e policy
 
-`render_vps.py` gera `policy.hujson` (JSON estrito, para o `jq`) a partir de `people.yaml` e do catálogo do desktop:
+`render_border_server.py` gera `policy.hujson` (JSON estrito, para o `jq`) a partir de `people.yaml` e do catálogo do desktop:
 
 - `group:admins` (`<usuario>@`): `*` para `*`. Tudo.
 - `group:guest`: `tcp:443` para `tag:homenas` (NAS), `tcp:443` para `tag:proxy` (VPS) e `tcp:443` para
@@ -84,12 +84,12 @@ Headscale e as tags precisam ter nós, senão o teste falha (ver "Validação").
 
 ## Agente do Beszel
 
-- `beszel-agent` no `services/vps/edge/compose.yaml`: `network_mode: host`, `LISTEN: <IP-tailnet>:45876` (o IP da tailnet da VPS,
-  `vps_tailnet_ip` em `../vps.yaml`), `user: 65534:65534` (sem root), socket pelo proxy de leitura, `mem_limit: 128m`,
+- `beszel-agent` no `services/border-server/edge/compose.yaml`: `network_mode: host`, `LISTEN: <IP-tailnet>:45876` (o IP da tailnet da VPS,
+  `border_server_tailnet_ip` em `../vps.yaml`), `user: 65534:65534` (sem root), socket pelo proxy de leitura, `mem_limit: 128m`,
   `no-new-privileges`.
 - Chave: `BESZEL_KEY` (a linha pública do hub) vai para `/etc/infra/secrets/beszel/agent.env` (0400, root), que é o
-  `env_file` do agente. O role `vps_host` grava esse arquivo por pipe, a partir de `~/.config/beszel/.env` do desktop
-  (`vps_host_beszel_env_file`); não entra no cofre sops. Sem esse arquivo o deploy para antes.
+  `env_file` do agente. O role `border_server_host` grava esse arquivo por pipe, a partir de `~/.config/beszel/.env` do desktop
+  (`border_server_host_beszel_env_file`); não entra no cofre sops. Sem esse arquivo o deploy para antes.
 - A policy só deixa `tag:homenas` alcançar `45876`.
 - Ver `tests/tools/desktop/redemoinho-cli/deploy/vps/test_beszel_agent.py` e `docs/services/beszel.md` (seção dos agentes).
 
@@ -97,7 +97,7 @@ Headscale e as tags precisam ter nós, senão o teste falha (ver "Validação").
 
 Segredos em `SECRETS_ROOT` (padrão `/etc/infra/secrets`, dono root, 0700); dados em `VPN_ROOT`
 (padrão `/srv/vpn`, 0711). Nenhum valor no repo. Gravados pelo role `secrets` por pipe, ou gerados na VPS pelo
-role `vps_host` (ou pelo `cloud-init/bootstrap.sh gen`, no primeiro boot):
+role `border_server_host` (ou pelo `cloud-init/bootstrap.sh gen`, no primeiro boot):
 
 - `caddy/`: `dns01_token` (DNS-01, do cofre).
 - `headscale/`: `headscale_oidc_client_secret` (valor em claro, gerado na VPS só se faltar; o Headscale o lê) e
@@ -110,7 +110,7 @@ role `vps_host` (ou pelo `cloud-init/bootstrap.sh gen`, no primeiro boot):
 O Headscale mora na VPS e precisa do segredo em claro; o Authelia mora no NAS e precisa só do digest. O fluxo
 mais simples e seguro é o segredo nascer e ficar na VPS:
 
-1. `redemoinho deploy vps` (role `vps_host`, tag `vps_derived`): gera `headscale/headscale_oidc_client_secret` se
+1. `redemoinho deploy vps` (role `border_server_host`, tag `border_server_derived`): gera `headscale/headscale_oidc_client_secret` se
    faltar e deriva o digest ao lado. O valor nunca vai em argv, ambiente ou saída.
 2. `redemoinho deploy nas` (role `nas`, tasks/sso.yml): lê da VPS **só** o digest (slurp pela conexão do próprio
    deploy, com `become`), confere o formato `$pbkdf2-sha512$...` e o grava em `~/.config/authelia/secrets/` (dono
@@ -119,7 +119,7 @@ mais simples e seguro é o segredo nascer e ficar na VPS:
 3. Trocar o segredo: apagar o arquivo na VPS e rodar `redemoinho deploy vps` e depois `redemoinho deploy nas`
    (entre os dois o login novo no Headscale falha; quem já está na tailnet segue).
 
-Os outros clientes OIDC (Vaultwarden, Radarr, Immich) nascem no NAS (`nas_oidc_clients`); a VPS não tem nenhum
+Os outros clientes OIDC (Vaultwarden, Radarr, Immich) nascem no NAS (`local_server_oidc_clients`); a VPS não tem nenhum
 segredo deles.
 
 ## Sudo do admin
@@ -135,14 +135,14 @@ segredo deles.
 
 Ordem do deploy (tudo `redemoinho deploy`, sem passo manual):
 
-1. `redemoinho deploy vps --tags vps_derived`: grava o digest do Headscale no caminho novo (`headscale/`). Não muda
+1. `redemoinho deploy vps --tags border_server_derived`: grava o digest do Headscale no caminho novo (`headscale/`). Não muda
    mais nada na VPS.
 2. `redemoinho deploy nas`: migra uma vez o banco do Authelia (snapshot pela API de backup do sqlite), as
    notificações e os segredos que o banco precisa (chave de storage, hmac e JWK do OIDC), gera o resto, sobe o
    Authelia, o Redis e a página `apps.`. O Caddy do NAS passa o `forward_auth` para o NAS no próximo `caddy-sync`.
 3. `redemoinho deploy vps`: Caddyfile do repasse, Headscale só com o OIDC pelo repasse, a guarda do OIDC, a policy
    nova; remove os containers `authelia`, `redis` e `apps` (o dado fica no disco).
-4. Depois de conferir o login: `redemoinho deploy vps --tags vps_sso_purge`. Só roda pedida (tag `never`) e só com o
+4. Depois de conferir o login: `redemoinho deploy vps --tags border_server_sso_purge`. Só roda pedida (tag `never`) e só com o
    `https://auth.<dominio>/api/health` respondendo 200 pelo repasse; apaga `/srv/vpn/{authelia,redis,apps}`, o
    `internal.caddy` e os segredos `authelia/`, `redis/`, `vaultwarden/` (e os de extensão que a instância listar).
 
@@ -157,7 +157,7 @@ antigo sobe o Authelia de lá com o banco antigo) e `redemoinho deploy nas`.
 
 Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 
-- `MACHINE_CONFIG="$PWD/ansible/files/vps/host" DNS_PROVIDER=exemplo DNS_MODULE_VERSION=v1.2.3 docker compose -f services/vps/edge/compose.yaml config -q`: ok.
+- `MACHINE_CONFIG="$PWD/ansible/files/border-server/host" DNS_PROVIDER=exemplo DNS_MODULE_VERSION=v1.2.3 docker compose -f services/border-server/edge/compose.yaml config -q`: ok.
 - Build `caddy/Dockerfile`: ok, `caddy list-modules` mostra `dns.providers.<provedor>`.
 - (histórico, antes) `caddy validate` com `Caddyfile` + `internal.caddy` + os gates gerados
   pela VPS na época: `Valid configuration`.
@@ -171,12 +171,12 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   versionada igual ao render, drift Authelia/Caddy/Headscale). (só o repo; nada implantado):
 
 - `pytest tests/tools/desktop/redemoinho-cli/deploy/desktop`: 39 passando. `pytest tests/tools/desktop/redemoinho-cli/deploy/vps`: 99 passando.
-  `pytest ansible/files/vps/host/apps`: 21 passando.
+  `pytest ansible/files/border-server/host/apps`: 21 passando.
 - `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint`: ok (o lint de portas é do desktop).
 - `caddy validate` com a imagem `infra/caddy:2.11.9-dns01`: `desktop.caddy` (com `admin-ips.caddy` de teste
   e token fictício de 40 caracteres) e `Caddyfile` + `internal.caddy` gerados
   (com o token de teste em `/run/secrets/dns01_token`): `Valid configuration` nos dois.
-- `MACHINE_CONFIG="$PWD/ansible/files/vps/host" DNS_PROVIDER=exemplo DNS_MODULE_VERSION=v1.2.3 docker compose -f services/vps/edge/compose.yaml config -q`: ok.
+- `MACHINE_CONFIG="$PWD/ansible/files/border-server/host" DNS_PROVIDER=exemplo DNS_MODULE_VERSION=v1.2.3 docker compose -f services/border-server/edge/compose.yaml config -q`: ok.
 - `tools/desktop/redemoinho-cli/deploy/vps/acl-probe.sh --dry-run`: 0 FALHA.
 - Não rodado: `headscale policy check`, `authelia validate-config` e o resto que depende de
   VPS ou desktop real (e deploy).
@@ -202,13 +202,13 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - Host `files` virou `arquivos` (`arquivos.<dominio>`, rótulo "Arquivos"). Serviço guest e Arquivos sem gate
   de IP. O `apps.json` mostra Arquivos (`https://arquivos.<dominio>`) para `admins` e `guest`.
 - Validação:
-  - `pytest` em `ansible/files/vps` (scripts/tests e host/apps): 120 passando. Antes: 120.
-  - `pytest` em `ansible/files/desktop`: 78 passando. Antes: 75.
+  - `pytest` em `ansible/files/border-server` (scripts/tests e host/apps): 120 passando. Antes: 120.
+  - `pytest` em `ansible/files/trusted-device`: 78 passando. Antes: 75.
   - `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint`: ok.
   - `caddy validate` com a imagem oficial `caddy:2.11.9` (sem a linha `acme_dns`, que só o plugin entende; a
     linha foi tirada só na cópia de teste): `desktop.caddy` (com `admin-ips.caddy` gerado por `gates.py` a partir de
     um `tailscale status` falso) e `Caddyfile` + `internal.caddy` da VPS: `Valid configuration` nos dois.
-  - Varredura de segredos com `gitleaks` em `ansible/files/vps`, `ansible/files/desktop` e `Infra/filebrowser`: 1 achado, a
+  - Varredura de segredos com `gitleaks` em `ansible/files/border-server`, `ansible/files/trusted-device` e `Infra/filebrowser`: 1 achado, a
     constante `SEGREDO-NAO-PODE-VAZAR-12345` de `scripts/tests/test_config_restart.py` (marcador de teste, não é
     segredo). Nenhum valor real.
 - Não rodado: `headscale policy check`, `authelia validate-config`, `acl-probe.sh --ao-vivo`, `redemoinho deploy vps`
@@ -230,7 +230,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   Cópia do `~/.config/alerts-app/public-topic` do desktop; o valor nunca vai ao repo nem ao chat.
 - O comando com privilégio passa por sudo, e `sudoers.d/watch-nas` libera só as duas linhas exatas.
 - `bootstrap.sh prepare` instala tudo isso (usuário, `install -d` da pasta de segredos, sudoers com `visudo -c`,
-  units, `daemon-reload`) e liga o timer só se o tópico já existir. O role `vps_sync` leva os arquivos para
+  units, `daemon-reload`) e liga o timer só se o tópico já existir. O role `border_server_sync` leva os arquivos para
   `/srv/infra/` (`host/bin/watch-nas.sh`, `host/sudoers.d/watch-nas`, `cloud-init/units/watch-nas.*`).
   Depois de um deploy novo, rode `sudo systemctl daemon-reload` se a unit mudou.
 - Estado: `/var/lib/watch-nas/state` (sem segredo). A chave `falhas` do desenho antigo é ignorada; se o estado
@@ -251,9 +251,9 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
 - `pytest tests/tools/desktop/redemoinho-cli/deploy/vps`: 139 passando (129 antes; +10 em `test_beszel_agent.py`).
 - `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint`: ok.
 - `bash -n` em `bootstrap.sh`: ok (`shellcheck` não está instalado na máquina).
-- `MACHINE_CONFIG="$PWD/ansible/files/vps/host" DNS_PROVIDER=exemplo DNS_MODULE_VERSION=v1.2.3 docker compose -f services/vps/edge/compose.yaml config beszel-agent` com `SECRETS_ROOT` de teste (env file fictício): ok.
+- `MACHINE_CONFIG="$PWD/ansible/files/border-server/host" DNS_PROVIDER=exemplo DNS_MODULE_VERSION=v1.2.3 docker compose -f services/border-server/edge/compose.yaml config beszel-agent` com `SECRETS_ROOT` de teste (env file fictício): ok.
   Atenção: `config` sem `-q` imprime o `env_file` resolvido, ou seja, a chave. Com o arquivo real, use `config -q`.
-- `redemoinho deploy vps --check`: simula o role `vps_host` (inclui o `agent.env` do Beszel); nada enviado à VPS.
+- `redemoinho deploy vps --check`: simula o role `border_server_host` (inclui o `agent.env` do Beszel); nada enviado à VPS.
 
 ## Sessão do Authelia no Redis (só o repo, nada implantado)
 
@@ -261,7 +261,7 @@ Feita com segredos de teste em `/tmp` fora do repo. Resultados:
   caso em `test_config_restart.py`).
 - `python3 -I tools/desktop/redemoinho-cli/deploy/desktop/render.py --lint`: ok.
 - `bash -n` em `bootstrap.sh` e `config-restart.sh`: ok (`shellcheck` não está instalado).
-- `MACHINE_CONFIG="$PWD/ansible/files/vps/host" DNS_PROVIDER=exemplo DNS_MODULE_VERSION=v1.2.3 docker compose -f services/vps/edge/compose.yaml config -q` com `SECRETS_ROOT`/`VPN_ROOT` de teste: ok; `config` mostra o
+- `MACHINE_CONFIG="$PWD/ansible/files/border-server/host" DNS_PROVIDER=exemplo DNS_MODULE_VERSION=v1.2.3 docker compose -f services/border-server/edge/compose.yaml config -q` com `SECRETS_ROOT`/`VPN_ROOT` de teste: ok; `config` mostra o
   healthcheck com `$$(...)` (o Compose entrega `$(...)` ao shell do container, conferido num `compose run`
   descartável).
 - `authelia validate-config` (imagem `4.39.28` local, `X_AUTHELIA_CONFIG_FILTERS=template`, segredos de

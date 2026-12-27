@@ -142,12 +142,12 @@ def compile_all(root: Path, checkout: Path, loads: Callable[[str], object] | Non
 
 
 def core_services(catalog_path: Path, loads: Callable[[str], object] | None = None) -> list[dict]:
-    """Entries compiled from the repo that owns `catalog_path` (ansible/files/desktop/services.yaml).
+    """Entries compiled from the repo that owns `catalog_path` (ansible/files/trusted-device/services.yaml).
 
     A catalog outside a checkout (a test fixture, a temp copy) has no service folders and yields [].
     """
     parents = catalog_path.resolve().parents
     root = parents[3] if len(parents) > 3 else None
-    if root is None or catalog_path.resolve().parts[-4:] != ("ansible", "files", "desktop", "services.yaml"):
+    if root is None or catalog_path.resolve().parts[-4:] != ("ansible", "files", "trusted-device", "services.yaml"):
         return []
     return compile_all(root, root, loads)

@@ -12,7 +12,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
-SCRIPT = ROOT / "ansible" / "files" / "vps" / "host" / "bin" / "headscale-oidc.sh"
+SCRIPT = ROOT / "ansible" / "files" / "border-server" / "host" / "bin" / "headscale-oidc.sh"
 
 
 def _fakes(tmp_path: Path, callback: str, discovery: str) -> dict:
@@ -87,5 +87,5 @@ def test_refuses_a_missing_or_odd_domain(tmp_path):
 
 def test_headscale_starts_without_the_issuer():
     """Sem isso o boot da VPS trava: o emissor (NAS) é alcançado pela tailnet que o Headscale coordena."""
-    config = (ROOT / "ansible" / "files" / "vps" / "host" / "headscale" / "config.yaml").read_text(encoding="utf-8")
+    config = (ROOT / "ansible" / "files" / "border-server" / "host" / "headscale" / "config.yaml").read_text(encoding="utf-8")
     assert "only_start_if_oidc_is_available: false" in config

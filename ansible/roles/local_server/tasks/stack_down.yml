@@ -1,0 +1,13 @@
+# Um stack desligado (`s`): para e remove os containers do projeto Compose; o volume de dados fica
+# (desligar é reversível). Vai só pelo nome do projeto: assim não precisa do compose nem das variáveis
+# de ambiente dele. Apagar dado é decisão à parte; nada aqui usa `down -v`.
+- name: "{{ s.name }}: desligado (para e remove o container, mantém o volume)"
+  ansible.builtin.command:
+    argv:
+      - "{{ local_server_docker_cmd }}"
+      - compose
+      - -p
+      - "{{ s.project }}"
+      - down
+  register: local_server_stack_down_out
+  changed_when: (local_server_stack_down_out.stderr ~ local_server_stack_down_out.stdout) is search('(Removed|Stopped|Removing)')

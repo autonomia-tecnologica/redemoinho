@@ -103,7 +103,7 @@ class NasHouse(InstanceBase):
 
     def test_nas_vars_turn_on_the_api_and_the_static_tls(self):
         nas = self.load(self.paths.instance / "ansible/inventory/host_vars/nas/vars.yml")
-        self.assertEqual(nas["nas_caddy_tls"], "static")
+        self.assertEqual(nas["local_server_caddy_tls"], "static")
         self.assertIs(nas["api_enabled"], True)
         self.assertEqual(nas["api_src_dir"], "/srv/redemoinho/apps/redemoinho/backend")
         self.assertEqual(nas["api_ca_dir"], str(lab_house.api_ca_dir(self.paths)))

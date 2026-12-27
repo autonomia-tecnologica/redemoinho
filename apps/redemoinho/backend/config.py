@@ -86,7 +86,7 @@ class Config:
             admin_cn=text("REDEMOINHO_API_ADMIN_CN", ADMIN_CN),
             beszel_url=text("REDEMOINHO_API_BESZEL_URL"),
             beszel_token=text("REDEMOINHO_API_BESZEL_TOKEN"),
-            nas_system=text("REDEMOINHO_API_NAS_SYSTEM", "nas"),
+            nas_system=text("REDEMOINHO_API_LOCAL_SERVER_SYSTEM", "nas"),
             ntfy_url=text("REDEMOINHO_API_NTFY_URL"),
             ntfy_token=text("REDEMOINHO_API_NTFY_TOKEN"),
             ntfy_topic=text("REDEMOINHO_API_NTFY_TOPIC", "alerts"),

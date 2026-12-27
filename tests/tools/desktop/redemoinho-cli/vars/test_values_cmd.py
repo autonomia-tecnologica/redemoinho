@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5] / "tools" / "desktop" / "redemoinho-cli"
 REDEMOINHO = ROOT / "redemoinho"
-EXPORT = "ansible/files/nas/etc/nas-dns-ll.env"
+EXPORT = "ansible/files/local-server/etc/nas-dns-ll.env"
 
 
 class ValuesCommandTest(unittest.TestCase):
@@ -67,8 +67,8 @@ class ValuesCommandTest(unittest.TestCase):
         conf = self.instance / "redemoinho.yaml"
         conf.write_text(
             "values:\n"
-            "  VPS_ADMIN_USERS: [alice]\n"
-            "  VPS_SUITE_APPS:\n"
+            "  BORDER_SERVER_ADMIN_USERS: [alice]\n"
+            "  BORDER_SERVER_SUITE_APPS:\n"
             "    - name: demo\n"
             "      groups: [admins]\n",
             encoding="utf-8",
@@ -80,7 +80,7 @@ class ValuesCommandTest(unittest.TestCase):
         self.assertIn("name: demo", text)
         self.assertIn("groups:", text)
         self.assertEqual(self.run_cli("get", "OUTRA").stdout, "1\n")
-        self.assertIn('VPS_ADMIN_USERS=["alice"]', self.run_cli("vars", "list").stdout)
+        self.assertIn('BORDER_SERVER_ADMIN_USERS=["alice"]', self.run_cli("vars", "list").stdout)
 
     def test_files_are_private(self):
         self.run_cli("set", "A", "1", "--export", "x.env")

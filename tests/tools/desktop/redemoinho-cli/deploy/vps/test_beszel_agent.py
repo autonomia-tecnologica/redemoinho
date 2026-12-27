@@ -1,6 +1,6 @@
 """Agente do Beszel na VPS: compose, bootstrap e deploy batem com o combinado.
 
-- compose.yaml (services/vps/edge): só o agente; LISTEN no IP da tailnet da VPS (vps.yaml), porta
+- compose.yaml (services/border-server/edge): só o agente; LISTEN no IP da tailnet da VPS (vps.yaml), porta
   45876 (a mesma da policy, render.BESZEL_AGENT); uid sem root; sem socket nem grupo docker
   (docker-socket-proxy só leitura, POST=0, em 127.0.0.1:2375); mem_limit; no-new-privileges; chave por env_file fora do repo (nenhum valor no arquivo).
 - bootstrap.sh: o `up` sobe o beszel-agent e o `prepare` cria a pasta do segredo.
@@ -27,15 +27,15 @@ DEPLOY = ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy"
 SCRIPTS = DEPLOY / "vps"
 sys.path.insert(0, str(SCRIPTS))
 
-import render_vps as render  # noqa: E402
+import render_border_server as render  # noqa: E402
 
-VPS = ROOT / "ansible" / "files" / "vps"
+VPS = ROOT / "ansible" / "files" / "border-server"
 REPO = ROOT
-COMPOSE = REPO / "services" / "vps" / "edge" / "compose.yaml"
+COMPOSE = REPO / "services" / "border-server" / "edge" / "compose.yaml"
 BOOTSTRAP = VPS / "cloud-init" / "bootstrap.sh"
 SECRETS = REPO / "instance" / "dotfiles" / "secrets.enc.yaml"
 needs_secrets = pytest.mark.skipif(not SECRETS.is_file(), reason="instance privada; o dry-run do deploy precisa do cofre")
-VPS_TAILNET_IP = yaml.safe_load((VPS / "vps.yaml").read_text(encoding="utf-8"))["vps_tailnet_ip"]
+BORDER_SERVER_TAILNET_IP = yaml.safe_load((VPS / "vps.yaml").read_text(encoding="utf-8"))["border_server_tailnet_ip"]
 
 
 @pytest.fixture(scope="module")
@@ -46,7 +46,7 @@ def agent():
 
 def test_agent_image_is_exact_tag_same_as_hub_and_other_agents(agent):
     assert agent["image"] == "henrygd/beszel-agent:0.21.2"
-    for other in (REPO / "services/nas/beszel/compose.yaml", REPO / "services/desktop/beszel/compose.yaml"):
+    for other in (REPO / "services/local-server/beszel/compose.yaml", REPO / "services/trusted-device/beszel/compose.yaml"):
         assert "henrygd/beszel-agent:0.21.2" in other.read_text(encoding="utf-8")
 
 
@@ -54,7 +54,7 @@ def test_agent_listens_on_vps_tailnet_ip_and_policy_port(agent):
     assert agent["network_mode"] == "host"
     listen = agent["environment"]["LISTEN"]
     # O valor real vem do ambiente privado; o compose só fixa a porta da policy.
-    assert listen.startswith("${VPS_TAILNET_IP")
+    assert listen.startswith("${BORDER_SERVER_TAILNET_IP")
     assert listen.endswith(f":{render.BESZEL_AGENT.split(':')[1]}")
 
 

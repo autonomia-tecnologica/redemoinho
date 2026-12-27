@@ -1,0 +1,53 @@
+- name: Stacks de compose do desktop (como o usuario, sem root)
+  when: trusted_device_stack_enabled | bool
+  tags: [trusted_device_stack]
+  block:
+    - name: Ha stack selecionada
+      ansible.builtin.assert:
+        that: trusted_device_stack_selected | length > 0
+        fail_msg: "trusted_device_stack_selected esta vazio: nada a subir (a instancia escolhe o stack)"
+        quiet: true
+
+    - name: Stack declarada existe no catalogo
+      ansible.builtin.assert:
+        that: item in trusted_device_stack_catalog
+        fail_msg: "stack `{{ item }}` nao existe em trusted_device_stack_catalog"
+        quiet: true
+      loop: "{{ trusted_device_stack_selected }}"
+
+    - name: Existencia do .env de cada stack (so a existencia, nunca o conteudo)
+      ansible.builtin.stat:
+        path: "{{ trusted_device_stack_catalog[item].env_file }}"
+      loop: "{{ trusted_device_stack_selected }}"
+      register: trusted_device_stack_env
+      changed_when: false
+
+    - name: Existencia do compose de cada stack
+      ansible.builtin.stat:
+        path: "{{ trusted_device_checkout }}/{{ trusted_device_stack_catalog[item].compose }}"
+      loop: "{{ trusted_device_stack_selected }}"
+      register: trusted_device_stack_compose
+      changed_when: false
+
+    - name: Nada falta antes do compose up
+      ansible.builtin.assert:
+        that: >-
+          (trusted_device_stack_env.results + trusted_device_stack_compose.results)
+          | rejectattr('stat.exists') | list | length == 0
+        fail_msg: >-
+          Falta arquivo do stack (o .env em ~/.config/<stack>/ ou o compose do checkout) para:
+          {{ (trusted_device_stack_env.results + trusted_device_stack_compose.results)
+             | rejectattr('stat.exists') | map(attribute='item') | unique | join(', ') }}
+        quiet: true
+
+    - name: Compose up, na ordem declarada (docker do usuario)
+      ansible.builtin.command:
+        argv: >-
+          {{ [trusted_device_stack_docker_cmd, 'compose',
+              '--env-file', trusted_device_stack_catalog[item].env_file,
+              '-f', trusted_device_checkout ~ '/' ~ trusted_device_stack_catalog[item].compose,
+              'up', '-d'] }}
+      loop: "{{ trusted_device_stack_selected }}"
+      register: trusted_device_stack_up
+      changed_when: (trusted_device_stack_up.stderr ~ trusted_device_stack_up.stdout) is search('Created|Recreated|Started|Built')
+      when: not ansible_check_mode

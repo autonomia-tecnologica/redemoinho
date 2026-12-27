@@ -1,7 +1,7 @@
 """The values of the house, not secrets: the one reader and writer of `instance/redemoinho.yaml`.
 
     exports:                                  # optional: env files rendered from the values
-      ansible/files/nas/etc/nas-dns-ll.env: [DNS_LL]  # path inside the instance -> keys written there
+      ansible/files/local-server/etc/nas-dns-ll.env: [DNS_LL]  # path inside the instance -> keys written there
     values:
       DNS_LL: fe80::1
 

@@ -1,4 +1,4 @@
-"""Testes sem root da regra polkit do redemoinho vm (`ansible/files/desktop/etc/polkit-1/rules.d/`).
+"""Testes sem root da regra polkit do redemoinho vm (`ansible/files/trusted-device/etc/polkit-1/rules.d/`).
 
 A regra é texto lido pelo polkit; aqui conferimos que ela cobre só o helper do redemoinho vm para o
 grupo wheel, sem virar permissão ampla para qualquer pkexec.
@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
-RULE = ROOT / "ansible" / "files" / "desktop" / "etc" / "polkit-1" / "rules.d" / "49-redemoinho-vm.rules"
+RULE = ROOT / "ansible" / "files" / "trusted-device" / "etc" / "polkit-1" / "rules.d" / "49-redemoinho-vm.rules"
 
 
 class PolkitRule(unittest.TestCase):

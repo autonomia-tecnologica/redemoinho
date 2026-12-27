@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 REPO = ROOT
 
-CONF = REPO / "services" / "nas" / "authelia" / "configuration.yml"
+CONF = REPO / "services" / "local-server" / "authelia" / "configuration.yml"
 
 
 def _block(text: str, top: str) -> list[str]:

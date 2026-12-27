@@ -26,7 +26,7 @@ routes:
 
 
 def write(root: Path, stack: str, text: str) -> Path:
-    path = root / "services" / "nas" / stack / "service.yaml"
+    path = root / "services" / "local-server" / stack / "service.yaml"
     path.parent.mkdir(parents=True)
     path.write_text(text, encoding="utf-8")
     return path
@@ -43,7 +43,7 @@ class GoldenTest(unittest.TestCase):
             self.assertEqual(compiled[name], entry, name)
 
     def test_catalog_no_longer_carries_them_by_hand(self):
-        text = (REPO / "ansible/files/desktop/services.yaml").read_text(encoding="utf-8")
+        text = (REPO / "ansible/files/trusted-device/services.yaml").read_text(encoding="utf-8")
         for name in json.loads(GOLDEN.read_text(encoding="utf-8")):
             self.assertNotIn(f"- name: {name}\n", text)
 
@@ -91,7 +91,7 @@ class ValidationTest(unittest.TestCase):
             path = write(Path(tmp), "demo", text)
             entry = sm.catalog_entries(sm.load(path), path, Path(tmp))[0]
         self.assertEqual(entry["proxy_login"], {"type": "basic"})
-        self.assertEqual(entry["compose"], "services/nas/demo/compose.yaml")
+        self.assertEqual(entry["compose"], "services/local-server/demo/compose.yaml")
 
 
 if __name__ == "__main__":

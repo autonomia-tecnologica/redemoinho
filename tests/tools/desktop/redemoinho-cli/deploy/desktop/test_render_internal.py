@@ -41,7 +41,7 @@ def test_internal_service_has_no_route_and_no_login(tmp_path):
     interno = next(s for s in data["services"] if s["name"] == "interno")
     assert interno["exposure"] == "internal"
     assert "login" not in interno and "host" not in interno
-    assert all(s["name"] != "interno" for s in render.desktop_services(data))
+    assert all(s["name"] != "interno" for s in render.trusted_device_services(data))
     text = render.render_desktop_caddy(data)
     assert "interno" not in text
     assert "8200" not in text

@@ -1,4 +1,4 @@
-"""Role vps_host: estrutura estatica e, com ansible instalado, syntax-check, lista de tarefas por tag
+"""Role border_server_host: estrutura estatica e, com ansible instalado, syntax-check, lista de tarefas por tag
 e preflight reprovando variavel faltante. Nada conecta em maquina."""
 
 from __future__ import annotations
@@ -10,23 +10,23 @@ import yaml
 
 import test_ansible as base
 
-ROLE = base.ROLES / "vps_host"
-TAGS = ("vps_config", "vps_derived", "vps_oidc_guard", "vps_beszel", "vps_watch", "vps_backup")
+ROLE = base.ROLES / "border_server_host"
+TAGS = ("border_server_config", "border_server_derived", "border_server_oidc_guard", "border_server_beszel", "border_server_watch", "border_server_backup")
 
 
 class Structure(unittest.TestCase):
     def test_disabled_by_default_with_required_vars(self):
         data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        self.assertIs(data["vps_host_enabled"], False)
-        self.assertIn("vps_host_backup_pubkey", data["vps_host_backup_required_vars"])
-        for name in data["vps_host_required_vars"]:
+        self.assertIs(data["border_server_host_enabled"], False)
+        self.assertIn("border_server_host_backup_pubkey", data["border_server_host_backup_required_vars"])
+        for name in data["border_server_host_required_vars"]:
             self.assertIn(name, data)
-            self.assertEqual(data[name] if name not in ("vps_host_vpn_root", "vps_host_secrets_root") else "", "")
+            self.assertEqual(data[name] if name not in ("border_server_host_vpn_root", "border_server_host_secrets_root") else "", "")
 
     def test_single_guarded_block_without_never(self):
         main = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))
         self.assertEqual(len(main), 1)
-        self.assertIn("vps_host_enabled", main[0]["when"])
+        self.assertIn("border_server_host_enabled", main[0]["when"])
         self.assertTrue(main[0]["become"])
         self.assertNotIn("never", main[0]["tags"], "firewall e sshd nao sao deste role")
 
@@ -46,30 +46,30 @@ class Structure(unittest.TestCase):
         import jinja2
 
         data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        self.assertEqual(data["vps_host_caddy_tls"], "dns01")
+        self.assertEqual(data["border_server_host_caddy_tls"], "dns01")
         tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))[0]["block"]
         guard = next(t for t in tasks if t["name"] == "Modo de TLS conhecido")
         known, brake = guard["ansible.builtin.assert"]["that"]
         env = jinja2.Environment()
-        self.assertFalse(env.compile_expression(known)(vps_host_caddy_tls="acme"))
+        self.assertFalse(env.compile_expression(known)(border_server_host_caddy_tls="acme"))
         allowed = env.compile_expression(brake)
-        self.assertTrue(allowed(vps_host_caddy_tls="static", vps_domain="lab.test"))
-        self.assertTrue(allowed(vps_host_caddy_tls="dns01", vps_domain="example.com"))
+        self.assertTrue(allowed(border_server_host_caddy_tls="static", border_server_domain="lab.test"))
+        self.assertTrue(allowed(border_server_host_caddy_tls="dns01", border_server_domain="example.com"))
         for domain in ("example.com", "lab.test.example.com", ""):
-            self.assertFalse(allowed(vps_host_caddy_tls="static", vps_domain=domain), domain)
-        self.assertFalse(allowed(vps_host_caddy_tls="static"))
+            self.assertFalse(allowed(border_server_host_caddy_tls="static", border_server_domain=domain), domain)
+        self.assertFalse(allowed(border_server_host_caddy_tls="static"))
 
     def test_the_vps_keeps_only_the_headscale_secret(self):
         """sec-208: o unico segredo OIDC que nasce na VPS e o do Headscale; o digest fica ao lado dele."""
         data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        self.assertEqual(data["vps_host_oidc_pairs"], [
+        self.assertEqual(data["border_server_host_oidc_pairs"], [
             {"src": "headscale/headscale_oidc_client_secret", "dst": "headscale/headscale_oidc_client_secret_digest"}])
         self.assertNotIn("vps_host_redis_raw", data)
 
     def test_sso_purge_runs_only_when_asked_and_after_the_relay_answers(self):
         """arch-328: apagar o SSO antigo e irreversivel: tag `never` e o health do auth. antes de apagar."""
         block = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))[0]["block"]
-        purge = next(t for t in block if "vps_sso_purge" in t.get("tags", []))
+        purge = next(t for t in block if "border_server_sso_purge" in t.get("tags", []))
         self.assertIn("never", purge["tags"])
         names = [t["name"] for t in purge["block"]]
         delete = next(i for i, t in enumerate(purge["block"]) if t.get("ansible.builtin.file", {}).get("state") == "absent")
@@ -96,7 +96,7 @@ class Playbook(unittest.TestCase):
     def test_each_tag_lists_its_tasks_only(self):
         seen = {}
         for tag in TAGS:
-            seen[tag] = base.task_names("vps_host", (tag,))
+            seen[tag] = base.task_names("border_server_host", (tag,))
             self.assertTrue(seen[tag], tag)
         for a in TAGS:
             for b in TAGS:
@@ -104,14 +104,14 @@ class Playbook(unittest.TestCase):
                     self.assertFalse(seen[a] & seen[b], f"{a}/{b}: tarefa repetida")
 
     def test_missing_required_var_fails_preflight_without_value(self):
-        text = self.inv.read_text(encoding="utf-8").replace("vps_host_backup_pubkey: ssh-ed25519 AAAAexample nas-backup", "vps_host_backup_pubkey: CHANGEME")
+        text = self.inv.read_text(encoding="utf-8").replace("border_server_host_backup_pubkey: ssh-ed25519 AAAAexample nas-backup", "border_server_host_backup_pubkey: CHANGEME")
         with base.tempfile.TemporaryDirectory() as tmp:
             inv = base.Path(tmp) / "inv.yml"
             inv.write_text(text, encoding="utf-8")
             result = base.run(base.SITE, inv)
         out = result.stdout + result.stderr
         self.assertNotEqual(result.returncode, 0, out)
-        self.assertIn("vps_host_backup_pubkey", out)
+        self.assertIn("border_server_host_backup_pubkey", out)
 
 
 class SshLock(unittest.TestCase):
@@ -147,8 +147,8 @@ class SshLock(unittest.TestCase):
 
     def test_defaults_require_recovery_path_without_default_value(self):
         data = yaml.safe_load((base.ROLES / "ssh_lock" / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        self.assertIn("vps_recovery_path", data["ssh_lock_required_vars"])
-        self.assertNotIn("vps_recovery_path", data, "o valor vem da instancia, nunca do role")
+        self.assertIn("border_server_recovery_path", data["ssh_lock_required_vars"])
+        self.assertNotIn("border_server_recovery_path", data, "o valor vem da instancia, nunca do role")
         self.assertIs(data["ssh_lock_enabled"], False)
 
     def test_change_block_only_runs_out_of_check_mode(self):
@@ -251,7 +251,7 @@ class SshLock(unittest.TestCase):
     def test_missing_or_placeholder_recovery_path_fails_preflight_without_value(self):
         text = self.inv.read_text(encoding="utf-8")
         cases = {
-            "ausente": "\n".join(l for l in text.splitlines() if "vps_recovery_path" not in l) + "\n",
+            "ausente": "\n".join(l for l in text.splitlines() if "border_server_recovery_path" not in l) + "\n",
             "CHANGEME": text.replace("console do provedor, testado em 01/01/2026 (valor de teste)", "CHANGEME"),
         }
         for label, body in cases.items():
@@ -261,7 +261,7 @@ class SshLock(unittest.TestCase):
                 result = base.run(base.SITE, inv)
             out = result.stdout + result.stderr
             self.assertNotEqual(result.returncode, 0, out)
-            self.assertIn("vps_recovery_path", out)
+            self.assertIn("border_server_recovery_path", out)
             self.assertNotIn("valor de teste", out)
 
 
@@ -279,7 +279,7 @@ def _pbkdf2_matches(digest: str, secret: bytes) -> bool:
 @unittest.skipUnless(base.HAVE_ANSIBLE, "ansible-playbook nao instalado")
 class DerivedApply(unittest.TestCase):
     """sec-208: o segredo OIDC do Headscale nasce na VPS (so se faltar, sem cofre) e o digest deriva dele.
-    Roda de verdade o bloco vps_derived, local, sem root, numa pasta temporaria."""
+    Roda de verdade o bloco border_server_derived, local, sem root, numa pasta temporaria."""
 
     PAIRS = [{"src": "headscale/headscale_oidc_client_secret",
               "dst": "headscale/headscale_oidc_client_secret_digest"},
@@ -293,17 +293,17 @@ class DerivedApply(unittest.TestCase):
         self.playbook = self.tmp / "pb.yml"
         self.playbook.write_text(yaml.safe_dump([{
             "hosts": "localhost", "connection": "local", "gather_facts": False,
-            "tasks": [{"ansible.builtin.import_role": {"name": "vps_host"}}]}]))
+            "tasks": [{"ansible.builtin.import_role": {"name": "border_server_host"}}]}]))
         self.inv = self.tmp / "inv.yml"
         self.inv.write_text(yaml.safe_dump({"all": {"hosts": {"localhost": {
             "ansible_connection": "local", "ansible_python_interpreter": base.sys.executable}}}}))
         self.vars = self.tmp / "vars.json"
         self.vars.write_text(base.json.dumps({
-            "vps_host_enabled": True, "ansible_become": False, "vps_host_secrets_root": str(self.root),
-            "vps_host_oidc_pairs": self.PAIRS}))
+            "border_server_host_enabled": True, "ansible_become": False, "border_server_host_secrets_root": str(self.root),
+            "border_server_host_oidc_pairs": self.PAIRS}))
 
     def apply(self, *extra: str) -> subprocess.CompletedProcess:
-        result = base.run(self.playbook, self.inv, "--tags", "vps_derived", "-e", f"@{self.vars}", *extra)
+        result = base.run(self.playbook, self.inv, "--tags", "border_server_derived", "-e", f"@{self.vars}", *extra)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return result
 

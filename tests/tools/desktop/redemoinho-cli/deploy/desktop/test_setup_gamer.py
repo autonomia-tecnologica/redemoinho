@@ -1,4 +1,4 @@
-"""Testes de bin/setup-gamer.sh (ansible/files/desktop, item 103).
+"""Testes de bin/setup-gamer.sh (ansible/files/trusted-device, item 103).
 
 O script só mede o estado e imprime comandos: nenhum sudo roda, nenhum usuário
 nasce e nada é escrito. O teste monta um mundo falso com `getent`, `id`,
@@ -20,9 +20,9 @@ ROOT = Path(__file__).resolve().parents[6]
 
 import pytest
 
-DESKTOP_PC = ROOT / "ansible" / "files" / "desktop"
+DESKTOP_PC = ROOT / "ansible" / "files" / "trusted-device"
 REPO = ROOT
-DESKTOP_FILES = ROOT / "ansible" / "files" / "desktop"
+DESKTOP_FILES = ROOT / "ansible" / "files" / "trusted-device"
 SCRIPT = DESKTOP_PC / "bin" / "setup-gamer.sh"
 WRAPPER = REPO / "dotfiles" / "home" / ".local" / "bin" / "gamer-session"
 BASH = shutil.which("bash") or "/bin/bash"

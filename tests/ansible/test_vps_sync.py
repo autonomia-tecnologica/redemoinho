@@ -1,4 +1,4 @@
-"""Role vps_sync: um arquivo só (tar determinístico), selo por checksum em `.sync-sha256` e
+"""Role border_server_sync: um arquivo só (tar determinístico), selo por checksum em `.sync-sha256` e
 transferência pulada quando nada mudou. O teste roda o role de verdade em local, em tmp, sem rede,
 sem sudo e com árvores de fixture: o público primeiro, a instância por cima e cache de teste fora."""
 
@@ -18,7 +18,7 @@ import yaml
 
 from test_ansible import ANSIBLE, HAVE_ANSIBLE, ROLES, _command, _env
 
-ROLE = ROLES / "vps_sync"
+ROLE = ROLES / "border_server_sync"
 SITE = ANSIBLE / "playbooks" / "site.yml"
 HAVE_TAR = shutil.which("tar") is not None
 
@@ -26,20 +26,20 @@ HAVE_TAR = shutil.which("tar") is not None
 class Structure(unittest.TestCase):
     def test_disabled_by_default_with_required_var(self):
         data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        self.assertIs(data["vps_sync_enabled"], False)
-        self.assertEqual(data["vps_sync_required_vars"], ["vps_sync_dest"])
-        self.assertEqual(data["vps_sync_kinds"], ["host", "cloud-init"])
+        self.assertIs(data["border_server_sync_enabled"], False)
+        self.assertEqual(data["border_server_sync_required_vars"], ["border_server_sync_dest"])
+        self.assertEqual(data["border_server_sync_kinds"], ["host", "cloud-init"])
 
     def test_stamp_and_caches(self):
         data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        self.assertTrue(data["vps_sync_stamp"].endswith("/.sync-sha256"))
+        self.assertTrue(data["border_server_sync_stamp"].endswith("/.sync-sha256"))
         for cache in ("__pycache__", ".pytest_cache", "*.pyc"):
-            self.assertIn(cache, data["vps_sync_excludes"])
+            self.assertIn(cache, data["border_server_sync_excludes"])
 
     def test_single_guarded_block_tagged_sync(self):
         main = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))
         self.assertEqual(len(main), 1)
-        self.assertIn("vps_sync_enabled", main[0]["when"])
+        self.assertIn("border_server_sync_enabled", main[0]["when"])
         self.assertEqual(main[0]["tags"], ["sync"])
         self.assertIn("always", main[0], "o temporário do controlador é limpo sempre")
 
@@ -48,7 +48,7 @@ class Structure(unittest.TestCase):
         self.assertIn("ansible.builtin.unarchive", text)
         self.assertIn("'tar'", text)
         self.assertEqual(text.count("ansible.builtin.unarchive"), 1)
-        self.assertLess(text.index("vps_sync_uptodate"), text.index("ansible.builtin.unarchive"))
+        self.assertLess(text.index("border_server_sync_uptodate"), text.index("ansible.builtin.unarchive"))
 
     def test_no_posix_collection(self):
         text = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
@@ -72,14 +72,14 @@ class Sync(unittest.TestCase):
         self.instance = self.tmp / "instance"
         self.dest = self.tmp / "srv" / "hosts" / "vps"
         self.dest.parent.mkdir(parents=True)
-        # Legado que o role remove (vps_sync_legacy = dirname(dest)/contabo).
+        # Legado que o role remove (border_server_sync_legacy = dirname(dest)/contabo).
         (self.dest.parent / "contabo").mkdir()
         (self.dest.parent / "contabo" / "velho").write_text("x", encoding="utf-8")
         self.write(self.public / "host" / "shared.txt", "publico")
         self.write(self.public / "host" / "only-public.txt", "publico")
         self.write(self.public / "host" / "bin" / "run.sh", "#!/bin/sh\n", mode=0o755)
         self.write(self.public / "cloud-init" / "unit.txt", "publico")
-        self.services = self.tmp / "repo" / "services" / "vps"
+        self.services = self.tmp / "repo" / "services" / "border-server"
         self.write(self.services / "edge" / "compose.yaml", "services: {}\n")
         self.write(self.public / "host" / "scripts" / "__pycache__" / "x.pyc", "cache")
         self.write(self.public / "host" / "scripts" / ".pytest_cache" / "v" / "cache" / "lastfailed", "{}")
@@ -93,15 +93,15 @@ class Sync(unittest.TestCase):
         self.inventory.write_text(yaml.safe_dump({"all": {
             "hosts": {"vps": {
                 "ansible_connection": "local",
-                "redemoinho_features": ["vps_sync"],
-                "vps_sync_dest": str(self.dest),
-                "vps_sync_src_public": str(self.public),
-                "vps_sync_become": False,
-                "vps_sync_owner": self.user,
-                "vps_sync_group": self.group,
-                "vps_sync_sentinels": ["host/shared.txt"],
-                "vps_sync_services_src": str(self.tmp / "repo" / "services" / "vps"),
-                "vps_sync_services_dest": str(self.tmp / "srv" / "services" / "vps"),
+                "redemoinho_features": ["border_server_sync"],
+                "border_server_sync_dest": str(self.dest),
+                "border_server_sync_src_public": str(self.public),
+                "border_server_sync_become": False,
+                "border_server_sync_owner": self.user,
+                "border_server_sync_group": self.group,
+                "border_server_sync_sentinels": ["host/shared.txt"],
+                "border_server_sync_services_src": str(self.tmp / "repo" / "services" / "border-server"),
+                "border_server_sync_services_dest": str(self.tmp / "srv" / "services" / "border-server"),
             }},
             "vars": {"redemoinho_instance_marker": "fixture"},
         }}), encoding="utf-8")
@@ -151,7 +151,7 @@ class Sync(unittest.TestCase):
     def test_services_tree_is_copied(self):
         result = self.run_play()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        target = self.tmp / "srv" / "services" / "vps" / "edge" / "compose.yaml"
+        target = self.tmp / "srv" / "services" / "border-server" / "edge" / "compose.yaml"
         self.assertEqual(target.read_text(encoding="utf-8"), "services: {}\n")
 
     def test_missing_sentinel_republishes(self):

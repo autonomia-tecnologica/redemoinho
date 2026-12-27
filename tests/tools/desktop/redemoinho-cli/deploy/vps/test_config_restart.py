@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[6]
 
 import pytest
 
-VPS = ROOT / "ansible" / "files" / "vps"
+VPS = ROOT / "ansible" / "files" / "border-server"
 LIB = VPS / "cloud-init" / "config-restart.sh"
 BOOT = VPS / "cloud-init" / "bootstrap.sh"
 

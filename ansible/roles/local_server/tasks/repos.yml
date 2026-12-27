@@ -1,0 +1,12 @@
+# Arvores do host (secao `repos`): o deploy publica o artefato commitado no desktop em `path`, sem
+# git no servidor. `manage: false` declara o repo sem mexer nele.
+- name: Cada repo gerenciado
+  ansible.builtin.include_tasks:
+    file: repo.yml
+    apply:
+      tags: [repos]
+  loop: "{{ local_server_m.repos }}"
+  loop_control:
+    loop_var: repo
+    label: "{{ repo.name }}"
+  when: repo.manage | default(true)

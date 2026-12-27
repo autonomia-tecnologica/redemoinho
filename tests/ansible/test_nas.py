@@ -70,10 +70,10 @@ class Lab:
         self.docker = docker
         (tmp / "inventory.yml").write_text(yaml.safe_dump({"all": {"hosts": {"nas": {
             "ansible_connection": "local", "redemoinho_instance_marker": "teste",
-            "nas_manifest_file": str(self.manifest), "nas_systemd": False,
-            "nas_docker_cmd": str(docker), "nas_home": str(tmp / "home"),
-            "nas_values_file": str(self.work["instance"] / "redemoinho.yaml"),
-            "nas_etc_root": str(tmp / "etc"), "nas_values_become": False}}}}))
+            "local_server_manifest_file": str(self.manifest), "local_server_systemd": False,
+            "local_server_docker_cmd": str(docker), "local_server_home": str(tmp / "home"),
+            "local_server_values_file": str(self.work["instance"] / "redemoinho.yaml"),
+            "local_server_etc_root": str(tmp / "etc"), "local_server_values_become": False}}}}))
 
     def publish(self, repo: str, path: str, text: str) -> None:
         target = self.work[repo] / path
@@ -191,29 +191,29 @@ class NasRole(unittest.TestCase):
         o Jinja do Ansible (trim_blocks) em vez de rodar o play."""
         import jinja2
 
-        tasks = yaml.safe_load((ROLES / "nas" / "tasks" / "values_files.yml").read_text())
+        tasks = yaml.safe_load((ROLES / "local_server" / "tasks" / "values_files.yml").read_text())
         task = [t for t in tasks if t["name"] == "Valores do Caddy do NAS (caddy.env)"][0]
         template = jinja2.Environment(trim_blocks=True).from_string(task["ansible.builtin.copy"]["content"])
         values = {"DOMAIN": "example.test", "TAILNET_IP_PC": "192.0.2.8",
-                  "TAILNET_IP_NAS": "192.0.2.5", "VPS_TAILNET_IP": "192.0.2.6",
+                  "TAILNET_IP_NAS": "192.0.2.5", "BORDER_SERVER_TAILNET_IP": "192.0.2.6",
                   "DNS_PROVIDER": "exemplo"}
-        default = yaml.safe_load((ROLES / "nas" / "defaults" / "main.yml").read_text())["nas_caddy_tls"]
+        default = yaml.safe_load((ROLES / "local_server" / "defaults" / "main.yml").read_text())["local_server_caddy_tls"]
         self.assertEqual(default, "dns01")
-        prod = template.render(nas_values=values, nas_caddy_tls=default)
+        prod = template.render(local_server_values=values, local_server_caddy_tls=default)
         self.assertNotIn("CADDY_TLS", prod)
-        self.assertTrue(prod.endswith("VPS_TAILNET_IP=192.0.2.6\nDNS_PROVIDER=exemplo\n"), prod)
-        lab = template.render(nas_values=values, nas_caddy_tls="static")
+        self.assertTrue(prod.endswith("BORDER_SERVER_TAILNET_IP=192.0.2.6\nDNS_PROVIDER=exemplo\n"), prod)
+        lab = template.render(local_server_values=values, local_server_caddy_tls="static")
         self.assertEqual(lab, prod + "CADDY_TLS=static\n")
         guard = [t for t in tasks if t["name"] == "Modo de TLS do Caddy do NAS"][0]
         known, brake = guard["ansible.builtin.assert"]["that"]
         self.assertIn("['dns01', 'static']", known)
         # Freio: `static` so com dominio `.test` (reservado, nunca e o de producao).
         allowed = jinja2.Environment().compile_expression(brake)
-        self.assertTrue(allowed(nas_caddy_tls="static", nas_values={"DOMAIN": "lab.test"}))
-        self.assertTrue(allowed(nas_caddy_tls="dns01", nas_values={"DOMAIN": "example.com"}))
+        self.assertTrue(allowed(local_server_caddy_tls="static", local_server_values={"DOMAIN": "lab.test"}))
+        self.assertTrue(allowed(local_server_caddy_tls="dns01", local_server_values={"DOMAIN": "example.com"}))
         for domain in ("example.com", "test.example.com", "lab.test.example.com", ""):
-            self.assertFalse(allowed(nas_caddy_tls="static", nas_values={"DOMAIN": domain}), domain)
-        self.assertFalse(allowed(nas_caddy_tls="static", nas_values={}))
+            self.assertFalse(allowed(local_server_caddy_tls="static", local_server_values={"DOMAIN": domain}), domain)
+        self.assertFalse(allowed(local_server_caddy_tls="static", local_server_values={}))
 
     def add_bad_stack_first(self) -> None:
         manifest = yaml.safe_load(self.lab.manifest.read_text())
@@ -255,10 +255,10 @@ class NasRole(unittest.TestCase):
         cert.parent.mkdir(parents=True)
         cert.write_text("{}")
         cert.chmod(0o600)
-        files = {"nas_home_trees": {"caddy": [{"path": ".local/share/caddy", "owner": getpass.getuser()}]},
-                 "nas_home_files": {"caddy": [{"path": ".local/state/caddy/access.log",
+        files = {"local_server_home_trees": {"caddy": [{"path": ".local/share/caddy", "owner": getpass.getuser()}]},
+                 "local_server_home_files": {"caddy": [{"path": ".local/state/caddy/access.log",
                                                "owner": getpass.getuser(), "mode": "0640"}]}}
-        args = ("-e", f"nas_caddy_gid={os.getgid()}", "-e", json.dumps(files))
+        args = ("-e", f"local_server_caddy_gid={os.getgid()}", "-e", json.dumps(files))
         self.ok(*args)
         docker_log = self.lab.tmp / "docker.log"
         self.assertIn(" restart", docker_log.read_text(), "mudou a permissao: o container que ja estava de pe reinicia")
@@ -303,11 +303,11 @@ class NasRole(unittest.TestCase):
     def test_missing_manifest_var_is_refused(self):
         inv = self.lab.tmp / "inventory.yml"
         data = yaml.safe_load(inv.read_text())
-        data["all"]["hosts"]["nas"]["nas_manifest_file"] = "CHANGEME"
+        data["all"]["hosts"]["nas"]["local_server_manifest_file"] = "CHANGEME"
         inv.write_text(yaml.safe_dump(data))
         result = self.lab.run()
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("nas_manifest_file", result.stdout + result.stderr)
+        self.assertIn("local_server_manifest_file", result.stdout + result.stderr)
 
     def test_tags_narrow_the_run(self):
         # O artefato ja existe de um deploy anterior; a tag so estreita o que roda agora.
@@ -329,7 +329,7 @@ class NasRole(unittest.TestCase):
              "caddy_format": "form_body"},
         ]
         self.lab.manifest.write_text(yaml.safe_dump(manifest))
-        return ("-e", f"nas_caddy_gid={os.getgid()}")
+        return ("-e", f"local_server_caddy_gid={os.getgid()}")
 
     def test_credentials_are_generated_once_and_feed_the_caddy_and_the_app(self):
         """sec-206 item 3: senha gerada no host uma vez; Caddy le pelo grupo; o app le a copia dele."""
@@ -452,9 +452,9 @@ class NasRole(unittest.TestCase):
         requires = self.lab.tmp / "state.py"
         manifest = yaml.safe_load(self.lab.manifest.read_text())
         manifest["obsolete"] = [
-            {"name": "p", "path": "{{ nas_values.APPDATA }}/plugins/Velho_*", "requires": str(requires),
+            {"name": "p", "path": "{{ local_server_values.APPDATA }}/plugins/Velho_*", "requires": str(requires),
              "restart_stack": "web"},
-            {"name": "c", "path": "{{ nas_values.APPDATA }}/plugins/configurations/*Velho*.xml",
+            {"name": "c", "path": "{{ local_server_values.APPDATA }}/plugins/configurations/*Velho*.xml",
              "requires": str(requires), "restart_stack": "web"},
             {"name": "ausente", "path": str(self.lab.tmp / "nao-existe"), "requires": str(requires)},
         ]
@@ -481,9 +481,9 @@ class NasRole(unittest.TestCase):
         self.assertEqual(listing.returncode, 0, listing.stdout + listing.stderr)
         self.assertNotIn("install.sh", listing.stdout)
         self.assertNotIn("nftables", listing.stdout)
-        # Mesmo pedida a tag, sem `nas_nut_enabled` nada roda (nem exige o cabo ou o ntfy).
+        # Mesmo pedida a tag, sem `local_server_nut_enabled` nada roda (nem exige o cabo ou o ntfy).
         result = self.ok("--tags", "nut")
-        nut = [ln for ln in result.stdout.splitlines() if "nas_nut :" in ln]
+        nut = [ln for ln in result.stdout.splitlines() if "local_server_nut :" in ln]
         self.assertTrue(nut, "a tag nut inclui o role")
         self.assertEqual(changed(result), 0)
         self.assertFalse((self.lab.tmp / "docker.log").exists())
@@ -494,7 +494,7 @@ class Structure(unittest.TestCase):
         return yaml.safe_load((ROLES / role).joinpath(*parts).read_text(encoding="utf-8"))
 
     def test_roles_default_off_with_required_vars(self):
-        for role in ("nas", "nas_nut"):
+        for role in ("local_server", "local_server_nut"):
             defaults = self.load(role, "defaults", "main.yml")
             self.assertIs(defaults[f"{role}_enabled"], False, role)
             self.assertIsInstance(defaults[f"{role}_required_vars"], list, role)
@@ -504,19 +504,19 @@ class Structure(unittest.TestCase):
             self.assertIn(f"{role}_enabled", main[0]["when"], role)
 
     def test_nut_opt_in_is_the_instance_and_hides_secrets(self):
-        main = self.load("nas_nut", "tasks", "main.yml")
+        main = self.load("local_server_nut", "tasks", "main.yml")
         self.assertNotIn("never", main[0]["tags"])
-        self.assertIn("nas_nut_enabled", main[0]["when"])
-        text = (ROLES / "nas_nut" / "tasks" / "main.yml").read_text(encoding="utf-8")
+        self.assertIn("local_server_nut_enabled", main[0]["when"])
+        text = (ROLES / "local_server_nut" / "tasks" / "main.yml").read_text(encoding="utf-8")
         self.assertIn("no_log: true", text)
         self.assertNotIn("--ntfy-token ", text)
 
     def test_firewall_section_opt_in_is_the_instance_file(self):
-        main = self.load("nas", "tasks", "main.yml")
+        main = self.load("local_server", "tasks", "main.yml")
         firewall = [t for t in main[0]["block"] if t["name"] == "Firewall"][0]
         self.assertNotIn("never", firewall["tags"])
-        text = (ROLES / "nas" / "tasks" / "firewall.yml").read_text(encoding="utf-8")
-        self.assertIn("nas_firewall_src | length > 0", text)
+        text = (ROLES / "local_server" / "tasks" / "firewall.yml").read_text(encoding="utf-8")
+        self.assertIn("local_server_firewall_src | length > 0", text)
 
     def test_playbook_does_not_never_tag_nut(self):
         plays = yaml.safe_load(PLAYBOOK.read_text(encoding="utf-8"))
@@ -524,7 +524,7 @@ class Structure(unittest.TestCase):
         self.assertNotIn("never", nut["tags"])
 
     def test_sudoers_validated_and_0440(self):
-        tasks = self.load("nas", "tasks", "sudoers.yml")
+        tasks = self.load("local_server", "tasks", "sudoers.yml")
         copies = [t["ansible.builtin.copy"] for t in tasks if "ansible.builtin.copy" in t]
         self.assertTrue(copies, "sudoers instala por copy")
         for copy in copies:
@@ -533,18 +533,18 @@ class Structure(unittest.TestCase):
 
     def test_dropin_and_sudoers_templates_come_from_the_role(self):
         for template in ("docker-requires-media.conf.j2", "sudoers-nas.j2"):
-            path = ROLES / "nas" / "templates" / template
+            path = ROLES / "local_server" / "templates" / template
             self.assertTrue(path.is_file(), template)
             text = path.read_text(encoding="utf-8")
             self.assertNotIn("/mnt/", text, f"{template}: valor da casa so na instancia")
 
     def test_media_mount_is_a_role_dropin_not_a_manifest_entry(self):
-        text = (ROLES / "nas" / "tasks" / "dropins.yml").read_text(encoding="utf-8")
-        self.assertIn("nas_media_mount", text)
+        text = (ROLES / "local_server" / "tasks" / "dropins.yml").read_text(encoding="utf-8")
+        self.assertIn("local_server_media_mount", text)
         self.assertIn("docker-requires-media.conf.j2", text)
 
     def test_env_diff_is_hidden(self):
-        tasks = self.load("nas", "tasks", "stack.yml")
+        tasks = self.load("local_server", "tasks", "stack.yml")
         seed = [t for t in tasks if t["name"].endswith("site.env com os valores da casa")][0]
         self.assertIs(seed["diff"], False)
 

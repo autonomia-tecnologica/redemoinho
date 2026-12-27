@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 
 
-VPS = ROOT / "ansible" / "files" / "vps"
+VPS = ROOT / "ansible" / "files" / "border-server"
 ADD = VPS / "host" / "bin" / "guest-add.sh"
 REVOKE = VPS / "host" / "bin" / "guest-revoke.sh"
 
@@ -57,7 +57,7 @@ def test_revoke_dry_run_com_dois_guests(tmp_path):
     sopscfg = tmp_path / ".sops.yaml"
     sopscfg.write_text("creation_rules: []\n", encoding="utf-8")
     desktop = tmp_path / "services.yaml"
-    shutil.copy(VPS.parent / "desktop" / "services.yaml", desktop)
+    shutil.copy(VPS.parent / "trusted-device" / "services.yaml", desktop)
     vps = tmp_path / "vps.yaml"
     shutil.copy(VPS / "vps.yaml", vps)
     policy = tmp_path / "policy.hujson"
@@ -68,8 +68,8 @@ def test_revoke_dry_run_com_dois_guests(tmp_path):
         "CATALOG": str(people),
         "SECRETS": str(secrets),
         "SOPSCFG": str(sopscfg),
-        "DESKTOP_CATALOG": str(desktop),
-        "VPS_CONFIG": str(vps),
+        "TRUSTED_DEVICE_CATALOG": str(desktop),
+        "BORDER_SERVER_CONFIG": str(vps),
         "POLICY_OUT": str(policy),
         "SSH_KEY": str(tmp_path / "sem-chave"),
     })

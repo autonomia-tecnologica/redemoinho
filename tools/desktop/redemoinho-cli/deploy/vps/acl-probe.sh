@@ -2,7 +2,7 @@
 # Confere a ACL da rede contra a realidade.
 #
 # Uso: acl-probe.sh [--dry-run] [--ao-vivo] [--como NOME]... [--help]
-#   --dry-run   (padrão) lê policy.hujson (bloco tests), desktop/services.yaml e people.yaml, e mostra o que seria
+#   --dry-run   (padrão) lê policy.hujson (bloco tests), trusted-device/services.yaml e people.yaml, e mostra o que seria
 #               conferido e o resultado ESPERADO por identidade. Não toca a VPS nem a rede.
 #   --ao-vivo   cria um usuário Headscale efêmero (sem grupo: deve enxergar NADA) e, para cada
 #               --como NOME, um nó efêmero extra no usuário NOME (usuário real, sem tocar nos
@@ -24,11 +24,11 @@ set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"   # .../deploy/vps
 repo="$(cd "$here/../../../../.." && pwd)"               # raiz do checkout
-vps="$repo/ansible/files/vps"                        # .../ansible/files/vps
+vps="$repo/ansible/files/border-server"                        # .../ansible/files/border-server
 POLICY="${POLICY:-$vps/host/headscale/policy.hujson}"
 CATALOG="${CATALOG:-$vps/people.yaml}"
-DESKTOP_CATALOG="${DESKTOP_CATALOG:-$vps/../desktop/services.yaml}"
-VPS_CONFIG="${VPS_CONFIG:-$vps/vps.yaml}"
+TRUSTED_DEVICE_CATALOG="${TRUSTED_DEVICE_CATALOG:-$vps/../trusted-device/services.yaml}"
+BORDER_SERVER_CONFIG="${BORDER_SERVER_CONFIG:-$vps/vps.yaml}"
 # Catálogo extra de mídia (extras/media/services.yaml): entra no render quando existir.
 EXTRA_CATALOG="${EXTRA_CATALOG:-}"
 if [[ -z "$EXTRA_CATALOG" ]]; then
@@ -37,7 +37,7 @@ if [[ -z "$EXTRA_CATALOG" ]]; then
   done
 fi
 DOMAIN="${VPN_DOMAIN:-example.test}"
-VPS_SSH="${VPS_SSH:-deploy@vps.$DOMAIN}"
+BORDER_SERVER_SSH="${BORDER_SERVER_SSH:-deploy@vps.$DOMAIN}"
 SSH_KEY="${SSH_KEY:-$HOME/.ssh/id_ed25519}"
 TS_IMAGE="${TS_IMAGE:-tailscale/tailscale:v1.102.5}"   # tag fixa, igual ao tailscale do desktop
 SOCKS_BASE="${SOCKS_BASE:-11055}"
@@ -58,21 +58,21 @@ while (( $# )); do
 done
 
 command -v jq >/dev/null || die "precisa de jq"
-[[ -f "$POLICY" && -f "$CATALOG" && -f "$DESKTOP_CATALOG" && -f "$VPS_CONFIG" ]] || die "faltam $POLICY, $CATALOG, $DESKTOP_CATALOG ou $VPS_CONFIG"
+[[ -f "$POLICY" && -f "$CATALOG" && -f "$TRUSTED_DEVICE_CATALOG" && -f "$BORDER_SERVER_CONFIG" ]] || die "faltam $POLICY, $CATALOG, $TRUSTED_DEVICE_CATALOG ou $BORDER_SERVER_CONFIG"
 
-# Rotas (desktop/services.yaml) e pessoas (people.yaml) pelo render_vps.py: sem duplicar regra.
+# Rotas (trusted-device/services.yaml) e pessoas (people.yaml) pelo render_border_server.py: sem duplicar regra.
 catalog_info() {
-  python3 -I - "$here" "$DESKTOP_CATALOG" "$CATALOG" "$VPS_CONFIG" "$EXTRA_CATALOG" <<'PY'
+  python3 -I - "$here" "$TRUSTED_DEVICE_CATALOG" "$CATALOG" "$BORDER_SERVER_CONFIG" "$EXTRA_CATALOG" <<'PY'
 import sys, json
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
-import render_vps as render
+import render_border_server as render
 extra = [Path(sys.argv[5])] if len(sys.argv) > 5 and sys.argv[5] else None
 cat = render.load_catalog(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), extra)
 out = {
     "domain": cat["domain"],
-    "vps_ip": cat["vps_tailnet_ip"],
-    "desktop": cat["desktop_pc"],
+    "vps_ip": cat["border_server_tailnet_ip"],
+    "desktop": cat["trusted_device_pc"],
     "nas": cat["nodes"]["nas"],
     "routes": [{"host": s["host"], "exposure": s["exposure"], "gate": (s.get("gate") or
                ("admin" if s["exposure"] == "admin" else "")),
@@ -86,7 +86,7 @@ info="$(catalog_info)"
 jget() { jq -r "$1" <<<"$info"; }
 
 # Pode acessar a rota? Regra do catálogo: admin -> grupo admins; guest -> guest ou admins
-# (sem gate de IP). (Espelha render_vps.py; se mudar a regra lá, mude aqui.)
+# (sem gate de IP). (Espelha render_border_server.py; se mudar a regra lá, mude aqui.)
 allowed_route() {  # $1 = groups CSV, $2 = exposure, $3 = gate (não usado desde a fatia 68)
   local g=",$1,"
   case "$2" in
@@ -143,10 +143,10 @@ fi
 # ---------------------------------------------------------------- ao vivo
 command -v docker >/dev/null || die "precisa de docker"
 command -v curl >/dev/null || die "precisa de curl"
-ssh_vps() { ssh -i "$SSH_KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 "$VPS_SSH" "$@"; }
+ssh_border_server() { ssh -i "$SSH_KEY" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=15 "$BORDER_SERVER_SSH" "$@"; }
 hs() {  # headscale na VPS, argumentos quotados para o shell remoto
   local q; q="$(printf '%q ' "$@")"
-  ssh_vps "sudo docker exec headscale headscale $q"
+  ssh_border_server "sudo docker exec headscale headscale $q"
 }
 
 rand="$(tr -dc 'a-z0-9' </dev/urandom | head -c 6)"

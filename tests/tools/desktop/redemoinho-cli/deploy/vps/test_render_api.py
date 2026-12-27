@@ -19,17 +19,17 @@ DEPLOY = ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy"
 SCRIPTS = DEPLOY / "vps"
 sys.path.insert(0, str(SCRIPTS))
 
-import render_vps as render  # noqa: E402
+import render_border_server as render  # noqa: E402
 
-VPS = ROOT / "ansible" / "files" / "vps"
-REAL_DESKTOP = VPS.parent / "desktop" / "services.yaml"
+VPS = ROOT / "ansible" / "files" / "border-server"
+REAL_DESKTOP = VPS.parent / "trusted-device" / "services.yaml"
 REAL_PEOPLE = VPS / "people.yaml"
 REAL_VPS = VPS / "vps.yaml"
 
 DESKTOP = """
 domain: example.test
-desktop_tailnet_ip: 192.0.2.8
-desktop_pc: desktop
+trusted_device_tailnet_ip: 192.0.2.8
+trusted_device_pc: desktop
 nodes:
   desktop: 192.0.2.8
   nas: 192.0.2.5
@@ -59,7 +59,7 @@ people:
 """
 
 VPS = """
-vps_tailnet_ip: 192.0.2.6
+border_server_tailnet_ip: 192.0.2.6
 """
 
 

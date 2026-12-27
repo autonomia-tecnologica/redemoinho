@@ -46,7 +46,7 @@ STATIC_TLS = ("tls-server.crt", "tls-server.key")
 APPS_ROOT = lab_instance.APPS_ROOT
 ADGUARD_UID, ADGUARD_GID = 950, 944
 ADGUARD_STAMP = ".redemoinho-lab.sha256"
-# Config schema of adguard/adguardhome:v1.0.0 (the tag of services/nas/adguard/compose.yaml).
+# Config schema of adguard/adguardhome:v1.0.0 (the tag of services/local-server/adguard/compose.yaml).
 ADGUARD_SCHEMA = 35
 SCRUB_PREFIXES = ("REDEMOINHO_", "XDG_CONFIG_HOME")
 SERIAL = re.compile(r"série:\s+([0-9A-Fa-f]+)")
@@ -193,7 +193,7 @@ def dns_rewrites(topology: Topology, ips: dict[str, str]) -> list[tuple[str, str
 
 def adguard_config(topology: Topology, ips: dict[str, str]) -> str:
     """Minimal AdGuardHome.yaml: DNS on the NAS LAN and tailnet addresses, web UI on loopback (the
-    Caddy route), Quad9 by DoT as upstream (services/nas/adguard) and the lab rewrites."""
+    Caddy route), Quad9 by DoT as upstream (services/local-server/adguard) and the lab rewrites."""
     nas = topology.node("nas")
     binds = [nas.lan.ip] if nas.lan else []
     if ips.get("nas"):

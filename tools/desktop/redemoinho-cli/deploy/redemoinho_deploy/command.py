@@ -222,8 +222,8 @@ def run(ctx, host, check, tags, login_user=None, ask_become=True):
             # A página apps. mora no NAS (arch-328): o apps.json sai do mesmo render, e os ícones das
             # extensões vão para a pasta de dados dela.
             extra = extra or {}
-            extra["nas_apps_render_args"] = render_args
-            extra["nas_apps_extra_icons"] = [str(path) for path in plan.icon_dirs(root, instance)]
+            extra["local_server_apps_render_args"] = render_args
+            extra["local_server_apps_extra_icons"] = [str(path) for path in plan.icon_dirs(root, instance)]
             manifest_path = instance / "hosts" / host / "deploy.yaml"
             merged, _ = plan.merge_host(root, instance, host, manifest_path)
             if merged is not None:
@@ -232,9 +232,9 @@ def run(ctx, host, check, tags, login_user=None, ask_become=True):
                 merged = plan.filter_stacks(merged, enabled, cat)
                 plan_file = plan.write_manifest(merged)
                 extra = extra or {}
-                extra["nas_manifest_file"] = str(plan_file)
+                extra["local_server_manifest_file"] = str(plan_file)
                 extra["nas_services_enabled"] = list(enabled)
-                extra["nas_services_disabled"] = [
+                extra["local_server_services_disabled"] = [
                     {"name": str(e.get("name")), "file": str(e.get("file")), "project": str(e.get("project") or e.get("name"))}
                     for e in disabled if isinstance(e, dict) and e.get("name")
                 ]

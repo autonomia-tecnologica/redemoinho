@@ -108,7 +108,7 @@ Resultado do ensaio: arquivo decifrou; o tar tem os 8 arquivos esperados (`db/au
 `integrity_check` = ok; o banco do Authelia tem `totp_configurations` e o do Headscale tem `nodes` (6 linhas). A
 restauração numa VPS de teste **não** foi feita (fica para quando precisar; o passo 5 é o roteiro).
 
-Testes: `tests/services/nas/backup/test_backup_vps.py` (age e sqlite de verdade, ssh substituído por stub que exige não
+Testes: `tests/services/local-server/backup/test_backup_vps.py` (age e sqlite de verdade, ssh substituído por stub que exige não
 mandar comando; cobre a chave pública, o roundtrip, a falha sem arquivo, o HD desmontado e a retenção).
 
 ## Stack
@@ -175,7 +175,7 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
   6. **Limpeza**: `b2_delete_key` com a master (pela API); conferir com `b2_list_keys` que a chave não aparece;
      `sudo rm -rf` de `$d` e `$r` no NAS; apagar o arquivo com o `keyId`.
 
-- **Vaultwarden**: extrair o tar do dia em pasta vazia; parar o container (`docker compose -f /srv/redemoinho/services/nas/vaultwarden/compose.yaml down`),
+- **Vaultwarden**: extrair o tar do dia em pasta vazia; parar o container (`docker compose -f /srv/redemoinho/services/local-server/vaultwarden/compose.yaml down`),
   mover `~/Apps/vaultwarden` para o lado, extrair o tar em `~/Apps/vaultwarden`, `chown -R 948:944` e subir de novo.
   Conferir (o NAS não tem o binário `sqlite3`; usa o python): `python3 -c "import sqlite3,sys; print(sqlite3.connect(sys.argv[1]).execute('pragma integrity_check').fetchone())" ~/Apps/vaultwarden/db.sqlite3` deve dar `('ok',)`.
 
@@ -186,7 +186,7 @@ docker compose -f /usr/local/lib/redemoinho/backup/compose.yaml config -q
 -: `bin/backup-syncthing.sh` no lugar do envio direto do Syncthing; `Produtividade/` do HD
   congelado, marcado "a remover" em `docs/services/backup.md` (não apagado sem confirmação explícita do <usuario>).
 -: `bin/backup-vaultwarden.sh` na unit `nas-backup`, antes do `backup-syncthing.sh` e do `backup-b2.sh`.
--: `bin/backup-vps.sh` e `bin/backup-vps-remote.py` vieram do desktop (`ansible/files/desktop/bin/`);
+-: `bin/backup-vps.sh` e `bin/backup-vps-remote.py` vieram do desktop (`ansible/files/trusted-device/bin/`);
   os units `vps-backup.{service,timer}` do desktop saíram do repo. ACL: `tag:homenas` -> `tag:proxy:22` (só isso;
   `render.py`, teste `test_policy_homenas_ssh_only_to_proxy`, `policy.hujson` regenerado, deploy com `--com-testes`).
   A `authelia_storage_key` entrou no backup. Rodada completa do `nas-backup` (systemctl start, `Result=success`):
@@ -205,9 +205,9 @@ A unit lê `~/.config/backup/.env` do usuário da unit (`EnvironmentFile=-%h/.co
 Os valores reais ficam em `instance/redemoinho.yaml`, fora do git.
 
     echo 'APPS_ROOT=<caminho-dos-dados-do-NAS>' >> ~/.config/backup/.env
-    echo 'VPS_SSH=<usuario>@<IP-tailnet-VPS>' >> ~/.config/backup/.env
+    echo 'BORDER_SERVER_SSH=<usuario>@<IP-tailnet-VPS>' >> ~/.config/backup/.env
 
-Sem `APPS_ROOT` ou `VPS_SSH`, o script para com a mensagem do `${VAR:?}`.
+Sem `APPS_ROOT` ou `BORDER_SERVER_SSH`, o script para com a mensagem do `${VAR:?}`.
 Para disparar já: `sudo systemctl start nas-backup`.
 
 Nota: a unit roda como root, então `%h` é a home de root. Se a unit passar a rodar como

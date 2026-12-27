@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[6]
 
 import pytest
 
-DESKTOP_PC = ROOT / "ansible" / "files" / "desktop"
+DESKTOP_PC = ROOT / "ansible" / "files" / "trusted-device"
 ENV_SCRIPT = DESKTOP_PC / "bin" / "caddy-env.sh"
 SYNC_SCRIPT = DESKTOP_PC / "bin" / "caddy-sync.sh"
 FAKE_TOKEN = "token-de-teste-nao-real-123"
@@ -34,8 +34,8 @@ PEOPLE = textwrap.dedent("""
 INSTANCE = textwrap.dedent("""
     values:
       DNS_TOKEN_VAULT_KEY: chave_de_teste
-      VPS_ADMIN_USERS: [Fulano]
-      VPS_GUEST_USERS: [joao]
+      BORDER_SERVER_ADMIN_USERS: [Fulano]
+      BORDER_SERVER_GUEST_USERS: [joao]
       SERVICES_ENABLED: [radicale, vaultwarden, languagetool, lute, adguard, api]
 """)
 
@@ -255,9 +255,9 @@ def test_sync_reads_house_env_file(sync_env, tmp_path):
     env_file = tmp_path / "caddy.env"
     env_file.write_text(
         "VPN_DOMAIN=casa.example\n"
-        "DESKTOP_TAILNET_IP=192.0.2.18\n"
-        "NAS_TAILNET_IP=192.0.2.19\n"
-        "VPS_TAILNET_IP=192.0.2.20\n",
+        "TRUSTED_DEVICE_TAILNET_IP=192.0.2.18\n"
+        "LOCAL_SERVER_TAILNET_IP=192.0.2.19\n"
+        "BORDER_SERVER_TAILNET_IP=192.0.2.20\n",
         encoding="utf-8",
     )
     proc = subprocess.run(

@@ -12,7 +12,7 @@ route render, even when the extension only deploys on another host. The VPS rend
 catalog paths as `--extra-catalog`.
 
 The merged manifest is written to a 0600 temporary file outside the repository and passed to
-Ansible as `-e nas_manifest_file=<path>`. The instance keeps only the declaration; the merged plan
+Ansible as `-e local_server_manifest_file=<path>`. The instance keeps only the declaration; the merged plan
 is not stored.
 """
 from __future__ import annotations
@@ -82,7 +82,7 @@ def services_enabled(instance_root: Path) -> list[str]:
 
 def catalog(checkout: Path) -> dict:
     """O catálogo do desktop lido do checkout, com os serviços declarados em `service.yaml` (arch-329)."""
-    path = checkout / "ansible" / "files" / "desktop" / "services.yaml"
+    path = checkout / "ansible" / "files" / "trusted-device" / "services.yaml"
     if not path.is_file():
         return {}
     data = _load_yaml(path)

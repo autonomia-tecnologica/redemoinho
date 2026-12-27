@@ -23,7 +23,7 @@ DOCKERFILE = ROLE / "files" / "Dockerfile"
 README = ROOT / "docs" / "ansible" / "vps" / "host" / "api.md"
 NAS_DOC = ROOT / "docs" / "ansible" / "nas.md"
 VPS_DEPLOY_SH = ROOT / "ansible" / "scripts" / "vps" / "deploy.sh"
-VPS_YAML = ROOT / "ansible" / "files" / "vps" / "vps.yaml"
+VPS_YAML = ROOT / "ansible" / "files" / "border-server" / "vps.yaml"
 
 
 def test_role_is_off_by_default_and_loopback():

@@ -14,6 +14,7 @@ O Redemoinho é a rede de casa em uma pasta: o Ansible aplica, a CLI `redemoinho
 | `brand/` | Dados da marca |
 | `deps/` | Dependências declaradas |
 | `tests/` | Os testes, espelhando as pastas acima |
+| `access/` | Modelo de acesso: papéis, pessoas, regras e fluxos |
 | `instance/` | Valores e dados da casa, fora do git público |
 
 ## Máquinas
@@ -26,6 +27,13 @@ O Redemoinho é a rede de casa em uma pasta: o Ansible aplica, a CLI `redemoinho
 
 A lista por máquina está em `ansible/playbooks/group_vars/all.yml`; a instância só sobrepõe se precisar.
 No fim de cada deploy saem as tarefas mais lentas.
+
+## Papéis e acesso
+
+O papel diz para que a máquina serve; o nome (`desktop`, `nas`, `vps`) é só o apelido dela. Papel,
+`authority` (quem assina), pessoas e fluxos de rede moram em [`access/model.yaml`](access/model.yaml);
+`access/model.py` decide a partir dali e nega o que não está escrito. Guia:
+[`docs/access.md`](docs/access.md).
 
 ## Regras que o código não garante sozinho
 

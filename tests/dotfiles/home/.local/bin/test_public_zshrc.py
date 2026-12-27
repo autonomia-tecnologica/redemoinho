@@ -2,7 +2,7 @@
 
 O `.zshrc` é material público: tem de estar versionado (não ignorado), não pode carregar o nome
 de usuário em caminho e não pode morrer calado quando o clone do oh-my-zsh falta. O oh-my-zsh em
-si não é versionado: quem o instala é a role `desktop_dotfiles` (tag `ohmyzsh`), e o teste com o
+si não é versionado: quem o instala é a role `trusted_device_dotfiles` (tag `ohmyzsh`), e o teste com o
 zsh de verdade usa um `$HOME` falso, sem rede.
 """
 

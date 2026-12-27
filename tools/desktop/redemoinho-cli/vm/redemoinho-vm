@@ -204,7 +204,7 @@ install_guest_mounts_script() {
 }
 
 # Sobe o netns e a VM via redemoinho-vm-net (um prompt de senha do pkexec, gráfico, salvo a regra
-# polkit de ansible/files/desktop/etc/polkit-1/). $1 = nome da VM, $2 = ISO ('' se nenhum),
+# polkit de ansible/files/trusted-device/etc/polkit-1/). $1 = nome da VM, $2 = ISO ('' se nenhum),
 # $3 = disco ('' se nenhum), $4 = pasta shared ('' se nenhuma), $5 = RAM em MB, $6 = CPUs,
 # $7 = --headless (0/1), $8 = --ephemeral (0/1); $9... = pastas extras (`HOST[:TAG][:ro]`).
 # A chave vai por stdin ao helper e nunca sai daqui. Volta quando a janela abre (ou, headless,

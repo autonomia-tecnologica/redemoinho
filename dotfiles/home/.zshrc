@@ -1,7 +1,7 @@
 # If you come from bash you might have to change your $PATH.
 # export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
 
-# Path to your Oh My Zsh installation. Quem instala é o repo (role `desktop_dotfiles`,
+# Path to your Oh My Zsh installation. Quem instala é o repo (role `trusted_device_dotfiles`,
 # tag `ohmyzsh`, só quando falta); o clone em ~/.oh-my-zsh é estado da máquina, não versionado.
 export ZSH="$HOME/.oh-my-zsh"
 

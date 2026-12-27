@@ -14,15 +14,15 @@ desta pasta). Sem Dockerfile: a imagem oficial, com tag fixa.
   cofre e o TOTP nativo continua. Sem `ADMIN_TOKEN`: o painel `/admin` fica desligado (a página só diz "disabled,
   please configure the 'ADMIN_TOKEN'"). O único segredo do stack é o do client OIDC, no `.env` gerado pelo deploy.
 - Escuta só em `127.0.0.1:8222` do NAS (porta `8080` dentro do container, por causa do uid 948 sem `NET_BIND_SERVICE`).
-  O Caddy do NAS faz o proxy; a entrada é `vault` em `ansible/files/desktop/services.yaml`.
-- Backup: `services/nas/backup/bin/backup-vaultwarden.sh`, na unit `nas-backup` (diário, 03:30), com dump consistente do banco
+  O Caddy do NAS faz o proxy; a entrada é `vault` em `ansible/files/trusted-device/services.yaml`.
+- Backup: `services/local-server/backup/bin/backup-vaultwarden.sh`, na unit `nas-backup` (diário, 03:30), com dump consistente do banco
   e o HD inteiro vai ao B2 depois. Restauração: `docs/services/backup.md`, seção Restaurar.
 
 ## Subir / atualizar (no NAS)
 
 ```sh
-docker compose -f /srv/redemoinho/services/nas/vaultwarden/compose.yaml up -d
-docker compose -f /srv/redemoinho/services/nas/vaultwarden/compose.yaml config -q
+docker compose -f /srv/redemoinho/services/local-server/vaultwarden/compose.yaml up -d
+docker compose -f /srv/redemoinho/services/local-server/vaultwarden/compose.yaml config -q
 docker logs --tail 50 vaultwarden-vaultwarden-1
 ```
 
@@ -34,14 +34,14 @@ docker logs --tail 50 vaultwarden-vaultwarden-1
 3. Feche o cadastro: em `compose.yaml`, `SIGNUPS_ALLOWED: "false"`; depois `docker compose ... up -d` (recria o container)
    e confira que `https://vault.<dominio>` não aceita novo cadastro. Esta mudança sobe ao repo (commit e push no
    repo público, com `redemoinho deploy nas` antes do `up -d`: o NAS roda o clone `/srv/redemoinho`; ver
-   `docs/ansible/files/nas.md`).
+   `docs/ansible/files/local-server.md`).
 
 ## SSO (OIDC do Authelia)
 
 Vaultwarden 1.37.5, nomes conferidos no `.env.template` e em `src/config.rs` da tag `1.37.5` e na wiki
 [Enabling SSO support using OpenId Connect](https://github.com/dani-garcia/vaultwarden/wiki/Enabling-SSO-support-using-OpenId-Connect).
 
-- Authelia: client `vaultwarden` em `services/nas/authelia/configuration.yml`, política `admins_1fa` (só
+- Authelia: client `vaultwarden` em `services/local-server/authelia/configuration.yml`, política `admins_1fa` (só
   `group:admins`, um fator; o catálogo tem `exposure: admin`, `login: oidc`), PKCE S256, `client_secret_basic`,
   escopos `openid profile email`, volta única `https://vault.<dominio>/identity/connect/oidc-signin`.
 - Vaultwarden (`compose.yaml`): `SSO_ENABLED` `true`, `SSO_ONLY` `false`, `SSO_AUTHORITY` `https://auth.<dominio>`,
@@ -57,7 +57,7 @@ Vaultwarden 1.37.5, nomes conferidos no `.env.template` e em `src/config.rs` da 
 ### Segredo do client
 
 Segredo efêmero, sem cofre e sem passo manual, nascido no NAS (sec-208). O `redemoinho deploy nas` o gera uma vez,
-só se faltar, em `~/.config/oidc-clients/vaultwarden` (role `nas`, `nas_oidc_clients`), põe `SSO_CLIENT_SECRET`
+só se faltar, em `~/.config/oidc-clients/vaultwarden` (role `nas`, `local_server_oidc_clients`), põe `SSO_CLIENT_SECRET`
 no `.env` do stack e deriva o digest pbkdf2 `vaultwarden_oidc_client_secret_digest` em
 `~/.config/authelia/secrets/` (o Authelia do NAS lê só o digest). O valor nunca passa pela VPS.
 
@@ -79,7 +79,7 @@ e-mail e senha mestra continua.
 
 - Desligar o SSO: `SSO_ENABLED: "false"` no `compose.yaml` e `redemoinho deploy nas`. O login próprio nunca saiu.
 - Tirar o client: apagar o bloco `vaultwarden` de `configuration.yml` e a entrada `vaultwarden` de
-  `nas_oidc_clients_core` (role `nas`), e `redemoinho deploy nas`; `login: app` no catálogo.
+  `local_server_oidc_clients_core` (role `nas`), e `redemoinho deploy nas`; `login: app` no catálogo.
 - Desfazer o vínculo de uma conta: a wiki manda apagar a linha em `sso_users` (com o container parado).
 
 ## Restaurar
@@ -108,6 +108,6 @@ O `SSO_CLIENT_SECRET` não se acrescenta à mão: o `redemoinho deploy nas` gera
 
 Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
 
-    docker compose --env-file ~/.config/vaultwarden/.env -f /srv/redemoinho/services/nas/vaultwarden/compose.yaml up -d
+    docker compose --env-file ~/.config/vaultwarden/.env -f /srv/redemoinho/services/local-server/vaultwarden/compose.yaml up -d
 
 Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

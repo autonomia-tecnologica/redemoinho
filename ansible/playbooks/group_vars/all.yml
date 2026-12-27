@@ -1,7 +1,11 @@
-# O que cada máquina recebe, na ordem. A instância só precisa declarar features para mudar o padrão.
-# Os serviços de cada máquina: `stacks_selected` (VPS) e `SERVICES_ENABLED` (NAS), na instância.
-# O NAS tem playbook próprio (nas.yml) e não usa esta lista.
-machine_roles:
-  vps: [bootstrap, vps_sync, base, secrets, vps_host, firewall, stacks, tailnet, ssh_lock]
-  desktop: [desktop_packages, desktop_dotfiles, desktop_theme, desktop_services, desktop_login, desktop_secrets]
-redemoinho_features: "{{ machine_roles[inventory_hostname] | default([]) }}"
+# O que cada papel recebe, na ordem. O papel de cada máquina vem de access/model.yaml, a mesma fonte
+# que decide o acesso. A instância só declara features para mudar o padrão. Os serviços:
+# `stacks_selected` (border_server) e `SERVICES_ENABLED` (local_server). O local_server tem playbook
+# próprio (nas.yml) e não usa esta lista.
+role_features:
+  border_server: [bootstrap, border_server_sync, base, secrets, border_server_host, firewall, stacks, tailnet, ssh_lock]
+  trusted_device: [trusted_device_packages, trusted_device_dotfiles, trusted_device_theme, trusted_device_services, trusted_device_login, trusted_device_secrets]
+machine_role: >-
+  {{ ((lookup('ansible.builtin.file', playbook_dir ~ '/../../access/model.yaml')
+  | from_yaml).machines[inventory_hostname] | default({})).role | default('') }}
+redemoinho_features: "{{ role_features[machine_role] | default([]) }}"

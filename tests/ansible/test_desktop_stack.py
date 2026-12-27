@@ -1,4 +1,4 @@
-"""Role `desktop_stack` (stack beszel): estrutura estatica e execucao com `docker` falso."""
+"""Role `trusted_device_stack` (stack beszel): estrutura estatica e execucao com `docker` falso."""
 
 from __future__ import annotations
 
@@ -18,18 +18,18 @@ from desktop_helpers import DEPLOY, ROLES, ROOT, _inventory, _play  # noqa: E402
 class DesktopStackStructure(unittest.TestCase):
     """Estatico: o stack do desktop roda como o usuario (sem become), so com tag explicita."""
 
-    STACK = ROLES / "desktop_stack"
+    STACK = ROLES / "trusted_device_stack"
 
     def test_never_tag_and_no_become(self):
         text = (self.STACK / "tasks" / "main.yml").read_text(encoding="utf-8")
         main = yaml.safe_load(text)
-        self.assertEqual(sorted(main[0]["tags"]), ["desktop_stack"])
+        self.assertEqual(sorted(main[0]["tags"]), ["trusted_device_stack"])
         self.assertNotIn("become", text)
 
     def test_catalog_matches_manifest_and_repo_compose(self):
         data = yaml.safe_load((self.STACK / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        beszel = data["desktop_stack_catalog"]["beszel"]
-        self.assertEqual(beszel["compose"], "services/desktop/beszel/compose.yaml")
+        beszel = data["trusted_device_stack_catalog"]["beszel"]
+        self.assertEqual(beszel["compose"], "services/trusted-device/beszel/compose.yaml")
         self.assertTrue((ROOT / beszel["compose"]).is_file())
         self.assertTrue(beszel["env_file"].endswith("/.config/beszel/.env"))
         manifest = yaml.safe_load(DEPLOY.read_text(encoding="utf-8"))
@@ -38,7 +38,7 @@ class DesktopStackStructure(unittest.TestCase):
         self.assertEqual(stack["env_file"], "~/.config/beszel/.env")
 
     def test_image_has_exact_tag(self):
-        compose = yaml.safe_load((ROOT / "services" / "desktop" / "beszel" / "compose.yaml").read_text(encoding="utf-8"))
+        compose = yaml.safe_load((ROOT / "services" / "trusted-device" / "beszel" / "compose.yaml").read_text(encoding="utf-8"))
         for name, svc in compose["services"].items():
             self.assertRegex(svc["image"], r":v?\d+\.\d+\.\d+$", name)
 
@@ -62,7 +62,7 @@ class DesktopStackRun(unittest.TestCase):
         self.log = self.tmp / "docker.log"
         self.stub("docker", f'echo "docker $*" >> "{self.log}"\necho "Container beszel-agent Created" >&2\n')
         self.env = self.tmp / "home" / ".config" / "beszel" / ".env"
-        self.compose = ROOT / "services" / "desktop" / "beszel" / "compose.yaml"
+        self.compose = ROOT / "services" / "trusted-device" / "beszel" / "compose.yaml"
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -73,9 +73,9 @@ class DesktopStackRun(unittest.TestCase):
         path.chmod(path.stat().st_mode | stat.S_IXUSR)
 
     def inventory(self, selected: tuple[str, ...] = ("beszel",)) -> Path:
-        return _inventory(self.tmp, ["desktop_stack"], {
-            "desktop_stack_enabled": True,
-            "desktop_stack_selected": list(selected),
+        return _inventory(self.tmp, ["trusted_device_stack"], {
+            "trusted_device_stack_enabled": True,
+            "trusted_device_stack_selected": list(selected),
         })
 
     def write_env(self) -> None:
@@ -96,7 +96,7 @@ class DesktopStackRun(unittest.TestCase):
         self.assertEqual(len(self.calls()), 1)
 
     def test_missing_env_fails_and_starts_nothing(self):
-        result = _play(self.tmp, self.inventory(), "--tags", "desktop_stack")
+        result = _play(self.tmp, self.inventory(), "--tags", "trusted_device_stack")
         out = result.stdout + result.stderr
         self.assertNotEqual(result.returncode, 0, out)
         self.assertIn("beszel", out)
@@ -104,27 +104,27 @@ class DesktopStackRun(unittest.TestCase):
 
     def test_empty_selection_fails(self):
         self.write_env()
-        result = _play(self.tmp, self.inventory(()), "--tags", "desktop_stack")
+        result = _play(self.tmp, self.inventory(()), "--tags", "trusted_device_stack")
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("vazio", result.stdout + result.stderr)
         self.assertEqual(self.calls(), [])
 
     def test_unknown_stack_fails(self):
         self.write_env()
-        result = _play(self.tmp, self.inventory(("inexistente",)), "--tags", "desktop_stack")
+        result = _play(self.tmp, self.inventory(("inexistente",)), "--tags", "trusted_device_stack")
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("nao existe", result.stdout + result.stderr)
         self.assertEqual(self.calls(), [])
 
     def test_check_mode_starts_nothing(self):
         self.write_env()
-        result = _play(self.tmp, self.inventory(), "--check", "--tags", "desktop_stack")
+        result = _play(self.tmp, self.inventory(), "--check", "--tags", "trusted_device_stack")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.calls(), [])
 
     def test_up_passes_env_path_and_compose_and_never_prints_value(self):
         self.write_env()
-        result = _play(self.tmp, self.inventory(), "--tags", "desktop_stack")
+        result = _play(self.tmp, self.inventory(), "--tags", "trusted_device_stack")
         out = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, out)
         self.assertEqual(self.calls(), [f"docker compose --env-file {self.env} -f {self.compose} up -d"])

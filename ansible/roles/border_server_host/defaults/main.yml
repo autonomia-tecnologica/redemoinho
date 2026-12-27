@@ -1,0 +1,64 @@
+# Lado da VPS que os roles comuns nao cobrem: Caddyfile, o digest OIDC do Headscale, a guarda do OIDC
+# do Headscale, agente do Beszel, vigia do NAS e lado da VPS do backup. Sem acao perigosa: nao toca
+# firewall nem sshd (isso e do `firewall` e do `ssh_lock`). Tags: border_server_host (tudo), border_server_config,
+# border_server_derived, border_server_oidc_guard, border_server_beszel, border_server_watch, border_server_backup; `border_server_sso_purge` (com `never`) apaga o
+# SSO antigo da VPS depois da migracao para o NAS (arch-328).
+border_server_host_enabled: false
+border_server_host_required_vars:
+  - border_server_host_src_dir
+  - border_server_host_vpn_root
+  - border_server_host_secrets_root
+  - border_server_host_admin_user
+  - border_server_host_local_server_ip
+# ansible/files/border-server no artefato da maquina (onde ficam host/ e cloud-init/).
+border_server_host_src_dir: ""
+border_server_host_vpn_root: /srv/vpn
+border_server_host_secrets_root: /etc/infra/secrets
+border_server_host_admin_user: ""
+# Ponto de troca do TLS do Caddy: qual arquivo de host/caddy/tls/ vira /etc/caddy/tls.caddy.
+# dns01 (padrao, producao: DNS-01 no provedor da instancia) ou static (certificado estatico em
+# <vpn_root>/caddy/tls/server.{crt,key}, como o redemoinho lab entrega a partir da CA dele). O role
+# so aceita static com border_server_domain `.test`: producao nunca usa.
+border_server_host_caddy_tls: dns01
+# IP do NAS na tailnet (o vigia faz ping e o sudoers libera so essa linha).
+border_server_host_local_server_ip: ""
+# Lado da VPS do backup: chave publica do NAS (so a linha `ssh-... base64 comentario`, nunca a
+# privada) e o IP de onde ela pode entrar (`from=`). Opcional ate a chave publica ser fornecida;
+# quando habilitado, o role exige os dois valores antes de qualquer alteracao.
+border_server_host_backup_enabled: false
+border_server_host_backup_required_vars: [border_server_host_backup_pubkey, border_server_host_backup_from]
+border_server_host_backup_pubkey: ""
+border_server_host_backup_from: ""
+border_server_host_backup_dir: /srv/infra/backup
+# Segredo derivado (sec-208): o segredo em claro do cliente OIDC do Headscale nasce na VPS (se faltar) e
+# nunca sai dela; o digest pbkdf2 (formato do Authelia) deriva dele e e o unico arquivo que o deploy do
+# NAS le daqui (local_server_border_server_digests do role nas). Cada par: {src, dst}; relativos a border_server_host_secrets_root.
+border_server_host_oidc_pairs:
+  - {src: headscale/headscale_oidc_client_secret, dst: headscale/headscale_oidc_client_secret_digest}
+# Limpeza do SSO antigo (tag `border_server_sso_purge`, com `never`): so roda pedida e so com o auth. respondendo
+# pelo repasse (o Authelia do NAS de pe). Caminhos que a migracao deixou para tras; a instancia soma os dela.
+border_server_host_sso_purge_paths:
+  - "{{ border_server_host_vpn_root }}/authelia"
+  - "{{ border_server_host_vpn_root }}/redis"
+  - "{{ border_server_host_vpn_root }}/apps"
+  - "{{ border_server_host_vpn_root }}/caddy/internal.caddy"
+  - "{{ border_server_host_vpn_root }}/.state/authelia.manifest"
+  - "{{ border_server_host_secrets_root }}/authelia"
+  - "{{ border_server_host_secrets_root }}/redis"
+  - "{{ border_server_host_secrets_root }}/vaultwarden"
+border_server_host_sso_purge_extra_paths: []
+# Containers do SSO antigo, que o compose da VPS nao declara mais (orfaos): saem no deploy normal, depois
+# do Caddyfile novo. O dado deles fica no disco ate o `border_server_sso_purge` (a volta e o compose antigo).
+border_server_host_legacy_containers: [authelia, redis, apps]
+# Guarda do OIDC do Headscale (host/bin/headscale-oidc.sh): unit e timer.
+border_server_host_oidc_guard_units: [headscale-oidc.service, headscale-oidc.timer]
+# Units que a definicao abandonou (o node-map da pagina apps, que saiu da VPS).
+border_server_host_obsolete_units: [infra-sync.timer, infra-sync.service]
+# Agente do Beszel: arquivo no CONTROLADOR com a linha `BESZEL_KEY=...` (a chave publica do hub,
+# fora do cofre de proposito). Vazio = nao grava (o stack `beszel` exige o arquivo no host).
+border_server_host_beszel_env_file: ""
+# Tema do ntfy do vigia: chave do cofre sops (vazia = nao grava; o timer so liga com o arquivo).
+border_server_host_watch_topic_key: ""
+border_server_host_watch_topic_sops_file: ""
+border_server_host_watch_user: watch-nas
+border_server_host_units_dir: /etc/systemd/system

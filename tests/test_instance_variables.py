@@ -103,7 +103,7 @@ class InstanceVariablesOnly(unittest.TestCase):
             base = Path(tmp)
             inventory = base / "ansible" / "inventory" / "host_vars" / "nas" / "vars.yml"
             inventory.parent.mkdir(parents=True)
-            inventory.write_text("nas_manifest_file: /tmp/deploy.yaml\n", encoding="utf-8")
+            inventory.write_text("local_server_manifest_file: /tmp/deploy.yaml\n", encoding="utf-8")
             manifest = base / "hosts" / "nas" / "deploy.yaml"
             manifest.parent.mkdir(parents=True)
             manifest.write_text("version: 1\n", encoding="utf-8")

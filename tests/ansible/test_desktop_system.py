@@ -1,4 +1,4 @@
-"""Role `desktop_system` (root so por tarefa): estrutura estatica e execucao com systemctl de mentira."""
+"""Role `trusted_device_system` (root so por tarefa): estrutura estatica e execucao com systemctl de mentira."""
 
 from __future__ import annotations
 
@@ -25,13 +25,13 @@ class SystemStructure(unittest.TestCase):
 
     def test_defaults_and_required(self):
         data = yaml.safe_load((ROLES / SYSTEM / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        self.assertIs(data["desktop_system_enabled"], False)
-        self.assertIsInstance(data["desktop_system_required_vars"], list)
+        self.assertIs(data["trusted_device_system_enabled"], False)
+        self.assertIsInstance(data["trusted_device_system_required_vars"], list)
         self.assertTrue((ROLES / SYSTEM / "tasks" / "required.yml").is_file())
         main = yaml.safe_load((ROLES / SYSTEM / "tasks" / "main.yml").read_text(encoding="utf-8"))
         self.assertEqual(len(main), 1)
         self.assertEqual(sorted(main[0]["tags"]), ["system"])
-        self.assertIn("desktop_system_enabled", main[0]["when"])
+        self.assertIn("trusted_device_system_enabled", main[0]["when"])
 
     def test_become_only_per_task(self):
         text = (ROLES / SYSTEM / "tasks" / "main.yml").read_text(encoding="utf-8")
@@ -79,21 +79,21 @@ class SystemRun(unittest.TestCase):
 
     def inventory(self, user: str | None = None) -> Path:
         return _inventory(self.tmp, [SYSTEM], {
-            "desktop_system_enabled": True,
+            "trusted_device_system_enabled": True,
             "desktop_system_login_manager": "",
-            "desktop_system_gamer_user": user or self.user,
-            "desktop_system_gamer_group": self.group,
-            "desktop_system_gamer_home": str(self.gamer),
-            "desktop_system_units": [{"src": "ansible/files/desktop/systemd/gamer-session.service",
+            "trusted_device_system_gamer_user": user or self.user,
+            "trusted_device_system_gamer_group": self.group,
+            "trusted_device_system_gamer_home": str(self.gamer),
+            "trusted_device_system_units": [{"src": "ansible/files/trusted-device/systemd/gamer-session.service",
                                       "dest": str(self.unit), "enable": True}],
-            "desktop_system_files": [
-                {"src": "ansible/files/desktop/etc/default/grub", "dest": str(self.grub), "mode": "0644", "grub": True},
+            "trusted_device_system_files": [
+                {"src": "ansible/files/trusted-device/etc/default/grub", "dest": str(self.grub), "mode": "0644", "grub": True},
                 {"src": "dotfiles/home/.local/bin/gamer-session", "dest": str(self.wrapper), "mode": "0755"},
             ],
-            "desktop_system_gamer_units": [{"src": "ansible/files/desktop/systemd/sunshine.service",
+            "trusted_device_system_gamer_units": [{"src": "ansible/files/trusted-device/systemd/sunshine.service",
                                             "dest": str(self.gamer / ".config/systemd/user/sunshine.service")}],
-            "desktop_system_gamer_files": [
-                {"src": "ansible/files/desktop/etc/sunshine/sunshine.conf", "dest": str(self.gamer / ".config/sunshine/sunshine.conf")},
+            "trusted_device_system_gamer_files": [
+                {"src": "ansible/files/trusted-device/etc/sunshine/sunshine.conf", "dest": str(self.gamer / ".config/sunshine/sunshine.conf")},
             ],
         })
 

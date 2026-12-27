@@ -8,7 +8,7 @@ assina e confere.
 |---|---|
 | Início | `GET /api/status` nativo: NAS (`up`/`down`), serviços e a hora da leitura |
 | Alertas | `GET /api/alerts?limit=50` nativo: título, mensagem, nível e hora |
-| Apps | WebView do portal de `services/nas/apps/`, atrás do login do Authelia (arch-328) |
+| Apps | WebView do portal de `services/local-server/apps/`, atrás do login do Authelia (arch-328) |
 
 O app nativo só fala com a API do Redemoinho. A aba Apps abre o portal numa WebView presa ao host
 configurado; link para outro host vai para o navegador. O portal não pede senha: o Caddy repassa o
@@ -70,7 +70,7 @@ o mTLS só passa a valer quando o build roda com a CA embarcada. Reinicie o buil
 A API fala TLS direto na tailnet, sem Caddy na frente: o certificado de dispositivo é verificado no
 próprio serviço. O DNS `api.<dominio>` precisa apontar para o IP da tailnet da VPS; o curinga
 `*.<dominio>` aponta para o NAS e não serve para esta rota. Detalhe em
-[`ansible/files/vps/host/api.md`](../ansible/vps/host/api.md).
+[`ansible/files/border-server/host/api.md`](../ansible/vps/host/api.md).
 
 ## Gerar
 

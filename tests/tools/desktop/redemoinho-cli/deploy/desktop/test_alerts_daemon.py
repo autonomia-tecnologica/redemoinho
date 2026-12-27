@@ -20,7 +20,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[6]
-BIN = ROOT / "ansible" / "files" / "desktop" / "bin"
+BIN = ROOT / "ansible" / "files" / "trusted-device" / "bin"
 DAEMON = BIN / "alerts-daemon.py"
 _spec = importlib.util.spec_from_file_location("alerts_daemon", DAEMON)
 ad = importlib.util.module_from_spec(_spec)
@@ -88,7 +88,7 @@ def test_daemon_nao_chama_ssh_nem_usa_chave():
 
 
 def test_unit_nao_depende_de_ssh():
-    unit = (ROOT / "ansible/files/desktop/systemd/alerts-daemon.service").read_text(encoding="utf-8")
+    unit = (ROOT / "ansible/files/trusted-device/systemd/alerts-daemon.service").read_text(encoding="utf-8")
     directives = [line for line in unit.splitlines() if line.strip() and not line.startswith("#")]
     assert not any("ssh" in line.lower() for line in directives)
 

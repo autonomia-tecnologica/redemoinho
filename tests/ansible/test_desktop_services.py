@@ -1,4 +1,4 @@
-"""Role `desktop_services` em --check: unit cujo link ainda nao existe nao pode derrubar o check.
+"""Role `trusted_device_services` em --check: unit cujo link ainda nao existe nao pode derrubar o check.
 
 O `systemctl` de mentira responde "not-found" enquanto o link da unit nao existe na home de teste, como
 o systemd de verdade: no --check o link e so simulado, entao habilitar a unit falhava com "Could not find
@@ -49,9 +49,9 @@ class ServicesCheck(unittest.TestCase):
         self.link = self.tmp / "home" / ".config" / "systemd" / "user" / UNIT
 
     def inventory(self) -> Path:
-        return _inventory(self.tmp, ["desktop_services"], {
-            "desktop_services_enabled": True,
-            "desktop_services_user": [{"name": UNIT, "src": f"ansible/files/desktop/systemd/{UNIT}", "enabled": False}],
+        return _inventory(self.tmp, ["trusted_device_services"], {
+            "trusted_device_services_enabled": True,
+            "trusted_device_services_user": [{"name": UNIT, "src": f"ansible/files/trusted-device/systemd/{UNIT}", "enabled": False}],
         })
 
     def test_check_with_a_new_link_does_not_fail_and_creates_nothing(self):
@@ -71,9 +71,9 @@ class ServicesCheck(unittest.TestCase):
         self.assertNotIn("skipping: [desktop] => (item=" + UNIT, result.stdout)   # ja linkada: nao pula
 
     def test_started_unit_gets_its_start_limit_reset(self):
-        inv = _inventory(self.tmp, ["desktop_services"], {
-            "desktop_services_enabled": True,
-            "desktop_services_user": [{"name": UNIT, "src": f"ansible/files/desktop/systemd/{UNIT}", "state": "started"}],
+        inv = _inventory(self.tmp, ["trusted_device_services"], {
+            "trusted_device_services_enabled": True,
+            "trusted_device_services_user": [{"name": UNIT, "src": f"ansible/files/trusted-device/systemd/{UNIT}", "state": "started"}],
         })
         _play(self.tmp, inv, "--tags", "services")
         calls = (self.tmp / "home" / "calls.log").read_text(encoding="utf-8").splitlines()

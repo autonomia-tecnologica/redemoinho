@@ -1,0 +1,109 @@
+# Stack de borda da VPS, que é só gateway VPN (arch-328): Caddy, Headscale e o agente do Beszel (com o
+# proxy de socket só leitura). Authelia, o Redis da sessão e a página apps. moram no NAS
+# (services/local-server/authelia/ e services/local-server/apps/).
+# A definição do serviço mora aqui (services/border-server/edge/); a config da máquina que ele monta
+# (Caddyfile, Headscale) e o nftables ficam em ansible/files/border-server/host/, montados por
+# MACHINE_CONFIG. O deploy copia esta pasta para /srv/infra/edge/ e o role `stacks` roda o compose
+# do checkout com MACHINE_CONFIG apontando para a config; o nome do projeto é `host` (namespace
+# dos containers existentes), venha o compose de onde vier.
+# Todos em rede do host. O Caddy da VPS atende só vpn. (Headscale) e auth.: este é só um repasse
+# (reverse_proxy) pela tailnet ao Authelia do NAS (LOCAL_SERVER_TAILNET_IP:9092, sec-208), sem dado de login na
+# VPS. O Headscale escuta só em 127.0.0.1. Imagens com tag exata (README.md da raiz).
+
+name: host
+#
+# Dados e segredos ficam fora do repo, em VPN_ROOT (padrão /srv/vpn, dono root, 0700):
+#   $VPN_ROOT/caddy/            montada em /etc/caddy (Caddyfile copiado do repo e tls.caddy)
+#   $VPN_ROOT/caddy-data/       certificados do Caddy
+#   /etc/infra/secrets/         (SECRETS_ROOT, dono root, 0700; ver ansible/files/border-server/cloud-init/bootstrap.sh)
+#     caddy/     dns01_token                                  -> /run/secrets
+#     headscale/ headscale_oidc_client_secret (e o digest dele, que o deploy do NAS lê) -> /secrets
+#     beszel/    agent.env (BESZEL_KEY, gravado pelo role border_server_host) -> env_file do beszel-agent
+#   /var/log/infra/caddy/       access.log do Caddy (JSON), lido pelo fail2ban
+#   $VPN_ROOT/headscale/        banco, chaves, extra-records.json     -> /var/lib/headscale
+#
+# Domínio: VPN_DOMAIN (padrão example.test). Ver docs/ansible/vps/host.md.
+
+services:
+  caddy:
+    build:
+      context: ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/caddy
+      args:
+        DNS_PROVIDER: ${DNS_PROVIDER:?DNS_PROVIDER precisa vir do ambiente privado}
+        DNS_MODULE_VERSION: ${DNS_MODULE_VERSION:?DNS_MODULE_VERSION precisa vir do ambiente privado}
+    image: infra/caddy:2.11.9-dns01
+    container_name: caddy
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      DNS_PROVIDER: ${DNS_PROVIDER}
+      VPN_DOMAIN: ${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+      BORDER_SERVER_TAILNET_IP: ${BORDER_SERVER_TAILNET_IP:?BORDER_SERVER_TAILNET_IP precisa vir do ambiente privado}
+      # Destino do repasse do auth. (Caddyfile): o Authelia do NAS na tailnet.
+      LOCAL_SERVER_TAILNET_IP: ${LOCAL_SERVER_TAILNET_IP:?LOCAL_SERVER_TAILNET_IP precisa vir do ambiente privado}
+    volumes:
+      - ${VPN_ROOT:-/srv/vpn}/caddy:/etc/caddy:ro
+      - ${VPN_ROOT:-/srv/vpn}/caddy-data:/data
+      - ${SECRETS_ROOT:-/etc/infra/secrets}/caddy:/run/secrets:ro
+      - /var/log/infra/caddy:/var/log/caddy
+      # DNS público próprio: o DNS-01 consulta o SOA e o DNS da tailnet responde NOTIMP.
+      - ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/caddy/resolv.conf:/etc/resolv.conf:ro
+
+  headscale:
+    image: headscale/headscale:0.29.7
+    container_name: headscale
+    restart: unless-stopped
+    network_mode: host
+    command: ["serve"]
+    environment:
+      # Sobrepõem config.yaml; o domínio sai daqui.
+      HEADSCALE_SERVER_URL: https://vpn.${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+      HEADSCALE_DNS_BASE_DOMAIN: ts.${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+      HEADSCALE_OIDC_ISSUER: https://auth.${VPN_DOMAIN:?VPN_DOMAIN precisa vir do ambiente privado}
+    volumes:
+      - ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/headscale/config.yaml:/etc/headscale/config.yaml:ro
+      - ${MACHINE_CONFIG:?defina MACHINE_CONFIG}/headscale/policy.hujson:/etc/headscale/policy.hujson:ro
+      - ${VPN_ROOT:-/srv/vpn}/headscale:/var/lib/headscale
+      - ${SECRETS_ROOT:-/etc/infra/secrets}/headscale:/secrets:ro
+      - ${VPN_ROOT:-/srv/vpn}/run/headscale:/var/run/headscale
+
+  # Proxy do socket do Docker, só leitura (containers e info), para o beszel-agent. Sem socket
+  # montado no agente. POST=0 bloqueia escrita mesmo com o socket aberto. Rede de bridge com a
+  # porta publicada só em 127.0.0.1: o agente (rede do host) fala com 127.0.0.1:2375.
+  docker-socket-proxy:
+    # Tag exata (README.md da raiz).
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    container_name: docker-socket-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: "1"
+      INFO: "1"
+      POST: "0"
+    ports:
+      - "127.0.0.1:2375:2375"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    mem_limit: 64m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  # Agente do Beszel: só o agente; o hub é o do NAS (services/local-server/beszel/). Escuta só no IP
+  # da tailnet da VPS (192.0.2.6:45876, vps.yaml); a policy deixa só tag:homenas alcançar essa porta.
+  # Sem root: uid 65534 (nobody). Sem socket: os containers vêm do docker-socket-proxy (DOCKER_HOST).
+  # Chave (BESZEL_KEY, a linha pública do hub): o deploy grava ${SECRETS_ROOT}/beszel/agent.env por pipe.
+  beszel-agent:
+    # Mesma versão do hub e dos agentes do NAS e do desktop (tag exata, README.md da raiz).
+    image: henrygd/beszel-agent:0.21.2
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host
+    user: "65534:65534"
+    env_file: ${SECRETS_ROOT:-/etc/infra/secrets}/beszel/agent.env
+    environment:
+      TZ: "America/Sao_Paulo"
+      LISTEN: "${BORDER_SERVER_TAILNET_IP:?BORDER_SERVER_TAILNET_IP precisa vir do ambiente privado}:45876"
+      DOCKER_HOST: "tcp://127.0.0.1:2375"
+    depends_on:
+      - docker-socket-proxy
+    mem_limit: 128m
+    security_opt: [no-new-privileges:true]

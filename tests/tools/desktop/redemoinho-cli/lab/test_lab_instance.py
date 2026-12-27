@@ -100,7 +100,7 @@ class InstanceTest(InstanceBase):
                                     (path, value))
                 self.assertFalse(value.startswith(repo + "/instance"), (path, value))
         nas = self.load(self.paths.instance / "ansible/inventory/host_vars/nas/vars.yml")
-        self.assertEqual(nas["nas_values_file"], str(self.paths.instance / "redemoinho.yaml"))
+        self.assertEqual(nas["local_server_values_file"], str(self.paths.instance / "redemoinho.yaml"))
         self.assertTrue(nas["api_ca_dir"].startswith(str(self.paths.root)))
 
     def test_nas_manifest_has_no_nas_hardware(self):
@@ -115,7 +115,7 @@ class InstanceTest(InstanceBase):
     def test_values_are_synthetic(self):
         values = self.load(self.paths.instance / "redemoinho.yaml")["values"]
         self.assertEqual(values["DOMAIN"], "lab.test")
-        self.assertEqual(values["VPS_TAILNET_IP"], "127.0.0.1")
+        self.assertEqual(values["BORDER_SERVER_TAILNET_IP"], "127.0.0.1")
         self.assertEqual(self.load(self.paths.instance / "redemoinho.yaml")["extensions"], [])
 
     def test_vault_once_by_file_and_lab_key(self):
@@ -203,7 +203,7 @@ class DeployResolutionTest(InstanceBase):
     def test_vps_house_values_come_from_the_lab(self):
         _, run = self.deploy("vps", "--tags", "bootstrap")
         extra = run["extra"][0]
-        self.assertEqual(extra["vps_domain"], "lab.test")
+        self.assertEqual(extra["border_server_domain"], "lab.test")
         self.assertEqual(extra["ansible_host"], "127.0.0.1")
         self.assertNotIn(POISON, json.dumps(run))
         self.assertEqual(run["argv"][run["argv"].index("--tags") + 1], "bootstrap")

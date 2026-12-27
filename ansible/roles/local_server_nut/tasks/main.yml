@@ -1,0 +1,80 @@
+# Chama o instalador ja testado (`install.sh`) em vez de reimplementa-lo. As senhas nascem no host e o
+# token do ntfy vai por pipe (nunca argv). So roda quando o stack mudou desde a ultima aplicacao: o
+# marcador guarda a revisao da instancia que tocou `services/local-server/nut`.
+- name: NUT do nobreak
+  when: local_server_nut_enabled | bool
+  become: true
+  tags: [nut]
+  block:
+    # A revisao vem do selo do artefato publicado pelo deploy, nunca de git no host.
+    - name: Selo do artefato que contem o stack nut
+      ansible.builtin.slurp:
+        src: "{{ local_server_repo_path[local_server_nut_repo] }}/.redemoinho-artifact"
+      register: local_server_nut_stamp
+      failed_when: false
+      check_mode: false
+      become: false
+
+    - name: Revisao do artefato
+      ansible.builtin.set_fact:
+        local_server_nut_rev: "{{ (local_server_nut_stamp.content | default('') | b64decode | trim) | default('ausente', true) }}"
+      changed_when: false
+
+    - name: Revisao ja aplicada
+      ansible.builtin.slurp:
+        src: "{{ local_server_nut_dir }}/.redemoinho-rev"
+      register: local_server_nut_applied
+      failed_when: false
+      check_mode: false
+
+    - name: Token do ntfy ja instalado
+      ansible.builtin.stat:
+        path: "{{ local_server_nut_dir }}/ntfy.token"
+      register: local_server_nut_token
+
+    - name: NUT desatualizado
+      ansible.builtin.set_fact:
+        local_server_nut_stale: "{{ (local_server_nut_applied.content | default('') | b64decode | trim) != (local_server_nut_rev | trim) }}"
+
+    - name: NUT fora de dia (check)
+      ansible.builtin.debug:
+        msg: "NUT: o stack mudou desde a ultima aplicacao; o apply roda o install.sh"
+      when: ansible_check_mode and local_server_nut_stale
+
+    # O primeiro install cria o publicador no ntfy e entrega o token ao instalador pelo pipe; os
+    # seguintes reaproveitam o token de <nut_dir>/ntfy.token.
+    - name: install.sh (primeira vez, cria o token do ntfy)
+      ansible.builtin.shell: |
+        set -o pipefail
+        S={{ (local_server_nut_src ~ '/bin') | quote }}
+        "$S/ntfy-token.sh" | "$S/install.sh" --name {{ local_server_nut_name | quote }} --desc {{ local_server_nut_desc | quote }} \
+          --vendorid {{ local_server_nut_vendorid | quote }} --listen {{ local_server_nut_listen | quote }} --ntfy-token-stdin
+      args:
+        executable: /bin/bash
+      no_log: true
+      when: local_server_nut_stale and not local_server_nut_token.stat.exists
+      changed_when: true
+
+    - name: install.sh (reaplica, mantem o token)
+      ansible.builtin.command:
+        argv:
+          - "{{ local_server_nut_src }}/bin/install.sh"
+          - --name
+          - "{{ local_server_nut_name }}"
+          - --desc
+          - "{{ local_server_nut_desc }}"
+          - --vendorid
+          - "{{ local_server_nut_vendorid }}"
+          - --listen
+          - "{{ local_server_nut_listen }}"
+      when: local_server_nut_stale and local_server_nut_token.stat.exists
+      changed_when: true
+
+    - name: Marca a revisao aplicada
+      ansible.builtin.copy:
+        content: "{{ local_server_nut_rev | trim }}\n"
+        dest: "{{ local_server_nut_dir }}/.redemoinho-rev"
+        owner: root
+        group: root
+        mode: "0644"
+      when: local_server_nut_stale

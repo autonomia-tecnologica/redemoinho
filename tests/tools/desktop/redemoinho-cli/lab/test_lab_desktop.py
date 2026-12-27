@@ -22,16 +22,16 @@ class DesktopInventory(InstanceBase):
     def test_desktop_runs_the_real_sway_dotfiles_and_theme_roles(self):
         inv = self.paths.instance / lab_instance.DESKTOP_INVENTORY / "host_vars" / "desktop"
         features = self.load(inv / "features.yml")["redemoinho_features"]
-        self.assertEqual(features, ["bootstrap", "desktop_packages", "desktop_dotfiles",
-                                    "desktop_theme"])
+        self.assertEqual(features, ["bootstrap", "trusted_device_packages", "trusted_device_dotfiles",
+                                    "trusted_device_theme"])
         for role in features:
             self.assertTrue((lab_fakes.REPO / "ansible" / "roles" / role).is_dir(), role)
         desktop = self.load(inv / "vars.yml")
-        self.assertEqual(desktop["desktop_packages_base_files"],
+        self.assertEqual(desktop["trusted_device_packages_base_files"],
                          [str(lab_fakes.REPO / "dotfiles" / "pkg" / "arch-base.txt")])
-        self.assertEqual(desktop["desktop_checkout"], "/home/admin/Repos/redemoinho")
-        self.assertTrue(desktop["desktop_theme_command"].startswith(desktop["desktop_checkout"]))
-        self.assertIs(desktop["desktop_theme_reload"], False)
+        self.assertEqual(desktop["trusted_device_checkout"], "/home/admin/Repos/redemoinho")
+        self.assertTrue(desktop["trusted_device_theme_command"].startswith(desktop["trusted_device_checkout"]))
+        self.assertIs(desktop["trusted_device_theme_reload"], False)
         extra = (self.paths.instance / lab_instance.DESKTOP_PKGLIST).read_text(encoding="utf-8")
         self.assertIn("waydroid\n", extra)
 

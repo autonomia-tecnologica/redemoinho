@@ -8,7 +8,7 @@ the lab state and gone with `destroy`:
 - the server certificate of `<domain>` and `*.<domain>`, the static certificate the Caddy of the lab
   serves in place of the DNS-01 of production (arch-296: one certificate for every service);
 - one password per Authelia user of the lab and the `users.yml` with their pbkdf2-sha512 digests
-  (the same format the `vps_host` role derives for the OIDC client).
+  (the same format the `border_server_host` role derives for the OIDC client).
 
 Keys and passwords are files `0600` in `keys/` (`0700`); nothing goes through argv or environment.
 """
@@ -148,7 +148,7 @@ def _ab64(raw: bytes) -> str:
 
 def pbkdf2_digest(password: str, salt: bytes | None = None,
                   iterations: int = PBKDF2_ITERATIONS) -> str:
-    """`$pbkdf2-sha512$<iter>$<salt>$<hash>`, the format the `vps_host` role writes for Authelia."""
+    """`$pbkdf2-sha512$<iter>$<salt>$<hash>`, the format the `border_server_host` role writes for Authelia."""
     salt = os.urandom(16) if salt is None else salt
     digest = hashlib.pbkdf2_hmac("sha512", password.encode(), salt, iterations)
     return f"$pbkdf2-sha512${iterations}${_ab64(salt)}${_ab64(digest)}"

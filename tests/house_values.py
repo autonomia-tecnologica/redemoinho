@@ -18,7 +18,7 @@ VALUES_FILE = Path("instance") / "redemoinho.yaml"
 MIN_VALUE_LENGTH = 6
 
 # Nomes de pessoa são curtos e vêm em lista; entram como exceção e com fronteira de palavra.
-PEOPLE_KEYS = {"VPS_ADMIN_USERS", "VPS_GUEST_USERS"}
+PEOPLE_KEYS = {"BORDER_SERVER_ADMIN_USERS", "BORDER_SERVER_GUEST_USERS"}
 MIN_PEOPLE_LENGTH = 4
 
 # Ajuste genérico, não dado do dono: o fuso sozinho não identifica a casa e aparece em compose
@@ -55,7 +55,7 @@ def _scalar(text: str) -> str:
 def load_house_values(path: Path) -> dict[str, str]:
     """Pares `KEY: valor` da seção `values:` do arquivo, sem depender de PyYAML.
 
-    Só os filhos diretos de `values:` entram. Listas/mapas (ex.: `VPS_SUITE_APPS` com `name` e
+    Só os filhos diretos de `values:` entram. Listas/mapas (ex.: `BORDER_SERVER_SUITE_APPS` com `name` e
     `groups` aninhados) são estrutura e não identificam a casa; tratar seus itens como chave
     faria `groups: [admins]` casar com qualquer arquivo público.
     """
@@ -86,7 +86,7 @@ def load_house_values(path: Path) -> dict[str, str]:
 
 
 def load_house_people(path: Path) -> dict[str, list[str]]:
-    """Nomes em `VPS_ADMIN_USERS`/`VPS_GUEST_USERS` da seção `values:`.
+    """Nomes em `BORDER_SERVER_ADMIN_USERS`/`BORDER_SERVER_GUEST_USERS` da seção `values:`.
 
     Lista inline (`[alice, bob]`) ou em bloco (`- alice`). O parser de valores pula listas de
     propósito, então os nomes de pessoa precisam desta leitura separada.

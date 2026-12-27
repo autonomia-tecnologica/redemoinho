@@ -1,6 +1,6 @@
 """Lint das portas internas (`internal_ports` do catálogo): só passam em loopback.
 
-Rodar: python3 -m pytest ansible/files/desktop -q -p no:cacheprovider
+Rodar: python3 -m pytest ansible/files/trusted-device -q -p no:cacheprovider
 """
 
 from __future__ import annotations

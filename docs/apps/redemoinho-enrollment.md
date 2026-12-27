@@ -139,7 +139,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://api.<dominio>/api/status
 
 # 3. DNS: o A precisa apontar para o IP da tailnet do NAS.
 getent hosts api.<dominio>
-# esperado: o IP da tailnet do NAS (o mesmo NAS_TAILNET_IP da instância)
+# esperado: o IP da tailnet do NAS (o mesmo LOCAL_SERVER_TAILNET_IP da instância)
 
 # 4. Porta e TLS no Caddy do NAS.
 nc -vz api.<dominio> 443

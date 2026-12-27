@@ -10,7 +10,7 @@ OUT_DIR recebe: desktop.caddy (sem --node, nó desktop: legado) ou desktop-<NAME
 tailnet desse nó. --node
 gera só os serviços com `node: NOME` do catálogo, com bind no IP desse nó. Não gera nada da VPS: isso
 é tools/desktop/redemoinho-cli/deploy/vps/render.py, que LÊ este catálogo (um sentido só; este script
-não importa nada de ansible/files/vps/).
+não importa nada de ansible/files/border-server/).
 
 --extra-catalog (repete) mescla só a lista `services` de um catálogo extra (ex.: extras/media/
 services.yaml) no catálogo núcleo. Domínio, `nodes`, `authelia` e `internal_ports` continuam vindo do
@@ -37,11 +37,11 @@ import yaml
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO_DIR = SCRIPT_DIR.parents[4]
-# render_auth.py (same folder): forward_auth, antispoof and proxy_login of a site. render_vps.py
+# render_auth.py (same folder): forward_auth, antispoof and proxy_login of a site. render_border_server.py
 # loads this file by path, so the folder goes on sys.path here.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render_auth  # noqa: E402
-DEFAULT_CATALOG = REPO_DIR / "ansible" / "files" / "desktop" / "services.yaml"
+DEFAULT_CATALOG = REPO_DIR / "ansible" / "files" / "trusted-device" / "services.yaml"
 # Onde moram os stacks que o lint olha: services/<local>/<stack> e ansible/files/<host>.
 DEFAULT_INFRA_DIRS = [REPO_DIR / "services", REPO_DIR / "ansible" / "files"]
 
@@ -153,7 +153,7 @@ def _load_extra_services(path: Path, data: dict, names: set[str], hosts: set[str
     porta não podem repetir os do núcleo nem os de outro extra.
     """
     extra = _read_yaml_map(path)
-    forbidden = [key for key in ("domain", "desktop_tailnet_ip", "desktop_pc", "nodes", "authelia",
+    forbidden = [key for key in ("domain", "trusted_device_tailnet_ip", "trusted_device_pc", "nodes", "authelia",
                                  "internal_ports") if key in extra]
     if forbidden:
         raise CatalogError(
@@ -184,14 +184,14 @@ def _env_overrides(data: dict) -> None:
     domain = text("VPN_DOMAIN") or text("CADDY_DOMAIN")
     if domain:
         data["domain"] = domain
-    desktop_ip = text("DESKTOP_TAILNET_IP")
+    desktop_ip = text("TRUSTED_DEVICE_TAILNET_IP")
     if desktop_ip:
-        data["desktop_tailnet_ip"] = desktop_ip
+        data["trusted_device_tailnet_ip"] = desktop_ip
         nodes = data.get("nodes")
-        pc = data.get("desktop_pc")
+        pc = data.get("trusted_device_pc")
         if isinstance(nodes, dict) and pc:
             nodes[pc] = desktop_ip
-    nas_ip = text("NAS_TAILNET_IP")
+    nas_ip = text("LOCAL_SERVER_TAILNET_IP")
     if nas_ip:
         nodes = data.get("nodes")
         if isinstance(nodes, dict) and "nas" in nodes:
@@ -242,7 +242,7 @@ def load_catalog(path: Path, extra_catalogs: list[Path] | None = None,
     data = _read_yaml_map(path)
     _env_overrides(data)
 
-    for key in ("domain", "desktop_tailnet_ip", "desktop_pc", "authelia", "services"):
+    for key in ("domain", "trusted_device_tailnet_ip", "trusted_device_pc", "authelia", "services"):
         if key not in data:
             raise CatalogError(f"falta a chave `{key}`")
     data.setdefault("tls_mode", TLS_MODES[0])
@@ -250,17 +250,17 @@ def load_catalog(path: Path, extra_catalogs: list[Path] | None = None,
         raise CatalogError(f"`CADDY_TLS` precisa ser {' ou '.join(TLS_MODES)}")
     if data["tls_mode"] == "static" and not str(data.get("domain")).endswith(".test"):
         raise CatalogError("`CADDY_TLS=static` é só do lab: exige domínio `.test`")
-    _check_ipv4("desktop_tailnet_ip", data["desktop_tailnet_ip"])
+    _check_ipv4("trusted_device_tailnet_ip", data["trusted_device_tailnet_ip"])
     # Sem `nodes:` vale só o desktop (o comportamento de antes). Com `nodes:`, o do desktop
-    # tem de ser o desktop_tailnet_ip (é dele o bind padrão e o A do curinga).
-    nodes = data.get("nodes") or {data["desktop_pc"]: data["desktop_tailnet_ip"]}
+    # tem de ser o trusted_device_tailnet_ip (é dele o bind padrão e o A do curinga).
+    nodes = data.get("nodes") or {data["trusted_device_pc"]: data["trusted_device_tailnet_ip"]}
     if not isinstance(nodes, dict) or not nodes:
         raise CatalogError("`nodes` precisa ser um mapa nome -> IP da tailnet")
     for node_name, node_ip in nodes.items():
         _check_name("nó (`nodes`)", node_name, set())
         _check_ipv4(f"nodes.{node_name}", node_ip)
-    if nodes.get(data["desktop_pc"]) != data["desktop_tailnet_ip"]:
-        raise CatalogError(f"`nodes.{data['desktop_pc']}` precisa ser igual a `desktop_tailnet_ip`")
+    if nodes.get(data["trusted_device_pc"]) != data["trusted_device_tailnet_ip"]:
+        raise CatalogError(f"`nodes.{data['trusted_device_pc']}` precisa ser igual a `trusted_device_tailnet_ip`")
     data["nodes"] = nodes
     if not isinstance(data["authelia"], dict) or "upstream" not in data["authelia"]:
         raise CatalogError("`authelia.upstream` é obrigatório")
@@ -305,7 +305,7 @@ def _validate_services(services: list, data: dict, names: set[str], hosts: set[s
             raise CatalogError(f"{name}: porta {port} já usada por outro serviço")
         ports.add(port)
 
-        node = svc.get("node", data["desktop_pc"])
+        node = svc.get("node", data["trusted_device_pc"])
         if not isinstance(node, str) or node not in data["nodes"]:
             raise CatalogError(f"{name}: `node` precisa ser um de nodes ({', '.join(data['nodes'])})")
         svc["node"] = node
@@ -443,7 +443,7 @@ def _load_internal_ports(internal, service_ports: set[int]) -> list[dict]:
     return internal
 
 
-def desktop_services(catalog: dict, node: str | None = None) -> list[dict]:
+def trusted_device_services(catalog: dict, node: str | None = None) -> list[dict]:
     """Serviços com rota no Caddy (o que não é `local` nem `internal`); com `node`, só os desse nó."""
     return [
         s for s in catalog["services"]
@@ -526,7 +526,7 @@ def _static_tls(catalog: dict) -> str:
 
 def config_file_name(catalog: dict, node: str) -> str:
     """desktop.caddy para o desktop (o nome de sempre); desktop-<node>.caddy para os outros."""
-    return "desktop.caddy" if node == catalog["desktop_pc"] else f"desktop-{node}.caddy"
+    return "desktop.caddy" if node == catalog["trusted_device_pc"] else f"desktop-{node}.caddy"
 
 
 def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
@@ -535,7 +535,7 @@ def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
     Escuta só no IP da tailnet do nó (padrão: desktop). Certificado curinga por DNS-01, com o token
     em DNS_API_TOKEN (ambiente do container). Ao lado, no nó: admin-ips.caddy e
     """
-    node = node or catalog["desktop_pc"]
+    node = node or catalog["trusted_device_pc"]
     bind = catalog["nodes"][node]
     static = _static_tls(catalog)
     if static:
@@ -551,7 +551,7 @@ def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
         "# Gerado por tools/desktop/redemoinho-cli/deploy/desktop/render.py a partir de services.yaml.",
         "# Caddyfile do Caddy do desktop (container, network_mode host). Não editar à mão.",
         *([f"# Nó {node} (`nodes` do services.yaml): só os serviços com node: {node}."]
-          if node != catalog["desktop_pc"] else []),
+          if node != catalog["trusted_device_pc"] else []),
         *issuer,
         "{",
         "\tlog {",
@@ -582,7 +582,7 @@ def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
         "}",
         "",
     ]
-    for svc in sorted(desktop_services(catalog, node), key=lambda s: s["host"]):
+    for svc in sorted(trusted_device_services(catalog, node), key=lambda s: s["host"]):
         out.extend(_host_block(catalog, svc))
     return "\n".join(out)
 
@@ -590,14 +590,14 @@ def render_desktop_caddy(catalog: dict, node: str | None = None) -> str:
 def _tls_files(catalog: dict, node: str | None = None) -> list[str]:
     """Arquivos TLS (cert/chave/CA) que o Caddyfile do nó referencia em /etc/caddy."""
     files: set[str] = set(STATIC_TLS_FILES) if _static_tls(catalog) else set()
-    for svc in desktop_services(catalog, node):
+    for svc in trusted_device_services(catalog, node):
         tls = svc.get("tls") or {}
         files.update(tls.values())
     return sorted(files)
 
 
 def write_outputs(catalog: dict, out_dir: Path, node: str | None = None) -> list[Path]:
-    node = node or catalog["desktop_pc"]
+    node = node or catalog["trusted_device_pc"]
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / config_file_name(catalog, node)
     target.write_text(render_desktop_caddy(catalog, node), encoding="utf-8")
@@ -615,7 +615,7 @@ def write_outputs(catalog: dict, out_dir: Path, node: str | None = None) -> list
 def lint(catalog_ports: set[int], infra_dirs: Path | list[Path],
          internal_ports: set[int] | frozenset[int] = frozenset()) -> list[str]:
     """Porta publicada sem entrada no catálogo; o detalhe mora em render_lint.py (mesma pasta)."""
-    # Import local da mesma pasta, só no lint: o render_vps.py carrega este arquivo por caminho e
+    # Import local da mesma pasta, só no lint: o render_border_server.py carrega este arquivo por caminho e
     # não precisa do lint.
     import render_lint
 

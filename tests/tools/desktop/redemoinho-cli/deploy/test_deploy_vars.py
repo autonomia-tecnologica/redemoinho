@@ -11,16 +11,16 @@ from redemoinho_deploy import house_vars as deploy_vars  # noqa: E402
 
 VALUES = {
     "DOMAIN": "example.test",
-    "VPS_TAILNET_IP": "198.51.100.11",
+    "BORDER_SERVER_TAILNET_IP": "198.51.100.11",
     "VPS_PUBLIC_IP": "198.51.100.12",
     "TAILNET_IP_PC": "198.51.100.13",
     "TAILNET_IP_NAS": "198.51.100.14",
     "DNS_PROVIDER": "exemplo",
     "DNS_MODULE_VERSION": "v1.2.3",
     "DNS_TOKEN_VAULT_KEY": "chave_de_teste",
-    "VPS_ADMIN_USERS": ["alice"],
-    "VPS_GUEST_USERS": ["bob", "carol"],
-    "VPS_SUITE_APPS": [
+    "BORDER_SERVER_ADMIN_USERS": ["alice"],
+    "BORDER_SERVER_GUEST_USERS": ["bob", "carol"],
+    "BORDER_SERVER_SUITE_APPS": [
         {"name": "demo", "label": "Demo", "description": "App de teste", "groups": ["admins"]},
     ],
     "SERVICES_ENABLED": ["radicale", "lute"],
@@ -30,14 +30,14 @@ VALUES = {
 class MappingTest(unittest.TestCase):
     def test_conf_keys_become_the_ansible_variables(self):
         extra = deploy_vars.extra_vars(VALUES)
-        self.assertEqual(extra["vps_domain"], "example.test")
+        self.assertEqual(extra["border_server_domain"], "example.test")
         self.assertEqual(extra["ansible_host"], "198.51.100.11")
-        self.assertEqual(extra["VPS_TAILNET_IP"], "198.51.100.11")
+        self.assertEqual(extra["BORDER_SERVER_TAILNET_IP"], "198.51.100.11")
         self.assertEqual(extra["vps_public_ip"], "198.51.100.12")
         self.assertEqual(extra["vps_desktop_tailnet_ip"], "198.51.100.13")
-        self.assertEqual(extra["vps_nas_tailnet_ip"], "198.51.100.14")
-        self.assertEqual(extra["vps_dns_provider"], "exemplo")
-        self.assertEqual(extra["vps_dns_module_version"], "v1.2.3")
+        self.assertEqual(extra["border_server_local_server_tailnet_ip"], "198.51.100.14")
+        self.assertEqual(extra["border_server_dns_provider"], "exemplo")
+        self.assertEqual(extra["border_server_dns_module_version"], "v1.2.3")
         self.assertEqual(extra["vps_dns_token_vault_key"], "chave_de_teste")
         self.assertEqual(extra["vps_admin_users"], ["alice"])
         self.assertEqual(extra["vps_guest_users"], ["bob", "carol"])
@@ -45,7 +45,7 @@ class MappingTest(unittest.TestCase):
 
     def test_json_list_text_is_accepted(self):
         values = dict(VALUES)
-        values["VPS_ADMIN_USERS"] = '["alice", "dave"]'
+        values["BORDER_SERVER_ADMIN_USERS"] = '["alice", "dave"]'
         self.assertEqual(deploy_vars.extra_vars(values)["vps_admin_users"], ["alice", "dave"])
 
     def test_services_enabled_is_optional_and_accepts_an_empty_list(self):
@@ -64,7 +64,7 @@ class MappingTest(unittest.TestCase):
             deploy_vars.extra_vars(dict(VALUES, SERVICES_ENABLED=[""])) 
 
     def test_empty_guest_and_apps_are_valid(self):
-        values = dict(VALUES, VPS_GUEST_USERS=[], VPS_SUITE_APPS=[])
+        values = dict(VALUES, BORDER_SERVER_GUEST_USERS=[], BORDER_SERVER_SUITE_APPS=[])
         extra = deploy_vars.extra_vars(values)
         self.assertEqual(extra["vps_guest_users"], [])
         self.assertEqual(extra["vps_suite_apps"], [])
@@ -85,17 +85,17 @@ class MappingTest(unittest.TestCase):
         self.assertEqual(caught.exception.keys, ("DOMAIN",))
 
     def test_wrong_shape_fails_without_the_value(self):
-        values = dict(VALUES, VPS_ADMIN_USERS={"not": "a list"})
+        values = dict(VALUES, BORDER_SERVER_ADMIN_USERS={"not": "a list"})
         with self.assertRaises(deploy_vars.InvalidHouseValue) as caught:
             deploy_vars.extra_vars(values)
-        self.assertEqual(caught.exception.key, "VPS_ADMIN_USERS")
+        self.assertEqual(caught.exception.key, "BORDER_SERVER_ADMIN_USERS")
         self.assertNotIn("not", str(caught.exception))
 
     def test_app_without_name_is_refused(self):
-        values = dict(VALUES, VPS_SUITE_APPS=[{"label": "x"}])
+        values = dict(VALUES, BORDER_SERVER_SUITE_APPS=[{"label": "x"}])
         with self.assertRaises(deploy_vars.InvalidHouseValue) as caught:
             deploy_vars.extra_vars(values)
-        self.assertEqual(caught.exception.key, "VPS_SUITE_APPS")
+        self.assertEqual(caught.exception.key, "BORDER_SERVER_SUITE_APPS")
 
 
 class FileTest(unittest.TestCase):

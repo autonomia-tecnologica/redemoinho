@@ -13,14 +13,14 @@ REPO = Path(__file__).resolve().parents[5]
 BASELINE = Path(__file__).with_name("inventory_baseline.json")
 # Core files only (the extension is another repo and absent from CI). Shared files where a service used to be declared by hand. Generated files are not listed.
 SHARED = (
-    "ansible/files/desktop/services.yaml",
-    "ansible/files/nas/deploy.example.yaml",
-    "ansible/files/nas/etc/nftables.conf",
-    "ansible/roles/nas/defaults/main.yml",
-    "ansible/roles/nas/tasks/credentials.yml",
-    "ansible/roles/nas/tasks/stack.yml",
-    "services/nas/authelia/configuration.yml",
-    "services/nas/authelia/access_control.yml",
+    "ansible/files/trusted-device/services.yaml",
+    "ansible/files/local-server/deploy.example.yaml",
+    "ansible/files/local-server/etc/nftables.conf",
+    "ansible/roles/local_server/defaults/main.yml",
+    "ansible/roles/local_server/tasks/credentials.yml",
+    "ansible/roles/local_server/tasks/stack.yml",
+    "services/local-server/authelia/configuration.yml",
+    "services/local-server/authelia/access_control.yml",
 )
 
 
@@ -36,7 +36,7 @@ def points(service: str) -> list[str]:
 
 
 def services() -> list[str]:
-    return sorted(p.name for p in (REPO / "services" / "nas").iterdir() if p.is_dir())
+    return sorted(p.name for p in (REPO / "services" / "local-server").iterdir() if p.is_dir())
 
 
 def counts() -> dict[str, int]:
