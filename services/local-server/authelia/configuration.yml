@@ -227,5 +227,27 @@ identity_providers:
           - authorization_code
         token_endpoint_auth_method: client_secret_basic
         consent_mode: implicit
+      # Login da CLI (`redemoinho auth login`): o cliente é a API do Redemoinho, não a CLI. Só
+      # group:admins, com PKCE e consentimento a cada vez; a API pede `prompt=login` e confere o
+      # `auth_time`, então uma sessão aberta no navegador não basta. O segredo nasce no NAS.
+      - client_id: redemoinho-cli
+        client_name: Redemoinho CLI
+        client_secret: '{{ secret "/secrets/redemoinho_cli_oidc_client_secret_digest" }}'
+        public: false
+        authorization_policy: admins_1fa
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - 'https://api.{{ env "VPN_DOMAIN" }}/api/auth/callback'
+        scopes:
+          - openid
+          - profile
+          - groups
+        response_types:
+          - code
+        grant_types:
+          - authorization_code
+        token_endpoint_auth_method: client_secret_basic
+        consent_mode: explicit
       # Clientes OIDC de apps de mídia (fragmento do extras): o deploy do NAS mescla só os
       # que faltarem, sem duplicar um client já declarado aqui.

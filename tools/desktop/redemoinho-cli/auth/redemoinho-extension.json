@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "auth",
+  "api": 2,
+  "capabilities": [
+    "loopback-server",
+    "opens-browser"
+  ],
+  "commands": {
+    "auth": {
+      "description": "Concessão de 1h para a CLI agir em seu nome, com a senha do Authelia no navegador",
+      "subcommands": {
+        "login": "abre o navegador e pede a senha",
+        "status": "mostra quem está logado e até quando",
+        "logout": "encerra a concessão agora"
+      },
+      "entry": "redemoinho_auth.command:main",
+      "own_help": true
+    },
+    "reminder": {
+      "description": "Lembrete com alarme na sua lista de tarefas do Radicale (exige auth login)",
+      "subcommands": {
+        "add": "cria um lembrete com data e hora"
+      },
+      "entry": "redemoinho_auth.command:reminder",
+      "own_help": true
+    }
+  }
+}

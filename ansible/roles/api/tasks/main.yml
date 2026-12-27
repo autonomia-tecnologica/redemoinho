@@ -127,6 +127,14 @@
         state: absent
       loop: [server.pem, server.key]
 
+    - name: "api: segredo do cliente OIDC da CLI (se ja nasceu)"
+      become: true
+      ansible.builtin.slurp:
+        src: "{{ api_oidc_secret_file }}"
+      register: api_oidc_secret
+      failed_when: false
+      no_log: true
+
     - name: "api: upstream.env (Beszel e ntfy no loopback)"
       become: true
       ansible.builtin.template:

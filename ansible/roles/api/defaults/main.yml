@@ -9,7 +9,7 @@ api_src_dir: ""
 api_root: /srv/redemoinho-api
 api_bind: 127.0.0.1
 api_port: 8711
-api_image: infra/redemoinho-api:0.2.0
+api_image: infra/redemoinho-api:0.3.0
 api_docker_cmd: docker
 # CA local do desktop (`admin.py init`). O deploy copia dali só o que é público:
 # `ca.pem` e `revoked.txt`. A chave da CA nunca sai do desktop.
@@ -18,6 +18,10 @@ api_netmap_build: "{{ playbook_dir }}/../../services/local-server/netmap/build.p
 api_netmap_model: "{{ playbook_dir }}/../../docs/network/model.example.json"
 # Chaves extras do upstream.env (tokens de leitura, agentes). Vazio = fonte unknown.
 api_upstream_secrets: {}
+# Login da CLI (`redemoinho auth login`): liga quando há domínio e o segredo do cliente OIDC
+# `redemoinho-cli`, que o role `local_server` gera no NAS. Sem um dos dois, o login responde 503.
+api_domain: "{{ (local_server_values | default({})).DOMAIN | default('') }}"
+api_oidc_secret_file: "{{ local_server_home | default(ansible_facts['user_dir'], true) }}/.config/oidc-clients/redemoinho-cli"
 # Site do Caddy do NAS (montado em /etc/caddy). O Caddyfile gerado referencia só
 # `redemoinho-ca.pem` (CA do client_auth); o certificado do servidor é o do Caddy.
 api_caddy_site: "{{ local_server_home | default(ansible_facts['user_dir'], true) }}/.config/caddy/site"

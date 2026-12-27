@@ -27,6 +27,23 @@ da tailnet também dá a `group:admins` acesso total a partir de qualquer nó se
 A rede de casa não está no modelo: o firewall do NAS aceita de qualquer aparelho dela SSH (22), DNS,
 streaming (8096) e impressão (631). A TV alcança a porta do SSH, protegida só pela chave.
 
+## Login da CLI
+
+`redemoinho auth login` abre o navegador na API do Redemoinho, que leva ao Authelia. A senha é pedida
+sempre (`prompt=login`, e a API confere o `auth_time`), mesmo com o portal aberto. A concessão:
+
+- dura 1 hora e acaba em `redemoinho auth logout` ou quando a API reinicia;
+- só vale junto com o certificado de admin do desktop (`~/.config/redemoinho-api`);
+- só sai para `group:admins`;
+- fica em `$XDG_RUNTIME_DIR/redemoinho/grant.json` (0600). **Durante essa hora, qualquer programa do
+  seu usuário a usa**, inclusive a sessão de IA: é para isso que ela serve.
+
+Hoje ela libera uma coisa, criar lembrete (`redemoinho reminder add "texto" --at 18:30`), numa lista de
+tarefas do Radicale que já exista. SSH, sudo e deploy continuam como antes.
+
+Para ligar, depois do merge: `redemoinho deploy nas` (gera o segredo do cliente OIDC, atualiza o Authelia
+e sobe a API). Exige a API ligada (`api_enabled`) e `api_url` em `instance/apps/redemoinho/config.json`.
+
 ## Em aberto
 
 - `redemoinho auth login`: a API manda para o Authelia; SSH e `sudo` por certificado curto, assinado

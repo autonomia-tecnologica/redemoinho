@@ -56,6 +56,8 @@ local_server_keep_env: "{{ local_server_values_doc.stack_keep_env | default([]) 
 # deploy seguinte regera, refaz o digest e reinicia o Authelia e o stack.
 local_server_oidc_clients_core:
   - {name: vaultwarden, digest: vaultwarden_oidc_client_secret_digest, stack: vaultwarden, env: SSO_CLIENT_SECRET}
+  # Sem `stack`: quem lê o segredo é a API do Redemoinho (role `api`), no upstream.env dela.
+  - {name: redemoinho-cli, digest: redemoinho_cli_oidc_client_secret_digest}
 local_server_oidc_clients: "{{ local_server_oidc_clients_core + (local_server_m.oidc_clients | default([])) }}"
 local_server_oidc_dir: "{{ local_server_home | default(ansible_facts['user_dir'], true) }}/.config/oidc-clients"
 
