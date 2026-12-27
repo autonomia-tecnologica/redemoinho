@@ -60,7 +60,7 @@ def allows(model: Model, person: str, machine: str, action: str, target: str,
 
 def tailnet_grants(model: Model) -> list[dict[str, list[str]]]:
     """Projeção do modelo para os `grants` da política do headscale."""
-    tag = {name: role["tag"] for name, role in model["roles"].items()}
+    tag = {name: role["tag"] for name, role in model["roles"].items() if "tag" in role}
 
     def ports(values: list[Any]) -> list[str]:
         return ["*" if v == "*" else f"tcp:{v}" for v in values]
