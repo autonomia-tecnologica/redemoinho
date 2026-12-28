@@ -6,9 +6,12 @@ SSH to the server goes through it. State lives in memory and systemd stops the u
 """
 import json
 import os
+import re
 import socket
 import subprocess
+import sys
 import time
+import webbrowser
 from pathlib import Path
 
 UNIT = "redemoinho-tailnet"
@@ -35,6 +38,18 @@ def proxy(sock):
     return f"ProxyCommand=tailscale --socket={sock} nc %h %p"
 
 
+def follow(argv, opener=webbrowser.open):
+    """Runs a login command, showing what it prints and opening the address it asks for."""
+    with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
+        for line in process.stdout:
+            sys.stdout.write(line)
+            sys.stdout.flush()
+            address = re.search(r"https://\S+", line)
+            if address:
+                opener(address.group(0))
+    return process.returncode
+
+
 def stop(run=subprocess.run):
     sock = socket_path()
     if sock is None or not sock.exists():
@@ -44,7 +59,7 @@ def stop(run=subprocess.run):
     sock.unlink(missing_ok=True)
 
 
-def start(target, run=subprocess.run, sleep=time.sleep):
+def start(target, run=subprocess.run, sleep=time.sleep, interactive=follow):
     """Starts the node, logs it in and passes the SSH check once. True when SSH answered."""
     sock, server = socket_path(), login_server(run)
     if sock is None or server is None:
@@ -66,7 +81,7 @@ def start(target, run=subprocess.run, sleep=time.sleep):
          f"--hostname={name}", "--accept-dns=false"],
         ["ssh", "-o", proxy(sock), "-o", "ControlMaster=no", "-o", "ControlPath=none", target, "true"],
     ):
-        if run(command, check=False).returncode != 0:
+        if interactive(command) != 0:
             stop(run)
             return False
     return True

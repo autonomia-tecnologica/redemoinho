@@ -134,18 +134,24 @@ def login(ctx, pki, session, url, opener=webbrowser.open):
     if code is None:
         ctx.out.err(ctx.t("auth.timeout"))
         return 1
-    grant = call(pki, url, "/api/auth/token", body={"code": code, "verifier": verifier})
-    save(ctx, grant)
-    ctx.out.say(ctx.t("auth.done", user=grant["user"], until=until(grant["expires_at"])))
+    failed = 0
+    try:
+        grant = call(pki, url, "/api/auth/token", body={"code": code, "verifier": verifier})
+        save(ctx, grant)
+        ctx.out.say(ctx.t("auth.done", user=grant["user"], until=until(grant["expires_at"])))
+    except pki.EnrollError as exc:
+        # The SSH login is a separate door: a refused API grant does not close it.
+        ctx.out.err(ctx.t("auth.error", detail=str(exc)))
+        failed = 1
     target = ssh_target()
     if target is None:
-        return 0
+        return failed
     ctx.out.say(ctx.t("auth.ssh", target=target))
     if not session_node.start(target):
         ctx.out.err(ctx.t("auth.ssh_failed", target=target))
         return 1
     ctx.out.say(ctx.t("auth.ssh_done", target=target))
-    return 0
+    return failed
 
 
 def status(ctx, pki, url):
