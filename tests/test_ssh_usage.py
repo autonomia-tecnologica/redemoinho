@@ -45,6 +45,7 @@ INVENTORY: dict[str, tuple[str, str]] = {
         "other", "monta o HD de backup do NAS por sshfs com a chave da pessoa; acesso a dado, não monitor"),
     "ansible/files/local-server/deploy.example.yaml": ("deploy", "transporte do deploy do NAS e drop-in do sshd"),
     "ansible/files/local-server/etc/ssh/sshd_config.d/10-sem-senha.conf": ("sshd", "sshd do NAS só por chave"),
+    "ansible/files/border-server/host/headscale/policy.hujson": ("sshd", "regra do SSH com login no NAS"),
     "ansible/files/border-server/cloud-init/bootstrap.sh": ("sshd", "bootstrap da VPS: chave autorizada, porta 22"),
     "ansible/files/border-server/deploy.yaml": ("deploy", "transporte do deploy da VPS"),
     "ansible/files/border-server/host/bin/guest-revoke.sh": ("admin", "a pessoa revoga guest na VPS por SSH"),
@@ -68,8 +69,11 @@ INVENTORY: dict[str, tuple[str, str]] = {
     "services/local-server/nut/bin/install.sh": ("admin", "instrução manual: copiar a senha do NUT secundário"),
     "services/local-server/nut/bin/ntfy-token.sh": ("admin", "instrução manual: criar o token do NUT no NAS"),
     "tools/desktop/redemoinho-cli/commands.json": ("deploy", LAB),
+    "tools/desktop/redemoinho-cli/auth/redemoinho_auth/session_node.py": (
+        "deploy", "SSH com login: o check do Tailscale SSH pelo nó de sessão (docs/access.md)"),
     "tools/desktop/redemoinho-cli/deploy/nas/test-mirror.sh": (
         "admin", "a pessoa confere à mão o espelho do NAS (sudo cat), sob demanda, sem daemon"),
+    "tools/desktop/redemoinho-cli/deploy/vps/render_border_server.py": ("sshd", "regra do SSH com login no NAS"),
     "tools/desktop/redemoinho-cli/deploy/vps/acl-probe.sh": ("admin", "a pessoa sonda a ACL da tailnet"),
     "tools/desktop/redemoinho-cli/deploy/i18n/pt-BR.json": ("deploy", "mensagens do deploy sobre o ssh-agent"),
     "tools/desktop/redemoinho-cli/i18n/pt-BR.json": ("deploy", "mensagens do deploy sobre o ssh-agent"),

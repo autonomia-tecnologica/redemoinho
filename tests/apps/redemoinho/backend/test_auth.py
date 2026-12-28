@@ -234,6 +234,8 @@ def test_cli_login_keeps_the_grant_private(stack, pki, tmp_path, monkeypatch):
         (directory / name).write_bytes(pki[source].read_bytes())
     monkeypatch.setattr(ca, "config_dir", lambda: directory)
     monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path / "run"))
+    # The instance of this checkout may declare a server; a test never opens SSH.
+    monkeypatch.setattr(command, "ssh_target", lambda: None)
     ctx = SimpleNamespace(out=SimpleNamespace(say=lambda *a: None, err=lambda *a: None),
                           t=lambda key, **kw: key, paths=SimpleNamespace(state=tmp_path))
 
