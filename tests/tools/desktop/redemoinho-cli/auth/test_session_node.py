@@ -50,3 +50,10 @@ def test_the_address_to_log_in_is_opened(capsys):
                                opener=opened.append)
     assert code == 0 and opened == ["https://vpn.example.test/a/1"]
     assert "visit:" in capsys.readouterr().out
+
+
+def test_the_premature_success_line_is_not_shown(capsys):
+    session_node.follow([sys.executable, "-c", "print('# Authentication checked with Headscale SSH.')"],
+                        opener=lambda url: None)
+    out = capsys.readouterr().out
+    assert "checked" not in out and "aguardando" in out

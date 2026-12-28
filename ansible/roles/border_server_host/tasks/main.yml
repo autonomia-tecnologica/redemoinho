@@ -12,6 +12,7 @@
         owner: root
         group: root
         mode: "0644"
+      register: border_server_host_caddyfile
 
     - name: Modo de TLS conhecido
       tags: [border_server_config]
@@ -32,6 +33,14 @@
         owner: root
         group: root
         mode: "0644"
+
+    # Copiar nao basta: o Caddy so le o arquivo de novo quando mandado.
+    - name: Caddy rele o Caddyfile que mudou
+      tags: [border_server_config]
+      ansible.builtin.command:
+        argv: [docker, exec, caddy, caddy, reload, --config, /etc/caddy/Caddyfile]
+      changed_when: true
+      when: border_server_host_caddyfile is changed and not ansible_check_mode
 
     # arch-328: o SSO mora no NAS. Os containers antigos (orfaos do compose) saem; o dado fica no disco
     # ate o `border_server_sso_purge`, entao a volta e subir o compose antigo.

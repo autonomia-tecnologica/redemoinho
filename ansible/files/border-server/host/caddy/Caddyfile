@@ -46,7 +46,7 @@ vpn.{$VPN_DOMAIN} {
 	@blocked path /api/* /metrics /debug/* /swagger*
 	respond @blocked 404
 
-	@headscale path /ts2021 /key /machine/* /register/* /oidc/* /derp* /bootstrap-dns /health /apple* /windows* /generate_204
+	@headscale path /ts2021 /key /machine/* /register/* /auth/* /oidc/* /derp* /bootstrap-dns /health /apple* /windows* /generate_204
 	handle @headscale {
 		reverse_proxy 127.0.0.1:8080
 	}

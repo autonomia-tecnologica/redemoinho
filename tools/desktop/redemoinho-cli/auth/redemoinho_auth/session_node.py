@@ -42,6 +42,9 @@ def follow(argv, opener=webbrowser.open):
     """Runs a login command, showing what it prints and opening the address it asks for."""
     with subprocess.Popen(argv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as process:
         for line in process.stdout:
+            # Headscale sends this with the request, before any login: it reads as success and is not.
+            if "Authentication checked" in line:
+                line = "# aguardando o login no navegador\n"
             sys.stdout.write(line)
             sys.stdout.flush()
             address = re.search(r"https://\S+", line)
