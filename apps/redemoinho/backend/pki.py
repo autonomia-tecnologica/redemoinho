@@ -501,6 +501,7 @@ def admin_request(
     ca_file: Path,
     *,
     body: dict | None = None,
+    token: str = "",
     timeout: float = 10.0,
 ) -> dict:
     """Call an admin route of the Redemoinho API: GET, or POST when there is a body."""
@@ -511,7 +512,8 @@ def admin_request(
     request = urllib.request.Request(
         f"{url.rstrip('/')}{path}",
         data=None if body is None else json.dumps(body).encode("utf-8"),
-        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        headers={"Content-Type": "application/json", "Accept": "application/json",
+                 **({"Authorization": f"Bearer {token}"} if token else {})},
         method="GET" if body is None else "POST",
     )
     # O TLS da API é o do Caddy (Let's Encrypt), então a confiança padrão é a do

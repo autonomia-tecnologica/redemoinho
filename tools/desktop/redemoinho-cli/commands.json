@@ -165,6 +165,7 @@
     "tools/desktop/redemoinho-cli/vars",
     "tools/desktop/redemoinho-cli/theme",
     "tools/desktop/redemoinho-cli/crossing",
-    "tools/desktop/redemoinho-cli/device"
+    "tools/desktop/redemoinho-cli/device",
+    "tools/desktop/redemoinho-cli/auth"
   ]
 }

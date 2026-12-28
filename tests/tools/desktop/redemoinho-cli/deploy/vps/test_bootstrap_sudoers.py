@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[6]
 
 import pytest
 
-BOOTSTRAP = ROOT / "ansible" / "files" / "vps" / "cloud-init" / "bootstrap.sh"
+BOOTSTRAP = ROOT / "ansible" / "files" / "border-server" / "cloud-init" / "bootstrap.sh"
 
 pytestmark = pytest.mark.skipif(
     shutil.which("visudo") is None or shutil.which("bash") is None,

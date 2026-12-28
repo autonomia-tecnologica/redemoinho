@@ -3,9 +3,9 @@
 # anterior e arma um timer que o restaura em `ssh_lock_revert_secs` s. So desarma depois de uma
 # conexao NOVA confirmar o acesso. Nunca volta para "tudo aberto": volta para o estado guardado.
 ssh_lock_enabled: false
-# vps_recovery_path: caminho de volta fora da rede (texto da instancia: console do provedor, com a
+# border_server_recovery_path: caminho de volta fora da rede (texto da instancia: console do provedor, com a
 # data do teste). Sem ele o preflight recusa rodar o ssh_lock.
-ssh_lock_required_vars: [ssh_lock_tag, vps_recovery_path]
+ssh_lock_required_vars: [ssh_lock_tag, border_server_recovery_path]
 # Tag que a maquina tem de ter na tailnet antes de fechar.
 ssh_lock_tag: ""
 ssh_lock_firewall_dir: /etc/infra/nftables

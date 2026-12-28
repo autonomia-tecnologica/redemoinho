@@ -63,14 +63,14 @@ jobs:
             dir: tests/dotfiles/home/.local/bin
           - name: dotfiles/bin
             dir: tests/dotfiles/bin
-          - name: services/nas/backup
-            dir: tests/services/nas/backup
-          - name: services/nas/netmap
-            dir: tests/services/nas/netmap
-          - name: services/nas/nut
-            dir: tests/services/nas/nut
-          - name: services/nas/uptime-kuma
-            dir: tests/services/nas/uptime-kuma
+          - name: services/local-server/backup
+            dir: tests/services/local-server/backup
+          - name: services/local-server/netmap
+            dir: tests/services/local-server/netmap
+          - name: services/local-server/nut
+            dir: tests/services/local-server/nut
+          - name: services/local-server/uptime-kuma
+            dir: tests/services/local-server/uptime-kuma
           - name: ansible
             dir: tests/ansible
           - name: tools/desktop/redemoinho-cli

@@ -1,0 +1,48 @@
+# Sem become. A aplicacao muda arquivos em $HOME e recarrega Sway/Waybar: e do usuario da sessao.
+- name: Tema da marca
+  when: trusted_device_theme_enabled | bool
+  tags: [theme]
+  block:
+    - name: Hash atual dos tokens
+      ansible.builtin.stat:
+        path: "{{ trusted_device_theme_tokens }}"
+        checksum_algorithm: sha256
+        get_checksum: true
+      register: trusted_device_theme_tokens_stat
+      check_mode: false
+
+    - name: Tokens existem
+      ansible.builtin.assert:
+        that: trusted_device_theme_tokens_stat.stat.exists
+        fail_msg: "tokens da marca nao encontrados (trusted_device_theme_tokens)."
+        quiet: true
+
+    - name: Hash aplicado da ultima vez
+      ansible.builtin.slurp:
+        src: "{{ trusted_device_theme_stamp }}"
+      register: trusted_device_theme_applied
+      failed_when: false
+      check_mode: false
+
+    - name: Aplica o tema
+      ansible.builtin.command:
+        argv: >-
+          {{ [trusted_device_theme_command, 'theme']
+             + ([] if trusted_device_theme_reload | bool else ['--no-reload'])
+             + (['--firefox'] if trusted_device_theme_firefox | bool else []) }}
+      register: trusted_device_theme_run
+      when: (trusted_device_theme_applied.content | default('') | b64decode | trim) != trusted_device_theme_tokens_stat.stat.checksum
+      changed_when: true
+
+    - name: Pasta do carimbo
+      ansible.builtin.file:
+        path: "{{ trusted_device_theme_stamp | dirname }}"
+        state: directory
+        mode: "0755"
+
+    - name: Carimbo da aplicacao
+      ansible.builtin.copy:
+        content: "{{ trusted_device_theme_tokens_stat.stat.checksum }}\n"
+        dest: "{{ trusted_device_theme_stamp }}"
+        mode: "0644"
+      when: trusted_device_theme_run is changed or (trusted_device_theme_applied.content | default('') | b64decode | trim) != trusted_device_theme_tokens_stat.stat.checksum

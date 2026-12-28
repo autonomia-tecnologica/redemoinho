@@ -17,11 +17,11 @@ import test_ansible as base  # noqa: E402
 
 ROOT = base.ANSIBLE.parent
 ROLES = base.ROLES
-DESKTOP_ROLES = ("desktop_packages", "desktop_dotfiles", "desktop_theme", "desktop_services", "desktop_secrets",
-                 "desktop_stack")
-SYSTEM = "desktop_system"
-LOGIN = "desktop_login"
-DEPLOY = ROOT / "ansible" / "files" / "desktop" / "deploy.yaml"
+DESKTOP_ROLES = ("trusted_device_packages", "trusted_device_dotfiles", "trusted_device_theme", "trusted_device_services", "trusted_device_secrets",
+                 "trusted_device_stack")
+SYSTEM = "trusted_device_system"
+LOGIN = "trusted_device_login"
+DEPLOY = ROOT / "ansible" / "files" / "trusted-device" / "deploy.yaml"
 
 
 def _inventory(tmp: Path, features: list[str], extra: dict) -> Path:
@@ -32,8 +32,8 @@ def _inventory(tmp: Path, features: list[str], extra: dict) -> Path:
                 "desktop": {
                     "ansible_connection": "local",
                     "redemoinho_features": features,
-                    "desktop_home": str(tmp / "home"),
-                    "desktop_checkout": str(ROOT),
+                    "trusted_device_home": str(tmp / "home"),
+                    "trusted_device_checkout": str(ROOT),
                     **extra,
                 }
             },

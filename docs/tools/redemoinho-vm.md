@@ -354,7 +354,7 @@ esses campos, sobe com 8G e 4 CPUs.
 
 Um prompt de senha do pkexec por VM, salvo com a regra polkit instalada (uma vez, sem prompt
 daí em diante). A regra cobre só `/usr/local/bin/redemoinho-vm-net` para o grupo `wheel`; quem instala é
-a pessoa, com a linha de [`ansible/files/desktop/README.md`](../ansible/desktop.md) (seção "redemoinho vm sem prompt de senha"). Ela não
+a pessoa, com a linha de [`ansible/files/trusted-device/README.md`](../ansible/desktop.md) (seção "redemoinho vm sem prompt de senha"). Ela não
 dá root: o helper continua exigindo `EUID 0` e roda o QEMU como o usuário que chamou.
 
 Para derrubar um netns que ficou para trás:

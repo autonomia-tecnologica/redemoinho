@@ -31,32 +31,32 @@ class Structure(unittest.TestCase):
     def test_privilege_only_on_marked_task_of_packages(self):
         for role in DESKTOP_ROLES:
             text = (ROLES / role / "tasks" / "main.yml").read_text(encoding="utf-8")
-            if role == "desktop_packages":
+            if role == "trusted_device_packages":
                 self.assertEqual(len(re.findall(r"(?m)^\s+become: true", text)), 1)
             else:
                 self.assertNotRegex(text, r"(?m)^\s+become:", role)
 
     def test_secrets_use_no_log_and_sops(self):
-        text = (ROLES / "desktop_secrets" / "tasks" / "main.yml").read_text(encoding="utf-8")
+        text = (ROLES / "trusted_device_secrets" / "tasks" / "main.yml").read_text(encoding="utf-8")
         self.assertEqual(text.count("no_log: true"), 2)
         self.assertIn("community.sops.sops", text)
         self.assertNotIn("vault", text.lower())
 
     def test_tags_present(self):
         wanted = {
-            "desktop_packages": "packages", "desktop_theme": "theme",
-            "desktop_services": "services", "desktop_secrets": "secrets",
-            "desktop_stack": "desktop_stack",
+            "trusted_device_packages": "packages", "trusted_device_theme": "theme",
+            "trusted_device_services": "services", "trusted_device_secrets": "secrets",
+            "trusted_device_stack": "trusted_device_stack",
         }
         for role, tag in wanted.items():
             main = yaml.safe_load((ROLES / role / "tasks" / "main.yml").read_text(encoding="utf-8"))
             self.assertIn(tag, main[0]["tags"], role)
-        text = (ROLES / "desktop_dotfiles" / "tasks" / "main.yml").read_text(encoding="utf-8")
+        text = (ROLES / "trusted_device_dotfiles" / "tasks" / "main.yml").read_text(encoding="utf-8")
         for tag in ("zshrc", "ui", "dotfiles"):
             self.assertIn(f"tags: [{tag}]", text)
 
     def test_ohmyzsh_clones_only_when_missing_and_without_become(self):
-        role = ROLES / "desktop_dotfiles"
+        role = ROLES / "trusted_device_dotfiles"
         task = (role / "tasks" / "ohmyzsh.yml").read_text(encoding="utf-8")
         self.assertIn("git, clone", task, "o clone usa argv em lista")
         self.assertIn("creates:", task, "só clona quando falta")
@@ -64,8 +64,8 @@ class Structure(unittest.TestCase):
         self.assertNotRegex(task, r"(?m)^\s+become:", "clone vai para $HOME, sem root")
         self.assertIn("file: ohmyzsh.yml", (role / "tasks" / "main.yml").read_text(encoding="utf-8"))
         defaults = yaml.safe_load((role / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        self.assertTrue(defaults["desktop_dotfiles_ohmyzsh"])
-        self.assertIn(".oh-my-zsh", defaults["desktop_dotfiles_ohmyzsh_dir"])
+        self.assertTrue(defaults["trusted_device_dotfiles_ohmyzsh"])
+        self.assertIn(".oh-my-zsh", defaults["trusted_device_dotfiles_ohmyzsh_dir"])
 
     def test_no_real_value_in_desktop_roles(self):
         for role in DESKTOP_ROLES:
@@ -97,13 +97,13 @@ class Run(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_missing_required_var_fails_preflight(self):
-        inv = _inventory(self.tmp, ["desktop_packages"], {"desktop_packages_enabled": True})
+        inv = _inventory(self.tmp, ["trusted_device_packages"], {"trusted_device_packages_enabled": True})
         result = _play(self.tmp, inv)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("desktop_packages_files", result.stdout + result.stderr)
+        self.assertIn("trusted_device_packages_files", result.stdout + result.stderr)
 
     def test_zshrc_links_idempotent_and_check_changes_nothing(self):
-        inv = _inventory(self.tmp, ["desktop_dotfiles"], {"desktop_dotfiles_enabled": True})
+        inv = _inventory(self.tmp, ["trusted_device_dotfiles"], {"trusted_device_dotfiles_enabled": True})
         home = self.tmp / "home"
         check = _play(self.tmp, inv, "--check", "--tags", "zshrc")
         self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
@@ -117,8 +117,8 @@ class Run(unittest.TestCase):
 
     def test_missing_prefix_is_not_an_error(self):
         inv = _inventory(
-            self.tmp, ["desktop_dotfiles"],
-            {"desktop_dotfiles_enabled": True, "desktop_dotfiles_ui": [".config/nao-existe"]},
+            self.tmp, ["trusted_device_dotfiles"],
+            {"trusted_device_dotfiles_enabled": True, "trusted_device_dotfiles_ui": [".config/nao-existe"]},
         )
         result = _play(self.tmp, inv, "--tags", "ui")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -129,8 +129,8 @@ class Run(unittest.TestCase):
         lista = self.tmp / "lista.txt"
         lista.write_text("# comentario\nfaltando-um\n\nvim  # inline\n", encoding="utf-8")
         inv = _inventory(
-            self.tmp, ["desktop_packages"],
-            {"desktop_packages_enabled": True, "desktop_packages_files": [str(lista)]},
+            self.tmp, ["trusted_device_packages"],
+            {"trusted_device_packages_enabled": True, "trusted_device_packages_files": [str(lista)]},
         )
         result = _play(self.tmp, inv, "--check", "--tags", "packages")
         out = result.stdout + result.stderr
@@ -146,8 +146,8 @@ class Run(unittest.TestCase):
         tokens = self.tmp / "tokens.json"
         tokens.write_text(json.dumps({"a": 1}), encoding="utf-8")
         inv = _inventory(
-            self.tmp, ["desktop_theme"],
-            {"desktop_theme_enabled": True, "desktop_theme_tokens": str(tokens), "desktop_theme_reload": False},
+            self.tmp, ["trusted_device_theme"],
+            {"trusted_device_theme_enabled": True, "trusted_device_theme_tokens": str(tokens), "trusted_device_theme_reload": False},
         )
         for _ in range(2):
             result = _play(self.tmp, inv, "--tags", "theme")

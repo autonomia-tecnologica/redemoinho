@@ -1,0 +1,10 @@
+# Servicos de usuario (systemd --user). A lista e da instancia; o repo traz so as units
+# (ansible/files/trusted-device/systemd/). Sem become: unit de sistema e da pessoa (root), nao deste role.
+trusted_device_services_enabled: false
+trusted_device_services_required_vars: [trusted_device_services_user]
+trusted_device_home: "{{ lookup('env', 'HOME') }}"
+trusted_device_checkout: "{{ trusted_device_home }}/Repos/redemoinho"
+# [{name: x.service, src: ansible/files/trusted-device/systemd/x.service (opcional, relativo ao checkout: vira
+#   link em ~/.config/systemd/user, o que `systemctl --user link` faz), enabled: true,
+#   state: started|stopped (opcional: sem ele o estado atual e mantido)}]
+trusted_device_services_user: []

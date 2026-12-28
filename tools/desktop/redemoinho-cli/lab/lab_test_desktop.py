@@ -57,7 +57,7 @@ def dotfiles(topology: Topology, paths: Paths) -> Case:
 
 
 def theme(topology: Topology, paths: Paths) -> Case:
-    case = Case("D3", "tema aplicado pelo role desktop_theme (redemoinho theme)")
+    case = Case("D3", "tema aplicado pelo role trusted_device_theme (redemoinho theme)")
     checkout = lab_desktop.checkout_dir(topology)
     script = (f"echo \"tokens: $(sha256sum {checkout}/brand/tokens.json | cut -c1-64)\"; "
               "echo \"carimbo: $(cat ~/.local/state/redemoinho/theme.sha256 2>/dev/null)\"; "

@@ -14,8 +14,8 @@ import re
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 
-SCRIPTS = ROOT / "ansible" / "files" / "desktop"
-DESKTOP_PC = ROOT / "ansible" / "files" / "desktop"
+SCRIPTS = ROOT / "ansible" / "files" / "trusted-device"
+DESKTOP_PC = ROOT / "ansible" / "files" / "trusted-device"
 SYSTEMD = DESKTOP_PC / "systemd"
 SESSION_UNIT = SYSTEMD / "gamer-session.service"
 SUNSHINE_UNIT = SYSTEMD / "sunshine.service"

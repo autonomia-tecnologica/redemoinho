@@ -54,6 +54,12 @@ class Config:
     agents: tuple[str, ...] = field(default_factory=tuple)
     heartbeat_max_s: float = HEARTBEAT_MAX_DEFAULT
     ntfy_publish_token: str = ""
+    public_url: str = ""
+    oidc_issuer: str = ""
+    oidc_client_id: str = "redemoinho-cli"
+    oidc_client_secret: str = ""
+    admin_group: str = "admins"
+    radicale_url: str = "http://127.0.0.1:5232"
 
     @classmethod
     def from_env(cls, environ: dict[str, str] | None = None) -> "Config":
@@ -86,7 +92,7 @@ class Config:
             admin_cn=text("REDEMOINHO_API_ADMIN_CN", ADMIN_CN),
             beszel_url=text("REDEMOINHO_API_BESZEL_URL"),
             beszel_token=text("REDEMOINHO_API_BESZEL_TOKEN"),
-            nas_system=text("REDEMOINHO_API_NAS_SYSTEM", "nas"),
+            nas_system=text("REDEMOINHO_API_LOCAL_SERVER_SYSTEM", "nas"),
             ntfy_url=text("REDEMOINHO_API_NTFY_URL"),
             ntfy_token=text("REDEMOINHO_API_NTFY_TOKEN"),
             ntfy_topic=text("REDEMOINHO_API_NTFY_TOPIC", "alerts"),
@@ -106,6 +112,12 @@ class Config:
             agents=_hosts(text("REDEMOINHO_API_AGENTS")),
             heartbeat_max_s=number("REDEMOINHO_API_HEARTBEAT_MAX_S", HEARTBEAT_MAX_DEFAULT, float),
             ntfy_publish_token=text("REDEMOINHO_API_NTFY_PUBLISH_TOKEN"),
+            public_url=text("REDEMOINHO_API_PUBLIC_URL"),
+            oidc_issuer=text("REDEMOINHO_API_OIDC_ISSUER"),
+            oidc_client_id=text("REDEMOINHO_API_OIDC_CLIENT_ID", "redemoinho-cli"),
+            oidc_client_secret=text("REDEMOINHO_API_OIDC_CLIENT_SECRET"),
+            admin_group=text("REDEMOINHO_API_ADMIN_GROUP", "admins"),
+            radicale_url=text("REDEMOINHO_API_RADICALE_URL", "http://127.0.0.1:5232"),
         )
 
 

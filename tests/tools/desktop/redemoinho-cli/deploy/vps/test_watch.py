@@ -21,8 +21,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 REPO = ROOT
 
-WATCH_NAS = REPO / "ansible" / "files" / "vps" / "host" / "bin" / "watch-nas.sh"
-WATCH_VPS = REPO / "ansible" / "files" / "nas" / "bin" / "watch-vps.sh"
+WATCH_NAS = REPO / "ansible" / "files" / "border-server" / "host" / "bin" / "watch-nas.sh"
+WATCH_VPS = REPO / "ansible" / "files" / "local-server" / "bin" / "watch-vps.sh"
 TOPIC = "topico-de-teste-nao-real-123"
 
 CURL_STUB = """#!/usr/bin/env bash
@@ -105,7 +105,7 @@ class WatchTest(unittest.TestCase):
             "VPN_DOWN": str(self.flags["VPN_DOWN"]),
             "AUTH_DOWN": str(self.flags["AUTH_DOWN"]),
             "STATE_DIR": str(self.state),
-            "NAS_IP": "192.0.2.5",
+            "LOCAL_SERVER_IP": "192.0.2.5",
             "TOPIC_FILE": str(self.topic),
             "NTFY_URL": "https://ntfy.test",
             "SIGNAL_MAX": "900",

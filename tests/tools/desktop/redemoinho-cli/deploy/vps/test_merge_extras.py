@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[6]
 SCRIPT = ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy" / "vps" / "merge_extras.py"
-CORE = ROOT / "services" / "nas" / "authelia" / "configuration.yml"
+CORE = ROOT / "services" / "local-server" / "authelia" / "configuration.yml"
 MEDIA = ROOT / "extras" / "media" / "authelia"
 ACCESS = MEDIA / "access_control.yml"
 CLIENTS = MEDIA / "oidc-clients.yml"

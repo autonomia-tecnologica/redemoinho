@@ -23,17 +23,17 @@ DEPLOY = ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy"
 SCRIPTS = DEPLOY / "vps"
 sys.path.insert(0, str(SCRIPTS))
 
-import render_vps as render  # noqa: E402
+import render_border_server as render  # noqa: E402
 
-HOST = ROOT / "ansible" / "files" / "vps" / "host"
-COMPOSE = ROOT / "services" / "vps" / "edge" / "compose.yaml"
-# O Authelia mora no NAS (arch-328): config, assets e compose em services/nas/authelia.
-AUTHELIA = ROOT / "services" / "nas" / "authelia"
+HOST = ROOT / "ansible" / "files" / "border-server" / "host"
+COMPOSE = ROOT / "services" / "border-server" / "edge" / "compose.yaml"
+# O Authelia mora no NAS (arch-328): config, assets e compose em services/local-server/authelia.
+AUTHELIA = ROOT / "services" / "local-server" / "authelia"
 AUTHELIA_COMPOSE = AUTHELIA / "compose.yaml"
 CATALOG = render.load_catalog(
-    ROOT / "ansible" / "files" / "desktop" / "services.yaml",
-    ROOT / "ansible" / "files" / "vps" / "people.yaml",
-    ROOT / "ansible" / "files" / "vps" / "vps.yaml",
+    ROOT / "ansible" / "files" / "trusted-device" / "services.yaml",
+    ROOT / "ansible" / "files" / "border-server" / "people.yaml",
+    ROOT / "ansible" / "files" / "border-server" / "vps.yaml",
     [ROOT / "extras" / "media" / "services.yaml"] if (ROOT / "extras" / "media" / "services.yaml").is_file() else None,
 )
 
@@ -173,7 +173,7 @@ def test_authelia_assets_are_mounted_and_configured():
 def test_authelia_forward_auth_is_on_nas_tailnet_ip():
     """O Caddy de nó chama o Authelia pelo IP do NAS na tailnet (arch-328); nada de Authelia na VPS."""
     assert CATALOG["authelia"]["upstream"].split(":")[0] == CATALOG["nodes"]["nas"]
-    assert CATALOG["authelia"]["upstream"].split(":")[0] != CATALOG["vps_tailnet_ip"]
+    assert CATALOG["authelia"]["upstream"].split(":")[0] != CATALOG["border_server_tailnet_ip"]
     edge = COMPOSE.read_text(encoding="utf-8")
     assert "\n  authelia:" not in edge and "\n  redis:" not in edge and "\n  apps:" not in edge
 
@@ -193,12 +193,12 @@ def test_authelia_listens_only_on_tailnet_ip():
 def test_caddy_vps_auth_is_a_relay_to_the_nas():
     """sec-208: o auth. público só repassa pela tailnet ao Authelia do NAS; nenhum dado de login na VPS."""
     text = (HOST / "caddy" / "Caddyfile").read_text(encoding="utf-8")
-    assert "reverse_proxy {$NAS_TAILNET_IP}:9092" in text
+    assert "reverse_proxy {$LOCAL_SERVER_TAILNET_IP}:9092" in text
     assert CATALOG["authelia"]["upstream"].endswith(":9092")
-    assert "VPS_TAILNET_IP}:9091" not in text and "127.0.0.1:9091" not in text
+    assert "BORDER_SERVER_TAILNET_IP}:9091" not in text and "127.0.0.1:9091" not in text
     assert "import internal.caddy" not in text, "a VPS não serve app (arch-328)"
     caddy = COMPOSE.read_text(encoding="utf-8").split("  caddy:", 1)[1].split("\n  headscale:", 1)[0]
-    assert "NAS_TAILNET_IP: ${NAS_TAILNET_IP:?" in caddy
+    assert "LOCAL_SERVER_TAILNET_IP: ${LOCAL_SERVER_TAILNET_IP:?" in caddy
 
 
 def test_caddy_vps_has_no_wildcard_and_no_desktop_secret():
@@ -289,7 +289,7 @@ def test_caddy_auth_bridge_turns_form_post_into_app_redirect():
     assert "respond 303" in bridge
     assert "stream.redemoinho.alerts:/oauth2redirect?" in bridge
     assert "no-store" in bridge
-    assert auth.index("handle /oauth2/app/alerts") < auth.index("reverse_proxy {$NAS_TAILNET_IP}:9092")
+    assert auth.index("handle /oauth2/app/alerts") < auth.index("reverse_proxy {$LOCAL_SERVER_TAILNET_IP}:9092")
 
 
 def test_authelia_vaultwarden_client_matches_vaultwarden_compose():
@@ -312,7 +312,7 @@ def test_authelia_vaultwarden_client_matches_vaultwarden_compose():
     assert vault["exposure"] == "admin" and vault["login"] == "oidc"
     assert vault["host"] == "vault"
 
-    compose = yaml.safe_load((ROOT / "services" / "nas" / "vaultwarden" / "compose.yaml").read_text(encoding="utf-8"))
+    compose = yaml.safe_load((ROOT / "services" / "local-server" / "vaultwarden" / "compose.yaml").read_text(encoding="utf-8"))
     env = compose["services"]["vaultwarden"]["environment"]
     assert env["SSO_ENABLED"] == "true"
     # Reserva: o login próprio continua (o cofre guarda a senha do Authelia).
@@ -332,15 +332,15 @@ def test_vaultwarden_client_secret_is_born_on_the_nas():
     """sec-208: o segredo do client `vaultwarden` nasce no NAS (role `nas`), o Authelia do NAS lê só o
     digest e o .env do stack recebe o valor; nada disso passa pela VPS nem pelo cofre."""
     import yaml
-    nas = yaml.safe_load((ROOT / "ansible" / "roles" / "nas" / "defaults" / "main.yml").read_text(encoding="utf-8"))
+    nas = yaml.safe_load((ROOT / "ansible" / "roles" / "local_server" / "defaults" / "main.yml").read_text(encoding="utf-8"))
     assert {"name": "vaultwarden", "digest": "vaultwarden_oidc_client_secret_digest",
-            "stack": "vaultwarden", "env": "SSO_CLIENT_SECRET"} in nas["nas_oidc_clients_core"]
-    pairs = yaml.safe_load((ROOT / "ansible" / "roles" / "vps_host" / "defaults" / "main.yml").read_text(encoding="utf-8"))["vps_host_oidc_pairs"]
+            "stack": "vaultwarden", "env": "SSO_CLIENT_SECRET"} in nas["local_server_oidc_clients_core"]
+    pairs = yaml.safe_load((ROOT / "ansible" / "roles" / "border_server_host" / "defaults" / "main.yml").read_text(encoding="utf-8"))["border_server_host_oidc_pairs"]
     assert [p["src"] for p in pairs] == ["headscale/headscale_oidc_client_secret"]
-    cloud = ROOT / "ansible" / "files" / "vps" / "cloud-init"
+    cloud = ROOT / "ansible" / "files" / "border-server" / "cloud-init"
     for path in (cloud / "bootstrap.sh", cloud / "config-restart.sh"):
         assert "vaultwarden" not in path.read_text(encoding="utf-8"), path
     for path in (ROOT / "docs" / "services" / "vaultwarden.md", cloud / "bootstrap.sh",
-                 ROOT / "services" / "nas" / "vaultwarden" / "compose.yaml"):
+                 ROOT / "services" / "local-server" / "vaultwarden" / "compose.yaml"):
         text = path.read_text(encoding="utf-8")
         assert "sops set" not in text and "chave vaultwarden_oidc_client_secret" not in text, path

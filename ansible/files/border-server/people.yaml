@@ -1,0 +1,28 @@
+# Pessoas da tailnet, grupos e tags (dono: ansible/files/border-server/). Headscale user = `name`.
+# Grupos: admins e guest. Usado na policy (group:...) e no bloco tests. O gate de IP de admin é do
+# Caddy de nó (tools/desktop/redemoinho-cli/deploy/desktop/gates.py, que lê este arquivo). Usuário
+# Headscale, não credencial: as credenciais do Authelia ficam fora do repo (users.yml do cofre, no NAS).
+#
+# Serviços do desktop (portas, hosts, login, exposure) ficam em ansible/files/trusted-device/services.yaml;
+# o render desta pasta só LÊ aquele catálogo.
+#
+# `tags`: tag do Headscale -> grupos. Um nó com a tag entra nos grupos como se fosse de uma
+# pessoa. O desktop (`tag:homedesktop`) e o NAS (`tag:homenas`) viram `admins`.
+#
+# `people` é preenchido a partir de `BORDER_SERVER_ADMIN_USERS` e `BORDER_SERVER_GUEST_USERS` no
+# `instance/redemoinho.yaml`: nome real é valor da instância, não vai para o repo público.
+
+# `node_tags`: nó do catálogo do desktop (`nodes` de services.yaml) -> tag que o nó tem na tailnet.
+# A policy usa a tag de cada nó para a porta crua de cada serviço (`raw_ports` em render.py): a
+# porta de um serviço do NAS é `tag:homenas:<porta>`, não `tag:homedesktop:<porta>`. Todo nó com rota
+# precisa de tag aqui, e a tag precisa estar em `tags`.
+node_tags:
+  desktop: "tag:homedesktop"
+  nas: "tag:homenas"
+
+tags:
+  "tag:homedesktop": [admins]
+  "tag:homenas": [admins]
+
+# Nomes e grupos vêm de `BORDER_SERVER_ADMIN_USERS`/`BORDER_SERVER_GUEST_USERS` no `redemoinho.yaml`.
+people: []

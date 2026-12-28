@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 
 # Pastas que o lint não olha (da VPS).
-LINT_EXCLUDED = {"vps"}
+LINT_EXCLUDED = {"border-server"}
 
 PORT_FLAG_RE = re.compile(r"--port=(\d+)")
 

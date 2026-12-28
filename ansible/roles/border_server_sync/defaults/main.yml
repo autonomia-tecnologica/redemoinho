@@ -1,0 +1,27 @@
+# Sincroniza a definição pública do desktop para o servidor. O servidor nunca clona repo;
+# `instance/` contém valores e segredos, nunca arquivos de configuração executáveis.
+border_server_sync_enabled: false
+border_server_sync_src_public: "{{ playbook_dir }}/../../ansible/files/border-server"
+border_server_sync_dest: ""
+border_server_sync_legacy: "{{ border_server_sync_dest | dirname }}/contabo"
+# Só o que o servidor usa do checkout público: host/ e cloud-init/.
+border_server_sync_kinds: [host, cloud-init]
+# Árvore que não mora em ansible/files/border-server mas o servidor usa (compose da borda em services/border-server).
+# Vazio = não copia; a instância aponta para o repo local.
+border_server_sync_services_src: ""
+border_server_sync_services_dest: "{{ border_server_sync_dest | dirname | dirname | dirname }}/services/border-server"
+# O Authelia (e o merge dos fragmentos das extensões) e a página apps moram no NAS (arch-328): o
+# role `nas` faz o merge e copia os ícones das extensões (tasks/sso.yml e tasks/apps.yml).
+# Caches de teste não viajam: não são artefato e mudam sem o conteúdo mudar.
+border_server_sync_excludes: [__pycache__, .pytest_cache, .mypy_cache, .ruff_cache, "*.pyc"]
+# O selo guarda o sha256 do conteúdo publicado; igual = pula a transferência.
+border_server_sync_stamp: "{{ border_server_sync_dest }}/.sync-sha256"
+# Arquivos que precisam existir no destino para o selo valer; se um sumiu, o próximo deploy
+# reenvia mesmo com o checksum igual. Vazio = confia só no selo (compatível com o teste).
+border_server_sync_sentinels: []
+border_server_sync_owner: root
+border_server_sync_group: root
+border_server_sync_mode: "0755"
+# O deploy real usa root via sudo; o teste roda local sem elevação.
+border_server_sync_become: true
+border_server_sync_required_vars: [border_server_sync_dest]

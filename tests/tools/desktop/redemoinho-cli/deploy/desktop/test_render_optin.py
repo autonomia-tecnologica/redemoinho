@@ -105,7 +105,7 @@ def test_lint_checks_a_declared_disabled_service_too(tmp_path):
     data = render.load_catalog(REAL_CATALOG, enabled=[])
     declared = data["_declared_services"]
     assert "lute" in {s["name"] for s in declared}
-    assert (REAL_CATALOG.parents[3] / "services" / "nas" / "lute" / "compose.yaml").is_file()
+    assert (REAL_CATALOG.parents[3] / "services" / "local-server" / "lute" / "compose.yaml").is_file()
 
 
 def test_shared_compose_stays_up_while_one_service_is_on():

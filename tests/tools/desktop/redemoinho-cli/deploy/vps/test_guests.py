@@ -18,11 +18,11 @@ SCRIPTS = DEPLOY / "vps"
 sys.path.insert(0, str(SCRIPTS))
 
 import guests  # noqa: E402
-import render_vps as render  # noqa: E402
+import render_border_server as render  # noqa: E402
 
-CATALOG = ROOT / "ansible" / "files" / "vps" / "people.yaml"
-REAL_DESKTOP = ROOT / "ansible" / "files" / "desktop" / "services.yaml"
-REAL_VPS = ROOT / "ansible" / "files" / "vps" / "vps.yaml"
+CATALOG = ROOT / "ansible" / "files" / "border-server" / "people.yaml"
+REAL_DESKTOP = ROOT / "ansible" / "files" / "trusted-device" / "services.yaml"
+REAL_VPS = ROOT / "ansible" / "files" / "border-server" / "vps.yaml"
 DIGEST = "$argon2id$v=19$m=65536,t=3,p=4$AAAA$BBBB"
 
 SMALL = """\

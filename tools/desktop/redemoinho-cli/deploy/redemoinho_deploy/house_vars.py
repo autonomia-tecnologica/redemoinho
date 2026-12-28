@@ -43,18 +43,18 @@ class InvalidHouseValue(HouseValuesError):
 
 # (conf key, Ansible variable(s), shape, may be empty)
 SPECS = (
-    ("DOMAIN", ("vps_domain",), "text", False),
-    # The render script and the compose files read VPS_TAILNET_IP; Ansible connects to ansible_host.
-    ("VPS_TAILNET_IP", ("ansible_host", "VPS_TAILNET_IP"), "text", False),
+    ("DOMAIN", ("border_server_domain",), "text", False),
+    # The render script and the compose files read BORDER_SERVER_TAILNET_IP; Ansible connects to ansible_host.
+    ("BORDER_SERVER_TAILNET_IP", ("ansible_host", "BORDER_SERVER_TAILNET_IP"), "text", False),
     ("VPS_PUBLIC_IP", ("vps_public_ip",), "text", False),
     ("TAILNET_IP_PC", ("vps_desktop_tailnet_ip",), "text", False),
-    ("TAILNET_IP_NAS", ("vps_nas_tailnet_ip",), "text", False),
-    ("DNS_PROVIDER", ("vps_dns_provider",), "text", False),
-    ("DNS_MODULE_VERSION", ("vps_dns_module_version",), "text", False),
+    ("TAILNET_IP_NAS", ("border_server_local_server_tailnet_ip",), "text", False),
+    ("DNS_PROVIDER", ("border_server_dns_provider",), "text", False),
+    ("DNS_MODULE_VERSION", ("border_server_dns_module_version",), "text", False),
     ("DNS_TOKEN_VAULT_KEY", ("vps_dns_token_vault_key",), "text", False),
-    ("VPS_ADMIN_USERS", ("vps_admin_users",), "users", False),
-    ("VPS_GUEST_USERS", ("vps_guest_users",), "users", True),
-    ("VPS_SUITE_APPS", ("vps_suite_apps",), "apps", True),
+    ("BORDER_SERVER_ADMIN_USERS", ("vps_admin_users",), "users", False),
+    ("BORDER_SERVER_GUEST_USERS", ("vps_guest_users",), "users", True),
+    ("BORDER_SERVER_SUITE_APPS", ("vps_suite_apps",), "apps", True),
     # Opt-in dos serviços do NAS: nomes do catálogo a ligar. Ausente/vazio = nenhum ligado.
     ("SERVICES_ENABLED", ("services_enabled", "nas_services_enabled", "vps_services_enabled"),
      "names", True),  # optional: absent = none enabled

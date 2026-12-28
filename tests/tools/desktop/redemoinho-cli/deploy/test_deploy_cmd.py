@@ -22,16 +22,16 @@ HOUSE_CONF = """\
 values:
   DOMAIN: example.test
   VPS: 198.51.100.10
-  VPS_TAILNET_IP: 198.51.100.11
+  BORDER_SERVER_TAILNET_IP: 198.51.100.11
   VPS_PUBLIC_IP: 198.51.100.12
   TAILNET_IP_PC: 198.51.100.13
   TAILNET_IP_NAS: 198.51.100.14
   DNS_PROVIDER: exemplo
   DNS_MODULE_VERSION: v1.2.3
   DNS_TOKEN_VAULT_KEY: chave_de_teste
-  VPS_ADMIN_USERS: [alice]
-  VPS_GUEST_USERS: [bob, carol]
-  VPS_SUITE_APPS:
+  BORDER_SERVER_ADMIN_USERS: [alice]
+  BORDER_SERVER_GUEST_USERS: [bob, carol]
+  BORDER_SERVER_SUITE_APPS:
     - name: demo
       label: Demo
       description: App de teste
@@ -67,7 +67,7 @@ for arg in "$@"; do
 done
 # O plano do NAS é um arquivo temporário que a CLI remove depois; copia antes.
 if [ -f "$LOG/extra_vars" ]; then
-  plan=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("nas_manifest_file",""))' "$LOG/extra_vars" 2>/dev/null || true)
+  plan=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("local_server_manifest_file",""))' "$LOG/extra_vars" 2>/dev/null || true)
   if [ -n "$plan" ] && [ -f "$plan" ]; then cp "$plan" "$LOG/nas_manifest"; fi
 fi
 exit "${FAKE_ANSIBLE_RC:-0}"
@@ -347,12 +347,12 @@ class DeployCommandTest(unittest.TestCase):
         self.assertTrue(extra_path.startswith("@"))
         self.assertGreater(len(extra_path), 1)
         values = self.extra_vars()
-        self.assertEqual(values["vps_domain"], "example.test")
+        self.assertEqual(values["border_server_domain"], "example.test")
         self.assertEqual(values["ansible_host"], "198.51.100.11")
-        self.assertEqual(values["VPS_TAILNET_IP"], "198.51.100.11")
+        self.assertEqual(values["BORDER_SERVER_TAILNET_IP"], "198.51.100.11")
         self.assertEqual(values["vps_public_ip"], "198.51.100.12")
         self.assertEqual(values["vps_desktop_tailnet_ip"], "198.51.100.13")
-        self.assertEqual(values["vps_nas_tailnet_ip"], "198.51.100.14")
+        self.assertEqual(values["border_server_local_server_tailnet_ip"], "198.51.100.14")
         self.assertEqual(values["vps_admin_users"], ["alice"])
         self.assertEqual(values["vps_guest_users"], ["bob", "carol"])
         self.assertEqual([app["name"] for app in values["vps_suite_apps"]], ["demo"])
@@ -366,7 +366,7 @@ class DeployCommandTest(unittest.TestCase):
 
     def test_vps_missing_conf_key_stops_before_the_playbook_and_names_only_the_key(self):
         (self.checkout / "instance/redemoinho.yaml").write_text(
-            "values:\n  DOMAIN: example.test\n  VPS_TAILNET_IP: 198.51.100.11\n"
+            "values:\n  DOMAIN: example.test\n  BORDER_SERVER_TAILNET_IP: 198.51.100.11\n"
         )
         result = self.deploy("vps", FAKE_AHEAD_INSTANCE="1")
         self.assertEqual(result.returncode, 1)
@@ -385,7 +385,7 @@ class DeployCommandTest(unittest.TestCase):
         result = self.deploy("nas")
         self.assertEqual(result.returncode, 0, result.stderr)
         # Só o que é do NAS (o render da página apps, arch-328); nenhum valor da VPS.
-        self.assertTrue(all(key.startswith("nas_") for key in self.extra_vars()), self.extra_vars())
+        self.assertTrue(all(key.startswith("local_server_") for key in self.extra_vars()), self.extra_vars())
 
     # --- config -----------------------------------------------------------------------------
     def test_config_moves_the_root_and_the_host_dir(self):
@@ -440,13 +440,13 @@ class DeployCommandTest(unittest.TestCase):
         result = self.deploy("nas")
         self.assertEqual(result.returncode, 0, result.stderr)
         values = self.extra_vars()
-        self.assertIn("nas_manifest_file", values)
+        self.assertIn("local_server_manifest_file", values)
         # arch-328: o apps.json e os ícones das extensões são da página apps, no NAS.
-        self.assertEqual(values["nas_apps_render_args"], [
+        self.assertEqual(values["local_server_apps_render_args"], [
             "--extra-catalog", str(self.checkout / "extras/media/services.yaml"),
             "--enabled", "radicale", "--enabled", "lute",
         ])
-        self.assertEqual(values["nas_apps_extra_icons"], [str(self.checkout / "extras/media/icons")])
+        self.assertEqual(values["local_server_apps_extra_icons"], [str(self.checkout / "extras/media/icons")])
         merged = (self.log / "nas_manifest").read_text(encoding="utf-8")
         self.assertIn("core", merged)
         self.assertIn("media", merged)
@@ -480,14 +480,14 @@ class DeployCommandTest(unittest.TestCase):
         conf = self.checkout / "instance/redemoinho.yaml"
         conf.write_text(HOUSE_CONF.replace("SERVICES_ENABLED: [radicale, lute]",
                                            "SERVICES_ENABLED: [radicale]"), encoding="utf-8")
-        catalog = self.checkout / "ansible/files/desktop/services.yaml"
+        catalog = self.checkout / "ansible/files/trusted-device/services.yaml"
         catalog.parent.mkdir(parents=True, exist_ok=True)
         catalog.write_text(
             "services:\n"
             "  - name: radicale\n"
-            "    compose: services/nas/radicale/compose.yaml\n"
+            "    compose: services/local-server/radicale/compose.yaml\n"
             "  - name: lute\n"
-            "    compose: services/nas/lute/compose.yaml\n",
+            "    compose: services/local-server/lute/compose.yaml\n",
             encoding="utf-8",
         )
         manifest = self.checkout / "instance/hosts/nas/deploy.yaml"
@@ -502,11 +502,11 @@ class DeployCommandTest(unittest.TestCase):
             "stacks:\n"
             "  - name: radicale\n"
             "    repo: core\n"
-            "    file: services/nas/radicale/compose.yaml\n"
+            "    file: services/local-server/radicale/compose.yaml\n"
             "    project: radicale\n"
             "  - name: lute\n"
             "    repo: core\n"
-            "    file: services/nas/lute/compose.yaml\n"
+            "    file: services/local-server/lute/compose.yaml\n"
             "    project: lute\n"
             "  - name: media\n"
             "    repo: core\n"
@@ -518,22 +518,22 @@ class DeployCommandTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         values = self.extra_vars()
         self.assertEqual(values["nas_services_enabled"], ["radicale"])
-        self.assertEqual(values["nas_services_disabled"], [
-            {"name": "lute", "file": "services/nas/lute/compose.yaml", "project": "lute"},
+        self.assertEqual(values["local_server_services_disabled"], [
+            {"name": "lute", "file": "services/local-server/lute/compose.yaml", "project": "lute"},
         ])
         merged = yaml.safe_load((self.log / "nas_manifest").read_text(encoding="utf-8"))
         files = [s["file"] for s in merged["stacks"]]
-        self.assertIn("services/nas/radicale/compose.yaml", files)
-        self.assertNotIn("services/nas/lute/compose.yaml", files)
+        self.assertIn("services/local-server/radicale/compose.yaml", files)
+        self.assertNotIn("services/local-server/lute/compose.yaml", files)
         self.assertIn("media/compose.yaml", files)  # stack fora do catálogo fica
 
     def test_nas_without_services_enabled_disables_every_catalog_service(self):
         conf = self.checkout / "instance/redemoinho.yaml"
         conf.write_text(HOUSE_CONF.replace("  SERVICES_ENABLED: [radicale, lute]\n", ""),
                         encoding="utf-8")
-        catalog = self.checkout / "ansible/files/desktop/services.yaml"
+        catalog = self.checkout / "ansible/files/trusted-device/services.yaml"
         catalog.parent.mkdir(parents=True, exist_ok=True)
-        catalog.write_text("services:\n  - name: lute\n    compose: services/nas/lute/compose.yaml\n",
+        catalog.write_text("services:\n  - name: lute\n    compose: services/local-server/lute/compose.yaml\n",
                            encoding="utf-8")
         manifest = self.checkout / "instance/hosts/nas/deploy.yaml"
         manifest.parent.mkdir(parents=True, exist_ok=True)
@@ -546,7 +546,7 @@ class DeployCommandTest(unittest.TestCase):
             "stacks:\n"
             "  - name: lute\n"
             "    repo: core\n"
-            "    file: services/nas/lute/compose.yaml\n"
+            "    file: services/local-server/lute/compose.yaml\n"
             "    project: lute\n",
             encoding="utf-8",
         )
@@ -554,7 +554,7 @@ class DeployCommandTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         values = self.extra_vars()
         self.assertEqual(values["nas_services_enabled"], [])
-        self.assertEqual(values["nas_services_disabled"][0]["name"], "lute")
+        self.assertEqual(values["local_server_services_disabled"][0]["name"], "lute")
         merged = yaml.safe_load((self.log / "nas_manifest").read_text(encoding="utf-8"))
         self.assertEqual(merged["stacks"], [])
 

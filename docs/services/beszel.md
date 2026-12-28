@@ -1,6 +1,6 @@
 # Beszel no NAS (métricas e alerta de limite)
 
-Stack: `services/nas/beszel/compose.yaml` (hub, agente e proxy do NAS). Imagens
+Stack: `services/local-server/beszel/compose.yaml` (hub, agente e proxy do NAS). Imagens
 `henrygd/beszel:0.21.2` e `henrygd/beszel-agent:0.21.2` (tag exata; a mais nova) e
 `tecnativa/docker-socket-proxy:v0.5.0` (tag exata).
 
@@ -58,8 +58,8 @@ Passo 1, dono dos dados (root, `~/Apps` é `root:media` sem escrita de grupo):
 
 Passo 2, o hub:
 
-    docker compose -f /srv/redemoinho/services/nas/beszel/compose.yaml config -q
-    docker compose -f /srv/redemoinho/services/nas/beszel/compose.yaml up -d beszel
+    docker compose -f /srv/redemoinho/services/local-server/beszel/compose.yaml config -q
+    docker compose -f /srv/redemoinho/services/local-server/beszel/compose.yaml up -d beszel
     docker ps --filter name=beszel
 
 Passo 3, a chave: o hub grava o par de chaves em `~/Apps/beszel/id_ed25519` (só a privada, 0600, dono
@@ -70,8 +70,8 @@ Passo 3, a chave: o hub grava o par de chaves em `~/Apps/beszel/id_ed25519` (só
 
 Passo 4, o agente (com a chave):
 
-    docker compose -f /srv/redemoinho/services/nas/beszel/compose.yaml --env-file ~/.config/beszel/.env config -q
-    docker compose -f /srv/redemoinho/services/nas/beszel/compose.yaml --env-file ~/.config/beszel/.env up -d beszel-agent
+    docker compose -f /srv/redemoinho/services/local-server/beszel/compose.yaml --env-file ~/.config/beszel/.env config -q
+    docker compose -f /srv/redemoinho/services/local-server/beszel/compose.yaml --env-file ~/.config/beszel/.env up -d beszel-agent
 
 Passo 5, o sistema `nas` no hub: `name=nas`, `host=127.0.0.1`, `port=45876`, `users` = o registro
 `<usuario>@<dominio>` (campo obrigatório). Feito pela API do superusuário (equivalente à tela "adicionar
@@ -110,7 +110,7 @@ A API do Redemoinho na VPS lê o estado dos sistemas no hub para a aba de monito
 e o histórico de alertas no ntfy. Ela é o único cliente: o aplicativo Redemoinho não fala com
 o hub nem com o ntfy. Com o hub e o ntfy internos (401), o caminho estreito até o
 loopback do NAS é a pendência do 398/400; o contrato está em
-`docs/ansible/files/vps/host/api.md`.
+`docs/ansible/files/border-server/host/api.md`.
 
 - O hub continua só em `127.0.0.1:8090`. A VPS (`tag:proxy`) não tem rota para
   `tag:homenas`; o caminho de leitura estreito (grant, bind na tailnet ou túnel) é
@@ -127,12 +127,12 @@ loopback do NAS é a pendência do 398/400; o contrato está em
 
 ## Agentes do desktop e da VPS
 
-- desktop: `services/desktop/beszel/compose.yaml`, agente em `<IP-tailnet>:45876`. Cadastrado no hub como sistema
+- desktop: `services/trusted-device/beszel/compose.yaml`, agente em `<IP-tailnet>:45876`. Cadastrado no hub como sistema
   `desktop` (`host` <IP-tailnet>, porta 45876, `users` = `<usuario>@<dominio>`), com os mesmos alertas do `nas`
   (CPU 90% por 10 min, RAM 90%, disco 85%, temperatura 80 °C, status por 5 min).
-- VPS: `services/vps/edge/compose.yaml` (serviço `beszel-agent`), agente em `<IP-tailnet>:45876`, uid 65534, sem grupo
-  docker; os containers vêm do `docker-socket-proxy` (`DOCKER_HOST=tcp://127.0.0.1:2375`, `:ro`, `POST=0`). A chave vai para `/etc/infra/secrets/beszel/agent.env` pelo role `vps_host`, a partir de
-  `~/.config/beszel/.env` do desktop. Grants da policy (`tools/desktop/redemoinho-cli/deploy/vps/render_vps.py`): só `tag:homenas`
+- VPS: `services/border-server/edge/compose.yaml` (serviço `beszel-agent`), agente em `<IP-tailnet>:45876`, uid 65534, sem grupo
+  docker; os containers vêm do `docker-socket-proxy` (`DOCKER_HOST=tcp://127.0.0.1:2375`, `:ro`, `POST=0`). A chave vai para `/etc/infra/secrets/beszel/agent.env` pelo role `border_server_host`, a partir de
+  `~/.config/beszel/.env` do desktop. Grants da policy (`tools/desktop/redemoinho-cli/deploy/vps/render_border_server.py`): só `tag:homenas`
   alcança `tcp:45876` em `tag:homedesktop` e `tag:proxy`. Guest e os demais nós não alcançam essa porta.
 - Pendente depois do deploy da VPS (`redemoinho deploy vps --tags stacks`): (1) confirmar o agente no ar
   (`docker ps`, na VPS) e a policy valendo; (2) cadastrar o sistema `vps` no hub (`host` <IP-tailnet>, porta 45876,
@@ -152,6 +152,6 @@ Um comando por variável, no NAS, como o usuário do serviço. Troque o placehol
 
 Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
 
-    docker compose --env-file ~/.config/beszel/.env -f /srv/redemoinho/services/nas/beszel/compose.yaml up -d
+    docker compose --env-file ~/.config/beszel/.env -f /srv/redemoinho/services/local-server/beszel/compose.yaml up -d
 
 Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

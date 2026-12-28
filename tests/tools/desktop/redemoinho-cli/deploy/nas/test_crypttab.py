@@ -2,7 +2,7 @@
 
 Sem NAS, root, disco real ou `cryptsetup`: leem o espelho e o README e conferem
 que o `crypttab` é seguro, que o runbook combina com ele e que nenhum arquivo
-de `ansible/files/nas/` carrega passphrase ou chave privada.
+de `ansible/files/local-server/` carrega passphrase ou chave privada.
 """
 
 from __future__ import annotations
@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 
-HOSTS_NAS = ROOT / "ansible" / "files" / "nas"
+HOSTS_NAS = ROOT / "ansible" / "files" / "local-server"
 README = HOSTS_NAS.parents[2] / "docs" / "ansible" / "nas.md"
 CRYPTTAB = HOSTS_NAS / "etc" / "crypttab"
 SELF = Path(__file__).resolve()
@@ -147,7 +147,7 @@ class NoSecretTests(unittest.TestCase):
             for pattern in SECRET_PATTERNS:
                 if pattern.search(text):
                     found.append(f"{path.relative_to(HOSTS_NAS)}: {pattern.pattern}")
-        self.assertEqual(found, [], "arquivo de ansible/files/nas/ com cara de segredo")
+        self.assertEqual(found, [], "arquivo de ansible/files/local-server/ com cara de segredo")
 
     def test_no_key_material_file_names(self) -> None:
         bad = [

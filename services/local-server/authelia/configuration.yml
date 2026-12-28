@@ -1,0 +1,253 @@
+# Authelia do NAS (arch-328). Portal só no IP do NAS na tailnet (192.0.2.5:9092): o Caddy do NAS chama
+# esse IP no forward_auth, e o Caddy da VPS só repassa o auth.<dominio> público pela tailnet até aqui
+# (sec-208). Nada escuta em loopback nem em 0.0.0.0.
+# Arquivos sensíveis e o domínio entram por template (X_AUTHELIA_CONFIG_FILTERS=template
+# no compose): o caminho do arquivo montado vai na função de leitura do template, e o
+# domínio sai da variável VPN_DOMAIN. Nenhum valor real neste arquivo.
+# Tema escuro da paleta Luna. A cor própria do portal fica no logo/favicon:
+# o Caddy da VPS não tem replace-response para injetar CSS, então não há CSS próprio aqui.
+# `server.asset_path` (Authelia 4.39) serve o logo e o favicon da marca montados de ./assets.
+theme: dark
+
+server:
+  address: "tcp://192.0.2.5:9092/"
+  asset_path: '/config/assets/'
+  # forward-auth aceita Basic (HeaderAuthorization) além do cookie: o DAVx⁵ do Radicale
+  # sincroniza com a senha do Authelia (regra one_factor só do Radicale, abaixo). Cache de Basic
+  # desligado. Sintaxe conferida na doc do Authelia (server-endpoints-authz).
+  endpoints:
+    authz:
+      forward-auth:
+        implementation: ForwardAuth
+        authn_strategies:
+          - name: HeaderAuthorization
+            schemes:
+              - Basic
+              # Bearer: cliente que apresenta o access token do SSO no lugar da sessão.
+              - Bearer
+            scheme_basic_cache_lifespan: 0
+          - name: CookieSession
+
+log:
+  level: info
+
+totp:
+  issuer: '{{ env "VPN_DOMAIN" }}'
+
+# Passkey (WebAuthn) segue como 2º fator (bloco webauthn, sem login só com passkey). O login só
+# com passkey saiu: enable_passkey_login false esconde o botão de entrar com passkey.
+webauthn:
+  display_name: Redemoinho
+  enable_passkey_login: false
+  selection_criteria:
+    discoverability: preferred
+    user_verification: preferred
+
+session:
+  secret: '{{ secret "/secrets/authelia_session_secret" }}'
+  # Sessão no Redis local: o provider em memória é volátil, então o login caía a cada
+  # reinício do Authelia. O Redis guarda a sessão com AOF em $APPS_ROOT/authelia-redis, então ela
+  # sobrevive ao restart do container e ao reboot do NAS. Só loopback: o redis.conf prende o socket em
+  # 127.0.0.1:6379. A senha é gerada no NAS pelo deploy (tasks/sso.yml do role `nas`).
+  redis:
+    host: '127.0.0.1'
+    port: 6379
+    password: '{{ secret "/secrets/authelia_redis_password" }}'
+  cookies:
+    - name: vpn_session
+      domain: '{{ env "VPN_DOMAIN" }}'
+      authelia_url: 'https://auth.{{ env "VPN_DOMAIN" }}'
+      # O guia público saiu: o portal logado cai no app de aplicações.
+      default_redirection_url: 'https://apps.{{ env "VPN_DOMAIN" }}/'
+
+storage:
+  encryption_key: '{{ secret "/secrets/authelia_storage_key" }}'
+  local:
+    path: /data/db.sqlite3
+
+notifier:
+  filesystem:
+    filename: /data/notifications.txt
+
+authentication_backend:
+  file:
+    path: /data/users.yml
+  # users.yml vem do cofre (vpn_authelia_users_yml) pelo deploy do NAS. Troca de senha pelo portal
+  # desligada: a senha nova do guest segue pelo cadastro (people.yaml + deploy). Chave em
+  # authentication_backend.password_reset (Authelia 4.39).
+  password_reset:
+    disable: true
+
+identity_validation:
+  reset_password:
+    jwt_secret: '{{ secret "/secrets/authelia_reset_jwt_secret" }}'
+
+regulation:
+  max_retries: 3
+  find_time: 2m
+  ban_time: 30m
+
+# Rotas com forward_auth do Caddy (login authelia no catálogo). As exceções vêm primeiro (a primeira
+# regra que casa vence): o radicale e a página apps. Serviço guest com login authelia (mídia...) tem
+# a regra nominal no fragmento do repo extras (extras/media/authelia/access_control.yml); o deploy do
+# NAS mescla só o que faltar (merge_extras.py, em `tools/desktop/redemoinho-cli/deploy/vps/`), sem
+# duplicar o que já estiver aqui. No fim, o curinga: qualquer outro host do domínio é só group:admins
+# com um fator (sec-207), então serviço admin novo não pede mudança aqui. vpn. e auth. não usam
+# forward_auth, então o curinga não os toca. Serviço com login oidc não entra aqui: o gate dele é o
+# client OIDC. test_host_drift.py confere contra o catálogo.
+access_control:
+  default_policy: deny
+  rules:
+    # Radicale (radicale., login authelia): um fator só, para o DAVx⁵ sincronizar com a senha. Só
+    # group:admins. É a mesma política do curinga abaixo, mas fica nominal por causa do Basic do DAVx⁵.
+    - domain:
+        - 'radicale.{{ env "VPN_DOMAIN" }}'
+      subject:
+        - 'group:admins'
+      policy: one_factor
+    # Página de aplicações (apps., exposure guest no catálogo): admins e guests, um fator. A página lê
+    # o Remote-Groups que o forward_auth devolve e mostra só os apps do grupo.
+    - domain:
+        - 'apps.{{ env "VPN_DOMAIN" }}'
+      subject:
+        - 'group:admins'
+        - 'group:guest'
+      policy: one_factor
+    # Curinga: tudo o que não casou acima é admin com um fator (deve ficar por último). Sem segundo
+    # fator por decisão do dono (sec-207). Para voltar: policy: two_factor aqui e admins_2fa abaixo.
+    - domain:
+        - '*.{{ env "VPN_DOMAIN" }}'
+      subject:
+        - 'group:admins'
+      policy: one_factor
+
+identity_providers:
+  oidc:
+    hmac_secret: '{{ secret "/secrets/authelia_oidc_hmac_secret" }}'
+    jwks:
+      - key_id: headscale
+        algorithm: RS256
+        use: sig
+        key: {{ secret "/secrets/authelia_oidc_jwk.pem" | mindent 10 "|" }}
+    # Vida dos tokens do client alerts-app: o access token é curto (o app renova sozinho
+    # com o refresh); o refresh dura 30 dias e gira a cada uso.
+    lifespans:
+      custom:
+        alerts_app:
+          description: 'App Alertas (SSO pelo Firefox)'
+          access_token: 1h
+          refresh_token: 30d
+          id_token: 1h
+          authorize_code: 1m
+    authorization_policies:
+      # Cliente OIDC com um fator e só group:admins (sec-207). O built-in one_factor não filtra
+      # grupo, por isso a policy é própria (com subject). Para voltar ao 2FA: renomear para
+      # admins_2fa, trocar a policy para two_factor e apontar os clientes (immich, alerts-app, vaultwarden).
+      admins_1fa:
+        default_policy: deny
+        rules:
+          - policy: one_factor
+            subject:
+              - 'group:admins'
+    clients:
+      # App Alertas: conta "Redemoinho" no Android. Cliente público (sem segredo), código
+      # com PKCE S256 e PAR obrigatório; a volta é um form_post, que o Caddy da VPS converte em 303
+      # para stream.redemoinho.alerts:/oauth2redirect. Escopos sem openid: só o refresh. O ntfy e o
+      # metrics saíram do Caddy (401) e não têm mais audience; quem os lê é a API do Redemoinho, no
+      # loopback do NAS. O um fator e o admins vêm da policy admins_1fa.
+      - client_id: alerts-app
+        client_name: Alertas
+        public: true
+        lifespan: alerts_app
+        authorization_policy: admins_1fa
+        require_pkce: true
+        pkce_challenge_method: S256
+        require_pushed_authorization_requests: true
+        redirect_uris:
+          - 'https://auth.{{ env "VPN_DOMAIN" }}/oauth2/app/alerts'
+        scopes:
+          - offline_access
+        grant_types:
+          - authorization_code
+          - refresh_token
+        response_types:
+          - code
+        response_modes:
+          - form_post
+        token_endpoint_auth_method: none
+        consent_mode: explicit
+      # Headscale (VPS): o segredo em claro nasce e fica na VPS (role border_server_host), que deriva o digest; o deploy
+      # do NAS lê da VPS só o digest (sec-208, exceção do Headscale).
+      - client_id: headscale
+        client_name: Headscale
+        client_secret: '{{ secret "/secrets/headscale_oidc_client_secret_digest" }}'
+        public: false
+        # Built-in one_factor: guest entra só com usuário e senha, sem 2FA. A policy própria por
+        # grupo (vpn) deixava a regra sem casar antes do login e o fluxo parava no 2FA.
+        authorization_policy: one_factor
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - 'https://vpn.{{ env "VPN_DOMAIN" }}/oidc/callback'
+        scopes:
+          - openid
+          - profile
+          - email
+          - groups
+        response_types:
+          - code
+        grant_types:
+          - authorization_code
+        token_endpoint_auth_method: client_secret_basic
+        consent_mode: implicit
+      # Vaultwarden (vault., catálogo: exposure admin, login oidc; sec-206 item 1). Só group:admins com
+      # um fator (admins_1fa): o vault. só abre do IP de admin, e guest não tem cofre. O login próprio do
+      # Vaultwarden fica como reserva (SSO_ONLY=false no compose) e o TOTP dele continua depois do SSO.
+      # A volta é a única: <DOMAIN>/identity/connect/oidc-signin (o celular e a extensão voltam ao app
+      # pelo próprio Vaultwarden, bitwarden://sso-callback, não pelo Authelia). O Vaultwarden 1.37 usa
+      # PKCE S256 (SSO_PKCE) e client_secret_basic quando o discovery anuncia. Sem offline_access: a
+      # sessão é a do Vaultwarden (SSO_AUTH_ONLY_NOT_SESSION). O segredo nasce no NAS (local_server_oidc_clients do
+      # role `nas`, sem cofre): o texto puro vai só ao .env do Vaultwarden e o digest vem para cá.
+      - client_id: vaultwarden
+        client_name: Vaultwarden
+        client_secret: '{{ secret "/secrets/vaultwarden_oidc_client_secret_digest" }}'
+        public: false
+        authorization_policy: admins_1fa
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - 'https://vault.{{ env "VPN_DOMAIN" }}/identity/connect/oidc-signin'
+        scopes:
+          - openid
+          - profile
+          - email
+        response_types:
+          - code
+        grant_types:
+          - authorization_code
+        token_endpoint_auth_method: client_secret_basic
+        consent_mode: implicit
+      # Login da CLI (`redemoinho auth login`): o cliente é a API do Redemoinho, não a CLI. Só
+      # group:admins, com PKCE e consentimento a cada vez; a API pede `prompt=login` e confere o
+      # `auth_time`, então uma sessão aberta no navegador não basta. O segredo nasce no NAS.
+      - client_id: redemoinho-cli
+        client_name: Redemoinho CLI
+        client_secret: '{{ secret "/secrets/redemoinho_cli_oidc_client_secret_digest" }}'
+        public: false
+        authorization_policy: admins_1fa
+        require_pkce: true
+        pkce_challenge_method: S256
+        redirect_uris:
+          - 'https://api.{{ env "VPN_DOMAIN" }}/api/auth/callback'
+        scopes:
+          - openid
+          - profile
+          - groups
+        response_types:
+          - code
+        grant_types:
+          - authorization_code
+        token_endpoint_auth_method: client_secret_basic
+        consent_mode: explicit
+      # Clientes OIDC de apps de mídia (fragmento do extras): o deploy do NAS mescla só os
+      # que faltarem, sem duplicar um client já declarado aqui.

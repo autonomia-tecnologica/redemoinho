@@ -1,0 +1,14 @@
+# NUT (nobreak por USB). DESLIGADO por padrao: so roda com `local_server_nut_enabled: true` na instancia.
+# Depende do cabo USB ligado e cria o publicador no ntfy.
+local_server_nut_enabled: false
+local_server_nut_required_vars: [local_server_nut_src, local_server_nut_name, local_server_nut_vendorid, local_server_nut_listen]
+# Pasta `services/local-server/nut` da arvore publicada no host (tem bin/install.sh e bin/ntfy-token.sh).
+local_server_nut_src: ""
+# Repo do manifesto que contem `local_server_nut_src`: o selo do artefato e a revisao aplicada.
+local_server_nut_repo: core
+local_server_nut_name: nobreak
+local_server_nut_desc: nobreak
+local_server_nut_vendorid: ""
+# IP da LAN em que o upsd atende o desktop (o firewall limita a porta a ele). Valor real so na instancia.
+local_server_nut_listen: ""
+local_server_nut_dir: /etc/nut

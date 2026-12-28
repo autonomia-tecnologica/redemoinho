@@ -2,9 +2,9 @@
 
 Este documento define o desenho da tela de rede do aplicativo Redemoinho: o mapa em perspectiva
 isométrica visto do noroeste, com um nó por ativo, arestas entre eles e um painel de detalhe ao
-tocar. Ele complementa o mapa textual do `services/nas/netmap` (a v1 descrita em
+tocar. Ele complementa o mapa textual do `services/local-server/netmap` (a v1 descrita em
 `docs/services/netmap.md`); a tela é a v2 e o mapa textual continua sendo a rota de leitura
-estática. O protótipo que prova a projeção e o clique fica em `services/nas/netmap/proto/` e não é
+estática. O protótipo que prova a projeção e o clique fica em `services/local-server/netmap/proto/` e não é
 servido por nenhuma rota.
 
 A fonte dos ativos, relações e evidência é o modelo declarativo de
@@ -265,7 +265,7 @@ medição.
 
 Hoje a API tem `GET /api/status` (NAS + serviços), `GET /api/alerts` e `GET /api/netmap` (o grafo
 desta tela). O `netmap.json` que alimenta o mapa é gerado no deploy a partir do modelo declarativo
-(`services/nas/netmap/build.py --model <modelo> --api-out <netmap.json>`); a API deriva `shape`,
+(`services/local-server/netmap/build.py --model <modelo> --api-out <netmap.json>`); a API deriva `shape`,
 posição e estado, e junta a leitura viva. O histórico de transições ainda não existe em SQLite:
 enquanto ele não existir, `since` começa `null` e só registra a mudança vista enquanto o processo
 está de pé. Beszel e o histórico do ntfy (Kuma) são as fontes vivas ligadas; AdGuard e Headscale
@@ -468,7 +468,7 @@ headless (a pessoa valida no aparelho, por exceção).
 
 ## Protótipo isolado
 
-`services/nas/netmap/proto/` gera um HTML com SVG inline e painéis de detalhe, sem JavaScript e sem
+`services/local-server/netmap/proto/` gera um HTML com SVG inline e painéis de detalhe, sem JavaScript e sem
 rota. Ele prova, em teste headless:
 
 - a projeção exata (matriz e inversa no chão) e o arredondamento determinístico;

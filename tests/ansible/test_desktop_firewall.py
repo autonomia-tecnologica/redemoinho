@@ -1,4 +1,4 @@
-"""Role `desktop_firewall`: estrutura estatica e execucao com nft e systemd de mentira, sem root."""
+"""Role `trusted_device_firewall`: estrutura estatica e execucao com nft e systemd de mentira, sem root."""
 
 from __future__ import annotations
 
@@ -15,12 +15,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_ansible as base  # noqa: E402
 from desktop_helpers import ROLES, ROOT, _inventory, _play  # noqa: E402
 
-FIREWALL = "desktop_firewall"
+FIREWALL = "trusted_device_firewall"
 FIREWALL_VARS = {
-    "desktop_firewall_enabled": True,
-    "desktop_firewall_lan_net": "192.0.2.0/24",
-    "desktop_firewall_confirm_timeout": 2,
-    "desktop_firewall_revert_secs": 120,
+    "trusted_device_firewall_enabled": True,
+    "trusted_device_firewall_lan_net": "192.0.2.0/24",
+    "trusted_device_firewall_confirm_timeout": 2,
+    "trusted_device_firewall_revert_secs": 120,
 }
 
 
@@ -32,13 +32,13 @@ class FirewallStructure(unittest.TestCase):
 
     def test_defaults_disabled_and_lan_net_required(self):
         data = yaml.safe_load((ROLES / FIREWALL / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        self.assertIs(data["desktop_firewall_enabled"], False)
-        self.assertEqual(data["desktop_firewall_required_vars"], ["desktop_firewall_lan_net"])
-        self.assertEqual(data["desktop_firewall_lan_net"], "", "valor da casa nunca no publico")
+        self.assertIs(data["trusted_device_firewall_enabled"], False)
+        self.assertEqual(data["trusted_device_firewall_required_vars"], ["trusted_device_firewall_lan_net"])
+        self.assertEqual(data["trusted_device_firewall_lan_net"], "", "valor da casa nunca no publico")
         self.assertTrue((ROLES / FIREWALL / "tasks" / "required.yml").is_file())
         main = self.main()
         self.assertEqual(len(main), 1)
-        self.assertIn("desktop_firewall_enabled", main[0]["when"])
+        self.assertIn("trusted_device_firewall_enabled", main[0]["when"])
 
     def test_firewall_block_has_only_firewall_tag(self):
         self.assertEqual(sorted(self.main()[0]["tags"]), ["firewall"])
@@ -51,7 +51,7 @@ class FirewallStructure(unittest.TestCase):
     def test_nft_check_before_every_write_to_etc(self):
         tasks = self.main()[0]["block"]
         names = [t.get("name", "") for t in tasks]
-        for dest in ("desktop_firewall_lan_file", "desktop_firewall_conf"):
+        for dest in ("trusted_device_firewall_lan_file", "trusted_device_firewall_conf"):
             copies = [t for t in tasks if "ansible.builtin.copy" in t and dest in t["ansible.builtin.copy"]["dest"]]
             self.assertEqual(len(copies), 1, dest)
             self.assertEqual(copies[0]["ansible.builtin.copy"]["validate"], "nft -c -f %s")
@@ -75,7 +75,7 @@ class FirewallStructure(unittest.TestCase):
 
     def test_confirm_timeout_must_be_below_revert(self):
         text = (ROLES / FIREWALL / "tasks" / "main.yml").read_text(encoding="utf-8")
-        self.assertIn("desktop_firewall_confirm_timeout | int < desktop_firewall_revert_secs | int", text)
+        self.assertIn("trusted_device_firewall_confirm_timeout | int < trusted_device_firewall_revert_secs | int", text)
 
 
 @unittest.skipUnless(base.HAVE_ANSIBLE, "ansible-playbook nao instalado")
@@ -117,12 +117,12 @@ class FirewallRun(unittest.TestCase):
     def inventory(self, extra: dict | None = None) -> Path:
         values = {
             **FIREWALL_VARS,
-            "desktop_firewall_lan_file": str(self.lan),
-            "desktop_firewall_conf": str(self.conf),
-            "desktop_firewall_src": str(ROOT / "ansible" / "files" / "desktop" / "etc" / "nftables.conf"),
-            "desktop_firewall_state_dir": str(self.state),
-            "desktop_firewall_prev": str(self.state / "anterior.nft"),
-            "desktop_firewall_confirm_file": str(self.confirm),
+            "trusted_device_firewall_lan_file": str(self.lan),
+            "trusted_device_firewall_conf": str(self.conf),
+            "trusted_device_firewall_src": str(ROOT / "ansible" / "files" / "trusted-device" / "etc" / "nftables.conf"),
+            "trusted_device_firewall_state_dir": str(self.state),
+            "trusted_device_firewall_prev": str(self.state / "anterior.nft"),
+            "trusted_device_firewall_confirm_file": str(self.confirm),
             **(extra or {}),
         }
         return _inventory(self.tmp, [FIREWALL], values)
@@ -139,10 +139,10 @@ class FirewallRun(unittest.TestCase):
 
     def test_missing_lan_net_fails_preflight_naming_only_the_var(self):
         self.stubs(confirm=True)
-        result = self.run_play(self.inventory({"desktop_firewall_lan_net": ""}), "--tags", "firewall")
+        result = self.run_play(self.inventory({"trusted_device_firewall_lan_net": ""}), "--tags", "firewall")
         out = result.stdout + result.stderr
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("desktop_firewall_lan_net", out)
+        self.assertIn("trusted_device_firewall_lan_net", out)
 
     def test_check_mode_writes_nothing_and_arms_nothing(self):
         self.stubs(confirm=True)
@@ -185,7 +185,7 @@ class FirewallRun(unittest.TestCase):
         self.stubs(confirm=True)
         bad = self.tmp / "bad.nft"
         bad.write_text("INVALID\n", encoding="utf-8")
-        result = self.run_play(self.inventory({"desktop_firewall_src": str(bad)}), "--tags", "firewall")
+        result = self.run_play(self.inventory({"trusted_device_firewall_src": str(bad)}), "--tags", "firewall")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.conf.exists(), "nft -c reprovou: nada foi trocado")
         self.assertFalse(any(c.startswith("systemd-run") for c in self.calls()))
@@ -193,7 +193,7 @@ class FirewallRun(unittest.TestCase):
     def test_confirm_timeout_not_below_revert_fails_early(self):
         self.stubs(confirm=True)
         result = self.run_play(
-            self.inventory({"desktop_firewall_confirm_timeout": 200}), "--tags", "firewall")
+            self.inventory({"trusted_device_firewall_confirm_timeout": 200}), "--tags", "firewall")
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(self.conf.exists())
 

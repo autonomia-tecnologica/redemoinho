@@ -26,8 +26,8 @@ ntfy (push por HTTP) no NAS, em container próprio. Stack desta pasta:
 ## Subir / atualizar (no NAS)
 
 ```sh
-docker compose -f /srv/redemoinho/services/nas/ntfy/compose.yaml config -q
-docker compose -f /srv/redemoinho/services/nas/ntfy/compose.yaml up -d
+docker compose -f /srv/redemoinho/services/local-server/ntfy/compose.yaml config -q
+docker compose -f /srv/redemoinho/services/local-server/ntfy/compose.yaml up -d
 docker logs --tail 20 ntfy-ntfy-1
 ```
 
@@ -39,7 +39,7 @@ O comando roda no container, com as mesmas montagens (`run --rm -T`). A senha de
 de ambiente, gerada na hora e nunca impressa.
 
 ```sh
-C="docker compose -f /srv/redemoinho/services/nas/ntfy/compose.yaml run --rm -T"
+C="docker compose -f /srv/redemoinho/services/local-server/ntfy/compose.yaml run --rm -T"
 export NTFY_PASSWORD="$(openssl rand -hex 24)"
 $C -e NTFY_PASSWORD ntfy user add <nome>
 unset NTFY_PASSWORD
@@ -62,14 +62,14 @@ nem Caddy para recriar.
 
 ## Heartbeat
 
-Sinal de que o próprio ntfy aceita publicação: `services/nas/ntfy/bin/heartbeat.sh` publica em `alerts-heartbeat`
+Sinal de que o próprio ntfy aceita publicação: `services/local-server/ntfy/bin/heartbeat.sh` publica em `alerts-heartbeat`
 pelo loopback do NAS, de 5 em 5 min (`ntfy-heartbeat.timer`, unit `ntfy-heartbeat.service`, usuário `admin`; a unit
 chama `/usr/bin/bash <script>`, regra do NAS). O heartbeat das máquinas não passa por aqui: é dos agentes, na seção
 "Agentes e vigia central". Se a API do Redemoinho não consegue ler o ntfy por mais de 5 min, `GET /api/alerts` responde
 `bus: stale` e o daemon do desktop avisa "fonte indisponível", nunca máquina fora do ar.
 
 A queda do próprio NAS (onde moram a central e este ntfy) é avisada por fora (ntfy.sh) pelo `watch-nas` da VPS
-(`ansible/files/vps/host/bin/watch-nas.sh`): ele usa o heartbeat do nó `tag:homenas` no Headscale (`lastSeen`, o
+(`ansible/files/border-server/host/bin/watch-nas.sh`): ele usa o heartbeat do nó `tag:homenas` no Headscale (`lastSeen`, o
 `tailscaled` do NAS reportando ao coordenador), sem SSH, com o mesmo limiar de 15 min. A central não vigia a si
 mesma: o vigia dela mora fora dela. Headscale sem leitura vira `unknown` e não gera aviso; a queda da VPS é do
 `watch-vps` do NAS.
@@ -77,7 +77,7 @@ mesma: o vigia dela mora fora dela. Headscale sem leitura vira `unknown` e não 
 Usuário e token (no NAS; o token nunca é impresso; a saída é a permissão e o arquivo):
 
 ```sh
-C="docker compose -f /srv/redemoinho/services/nas/ntfy/compose.yaml run --rm -T"
+C="docker compose -f /srv/redemoinho/services/local-server/ntfy/compose.yaml run --rm -T"
 export NTFY_PASSWORD="$(openssl rand -hex 24)"
 $C -e NTFY_PASSWORD ntfy user add alerts-heartbeat
 unset NTFY_PASSWORD
@@ -90,7 +90,7 @@ chmod 600 ~/.config/ntfy/heartbeat.token
 O token fica em `~admin/.config/ntfy/heartbeat.token` (0600, fora do repo). Só escreve
 em `alerts-heartbeat`: ler com ele dá 403. Quem lê `alerts-heartbeat` é só quem tem leitura em `alerts*` (hoje, o usuário `redemoinho`).
 
-Checagem (no NAS): `bash /srv/redemoinho/services/nas/ntfy/bin/heartbeat.sh; echo $?` (0) e `systemctl list-timers ntfy-heartbeat.timer`.
+Checagem (no NAS): `bash /srv/redemoinho/services/local-server/ntfy/bin/heartbeat.sh; echo $?` (0) e `systemctl list-timers ntfy-heartbeat.timer`.
 Parar para testar o vigia: `sudo systemctl stop ntfy-heartbeat.timer` (religar com `start`).
 Revogar: `$C ntfy user del alerts-heartbeat` e apagar o arquivo do token.
 
@@ -111,7 +111,7 @@ própria API ao histórico, que o celular e o daemon do desktop leem.
 Usuário de publicação da API (no NAS; o token nunca é impresso):
 
 ```sh
-C="docker compose -f /srv/redemoinho/services/nas/ntfy/compose.yaml run --rm -T"
+C="docker compose -f /srv/redemoinho/services/local-server/ntfy/compose.yaml run --rm -T"
 export NTFY_PASSWORD="$(openssl rand -hex 24)"
 $C -e NTFY_PASSWORD ntfy user add redemoinho-vigia
 unset NTFY_PASSWORD
@@ -149,7 +149,7 @@ A API do Redemoinho na VPS lê `alerts*` para montar o histórico próprio (o ca
 de 24 h; o SQLite da API não). Usuário só leitura, separado do `desktop`:
 
 ```sh
-C="docker compose -f /srv/redemoinho/services/nas/ntfy/compose.yaml run --rm -T"
+C="docker compose -f /srv/redemoinho/services/local-server/ntfy/compose.yaml run --rm -T"
 export NTFY_PASSWORD="$(openssl rand -hex 24)"
 $C -e NTFY_PASSWORD ntfy user add redemoinho
 unset NTFY_PASSWORD
@@ -161,15 +161,15 @@ chmod 600 ~/.config/ntfy/redemoinho.token
 O token sai do NAS para o `upstream.env` da VPS (`REDEMOINHO_API_NTFY_TOKEN`), fora do repo.
 Hoje o ntfy escuta só em `127.0.0.1:8093` e a policy não dá à VPS rota para
 `tag:homenas`; o caminho de leitura estreito é decisão do deploy (ver
-`docs/ansible/files/vps/host/api.md`). Revogar: `$C ntfy user del redemoinho` e apagar o
+`docs/ansible/files/border-server/host/api.md`). Revogar: `$C ntfy user del redemoinho` e apagar o
 arquivo do token.
 
 ## Pendências (fora do que já está feito)
 
 - O ntfy é interno desde o 401: não há mais regra de Authelia nem porta `tag:homenas:8093` na policy.
 - NAS: o `caddy-sync.service` do usuário `admin` falha com `203/EXEC` porque a cópia de
-  `/srv/redemoinho/ansible/files/desktop/bin/caddy-sync.sh` no NAS está sem o bit de execução (644; no repo é 755). Hoje o Caddy
-  do NAS foi aplicado à mão: `bash /srv/redemoinho/ansible/files/desktop/bin/caddy-sync.sh --node nas`. Corrigir o modo é decisão
+  `/srv/redemoinho/ansible/files/trusted-device/bin/caddy-sync.sh` no NAS está sem o bit de execução (644; no repo é 755). Hoje o Caddy
+  do NAS foi aplicado à mão: `bash /srv/redemoinho/ansible/files/trusted-device/bin/caddy-sync.sh --node nas`. Corrigir o modo é decisão
   do <usuario> (Syncthing).
 
 ## Uptime Kuma
@@ -184,7 +184,7 @@ Usuário `beszel`, só escrita em `alerts` (`ntfy access beszel alerts wo`): pub
 (`docs/services/beszel.md`). Token em `~admin/.config/ntfy/beszel.token` (0600); o hub o lê de lá e nunca o imprime.
 Criado; nenhum outro serviço usa esse token.
 
-    C="docker compose -f /srv/redemoinho/services/nas/ntfy/compose.yaml run --rm -T"
+    C="docker compose -f /srv/redemoinho/services/local-server/ntfy/compose.yaml run --rm -T"
     export NTFY_PASSWORD="$(openssl rand -hex 24)"
     $C -e NTFY_PASSWORD ntfy user add beszel
     unset NTFY_PASSWORD
@@ -209,6 +209,6 @@ Um comando por variável, no NAS, como o usuário do serviço. Troque o placehol
 
 Depois, subir com o `.env` (ver `env.example` ao lado para a lista):
 
-    docker compose --env-file ~/.config/ntfy/.env -f /srv/redemoinho/services/nas/ntfy/compose.yaml up -d
+    docker compose --env-file ~/.config/ntfy/.env -f /srv/redemoinho/services/local-server/ntfy/compose.yaml up -d
 
 Sem uma variável, o compose para e diz qual falta (`${VAR:?}`).

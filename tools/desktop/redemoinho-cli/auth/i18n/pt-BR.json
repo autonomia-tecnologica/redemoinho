@@ -1,0 +1,16 @@
+{
+  "auth.help": "Concessão curta para a CLI (e a sessão de IA nesta máquina) agir em seu nome.\n\n  {program} auth login     abre o navegador; a senha do Authelia é pedida sempre\n  {program} auth status    quem está logado e até quando\n  {program} auth logout    encerra agora\n\nDura 1 hora e só vale com o certificado de admin desta máquina.",
+  "reminder.help": "Cria um lembrete com alarme na sua lista de tarefas.\n\n  {program} reminder add \"texto\" --at \"2026-12-28 09:00\" [--list NOME]\n  {program} reminder add \"texto\" --at 18:30\n\nSó a hora vale para hoje, ou amanhã se já passou.",
+  "auth.open": "abrindo o navegador; se não abrir, use: {url}",
+  "auth.done": "logado como {user}, até {until}",
+  "auth.status": "{user}, até {until}",
+  "auth.none": "sem concessão; rode: {program} auth login",
+  "auth.out": "concessão encerrada",
+  "auth.timeout": "o navegador não voltou a tempo; nada foi concedido",
+  "auth.no_url": "não achei api_url em {path}",
+  "auth.error": "erro: {detail}",
+  "auth.cancelled": "cancelado; nada foi concedido",
+  "auth.page": "Login recebido. Pode fechar esta aba.",
+  "reminder.done": "lembrete criado em {list} para {due}",
+  "reminder.when": "data inválida: use \"AAAA-MM-DD HH:MM\" ou \"HH:MM\""
+}

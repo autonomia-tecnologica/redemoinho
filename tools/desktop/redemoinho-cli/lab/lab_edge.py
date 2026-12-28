@@ -36,11 +36,11 @@ NODE_TAGS = {"nas": "tag:homenas", "desktop": "tag:homedesktop"}
 KEY_EXPIRATION = "1h"
 
 
-# The real VPS rules (vps_sync publishes the same file) minus the per-source rate limit of 80/443:
+# The real VPS rules (border_server_sync publishes the same file) minus the per-source rate limit of 80/443:
 # in the lab every connection arrives from the slirp gateway 10.0.2.2, so the limit would count
 # the whole lab (relay, DERP, control) as one client and cut it off. `firewall_src` points here.
 LAB_FIREWALL = "/etc/infra/lab/infra.nft"
-FIREWALL_RULES = lab_instance.REPO / "ansible" / "files" / "vps" / "host" / "nftables" / "infra.nft"
+FIREWALL_RULES = lab_instance.REPO / "ansible" / "files" / "border-server" / "host" / "nftables" / "infra.nft"
 
 
 def lab_firewall_rules() -> str:

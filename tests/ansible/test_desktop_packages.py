@@ -1,4 +1,4 @@
-"""Role `desktop_packages`: a base publica (`dotfiles/pkg/arch-base.txt`) entra sempre; a lista da
+"""Role `trusted_device_packages`: a base publica (`dotfiles/pkg/arch-base.txt`) entra sempre; a lista da
 instancia e acrescimo. Um teste estatico varre exec/on-click do Sway e da Waybar e reprova binario
 sem pacote declarado (tabela em `fixtures/desktop_binaries.yml`). Nada de rede, pacman real ou
 janela: o teste so le arquivos e, se `ansible-playbook` existir, roda o role com `pacman` de mentira."""
@@ -281,11 +281,11 @@ class Run(unittest.TestCase):
                 "vars": {"redemoinho_instance_marker": "teste"},
                 "hosts": {"desktop": {
                     "ansible_connection": "local",
-                    "redemoinho_features": ["desktop_packages"],
-                    "desktop_home": str(tmp / "home"),
-                    "desktop_checkout": str(ROOT),
-                    "desktop_packages_enabled": True,
-                    "desktop_packages_files": [str(lista)],
+                    "redemoinho_features": ["trusted_device_packages"],
+                    "trusted_device_home": str(tmp / "home"),
+                    "trusted_device_checkout": str(ROOT),
+                    "trusted_device_packages_enabled": True,
+                    "trusted_device_packages_files": [str(lista)],
                 }},
             }}), encoding="utf-8")
             env = base._env(str(tmp / "ans"))

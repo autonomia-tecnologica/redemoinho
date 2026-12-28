@@ -1,0 +1,23 @@
+# nftables do NAS (tabela propria `inet nas`, sem `flush ruleset`: apagaria as regras do Docker).
+# ACAO PERIGOSA: roda no deploy quando `local_server_firewall_src` esta preenchido. Valida com `nft -c` antes de substituir e so
+# reinicia o servico se o arquivo mudou. O acesso do deploy entra pelo `tailscale0`, que a politica aceita.
+- name: nftables.conf validado e instalado
+  ansible.builtin.copy:
+    src: "{{ local_server_firewall_src }}"
+    dest: "{{ local_server_firewall_dest }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+    validate: nft -c -f %s
+  become: true
+  register: local_server_nftables
+  when: local_server_firewall_src | length > 0
+
+- name: nftables reiniciado com a regra nova
+  ansible.builtin.systemd:
+    name: nftables
+    state: restarted
+    enabled: true
+  become: true
+  when: local_server_firewall_src | length > 0 and local_server_nftables is changed and local_server_systemd | bool

@@ -21,7 +21,7 @@ from lab_state import Paths
 from lab_topology import Topology
 
 NODES = ("vps", "nas", "desktop")
-# Expected ACL (policy rendered by render_vps.py): (from, to, port, allowed).
+# Expected ACL (policy rendered by render_border_server.py): (from, to, port, allowed).
 ACL = (("desktop", "vps", 22, True), ("nas", "vps", 22, True), ("desktop", "nas", 22, True),
        ("nas", "desktop", 22, False), ("vps", "nas", 22, False), ("vps", "desktop", 22, False))
 
@@ -154,7 +154,7 @@ def c9(topology: Topology, paths: Paths) -> Case:
 def c10(topology: Topology, paths: Paths, ips: dict[str, str]) -> Case:
     """Login by https://auth.<domain> (through the VPS Caddy); the check of a protected request is
     the forward_auth the desktop/NAS Caddy does in production: X-Forwarded-* straight to
-    `VPS_TAILNET_IP:9091` (the VPS Caddy itself protects no site)."""
+    `BORDER_SERVER_TAILNET_IP:9091` (the VPS Caddy itself protects no site)."""
     case = Case("C10", "login no Authelia devolve sessão; sem login o protegido redireciona")
     domain = topology.domain
     password = lab_pki.ensure_passwords(topology, paths)[topology.user]

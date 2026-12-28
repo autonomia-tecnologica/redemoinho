@@ -3,7 +3,7 @@
 #   ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/nas.yml -K --diff               # aplica
 #   ANSIBLE_INVENTORY=../instance/ansible/inventory ansible-playbook playbooks/nas.yml -K --tags units,stacks  # seção
 # Tags: identity, packages, repos, units, dropins, files, system, sudoers, credentials, obsolete, symlinks, stacks, firewall, nut. Todas só
-# estreitam: o opt-in é a instancia (firewall: `nas_firewall_src`; NUT: `nas_nut_enabled: true`).
+# estreitam: o opt-in é a instancia (firewall: `local_server_firewall_src`; NUT: `local_server_nut_enabled: true`).
 # Opt-in: o play falha sem a marca da instancia e sem as variaveis obrigatorias (preflight).
 - name: Preflight do inventario
   hosts: localhost
@@ -40,15 +40,15 @@
 
     - name: Variaveis obrigatorias do NAS
       ansible.builtin.include_role:
-        name: nas
+        name: local_server
         tasks_from: required.yml
       tags: [always]
 
     - name: Variaveis obrigatorias do NUT (so se ligado)
       ansible.builtin.include_role:
-        name: nas_nut
+        name: local_server_nut
         tasks_from: required.yml
-      when: nas_nut_enabled | default(false) | bool
+      when: local_server_nut_enabled | default(false) | bool
       tags: [always]
 
     # Primeiro a conta de login: o resto do deploy escreve na home e nas units do usuario novo.
@@ -68,9 +68,9 @@
 
     - name: NAS (repos, units, drop-ins, arquivos, sudoers, symlinks, stacks)
       ansible.builtin.include_role:
-        name: nas
+        name: local_server
       vars:
-        nas_enabled: true
+        local_server_enabled: true
       tags: [always]
 
     - name: API do Redemoinho no NAS (arch-135)
@@ -80,5 +80,5 @@
 
     - name: NUT do nobreak, desligado por padrao
       ansible.builtin.include_role:
-        name: nas_nut
+        name: local_server_nut
       tags: [nut]

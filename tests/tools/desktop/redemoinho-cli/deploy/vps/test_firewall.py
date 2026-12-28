@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[6]
 
 import pytest
 
-VPS = ROOT / "ansible" / "files" / "vps"
+VPS = ROOT / "ansible" / "files" / "border-server"
 NFT = VPS / "host" / "nftables" / "infra.nft"
 BOOT = VPS / "cloud-init" / "bootstrap.sh"
 LAB = Path(__file__).resolve().parent / "nft_lab.py"

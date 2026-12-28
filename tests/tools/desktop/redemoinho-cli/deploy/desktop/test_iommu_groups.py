@@ -14,7 +14,7 @@ import subprocess
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 
-DESKTOP_PC = ROOT / "ansible" / "files" / "desktop"
+DESKTOP_PC = ROOT / "ansible" / "files" / "trusted-device"
 SCRIPT = DESKTOP_PC / "bin" / "iommu-groups.sh"
 VL805_BDF = "0000:06:00.0"
 VL805_LINE = (

@@ -41,12 +41,12 @@ class Sso(unittest.TestCase):
         self.home = tmp / "home"
         self.vps_secrets = tmp / "vps-secrets"
         self.vps_data = tmp / "vps-authelia"
-        self.lab.publish("core", "services/nas/authelia/compose.yaml", "services: {authelia: {image: x:1}}\n")
+        self.lab.publish("core", "services/local-server/authelia/compose.yaml", "services: {authelia: {image: x:1}}\n")
         self.lab.publish("instance", "redemoinho.yaml", yaml.safe_dump({"values": {
             "DOMAIN": "example.test", "APPS_ROOT": str(self.apps), "TAILNET_IP_NAS": "192.0.2.5",
-            "VPS_ADMIN_USERS": ["fulano"], "VPS_GUEST_USERS": ["joao"]}}))
+            "BORDER_SERVER_ADMIN_USERS": ["fulano"], "BORDER_SERVER_GUEST_USERS": ["joao"]}}))
         manifest = yaml.safe_load(self.lab.manifest.read_text())
-        manifest["stacks"] = [{"name": "authelia", "repo": "core", "file": "services/nas/authelia/compose.yaml",
+        manifest["stacks"] = [{"name": "authelia", "repo": "core", "file": "services/local-server/authelia/compose.yaml",
                                "project": "authelia"}]
         self.lab.manifest.write_text(yaml.safe_dump(manifest))
         inventory = yaml.safe_load((tmp / "inventory.yml").read_text())
@@ -54,10 +54,10 @@ class Sso(unittest.TestCase):
         (tmp / "inventory.yml").write_text(yaml.safe_dump(inventory))
         uid, gid = os.getuid(), os.getgid()
         self.args = ("-e", json.dumps({
-            "nas_sso_uid": uid, "nas_sso_gid": gid, "nas_apps_uid": uid, "nas_sso_users_key": "",
-            "nas_vps_become": False, "nas_vps_secrets_root": str(self.vps_secrets),
-            "nas_sso_vps_data": str(self.vps_data), "nas_sso_vps_snapshot": str(tmp / "vps-snapshot.sqlite3"),
-            "nas_data_dirs": {"authelia": [{"path": "authelia", "uid": uid, "gid": gid},
+            "local_server_sso_uid": uid, "local_server_sso_gid": gid, "local_server_apps_uid": uid, "local_server_sso_users_key": "",
+            "local_server_border_server_become": False, "local_server_border_server_secrets_root": str(self.vps_secrets),
+            "local_server_sso_border_server_data": str(self.vps_data), "local_server_sso_border_server_snapshot": str(tmp / "vps-snapshot.sqlite3"),
+            "local_server_data_dirs": {"authelia": [{"path": "authelia", "uid": uid, "gid": gid},
                                            {"path": "authelia-redis", "uid": uid, "gid": gid}],
                               "apps": [{"path": "apps", "uid": uid, "gid": gid},
                                        {"path": "apps/icons", "uid": uid, "gid": gid}]}}))
@@ -122,7 +122,7 @@ class Sso(unittest.TestCase):
         self.assertFalse((secrets / "headscale_oidc_client_secret").exists(), "o segredo do Headscale fica na VPS")
         config = (self.home / ".config" / "authelia" / "configuration.yml").read_text()
         self.assertIn("client_id: vaultwarden", config)
-        # A VPS fica como estava (a limpeza e `vps_sso_purge`) e o snapshot temporario saiu.
+        # A VPS fica como estava (a limpeza e `border_server_sso_purge`) e o snapshot temporario saiu.
         self.assertTrue((self.vps_data / "db.sqlite3").is_file())
         self.assertFalse((self.lab.tmp / "vps-snapshot.sqlite3").exists())
         self.assertRegex((self.lab.tmp / "docker.log").read_text(), r"-p authelia .*\brestart\b")
@@ -146,7 +146,7 @@ class Sso(unittest.TestCase):
         inventory["all"]["hosts"]["vps"] = {"ansible_connection": "ssh", "ansible_port": 1,
                                             "ansible_ssh_common_args": "-o ConnectTimeout=2 -o BatchMode=yes"}
         (self.lab.tmp / "inventory.yml").write_text(yaml.safe_dump(inventory))
-        result = self.run_play("-e", "nas_vps_address=127.0.0.1")
+        result = self.run_play("-e", "local_server_border_server_address=127.0.0.1")
         output = result.stdout + result.stderr
         self.assertNotEqual(result.returncode, 0, output)
         self.assertIn("a VPS nao respondeu", output)
@@ -157,7 +157,7 @@ class Sso(unittest.TestCase):
         secrets = self.home / ".config" / "authelia" / "secrets"
         (self.apps / "authelia" / "db.sqlite3").write_bytes(b"")
         (secrets / "headscale_oidc_client_secret_digest").write_text(HS_DIGEST + "\n")
-        result = self.run_play("-e", "nas_vps_address=127.0.0.1")
+        result = self.run_play("-e", "local_server_border_server_address=127.0.0.1")
         output = result.stdout + result.stderr
         self.assertEqual(result.returncode, 0, output)
         self.assertIn("a VPS nao entregou o digest do Headscale", output)
@@ -169,7 +169,7 @@ class Sso(unittest.TestCase):
         result = self.run_play()
         output = result.stdout + result.stderr
         self.assertNotEqual(result.returncode, 0, output)
-        self.assertIn("vps_derived", output)
+        self.assertIn("border_server_derived", output)
         self.assertNotIn("injetado", output)
         secrets = self.home / ".config" / "authelia" / "secrets"
         self.assertFalse((secrets / "headscale_oidc_client_secret_digest").exists())
@@ -187,7 +187,7 @@ class Sso(unittest.TestCase):
         icons.mkdir()
         (icons / "midia.svg").write_text("<svg/>")
         (icons / "Ruim.svg").write_text("<svg/>")
-        extra = ("-e", json.dumps({"nas_apps_extra_icons": [str(icons)], "nas_apps_render_args": ["--enabled", "lute"]}))
+        extra = ("-e", json.dumps({"local_server_apps_extra_icons": [str(icons)], "local_server_apps_render_args": ["--enabled", "lute"]}))
         self.ok(*extra)
         data = json.loads((self.apps / "apps" / "apps.json").read_text())
         self.assertEqual(set(data), {"generated_on", "apps"})

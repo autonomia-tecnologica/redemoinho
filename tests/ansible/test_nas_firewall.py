@@ -1,4 +1,4 @@
-"""Firewall do NAS (ansible/files/nas/etc/nftables.conf, tabela `inet nas`): a 9092 do Authelia so aceita a
+"""Firewall do NAS (ansible/files/local-server/etc/nftables.conf, tabela `inet nas`): a 9092 do Authelia so aceita a
 VPS na tailnet e o loopback (arch-328, sec-208). Estrutura estatica, `nft -c` e um laboratorio com
 `unshare -rn` que carrega o ruleset de verdade e testa conexoes da VPS, de outro no da tailnet, do IPv6 da
 tailnet, da LAN e de um container. O role grava o IP da VPS no arquivo de valores e recusa valor que nao
@@ -19,10 +19,10 @@ import yaml
 from test_ansible import ANSIBLE, HAVE_ANSIBLE, ROLES, ROOT
 from test_nas import HAVE_GIT, Lab
 
-RULESET = ANSIBLE / "files" / "nas" / "etc" / "nftables.conf"
+RULESET = ANSIBLE / "files" / "local-server" / "etc" / "nftables.conf"
 LAB = Path(__file__).resolve().parent / "nas_nft_lab.py"
-AUTHELIA = ROOT / "services" / "nas" / "authelia" / "compose.yaml"
-LAB_VALUES = "define lan_net = 192.0.2.0/24\ndefine nut_client = 192.0.2.10\ndefine vps_tailnet_ip = 100.64.0.1\n"
+AUTHELIA = ROOT / "services" / "local-server" / "authelia" / "compose.yaml"
+LAB_VALUES = "define lan_net = 192.0.2.0/24\ndefine nut_client = 192.0.2.10\ndefine border_server_tailnet_ip = 100.64.0.1\n"
 
 
 def userns_lab() -> bool:
@@ -41,7 +41,7 @@ class Static(unittest.TestCase):
     def test_9092_accepts_only_the_vps_and_drops_the_rest_before_the_broad_accepts(self):
         rules = input_rules()
         port = [r for r in rules if "9092" in r]
-        self.assertEqual(port, ['tcp dport 9092 iifname "tailscale0" ip saddr $vps_tailnet_ip accept',
+        self.assertEqual(port, ['tcp dport 9092 iifname "tailscale0" ip saddr $border_server_tailnet_ip accept',
                                 "tcp dport 9092 drop"])
         drop = rules.index("tcp dport 9092 drop")
         for broad in ('iifname "tailscale0" accept', 'iifname "docker0" accept', 'iifname "br-*" accept'):
@@ -97,19 +97,19 @@ class Values(unittest.TestCase):
 
     def values(self, vps: str) -> None:
         self.lab.publish("instance", "redemoinho.yaml", yaml.safe_dump({"values": {
-            "LAN_NET": "192.0.2.0/24", "NUT_CLIENT": "192.0.2.10", "VPS_TAILNET_IP": vps}}))
+            "LAN_NET": "192.0.2.0/24", "NUT_CLIENT": "192.0.2.10", "BORDER_SERVER_TAILNET_IP": vps}}))
 
     def test_values_file_carries_the_vps_address(self):
-        tasks = yaml.safe_load((ROLES / "nas" / "tasks" / "values_files.yml").read_text(encoding="utf-8"))
+        tasks = yaml.safe_load((ROLES / "local_server" / "tasks" / "values_files.yml").read_text(encoding="utf-8"))
         task = next(t for t in tasks if t.get("ansible.builtin.copy", {}).get("dest", "").endswith("nftables-lan.nft"))
-        self.assertIn("define vps_tailnet_ip = {{ nas_values.VPS_TAILNET_IP }}\n", task["ansible.builtin.copy"]["content"])
+        self.assertIn("define border_server_tailnet_ip = {{ local_server_values.BORDER_SERVER_TAILNET_IP }}\n", task["ansible.builtin.copy"]["content"])
 
     def test_refuses_a_vps_address_that_is_not_ipv4(self):
         """A value with nft syntax would open the port to anyone: the role stops before writing the file."""
         self.values("100.64.0.1 accept; tcp dport 22")
         result = self.lab.run("--tags", "firewall")
         self.assertNotEqual(result.returncode, 0, result.stdout)
-        self.assertIn("VPS_TAILNET_IP", result.stdout + result.stderr)
+        self.assertIn("BORDER_SERVER_TAILNET_IP", result.stdout + result.stderr)
         self.assertFalse((self.lab.tmp / "etc" / "nftables-lan.nft").exists())
 
 if __name__ == "__main__":

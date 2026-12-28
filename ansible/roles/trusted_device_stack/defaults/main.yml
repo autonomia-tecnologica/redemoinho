@@ -1,0 +1,16 @@
+# Stacks de compose do desktop, rodados como o usuario da sessao (sem become, sem root). Sobe
+# container: ACAO COM EFEITO, roda no deploy inteiro só se a instância lista o role.
+#
+# A instancia escolhe o que sobe em `trusted_device_stack_selected` (vazio nao sobe nada e falha com a
+# mensagem). O catalogo e do repo. O `.env` e so um caminho: o conteudo nunca e lido nem impresso.
+trusted_device_stack_enabled: false
+trusted_device_stack_required_vars: [trusted_device_checkout, trusted_device_home]
+trusted_device_home: "{{ lookup('env', 'HOME') }}"
+trusted_device_checkout: "{{ trusted_device_home }}/Repos/redemoinho"
+trusted_device_stack_docker_cmd: docker
+trusted_device_stack_selected: []
+# Catalogo: `compose` relativo ao checkout; `env_file` fora do repo (passado com --env-file).
+trusted_device_stack_catalog:
+  beszel:
+    compose: services/trusted-device/beszel/compose.yaml
+    env_file: "{{ trusted_device_home }}/.config/beszel/.env"

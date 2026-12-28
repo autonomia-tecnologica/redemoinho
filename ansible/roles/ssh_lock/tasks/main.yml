@@ -243,4 +243,4 @@
                 msg: >-
                   A troca do ssh_lock falhou (ou a conexao nova nao confirmou). O reversor
                   restaura o estado guardado em {{ ssh_lock_state_dir }}; confira o acesso
-                  pela tailnet e pelo console do provedor (vps_recovery_path) antes de tentar de novo.
+                  pela tailnet e pelo console do provedor (border_server_recovery_path) antes de tentar de novo.

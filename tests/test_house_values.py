@@ -26,30 +26,30 @@ class HouseValues(unittest.TestCase):
 
     def test_inline_people_list_is_read(self):
         tmp_path = self.tmp_path
-        config = _config(tmp_path, "values:\n  VPS_ADMIN_USERS: [alice]\n  VPS_GUEST_USERS: [bob, carol]\n")
+        config = _config(tmp_path, "values:\n  BORDER_SERVER_ADMIN_USERS: [alice]\n  BORDER_SERVER_GUEST_USERS: [bob, carol]\n")
         assert house_values.load_house_people(config) == {
-            "VPS_ADMIN_USERS": ["alice"],
-            "VPS_GUEST_USERS": ["bob", "carol"],
+            "BORDER_SERVER_ADMIN_USERS": ["alice"],
+            "BORDER_SERVER_GUEST_USERS": ["bob", "carol"],
         }
 
 
     def test_block_people_list_is_read(self):
         tmp_path = self.tmp_path
-        config = _config(tmp_path, "values:\n  VPS_ADMIN_USERS:\n    - alice\n")
-        assert house_values.load_house_people(config) == {"VPS_ADMIN_USERS": ["alice"]}
+        config = _config(tmp_path, "values:\n  BORDER_SERVER_ADMIN_USERS:\n    - alice\n")
+        assert house_values.load_house_people(config) == {"BORDER_SERVER_ADMIN_USERS": ["alice"]}
 
 
     def test_name_in_public_file_is_caught(self):
         tmp_path = self.tmp_path
-        _config(tmp_path, "values:\n  VPS_ADMIN_USERS: [alice]\n")
+        _config(tmp_path, "values:\n  BORDER_SERVER_ADMIN_USERS: [alice]\n")
         (tmp_path / "public.txt").write_text("linha com alice no meio\n", encoding="utf-8")
         problems = house_values.house_value_problems(tmp_path, ["public.txt"], {})
-        assert any("VPS_ADMIN_USERS" in problem for problem in problems)
+        assert any("BORDER_SERVER_ADMIN_USERS" in problem for problem in problems)
 
 
     def test_name_inside_another_word_is_not_caught(self):
         tmp_path = self.tmp_path
-        _config(tmp_path, "values:\n  VPS_ADMIN_USERS: [alice]\n")
+        _config(tmp_path, "values:\n  BORDER_SERVER_ADMIN_USERS: [alice]\n")
         (tmp_path / "public.txt").write_text("malice\n", encoding="utf-8")
         assert house_values.house_value_problems(tmp_path, ["public.txt"], {}) == []
 
@@ -89,7 +89,7 @@ class HouseValues(unittest.TestCase):
             if len(name) >= house_values.MIN_PEOPLE_LENGTH
         })
         if not names:
-            self.skipTest("a instância não declara nomes em VPS_ADMIN_USERS/VPS_GUEST_USERS")
+            self.skipTest("a instância não declara nomes em BORDER_SERVER_ADMIN_USERS/BORDER_SERVER_GUEST_USERS")
         patterns = tmp_path / "names.txt"
         patterns.write_text("\n".join(names) + "\n", encoding="utf-8")
         patterns.chmod(0o600)

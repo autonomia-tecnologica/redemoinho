@@ -16,7 +16,7 @@ import yaml
 from test_ansible import HAVE_ANSIBLE
 from test_nas import HAVE_GIT, Lab, changed
 
-TEMPLATE = '{"secret": {{ oidc_secret | to_json }}, "site": {{ nas_values.WEB_DOMAIN | to_json }}, "v": 1}\n'
+TEMPLATE = '{"secret": {{ oidc_secret | to_json }}, "site": {{ local_server_values.WEB_DOMAIN | to_json }}, "v": 1}\n'
 
 
 @unittest.skipUnless(HAVE_ANSIBLE and HAVE_GIT, "precisa de ansible-playbook e git")

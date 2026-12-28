@@ -1,0 +1,2 @@
+# Gerado pelo Ansible (role border_server_host). O vigia so roda estas duas linhas como root, sem senha.
+{{ border_server_host_watch_user }} ALL=(root) NOPASSWD: /usr/bin/docker exec headscale headscale nodes list -o json, /usr/bin/tailscale ping -c 2 --timeout 5s {{ border_server_host_local_server_ip }}

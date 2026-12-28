@@ -119,16 +119,16 @@ class EdgeInstanceTest(EdgeBase):
     def test_vps_has_the_real_feature_order(self):
         features = self.load(self.paths.instance /
                              "ansible/inventory/host_vars/vps/features.yml")["redemoinho_features"]
-        self.assertEqual(features, ["bootstrap", "vps_sync", "base", "secrets", "vps_host",
+        self.assertEqual(features, ["bootstrap", "border_server_sync", "base", "secrets", "border_server_host",
                                     "firewall", "stacks", "tailnet", "ssh_lock"])
 
     def test_edge_vars_swap_tls_and_never_cloudflare(self):
         data = self.vps_vars()
-        self.assertEqual(data["vps_host_caddy_tls"], "static")
+        self.assertEqual(data["border_server_host_caddy_tls"], "static")
         self.assertEqual(data["ssh_lock_controller_probe"], "connection")
         self.assertEqual(data["stacks_selected"], ["redis", "authelia", "caddy", "headscale"])
         self.assertTrue(data["stacks_compose_overrides"][0].endswith(
-            "services/vps/edge/compose.trust-host.yaml"))
+            "services/border-server/edge/compose.trust-host.yaml"))
         dests = {item["key"]: item["dest"] for item in data["secrets_files"]}
         self.assertEqual(dests["lab_tls_key"], "/srv/vpn/caddy/tls/server.key")
         self.assertEqual(dests["authelia_users_yml"], "/srv/vpn/authelia/users.yml")
@@ -138,15 +138,15 @@ class EdgeInstanceTest(EdgeBase):
 
     def test_values_follow_the_recorded_tailnet(self):
         values = self.load(self.paths.instance / "redemoinho.yaml")["values"]
-        self.assertEqual(values["VPS_TAILNET_IP"], "127.0.0.1")
+        self.assertEqual(values["BORDER_SERVER_TAILNET_IP"], "127.0.0.1")
         self.assertEqual(values["VPS_PUBLIC_IP"], lab_topology.EDGE_PUBLIC_IP)
-        self.assertEqual(values["VPS_GUEST_USERS"], [lab_pki.GUEST_USER])
+        self.assertEqual(values["BORDER_SERVER_GUEST_USERS"], [lab_pki.GUEST_USER])
         state = lab_state.read_state(self.paths)
         state["tailnet"] = {"vps": "100.64.0.1", "nas": "100.64.0.3", "desktop": "100.64.0.4"}
         lab_state.write_state(self.paths, state)
         lab_instance.ensure(self.topology, self.paths, self.ports, {"vps": "100.64.0.1"})
         values = self.load(self.paths.instance / "redemoinho.yaml")["values"]
-        self.assertEqual((values["VPS_TAILNET_IP"], values["TAILNET_IP_NAS"],
+        self.assertEqual((values["BORDER_SERVER_TAILNET_IP"], values["TAILNET_IP_NAS"],
                           values["TAILNET_IP_PC"]), ("100.64.0.1", "100.64.0.3", "100.64.0.4"))
         conn = self.load(self.paths.instance / "ansible/inventory/host_vars/vps/connection.yml")
         self.assertEqual((conn["ansible_host"], conn["ansible_port"]), ("100.64.0.1", 22))

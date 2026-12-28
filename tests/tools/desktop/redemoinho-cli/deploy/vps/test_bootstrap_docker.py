@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 
-BOOTSTRAP = ROOT / "ansible" / "files" / "vps" / "cloud-init" / "bootstrap.sh"
+BOOTSTRAP = ROOT / "ansible" / "files" / "border-server" / "cloud-init" / "bootstrap.sh"
 
 
 def _run(tmp_path: Path) -> subprocess.CompletedProcess:

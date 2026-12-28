@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / "ansible" / "roles" / "nas" / "files" / "secrets-derive.py"
+SCRIPT = Path(__file__).resolve().parents[2] / "ansible" / "roles" / "local_server" / "files" / "secrets-derive.py"
 spec_ = importlib.util.spec_from_file_location("secrets_derive", SCRIPT)
 sd = importlib.util.module_from_spec(spec_)
 spec_.loader.exec_module(sd)

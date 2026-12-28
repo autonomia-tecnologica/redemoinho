@@ -1,0 +1,12 @@
+# Tema da marca: `redemoinho theme` gera o brand/dist/ de brand/tokens.json e aplica. O role so
+# reaplica quando o tokens.json mudou desde a ultima aplicacao (carimbo em ~/.local/state).
+trusted_device_theme_enabled: false
+trusted_device_theme_required_vars: []
+trusted_device_home: "{{ lookup('env', 'HOME') }}"
+trusted_device_checkout: "{{ trusted_device_home }}/Repos/redemoinho"
+trusted_device_theme_tokens: "{{ trusted_device_checkout }}/brand/tokens.json"
+trusted_device_theme_command: redemoinho
+trusted_device_theme_stamp: "{{ trusted_device_home }}/.local/state/redemoinho/theme.sha256"
+# false = `--no-reload` (aplica sem recarregar Sway/Waybar, util fora da sessao grafica).
+trusted_device_theme_reload: true
+trusted_device_theme_firefox: false

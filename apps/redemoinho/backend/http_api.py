@@ -21,6 +21,7 @@ certificado de agente só publica heartbeat e não lê nada):
     GET  /api/enroll                      admin (pedidos pendentes)
     GET  /api/enroll/<nonce>              sem certificado (o nonce é a capacidade)
     POST /api/enroll/<nonce>/approve      admin
+    /api/auth/*, POST /api/reminders      login da CLI e o que a concessão permite (auth_routes.py)
 
 No modo direto a cadeia e a validade são do `ssl` (`CERT_OPTIONAL`, para o
 enrollment passar sem certificado). No modo proxy a API valida o certificado
@@ -49,13 +50,16 @@ from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 
+from auth_routes import AuthRoutes
 from config import Config
 from csr import PEM_CSR_RE, csr_common_names
 from heartbeat import Publisher, Watcher, agent_host, clean_state, is_agent
 from limit import RateLimiter
+from log import log
 from netmap import Limits, Netmap, NetmapError, snapshot_with_sources
 from proxy import ProxyCertificateError, load_proxy_certificate, loopback
 from revocation import RevocationError, Revocations
+from session import Auth
 from store import EnrollmentExists, Store
 from upstream import AlertSource, MetricsSource, UpstreamError
 
@@ -67,10 +71,6 @@ PEM_CERT_RE = re.compile(r"-----BEGIN CERTIFICATE-----\s*(.+?)\s*-----END CERTIF
 ALERT_LIMIT_DEFAULT = 50
 ALERT_LIMIT_MAX = 200
 BUS_STALE_S = 300.0
-
-
-def log(message: str) -> None:
-    print(f"api: {message}", file=sys.stderr, flush=True)
 
 
 # ------------------------------------------------------------------ aplicação
@@ -97,6 +97,9 @@ class App:
             config.beszel_url, config.beszel_token, config.nas_system, config.timeout
         )
         self.limiter = RateLimiter(config.enroll_per_minute)
+        self.login_limiter = RateLimiter(config.enroll_per_minute)
+        self.auth = Auth(config.oidc_issuer, config.oidc_client_id, config.oidc_client_secret,
+                         config.public_url, config.admin_group, config.timeout)
         self.netmap = Netmap(config.netmap_file, Limits(
             config.netmap_fresh_s, config.netmap_stale_warn_s, config.netmap_stale_hard_s,
             config.netmap_latency_warn_ms, config.netmap_loss_warn_pct,
@@ -208,11 +211,12 @@ def _pem_body(text: object, pattern: re.Pattern[str], limit: int = MAX_TEXT) -> 
 def make_handler(app: App):
     config = app.config
 
-    class Handler(BaseHTTPRequestHandler):
+    class Handler(AuthRoutes, BaseHTTPRequestHandler):
         server_version = "redemoinho-api/0.1"
         sys_version = ""
         protocol_version = "HTTP/1.1"
         _handshake_ok = False
+        api = app
 
         def setup(self) -> None:  # handshake na thread desta conexão, não no accept
             super().setup()
@@ -260,6 +264,12 @@ def make_handler(app: App):
                 self._route_admin(self._enroll_pending, path)
             elif path.startswith("/api/enroll/"):
                 self._route_enrollment_get(path)
+            elif path == "/api/auth/start":
+                self._auth_start()
+            elif path == "/api/auth/callback":
+                self._auth_callback()
+            elif path == "/api/auth/session":
+                self._route_grant(self._auth_session)
             else:
                 self._send(404, {"error": "não encontrado"})
 
@@ -271,6 +281,12 @@ def make_handler(app: App):
                 self._heartbeat()
             elif path.startswith("/api/enroll/") and path.endswith("/approve"):
                 self._route_admin(self._enroll_approve, path)
+            elif path == "/api/auth/token":
+                self._route_admin(self._auth_token, path)
+            elif path == "/api/auth/logout":
+                self._route_grant(self._auth_logout)
+            elif path == "/api/reminders":
+                self._route_grant(self._reminder_add)
             else:
                 self._send(404, {"error": "não encontrado"})
 
@@ -575,6 +591,3 @@ def build_server(config: Config) -> tuple[ThreadingHTTPServer, App]:
         server.socket = context.wrap_socket(server.socket, server_side=True,
                                             do_handshake_on_connect=False)
     return server, app
-
-
-

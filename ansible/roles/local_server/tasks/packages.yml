@@ -1,0 +1,20 @@
+# Pacotes apt do manifesto (`package_manager: apt`, `packages`: texto ou mapa com `name`). Os
+# marcados `optional: true` nao sao instalados por aqui. A lista do apt e atualizada (no maximo uma vez
+# por hora) para que a maquina vazia, sem lista baixada, tambem convirja.
+- name: Pacotes obrigatorios
+  ansible.builtin.set_fact:
+    local_server_pkgs: >-
+      {{ (local_server_m.packages | default([]) | select('string') | list)
+         + (local_server_m.packages | default([]) | select('mapping') | rejectattr('optional', 'defined')
+            | map(attribute='name') | list) }}
+
+- name: Pacotes apt declarados
+  ansible.builtin.apt:
+    name: "{{ local_server_pkgs }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+  when:
+    - (local_server_m.package_manager | default('none')) == 'apt'
+    - local_server_pkgs | length > 0

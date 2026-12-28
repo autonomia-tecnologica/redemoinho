@@ -1,4 +1,4 @@
-"""Testes do render da VPS (tools/desktop/redemoinho-cli/deploy/vps/render_vps.py): entradas, saídas e policy.
+"""Testes do render da VPS (tools/desktop/redemoinho-cli/deploy/vps/render_border_server.py): entradas, saídas e policy.
 
 Entradas: catálogo do desktop (só leitura), people.yaml e vps.yaml desta pasta.
 O desktop.caddy não é testado aqui: é tests/tools/desktop/redemoinho-cli/deploy/desktop/test_render.py.
@@ -20,11 +20,11 @@ DEPLOY = ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy"
 SCRIPTS = DEPLOY / "vps"
 sys.path.insert(0, str(SCRIPTS))
 
-import render_vps as render  # noqa: E402
+import render_border_server as render  # noqa: E402
 
-VPS = ROOT / "ansible" / "files" / "vps"
+VPS = ROOT / "ansible" / "files" / "border-server"
 INFRA = VPS.parent
-REAL_DESKTOP = INFRA / "desktop" / "services.yaml"
+REAL_DESKTOP = INFRA / "trusted-device" / "services.yaml"
 REAL_PEOPLE = VPS / "people.yaml"
 REAL_VPS = VPS / "vps.yaml"
 REAL_POLICY = VPS / "host" / "headscale" / "policy.hujson"
@@ -37,8 +37,8 @@ REAL_ENABLED = ("vaultwarden", "adguard", "uptime-kuma", "metrics", "ntfy", "rad
 
 DESKTOP = """
 domain: example.test
-desktop_tailnet_ip: 192.0.2.8
-desktop_pc: desktop
+trusted_device_tailnet_ip: 192.0.2.8
+trusted_device_pc: desktop
 nodes:
   desktop: 192.0.2.8
   nas: 192.0.2.5
@@ -76,7 +76,7 @@ services:
 """
 
 VPS = """
-vps_tailnet_ip: 192.0.2.6
+border_server_tailnet_ip: 192.0.2.6
 """
 
 VPS_SUITE = VPS + """
@@ -137,7 +137,7 @@ def _json(text: str) -> dict:
 def test_real_inputs_load():
     cat = render.load_catalog(REAL_DESKTOP, REAL_PEOPLE, REAL_VPS)
     assert cat["domain"] == "example.test"
-    assert cat["vps_tailnet_ip"] == "192.0.2.6"
+    assert cat["border_server_tailnet_ip"] == "192.0.2.6"
     assert "apps" not in cat, "a VPS não serve app (arch-328)"
     assert cat["authelia"]["upstream"].split(":")[0] == cat["nodes"]["nas"]
     assert cat["suite_apps"] == []
@@ -205,20 +205,20 @@ def test_rejects_apps_in_vps_yaml(tmp_path):
 
 
 def test_rejects_bad_vps_ip(tmp_path):
-    with pytest.raises(render.CatalogError, match="vps_tailnet_ip"):
+    with pytest.raises(render.CatalogError, match="border_server_tailnet_ip"):
         load(tmp_path, vps=VPS.replace("192.0.2.6", "nao-e-ip"))
 
 
 def test_vps_ip_from_environment_overrides_placeholder(tmp_path, monkeypatch):
     """O conf real vence o placeholder de vps.yaml; o Authelia continua no NAS."""
-    monkeypatch.setenv("VPS_TAILNET_IP", "192.0.2.20")
+    monkeypatch.setenv("BORDER_SERVER_TAILNET_IP", "192.0.2.20")
     cat = load(tmp_path)
-    assert cat["vps_tailnet_ip"] == "192.0.2.20"
+    assert cat["border_server_tailnet_ip"] == "192.0.2.20"
     assert cat["authelia"]["upstream"] == "192.0.2.5:9091"
 
 
 def test_nas_ip_from_environment_moves_the_authelia_upstream(tmp_path, monkeypatch):
-    monkeypatch.setenv("NAS_TAILNET_IP", "192.0.2.21")
+    monkeypatch.setenv("LOCAL_SERVER_TAILNET_IP", "192.0.2.21")
     cat = load(tmp_path)
     render.apply_environment(cat)
     assert cat["nodes"]["nas"] == "192.0.2.21"
@@ -226,8 +226,8 @@ def test_nas_ip_from_environment_moves_the_authelia_upstream(tmp_path, monkeypat
 
 
 def test_rejects_bad_vps_ip_from_environment(tmp_path, monkeypatch):
-    monkeypatch.setenv("VPS_TAILNET_IP", "nao-e-ip")
-    with pytest.raises(render.CatalogError, match="IPv4|VPS_TAILNET_IP"):
+    monkeypatch.setenv("BORDER_SERVER_TAILNET_IP", "nao-e-ip")
+    with pytest.raises(render.CatalogError, match="IPv4|BORDER_SERVER_TAILNET_IP"):
         load(tmp_path)
 
 

@@ -1,0 +1,12 @@
+# Pacotes do desktop (Arch). A base publica (dotfiles/pkg/arch-base.txt) sempre entra; a lista da
+# instancia (ex.: instance/dotfiles/pkg/pkglist.txt) e um acrescimo. Opt-in: so roda com a feature declarada.
+trusted_device_packages_enabled: false
+trusted_device_packages_required_vars: [trusted_device_packages_files]
+trusted_device_checkout: "{{ trusted_device_home }}/Repos/redemoinho"
+# Alvo minimo do desktop, do checkout publico: entra sempre, antes da lista da instancia.
+trusted_device_packages_base_files:
+  - "{{ trusted_device_checkout }}/dotfiles/pkg/arch-base.txt"
+# Arquivos de lista no controlador (== desktop, conexao local): um pacote por linha, `#` comenta.
+trusted_device_packages_files: []
+# Lista AUR: so reportada (o role nao instala AUR; nao ha helper nem root para isso).
+trusted_device_packages_aur_files: []

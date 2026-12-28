@@ -1,0 +1,134 @@
+# Arquivos de valor gerados a partir da config unificada (`instance/redemoinho.yaml`): o host nao
+# recebe mais um arquivo por stack vindo da instancia, e sim o `.env`/`site.env` e os arquivos de
+# `/etc` renderizados pelo role. Nenhum valor aparece no `--diff`.
+- name: Pasta /etc/redemoinho
+  ansible.builtin.file:
+    path: "{{ local_server_etc_root }}/redemoinho"
+    state: directory
+    mode: "0755"
+  become: "{{ local_server_values_become | bool }}"
+
+- name: DNS IPv6 da casa (nas-dns-ll.env)
+  when: local_server_values.DNS_LL is defined and local_server_values.DNS_LL | string | length > 0
+  ansible.builtin.copy:
+    content: "DNS_LL={{ local_server_values.DNS_LL }}\n"
+    dest: "{{ local_server_etc_root }}/redemoinho/nas-dns-ll.env"
+    owner: root
+    group: root
+    mode: "0644"
+  become: "{{ local_server_values_become | bool }}"
+  diff: false
+
+# The VPS address is the only remote source of the Authelia port (9092): a plain IPv4 or the define
+# would let a value inject nft syntax into the ruleset.
+- name: IP da VPS na tailnet para o nftables (so IPv4)
+  tags: [files, firewall]
+  when: local_server_values.LAN_NET is defined and local_server_values.NUT_CLIENT is defined
+  ansible.builtin.assert:
+    that: (local_server_values.BORDER_SERVER_TAILNET_IP | default('') | string) is match('^([0-9]{1,3}\.){3}[0-9]{1,3}$')
+    fail_msg: "nftables do NAS: BORDER_SERVER_TAILNET_IP (IPv4 da VPS na tailnet) precisa estar em instance/redemoinho.yaml"
+    quiet: true
+
+- name: Rede da LAN, cliente do nobreak e VPS na tailnet (nftables-lan.nft)
+  tags: [files, firewall]
+  when:
+    - local_server_values.LAN_NET is defined
+    - local_server_values.NUT_CLIENT is defined
+  ansible.builtin.copy:
+    content: |
+      # Gerado pelo role `nas` a partir de instance/redemoinho.yaml.
+      define lan_net = {{ local_server_values.LAN_NET }}
+      define nut_client = {{ local_server_values.NUT_CLIENT }}
+      define border_server_tailnet_ip = {{ local_server_values.BORDER_SERVER_TAILNET_IP }}
+    dest: "{{ local_server_etc_root }}/nftables-lan.nft"
+    owner: root
+    group: root
+    mode: "0644"
+  become: "{{ local_server_values_become | bool }}"
+  diff: false
+
+- name: Valores do CUPS (cups.env)
+  when: local_server_values.PRINTER_QUEUE is defined and local_server_values.PRINTER_QUEUE | string | length > 0
+  ansible.builtin.copy:
+    content: |
+      IP_LAN={{ local_server_values.LOCAL_SERVER_LAN_IP }}
+      REDE_LAN={{ local_server_values.LAN_NET }}
+      FILA={{ local_server_values.PRINTER_QUEUE }}
+      URI="{{ local_server_values.PRINTER_URI }}"
+      DESCRICAO="{{ local_server_values.PRINTER_DESC }}"
+      MODELO_PPD={{ local_server_values.PRINTER_PPD }}
+      DRV_LOCAL={{ local_server_values.PRINTER_DRV }}
+      DRV_MODELO={{ local_server_values.PRINTER_DRV_MODEL }}
+      MODELO_PPD_PACOTE={{ local_server_values.PRINTER_PPD_PACKAGE }}
+    dest: "{{ local_server_etc_root }}/redemoinho/cups.env"
+    owner: root
+    group: root
+    mode: "0644"
+  become: "{{ local_server_values_become | bool }}"
+  diff: false
+
+# Ponto de troca do TLS do Caddy do NAS: `dns01` (padrao, producao) nao escreve nada a
+# mais; `static` (so o redemoinho lab) vira CADDY_TLS=static, lido pelo render.py do caddy-sync.
+- name: Modo de TLS do Caddy do NAS
+  ansible.builtin.assert:
+    that:
+      - local_server_caddy_tls in ['dns01', 'static']
+      # Freio: producao nunca usa `static`; so o dominio `.test` (reservado) do lab passa.
+      - local_server_caddy_tls == 'dns01' or (local_server_values.DOMAIN | default('') | string).endswith('.test')
+    fail_msg: "`local_server_caddy_tls` precisa ser dns01 ou static; static so vale com dominio .test (lab)"
+    quiet: true
+
+- name: Valores do Caddy do NAS (caddy.env)
+  when:
+    - local_server_values.DOMAIN is defined
+    - local_server_values.TAILNET_IP_PC is defined
+    - local_server_values.TAILNET_IP_NAS is defined
+    - local_server_values.BORDER_SERVER_TAILNET_IP is defined
+  ansible.builtin.copy:
+    content: |
+      # Gerado pelo role `nas` a partir de instance/redemoinho.yaml.
+      VPN_DOMAIN={{ local_server_values.DOMAIN }}
+      TRUSTED_DEVICE_TAILNET_IP={{ local_server_values.TAILNET_IP_PC }}
+      LOCAL_SERVER_TAILNET_IP={{ local_server_values.TAILNET_IP_NAS }}
+      BORDER_SERVER_TAILNET_IP={{ local_server_values.BORDER_SERVER_TAILNET_IP }}
+      DNS_PROVIDER={{ local_server_values.DNS_PROVIDER }}
+      {% if local_server_caddy_tls != 'dns01' %}
+      CADDY_TLS={{ local_server_caddy_tls }}
+      {% endif %}
+    dest: "{{ local_server_etc_root }}/redemoinho/caddy.env"
+    owner: root
+    group: root
+    mode: "0644"
+  become: "{{ local_server_values_become | bool }}"
+  diff: false
+
+- name: Variaveis do backup (backup.env, lido pela unit nas-backup)
+  when:
+    - local_server_values.APPS_ROOT is defined
+    - local_server_values.BORDER_SERVER_SSH is defined
+  ansible.builtin.copy:
+    content: |
+      # Gerado pelo role `nas` a partir de instance/redemoinho.yaml.
+      APPS_ROOT={{ local_server_values.APPS_ROOT }}
+      BORDER_SERVER_SSH={{ local_server_values.BORDER_SERVER_SSH }}
+      AUTHELIA_SECRETS={{ local_server_sso_secrets_dir }}
+    dest: "{{ local_server_etc_root }}/redemoinho/backup.env"
+    owner: root
+    group: root
+    mode: "0644"
+  become: "{{ local_server_values_become | bool }}"
+  diff: false
+
+- name: Pasta do vigia da VPS
+  ansible.builtin.file:
+    path: "{{ local_server_home | default(ansible_facts['user_dir'], true) }}/.config/watch-vps"
+    state: directory
+    mode: "0700"
+
+- name: Dominio do vigia da VPS (watch-vps/site.env)
+  when: local_server_values.DOMAIN is defined and local_server_values.DOMAIN | string | length > 0
+  ansible.builtin.copy:
+    content: "DOMAIN={{ local_server_values.DOMAIN }}\n"
+    dest: "{{ local_server_home | default(ansible_facts['user_dir'], true) }}/.config/watch-vps/site.env"
+    mode: "0600"
+  diff: false

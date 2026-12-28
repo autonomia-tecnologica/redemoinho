@@ -8,19 +8,19 @@ Varredura de leitura feita (`/etc/systemd/system`, `~admin/.config/systemd/user`
 `/etc/docker`, `/etc/sudoers.d`, cron, `/etc/modprobe.d`, `/etc/sysctl.d`, fstab, crypttab, containers). Nada foi
 instalado nem alterado no NAS.
 
-Os arquivos marcados como **espelho** estão em `ansible/files/nas/` ou no repo, e o `test-mirror.sh` compara cada um com o
+Os arquivos marcados como **espelho** estão em `ansible/files/local-server/` ou no repo, e o `test-mirror.sh` compara cada um com o
 NAS. Segredo não é espelhado: aparece só como caminho.
 
 ## Deploy por Ansible
 
 O padrão do repo é Ansible para as três máquinas. O NAS tem o playbook `ansible/playbooks/nas.yml` e os
-roles `nas` (`ansible/roles/nas`), `nas_nut` (`ansible/roles/nas_nut`) e `api`
+roles `nas` (`ansible/roles/local_server`), `local_server_nut` (`ansible/roles/local_server_nut`) e `api`
 (`ansible/roles/api`), todos públicos. A instância
 guarda **só valor**: o manifesto (`instance/hosts/nas/deploy.yaml`, modelo público
-`ansible/files/nas/deploy.example.yaml`), o inventário e o `host_vars` em
+`ansible/files/local-server/deploy.example.yaml`), o inventário e o `host_vars` em
 `instance/ansible/inventory/host_vars/nas/` e a config unificada `instance/redemoinho.yaml`.
 Nenhum playbook, role, compose, unit ou configuração fica copiado na instância; o valor usado por um
-template do role (`nas_media_mount`, `nas_apps_root`) vem do `host_vars`. Nada é aplicado sozinho:
+template do role (`local_server_media_mount`, `local_server_apps_root`) vem do `host_vars`. Nada é aplicado sozinho:
 a pessoa roda, do checkout:
 
 ```sh
@@ -47,8 +47,8 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
 | `symlinks` | `backup-mount` etc. |
 | `stacks` | gera o `site.env` de cada stack a partir do `redemoinho.yaml` e roda `docker compose up -d` (ver abaixo) |
 | `api` | API do Redemoinho no NAS: copia `apps/redemoinho/backend/`, o compose, os certificados e o `upstream.env`, e sobe o container em loopback (ver abaixo) |
-| `firewall` | `nftables.conf` com `nft -c -f`; roda no deploy inteiro quando a instância lista o role e `nas_firewall_src` está declarado (a tag `firewall` só estreita; sem `never`) |
-| `nut` | NUT do nobreak; desligado por `nas_nut_enabled: false`; ver abaixo |
+| `firewall` | `nftables.conf` com `nft -c -f`; roda no deploy inteiro quando a instância lista o role e `local_server_firewall_src` está declarado (a tag `firewall` só estreita; sem `never`) |
+| `nut` | NUT do nobreak; desligado por `local_server_nut_enabled: false`; ver abaixo |
 
 - **`.env` por stack, sem pasta na instância:** o role lê a config unificada
   `instance/redemoinho.yaml` e escreve `~/.config/<stack>/site.env` (0600) sempre atualizado. O `.env`
@@ -67,8 +67,8 @@ ansible-playbook -i ../instance/ansible/inventory playbooks/nas.yml --check --di
   grupo 1000 e `2775` o `access.log` como `root:1000 0640` e toda a árvore `~/.local/share/caddy` (certificados, locks) como `root:1000`, o dono que o contêiner precisa.
   Com o artefato, mostra o sha256 que publicaria, os diffs das cópias e os stacks fora do ar.
   Segunda rodada sem mudança dá `changed=0` (testado).
-- **NUT (nobreak) desligado:** `nas_nut_enabled: false` por padrão e a tag `nut` não leva `never`; o opt-in é
-  `nas_nut_enabled: true` na instância (a tag `--tags nut` só estreita o que roda). Chama o `services/nas/nut/bin/install.sh` já testado (senhas
+- **NUT (nobreak) desligado:** `local_server_nut_enabled: false` por padrão e a tag `nut` não leva `never`; o opt-in é
+  `local_server_nut_enabled: true` na instância (a tag `--tags nut` só estreita o que roda). Chama o `services/local-server/nut/bin/install.sh` já testado (senhas
   nascem no host; token do ntfy por pipe, nunca argv; `no_log`), só se o stack mudou desde a última aplicação.
   Antes de ligar: cabo USB conectado e `ansible-playbook ... --check --tags nut`.
 - **Valores reais:** só na instância, em um arquivo (`instance/redemoinho.yaml`) mais o `host_vars` do
@@ -116,8 +116,8 @@ systemctl --user start caddy-sync.service   # como o dono do Caddy; o timer tamb
 ```
 
 O DNS `api.<dominio>` resolve pelo A do `extra-records.json` para o IP da tailnet do NAS
-(`NAS_TAILNET_IP` na instância). O curinga `*.<dominio>` já aponta para o NAS; se existir um A
-explícito de `api` no provedor de DNS apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP`
+(`LOCAL_SERVER_TAILNET_IP` na instância). O curinga `*.<dominio>` já aponta para o NAS; se existir um A
+explícito de `api` no provedor de DNS apontando para a VPS, a pessoa o remove. Sem `LOCAL_SERVER_TAILNET_IP`
 na instância, o render não inventa valor: o registro fica como passo da pessoa.
 
 ## Aplicar no NAS
@@ -128,15 +128,15 @@ partir dele os `.env`/`site.env` e os arquivos de `/etc` no host. Passos, na rai
 desktop:
 
 1. Manifesto real existe e sem placeholder: `grep -c CAMINHO instance/hosts/nas/deploy.yaml` deve dar `0`.
-   Se faltar, `cp ansible/files/nas/deploy.example.yaml instance/hosts/nas/deploy.yaml` e troque
+   Se faltar, `cp ansible/files/local-server/deploy.example.yaml instance/hosts/nas/deploy.yaml` e troque
    `/CAMINHO/DO/DISCO-DE-MIDIA` pelo caminho do disco (`sed -i 's#/CAMINHO/DO/DISCO-DE-MIDIA#<caminho>#g' instance/hosts/nas/deploy.yaml`).
 2. Valores presentes: `ls instance/redemoinho.yaml instance/ansible/inventory/host_vars/nas/vars.yml`.
    O preflight reprova o nome de uma variável obrigatória que falte (nunca o valor).
 3. Conferir o que muda: `redemoinho deploy nas --check`.
 4. Aplicar: `redemoinho deploy nas`. O role aplica manifesto, units, drop-ins, gera
    `nftables-lan.nft`/`cups.env`/`nas-dns-ll.env` e o `site.env` de cada stack a partir do
-   `redemoinho.yaml`, aplica o sudoers (template com `nas_apps_root`), o drop-in `requires-media.conf`
-   (gerado de `nas_media_mount`, sem reiniciar o Docker) e sobe os stacks.
+   `redemoinho.yaml`, aplica o sudoers (template com `local_server_apps_root`), o drop-in `requires-media.conf`
+   (gerado de `local_server_media_mount`, sem reiniciar o Docker) e sobe os stacks.
    Na primeira vez, a conta ainda é a antiga: rode antes `redemoinho deploy nas --login-user <conta-antiga>`
    (o role `admin_user` cria `admin`, move a home e encerra; a rodada seguinte, já como `admin`, converge o resto).
 5. Subtitle-fix (decisão da pessoa; o deploy não liga o timer): `systemctl --user enable --now subtitle-fix-worker.timer`, rodado como `admin` no NAS.
@@ -147,24 +147,24 @@ desktop:
 
 | No NAS | Fonte no repo | Como instalar | Espelho |
 |---|---|---|---|
-| `/etc/docker/daemon.json` (`data-root` = `/srv/docker`) | `ansible/files/nas/etc/docker/daemon.json` | `sudo install -m 0644 ansible/files/nas/etc/docker/daemon.json /etc/docker/daemon.json` e `sudo systemctl restart docker` (derruba os containers por um instante) | sim |
-| `/etc/sudoers.d/admin` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel) | template público `ansible/roles/nas/templates/sudoers-nas.j2`, preenchido por `nas_apps_root` | antes, dar senha ao `admin` (`sudo passwd admin`; sem senha o sudo interativo não funciona); o role valida com `visudo -cf` antes de instalar com 0440. O `test-mirror.sh` autentica uma vez (`ssh -t nas sudo -v`) e usam o timestamp global; `backup-mount` e instalação à mão pedem senha (`ssh -t nas sudo...`) | sim |
-| `/etc/ssh/sshd_config.d/10-sem-senha.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`) | `ansible/files/nas/etc/ssh/sshd_config.d/10-sem-senha.conf` | `sudo install -m 0644 -o root -g root ansible/files/nas/etc/ssh/sshd_config.d/10-sem-senha.conf /etc/ssh/sshd_config.d/10-sem-senha.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
-| `/etc/nftables.conf` (firewall: tabela `inet nas`, LAN mínima e bloqueio da rede do Docker) | `ansible/files/nas/etc/nftables.conf` | `sudo install -m 0644 -o root -g root ansible/files/nas/etc/nftables.conf /etc/nftables.conf`; `sudo nft -c -f /etc/nftables.conf` antes; `sudo systemctl restart nftables`. Não usar `flush ruleset` (apaga as regras do Docker). O original do Debian (`flush ruleset` e chains vazias) fica em `~admin/nftables.conf.debian-orig` | sim |
-| `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS) | `services/nas/cups/etc/cups/cupsd.conf.in` | `sudo /srv/redemoinho/services/nas/cups/bin/install.sh` (o role gera `/etc/redemoinho/cups.env` a partir do `instance/redemoinho.yaml`; o script instala conf e fila) | sim |
-| `/usr/share/cups/drv/<arquivo-driver>.drv` (modelo <modelo-driver> para o brlaser 6.2.7) | `services/nas/cups/etc/cups/drv/<arquivo-driver>.drv` | o mesmo `install.sh` (sai sozinho quando o pacote trouxer o modelo) | sim |
-| `/etc/resolv.conf.head` (DNS do host: Quad9 direto, sem depender do AdGuard) | `ansible/files/nas/etc/resolv.conf.head` | `sudo install -m 0644 -o root -g root ansible/files/nas/etc/resolv.conf.head /etc/resolv.conf.head`; o dhcpcd põe o bloco na frente no próximo lease; para já, `sudo sh -c '{ cat /etc/resolv.conf.head; cat /etc/resolv.conf; } > /etc/resolv.conf.tmp && mv /etc/resolv.conf.tmp /etc/resolv.conf'` | sim |
-| `/etc/systemd/system/nas-dns-ll.service` (`<dns-ipv6-ll>` no `enp3s0`, DNS IPv6 da casa) | `ansible/files/nas/etc/systemd/system/nas-dns-ll.service` | `sudo install -m 0644 -o root -g root ansible/files/nas/etc/systemd/system/nas-dns-ll.service /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-dns-ll.service` | sim |
-| `/etc/systemd/system/nftables.service.d/nas.conf` (drop-in: `ExecStop` só apaga `inet nas`, sem o `flush ruleset` do Debian) | `ansible/files/nas/etc/systemd/system/nftables.service.d/nas.conf` | `sudo install -D -m 0644 -o root -g root ansible/files/nas/etc/systemd/system/nftables.service.d/nas.conf /etc/systemd/system/nftables.service.d/nas.conf`; `sudo systemctl daemon-reload`; `sudo systemctl enable nftables` | sim |
-| `/etc/systemd/system/nas-backup.service` e `.timer` | `services/nas/backup/systemd/` | `sudo install -m 0644 services/nas/backup/systemd/nas-backup.* /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-backup.timer` | sim |
-| `/etc/systemd/system/ntfy-heartbeat.service` e `.timer` (heartbeat da central de alertas, a cada 5 min, usuário `admin`) | `services/nas/ntfy/systemd/ntfy-heartbeat.service`, `.timer` | `sudo install -m 0644 -o root -g root services/nas/ntfy/systemd/ntfy-heartbeat.service services/nas/ntfy/systemd/ntfy-heartbeat.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now ntfy-heartbeat.timer` (o script é `services/nas/ntfy/bin/heartbeat.sh`, espelhado) | sim |
-| `/etc/systemd/system/watch-vps.service` e `.timer` (vigia da VPS com aviso no ntfy.sh, a cada 2 min, usuário `admin`;; lê `DOMAIN` de `~admin/.config/watch-vps/site.env`, gerado pelo role a partir de `DOMAIN` do `instance/redemoinho.yaml`) | `ansible/files/nas/systemd/watch-vps.service`, `.timer` | `sudo install -m0644 -o root -g root ansible/files/nas/systemd/watch-vps.service ansible/files/nas/systemd/watch-vps.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now watch-vps.timer` (o script é `ansible/files/nas/bin/watch-vps.sh`, espelhado; sai pelo Syncthing em `/srv/redemoinho/ansible/files/nas/bin/`) | sim |
-| `/etc/systemd/system/docker.service.d/requires-media.conf` | template público `ansible/roles/nas/templates/docker-requires-media.conf.j2`, preenchido por `nas_media_mount` | `redemoinho deploy nas --tags dropins` (sem reiniciar o Docker) | sim |
+| `/etc/docker/daemon.json` (`data-root` = `/srv/docker`) | `ansible/files/local-server/etc/docker/daemon.json` | `sudo install -m 0644 ansible/files/local-server/etc/docker/daemon.json /etc/docker/daemon.json` e `sudo systemctl restart docker` (derruba os containers por um instante) | sim |
+| `/etc/sudoers.d/admin` (sudo estreito: tudo pede senha; `NOPASSWD` só `smartctl -H` dos discos e `ssh-keygen -y` da chave do Beszel) | template público `ansible/roles/local_server/templates/sudoers-nas.j2`, preenchido por `local_server_apps_root` | antes, dar senha ao `admin` (`sudo passwd admin`; sem senha o sudo interativo não funciona); o role valida com `visudo -cf` antes de instalar com 0440. O `test-mirror.sh` autentica uma vez (`ssh -t nas sudo -v`) e usam o timestamp global; `backup-mount` e instalação à mão pedem senha (`ssh -t nas sudo...`) | sim |
+| `/etc/ssh/sshd_config.d/10-sem-senha.conf` (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`) | `ansible/files/local-server/etc/ssh/sshd_config.d/10-sem-senha.conf` | `sudo install -m 0644 -o root -g root ansible/files/local-server/etc/ssh/sshd_config.d/10-sem-senha.conf /etc/ssh/sshd_config.d/10-sem-senha.conf`; `sudo sshd -t` antes; `sudo systemctl reload ssh` (com uma sessão ssh aberta, para reverter se quebrar; reload não derruba sessão) | sim |
+| `/etc/nftables.conf` (firewall: tabela `inet nas`, LAN mínima e bloqueio da rede do Docker) | `ansible/files/local-server/etc/nftables.conf` | `sudo install -m 0644 -o root -g root ansible/files/local-server/etc/nftables.conf /etc/nftables.conf`; `sudo nft -c -f /etc/nftables.conf` antes; `sudo systemctl restart nftables`. Não usar `flush ruleset` (apaga as regras do Docker). O original do Debian (`flush ruleset` e chains vazias) fica em `~admin/nftables.conf.debian-orig` | sim |
+| `/etc/cups/cupsd.conf` (CUPS só na LAN e no loopback, sem painel e sem mDNS) | `services/local-server/cups/etc/cups/cupsd.conf.in` | `sudo /srv/redemoinho/services/local-server/cups/bin/install.sh` (o role gera `/etc/redemoinho/cups.env` a partir do `instance/redemoinho.yaml`; o script instala conf e fila) | sim |
+| `/usr/share/cups/drv/<arquivo-driver>.drv` (modelo <modelo-driver> para o brlaser 6.2.7) | `services/local-server/cups/etc/cups/drv/<arquivo-driver>.drv` | o mesmo `install.sh` (sai sozinho quando o pacote trouxer o modelo) | sim |
+| `/etc/resolv.conf.head` (DNS do host: Quad9 direto, sem depender do AdGuard) | `ansible/files/local-server/etc/resolv.conf.head` | `sudo install -m 0644 -o root -g root ansible/files/local-server/etc/resolv.conf.head /etc/resolv.conf.head`; o dhcpcd põe o bloco na frente no próximo lease; para já, `sudo sh -c '{ cat /etc/resolv.conf.head; cat /etc/resolv.conf; } > /etc/resolv.conf.tmp && mv /etc/resolv.conf.tmp /etc/resolv.conf'` | sim |
+| `/etc/systemd/system/nas-dns-ll.service` (`<dns-ipv6-ll>` no `enp3s0`, DNS IPv6 da casa) | `ansible/files/local-server/etc/systemd/system/nas-dns-ll.service` | `sudo install -m 0644 -o root -g root ansible/files/local-server/etc/systemd/system/nas-dns-ll.service /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-dns-ll.service` | sim |
+| `/etc/systemd/system/nftables.service.d/nas.conf` (drop-in: `ExecStop` só apaga `inet nas`, sem o `flush ruleset` do Debian) | `ansible/files/local-server/etc/systemd/system/nftables.service.d/nas.conf` | `sudo install -D -m 0644 -o root -g root ansible/files/local-server/etc/systemd/system/nftables.service.d/nas.conf /etc/systemd/system/nftables.service.d/nas.conf`; `sudo systemctl daemon-reload`; `sudo systemctl enable nftables` | sim |
+| `/etc/systemd/system/nas-backup.service` e `.timer` | `services/local-server/backup/systemd/` | `sudo install -m 0644 services/local-server/backup/systemd/nas-backup.* /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now nas-backup.timer` | sim |
+| `/etc/systemd/system/ntfy-heartbeat.service` e `.timer` (heartbeat da central de alertas, a cada 5 min, usuário `admin`) | `services/local-server/ntfy/systemd/ntfy-heartbeat.service`, `.timer` | `sudo install -m 0644 -o root -g root services/local-server/ntfy/systemd/ntfy-heartbeat.service services/local-server/ntfy/systemd/ntfy-heartbeat.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now ntfy-heartbeat.timer` (o script é `services/local-server/ntfy/bin/heartbeat.sh`, espelhado) | sim |
+| `/etc/systemd/system/watch-vps.service` e `.timer` (vigia da VPS com aviso no ntfy.sh, a cada 2 min, usuário `admin`;; lê `DOMAIN` de `~admin/.config/watch-vps/site.env`, gerado pelo role a partir de `DOMAIN` do `instance/redemoinho.yaml`) | `ansible/files/local-server/systemd/watch-vps.service`, `.timer` | `sudo install -m0644 -o root -g root ansible/files/local-server/systemd/watch-vps.service ansible/files/local-server/systemd/watch-vps.timer /etc/systemd/system/`; `sudo systemctl daemon-reload`; `sudo systemctl enable --now watch-vps.timer` (o script é `ansible/files/local-server/bin/watch-vps.sh`, espelhado; sai pelo Syncthing em `/srv/redemoinho/ansible/files/local-server/bin/`) | sim |
+| `/etc/systemd/system/docker.service.d/requires-media.conf` | template público `ansible/roles/local_server/templates/docker-requires-media.conf.j2`, preenchido por `local_server_media_mount` | `redemoinho deploy nas --tags dropins` (sem reiniciar o Docker) | sim |
 | pacote `age` (Debian 13, `apt install age`; 1.2.1) | nenhuma | `sudo apt-get install -y age` (o backup da VPS cifra com ele) | não |
-| pacotes `cups` 2.4.10 e `printer-driver-brlaser` 6.2.7 | nenhuma | `sudo /srv/redemoinho/services/nas/cups/bin/install.sh` (instala o que faltar) | não |
+| pacotes `cups` 2.4.10 e `printer-driver-brlaser` 6.2.7 | nenhuma | `sudo /srv/redemoinho/services/local-server/cups/bin/install.sh` (instala o que faltar) | não |
 | `/usr/local/sbin/backup-mount` (link simbólico) | ver `extras/media/docs/nas.md` (serviço de fotos) | no clone do extras | sim |
 | `/etc/fstab`, linha do `~` | (sem arquivo; a linha é esta) | `<uuid-disco> ~ ext4 defaults,noatime,nofail 0 2` (disco B, mídia; `nofail`) | não |
-| `/etc/crypttab`, linha `nvme_crypt` do NVMe | `ansible/files/nas/etc/crypttab` | depois do LUKS2 criado, trocar o placeholder pelo UUID real e `sudo install -m 0600 -o root -g root ansible/files/nas/etc/crypttab /etc/crypttab`; `sudo update-initramfs -u -k all` | não (template: o UUID é da máquina) |
+| `/etc/crypttab`, linha `nvme_crypt` do NVMe | `ansible/files/local-server/etc/crypttab` | depois do LUKS2 criado, trocar o placeholder pelo UUID real e `sudo install -m 0600 -o root -g root ansible/files/local-server/etc/crypttab /etc/crypttab`; `sudo update-initramfs -u -k all` | não (template: o UUID é da máquina) |
 
 O `/etc/crypttab` do NAS tem a linha `nvme_crypt` do NVMe. O HD de backup (LUKS) continua fora dele de
 propósito: a senha é digitada à mão por `backup-mount` a cada boot. O desenho e o runbook estão em
@@ -256,7 +256,7 @@ regenere o initramfs:
 apt-get install -y --no-install-recommends cryptsetup-initramfs lvm2
 LUKS_UUID=$(blkid -s UUID -o value /dev/nvme0n1p3)
 sed "s/SUBSTITUIR-PELO-UUID-DO-LUKS/$LUKS_UUID/" \
-  /srv/redemoinho/ansible/files/nas/etc/crypttab > /etc/crypttab
+  /srv/redemoinho/ansible/files/local-server/etc/crypttab > /etc/crypttab
 chmod 0600 /etc/crypttab
 update-initramfs -u -k all
 
@@ -265,7 +265,7 @@ kver=$(ls /boot/vmlinuz-* | sort -V | tail -1 | sed 's#.*/vmlinuz-##')
 lsinitramfs "/boot/initrd.img-$kver" | grep -m1 -E 'cryptsetup|libcryptsetup'
 ```
 
-Não há `ansible/files/nas/etc/cryptsetup-initramfs/conf-hook`: o pacote `cryptsetup-initramfs` já instala o hook e o
+Não há `ansible/files/local-server/etc/cryptsetup-initramfs/conf-hook`: o pacote `cryptsetup-initramfs` já instala o hook e o
 binário no initramfs, e `KEYFILE_PATTERN` só serve para incluir keyfile, que não existe aqui. A opção
 `initramfs` na linha do `crypttab` é o que garante a abertura antes do root no Debian 13.
 
@@ -397,7 +397,7 @@ certo, nunca por chute.
 - Reinício e desligamento também passam pelo prompt no próximo boot. O Uptime Kuma vai marcar o NAS como fora
   durante a janela sem senha; isso é esperado.
 
-Validação desta preparação, sem NAS: `make test-ansible/files/nas` (ou `pytest tests/tools/desktop/redemoinho-cli/deploy/nas`) e `make test-root`. No
+Validação desta preparação, sem NAS: `make test-ansible/files/local-server` (ou `pytest tests/tools/desktop/redemoinho-cli/deploy/nas`) e `make test-root`. No
 NAS, depois da aplicação: `lsblk -f`, `cryptsetup luksDump`, boot parando no console do KVM e `cryptsetup open`
 com a passphrase de recuperação.
 
@@ -515,10 +515,10 @@ Regras de implantação:
 
 | No NAS | Fonte no repo | Como instalar | Espelho |
 |---|---|---|---|
-| `~admin/.config/systemd/user/caddy-sync.service` (link) | `ansible/files/desktop/systemd/caddy-sync.service` | `systemctl --user link /srv/redemoinho/ansible/files/desktop/systemd/caddy-sync.service` | sim |
-| `~admin/.config/systemd/user/caddy-sync.timer` (link) | `ansible/files/desktop/systemd/caddy-sync.timer` | `systemctl --user link /srv/redemoinho/ansible/files/desktop/systemd/caddy-sync.timer`; `systemctl --user enable --now caddy-sync.timer` | sim |
-| `~admin/.config/systemd/user/caddy-sync.service.d/nas.conf` | `ansible/files/nas/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 ansible/files/nas/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
-| `~admin/.config/systemd/user/uptime-kuma-watchdog.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min) | `services/nas/uptime-kuma/systemd/uptime-kuma-watchdog.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-watchdog.timer` (só depois dos monitores Push existirem) | sim |
+| `~admin/.config/systemd/user/caddy-sync.service` (link) | `ansible/files/trusted-device/systemd/caddy-sync.service` | `systemctl --user link /srv/redemoinho/ansible/files/trusted-device/systemd/caddy-sync.service` | sim |
+| `~admin/.config/systemd/user/caddy-sync.timer` (link) | `ansible/files/trusted-device/systemd/caddy-sync.timer` | `systemctl --user link /srv/redemoinho/ansible/files/trusted-device/systemd/caddy-sync.timer`; `systemctl --user enable --now caddy-sync.timer` | sim |
+| `~admin/.config/systemd/user/caddy-sync.service.d/nas.conf` | `ansible/files/local-server/systemd/user/caddy-sync.service.d/nas.conf` | `install -D -m 0644 ansible/files/local-server/systemd/user/caddy-sync.service.d/nas.conf ~/.config/systemd/user/caddy-sync.service.d/nas.conf`; `systemctl --user daemon-reload` (troca o `ExecStart` para `--node nas`) | sim |
+| `~admin/.config/systemd/user/uptime-kuma-watchdog.service` e `.timer` (vigia de containers, HD e SMART para o Kuma, a cada 5 min) | `services/local-server/uptime-kuma/systemd/uptime-kuma-watchdog.service`, `.timer` | `systemctl --user link` dos dois, `systemctl --user daemon-reload`, `systemctl --user enable --now uptime-kuma-watchdog.timer` (só depois dos monitores Push existirem) | sim |
 
 ## `/srv/redemoinho`: artefato do deploy
 
@@ -552,7 +552,7 @@ stacks de mídia moram no repo extras (`extras/media/services/`) e são document
 
 **O repo é o estado.** Todo deploy sobrescreve a configuração do servidor; lá só persistem os dados.
 O `~/.config/<stack>/.env` é gerado (segredo que a pessoa precisa ter vem do cofre, por `stack_secrets`
-na instância; segredo efêmero, como o client OIDC, nasce no próprio NAS, por `nas_oidc_clients` do role e a
+na instância; segredo efêmero, como o client OIDC, nasce no próprio NAS, por `local_server_oidc_clients` do role e a
 seção `oidc_clients` do manifesto, sem cofre), o anterior fica ao lado com data no nome, e `/etc/redemoinho/backup.env` alimenta o backup. Passos de
 `echo >> .env` nos docs de serviço não valem mais. Exceção: os stacks em `stack_keep_env`.
 
@@ -560,21 +560,21 @@ Os containers e os projetos Compose em execução:
 
 | Projeto | Arquivos (mesmo caminho no repo) | Segredo fora do repo | Nota |
 |---|---|---|---|
-| `authelia` | `services/nas/authelia/compose.yaml`, `configuration.yml`, `redis.conf`, `assets/` | `~admin/.config/authelia/secrets/` (dono 954, `0700`; gerados no NAS) e `users.yml` do cofre | SSO da casa (arch-328): Authelia `4.39.28` em `<IP-tailnet-NAS>:9092` (o 9091 é do Transmission) e o Redis da sessão `redis:8.12.0-alpine` em `127.0.0.1:6379`. Dados em `~/Apps/authelia` (dono 954:944); backup em `services/nas/backup/bin/backup-authelia.sh`. Ver "SSO no NAS". |
-| `apps` | `services/nas/apps/compose.yaml`, `Dockerfile`, `app.py`, `static/` | nenhum | Página `apps.` (imagem local `infra/apps:0.5.0`, `127.0.0.1:8700`, uid 10001, só leitura). Login `authelia` (admins e guests); o app lê o `Remote-Groups`. `apps.json` e ícones das extensões em `~/Apps/apps`, postos pelo deploy. |
-| `caddy` | `services/nas/caddy/compose.yaml`, `Dockerfile` | `~admin/.config/caddy/.env` | Site em `~admin/.config/caddy/site/`: `desktop-nas.caddy`, `admin-ips.caddy`, `redemoinho-ca.pem`. O Caddyfile é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py` (`caddy-sync --node nas`); a CA do Redemoinho vem do role `api` e não é espelhada; o certificado do servidor é o curinga do Caddy. |
+| `authelia` | `services/local-server/authelia/compose.yaml`, `configuration.yml`, `redis.conf`, `assets/` | `~admin/.config/authelia/secrets/` (dono 954, `0700`; gerados no NAS) e `users.yml` do cofre | SSO da casa (arch-328): Authelia `4.39.28` em `<IP-tailnet-NAS>:9092` (o 9091 é do Transmission) e o Redis da sessão `redis:8.12.0-alpine` em `127.0.0.1:6379`. Dados em `~/Apps/authelia` (dono 954:944); backup em `services/local-server/backup/bin/backup-authelia.sh`. Ver "SSO no NAS". |
+| `apps` | `services/local-server/apps/compose.yaml`, `Dockerfile`, `app.py`, `static/` | nenhum | Página `apps.` (imagem local `infra/apps:0.5.0`, `127.0.0.1:8700`, uid 10001, só leitura). Login `authelia` (admins e guests); o app lê o `Remote-Groups`. `apps.json` e ícones das extensões em `~/Apps/apps`, postos pelo deploy. |
+| `caddy` | `services/local-server/caddy/compose.yaml`, `Dockerfile` | `~admin/.config/caddy/.env` | Site em `~admin/.config/caddy/site/`: `desktop-nas.caddy`, `admin-ips.caddy`, `redemoinho-ca.pem`. O Caddyfile é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py` (`caddy-sync --node nas`); a CA do Redemoinho vem do role `api` e não é espelhada; o certificado do servidor é o curinga do Caddy. |
 | `api` | `/srv/redemoinho-api/compose.yaml`, `Dockerfile` e `backend/` (do role `api`) | `/srv/redemoinho-api/etc/upstream.env` (`0440`) | API do Redemoinho no loopback `127.0.0.1:8711`; o Caddy do NAS termina o mTLS e repassa o certificado. Dados em `/srv/redemoinho-api/data`; CA e revogação em `/srv/redemoinho-api/certs`. |
-| `languagetool` (projeto Compose `infra-languagetool`) | `services/nas/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
-| `netmap` | `services/nas/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`, sem rota no Caddy desde o item 475; o mapa vira tela do Redemoinho. A página é gerada por `services/nas/netmap/build.py` a partir dos YAMLs. |
-| `radicale` | `services/nas/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
-| `lute` | `services/nas/lute/compose.yaml`, `Dockerfile`, `config.yml` | nenhum | Lute v3 (leitura de idiomas), imagem `infra/lute:3.10.3`, porta `127.0.0.1:5001`, rota `lute.<dominio>` (`exposure: admin`, authelia). Desligado por padrão: sobe se `SERVICES_ENABLED` o listar; backup em `services/nas/backup/bin/backup-lute.sh`. |
-| `vaultwarden` | `services/nas/vaultwarden/compose.yaml`, `env.example` | `SSO_CLIENT_SECRET` no `.env` gerado (nasce no NAS, `nas_oidc_clients`; sem cofre); sem `ADMIN_TOKEN` | Cofre de senhas, SSO pelo OIDC do Authelia com o login próprio como reserva (`docs/services/vaultwarden.md`). Imagem `vaultwarden/server:1.37.5`. Dados em `~/Apps/vaultwarden`; backup em `services/nas/backup/bin/backup-vaultwarden.sh`. |
-| `adguard` | `services/nas/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `~/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa. Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; Redemoinho `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard.md`. |
-| `ntfy` | `services/nas/ntfy/compose.yaml`, `server.yml`, `README.md` | tokens por consumidor dentro do ntfy, `0600`; sem `NTFY_AUTHZ` no Caddy | Push da casa. Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia); dados em `~/Apps/ntfy`. |
-| `uptime-kuma` | `services/nas/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~admin/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé". Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia). Dados em `~/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma.md`. |
-| `beszel` | `services/nas/beszel/compose.yaml`, `README.md` | `~admin/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~admin/.config/ntfy/beszel.token` | Métricas (hub e agente). Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; `exposure: internal` desde o 401. O caminho de leitura do Redemoinho é a pendência do 398/400. Ver `docs/services/beszel.md`. |
-| `syncthing` | `services/nas/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra (Harness saiu); dist (APKs da suíte + iconpack). Imagem `syncthing/syncthing:2.1.7`. GUI `internal` desde o 401 (sem Caddy/Authelia); o celular sincroniza pelo protocolo em `tcp:22000`. |
-| `backup` (sem `up`: roda pela unit `nas-backup`) | `services/nas/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `docs/services/backup.md`. |
+| `languagetool` (projeto Compose `infra-languagetool`) | `services/local-server/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
+| `netmap` | `services/local-server/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`, sem rota no Caddy desde o item 475; o mapa vira tela do Redemoinho. A página é gerada por `services/local-server/netmap/build.py` a partir dos YAMLs. |
+| `radicale` | `services/local-server/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
+| `lute` | `services/local-server/lute/compose.yaml`, `Dockerfile`, `config.yml` | nenhum | Lute v3 (leitura de idiomas), imagem `infra/lute:3.10.3`, porta `127.0.0.1:5001`, rota `lute.<dominio>` (`exposure: admin`, authelia). Desligado por padrão: sobe se `SERVICES_ENABLED` o listar; backup em `services/local-server/backup/bin/backup-lute.sh`. |
+| `vaultwarden` | `services/local-server/vaultwarden/compose.yaml`, `env.example` | `SSO_CLIENT_SECRET` no `.env` gerado (nasce no NAS, `local_server_oidc_clients`; sem cofre); sem `ADMIN_TOKEN` | Cofre de senhas, SSO pelo OIDC do Authelia com o login próprio como reserva (`docs/services/vaultwarden.md`). Imagem `vaultwarden/server:1.37.5`. Dados em `~/Apps/vaultwarden`; backup em `services/local-server/backup/bin/backup-vaultwarden.sh`. |
+| `adguard` | `services/local-server/adguard/compose.yaml`, `README.md` | nenhum (sem segredo: painel sem login próprio, `users: []`; config em `~/Apps/adguard/conf`, gerada pelo AdGuard, não espelhada) | DNS da casa. Imagem `adguard/adguardhome:v1.0.0`, `network_mode: host`: 53 em `<ip-nas-lan>`, `<dns-ipv6-ll>` e tailnet; Redemoinho `127.0.0.1:3000` pelo Caddy (`adguard.`). Subir: `docs/services/adguard.md`. |
+| `ntfy` | `services/local-server/ntfy/compose.yaml`, `server.yml`, `README.md` | tokens por consumidor dentro do ntfy, `0600`; sem `NTFY_AUTHZ` no Caddy | Push da casa. Imagem `binwiederhier/ntfy:v2.38.3`. Porta `127.0.0.1:8093`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia); dados em `~/Apps/ntfy`. |
+| `uptime-kuma` | `services/local-server/uptime-kuma/compose.yaml`, `README.md`, `bin/*.sh`, `systemd/` | `~admin/.config/uptime-kuma/` (tokens de push e do ntfy, 0600) | Painel "está de pé". Imagem `louislam/uptime-kuma:2.5.12`, `network_mode: host`, porta `127.0.0.1:3001`; `exposure: internal` desde o 401 (sem Caddy e sem Authelia). Dados em `~/Apps/uptime-kuma` (a criar com root). Subir: `docs/services/uptime-kuma.md`. |
+| `beszel` | `services/local-server/beszel/compose.yaml`, `README.md` | `~admin/.config/beszel/` (dir `0700`: `superuser.pass` e `.env` com a chave pública, `0600`); token do ntfy em `~admin/.config/ntfy/beszel.token` | Métricas (hub e agente). Hub em `127.0.0.1:8090`, agente em `127.0.0.1:45876`; `exposure: internal` desde o 401. O caminho de leitura do Redemoinho é a pendência do 398/400. Ver `docs/services/beszel.md`. |
+| `syncthing` | `services/local-server/syncthing/compose.yaml` (`README.md` e `stignore` do stack) | nenhum (config e chave de API em `~/Apps/syncthing/config`, fora do repo) | Biblioteca e Códigos, Config, Infra (Harness saiu); dist (APKs da suíte + iconpack). Imagem `syncthing/syncthing:2.1.7`. GUI `internal` desde o 401 (sem Caddy/Authelia); o celular sincroniza pelo protocolo em `tcp:22000`. |
+| `backup` (sem `up`: roda pela unit `nas-backup`) | `services/local-server/backup/compose.yaml`, `bin/*.sh` | `/etc/nas-backup/rclone.conf` | `docs/services/backup.md`. |
 
 ## Credencial injetada (`credentials`)
 
@@ -594,18 +594,18 @@ tirar a entrada de `credentials` e apagar os três arquivos à mão; o deploy n�
 Em `--check` nada é gerado. O `caddy-sync.sh` (`gates.py install`) só escreve o Caddyfile e o
 `admin-ips.caddy` no `site/`; não apaga a pasta `creds/`.
 
-## Cliente OIDC do Authelia (`nas_oidc_clients`)
+## Cliente OIDC do Authelia (`local_server_oidc_clients`)
 
 Segredo efêmero de um app que loga pelo OIDC do Authelia (Vaultwarden, Radarr, Immich) nasce no NAS e só mora
 aqui (sec-208). O role (`tasks/oidc_clients.yml`, antes das stacks) gera `~admin/.config/oidc-clients/<name>`
 (pasta `0700`, arquivo `0600`, 32 bytes em hex), só se faltar, e escreve `<env>=<valor>` no `.env` do `stack`
 declarado. O stack `authelia` (tasks/sso.yml) deriva o digest pbkdf2-sha512 para `~/.config/authelia/secrets/<digest>`
 (só se faltar ou não conferir, `ansible/roles/secrets/files/authelia_digest.py`); o Authelia lê só o digest.
-Declaração: `nas_oidc_clients_core` no role (`vaultwarden`) somado à seção `oidc_clients` do manifesto (o
+Declaração: `local_server_oidc_clients_core` no role (`vaultwarden`) somado à seção `oidc_clients` do manifesto (o
 fragmento `extras/media/deploy/nas.yaml` traz `radarr` e `immich`): `{name, digest, stack, env}` ou, para o app
 que lê a config de um arquivo, `{name, digest, stack, file: {repo, template, dest, restart}}`. Com `file`, o
 `stack.yml` inclui `tasks/oidc_files.yml` antes do `.env` e do `up -d`: renderiza o template do repo (no
-controlador, com `oidc_secret` e `nas_values`) em `~/<dest>` (`0600`, pasta `0700`, dono o usuário do deploy),
+controlador, com `oidc_secret` e `local_server_values`) em `~/<dest>` (`0600`, pasta `0700`, dono o usuário do deploy),
 só reescreve se mudou e, se mudou, reinicia só os serviços de `restart`. Sem segredo válido o stack para ali e o
 arquivo anterior fica. É assim que o Immich recebe o `immich.json` (`extras/media/services/immich/immich.json.j2`,
 `restart: [immich-server]`); a recuperação de emergência (senha local) está no README do Immich.
@@ -619,9 +619,9 @@ O Authelia mora no NAS (arch-328): o Caddy do NAS faz `forward_auth` local (`<IP
 da VPS só repassa o `auth.<dominio>` público pela tailnet (sec-208; a policy deixa `tag:proxy` alcançar só o
 9092 do NAS). O stack `authelia` (tasks/sso.yml, antes do `up -d`; falha só derruba este stack):
 
-**Firewall da 9092** (`ansible/files/nas/etc/nftables.conf`, tabela `inet nas`): a ACL do Headscale não é a
+**Firewall da 9092** (`ansible/files/local-server/etc/nftables.conf`, tabela `inet nas`): a ACL do Headscale não é a
 única barreira. Antes das regras que aceitam tudo da `tailscale0`, da `docker0` e das `br-*`, a 9092 aceita só
-`ip saddr $vps_tailnet_ip` na `tailscale0` (o `VPS_TAILNET_IP` do `redemoinho.yaml`, gravado pelo role em
+`ip saddr $border_server_tailnet_ip` na `tailscale0` (o `BORDER_SERVER_TAILNET_IP` do `redemoinho.yaml`, gravado pelo role em
 `/etc/nftables-lan.nft`; só IPv4 passa no assert, para nenhum valor injetar regra) e o loopback (o Caddy do NAS,
 `network_mode: host`, chega ao próprio IP da tailnet pelo `lo`). O resto cai: outro nó da tailnet, todo IPv6
 (inclusive `fd7a::/48`; o Authelia escuta só no IPv4 da tailnet e o relay da VPS usa esse IPv4), a LAN e os
@@ -633,7 +633,7 @@ compose mudar isso e carrega o ruleset num laboratório `unshare -rn`).
 |---|---|---|
 | `~admin/.config/authelia/secrets/` | `954:944`, pasta `0700`, arquivos `0400` | `authelia_session_secret`, `authelia_storage_key`, `authelia_reset_jwt_secret`, `authelia_oidc_hmac_secret`, `authelia_redis_password` (hex) e `authelia_oidc_jwk.pem` (RSA 4096), gerados só se faltarem; os digests dos clientes OIDC; o digest do Headscale (lido da VPS) |
 | `~admin/.config/authelia/secrets/redis_requirepass.conf` | `954:944`, `0444` | `requirepass <senha>`, derivado de `authelia_redis_password`; montado sozinho no Redis (o `redis-server` roda como `redis`) |
-| `~admin/.config/authelia/configuration.yml` | `admin`, `0644` | a config do repo com os fragmentos das extensões (`nas_sso_authelia_fragments`) fundidos no controlador (`merge_extras.py`); sem segredo |
+| `~admin/.config/authelia/configuration.yml` | `admin`, `0644` | a config do repo com os fragmentos das extensões (`local_server_sso_authelia_fragments`) fundidos no controlador (`merge_extras.py`); sem segredo |
 | `~/Apps/authelia/` | `954:944` | `users.yml` (do cofre, `vpn_authelia_users_yml`, `0600`), `db.sqlite3` e `notifications.txt` |
 | `~/Apps/authelia-redis/` | do `redis` da imagem | AOF da sessão; descartável, fora do backup |
 
@@ -641,24 +641,24 @@ Mudou algo disso, o stack reinicia antes do `up -d`. Só um arquivo vem da VPS: 
 (`/etc/infra/secrets/headscale/headscale_oidc_client_secret_digest`), conferido no formato `$pbkdf2-sha512$...`;
 o segredo em claro do Headscale fica na VPS (é onde ele mora). Sem a VPS e com o digest já aqui, segue com ele.
 
-**Migração única** (`nas_sso_migrate_from_vps: true`): sem `db.sqlite3` no NAS, o deploy lê da VPS o banco (snapshot
+**Migração única** (`local_server_sso_migrate_from_border_server: true`): sem `db.sqlite3` no NAS, o deploy lê da VPS o banco (snapshot
 pela API de backup do sqlite num arquivo `0600` em `/run`, apagado depois), as notificações e os três segredos que o
 banco precisa (`authelia_storage_key`, que cifra o banco; `authelia_oidc_hmac_secret` e a JWK, dos tokens OIDC).
 Grava os segredos primeiro (sem sobrescrever) e o banco por último, depois do `integrity_check`. O banco guarda o
 `sub` OIDC de cada pessoa: um banco novo quebraria os vínculos do Headscale, do Vaultwarden e do Immich, então
 VPS inacessível na primeira rodada é falha (nunca sobe vazio). Nada é apagado na VPS (isso é
-`redemoinho deploy vps --tags vps_sso_purge`). A sessão não migra: cada pessoa loga uma vez de novo. Casa nova,
-sem SSO antigo: a VPS sem o banco vira instalação limpa (ou `nas_sso_migrate_from_vps: false` nos host_vars).
+`redemoinho deploy vps --tags border_server_sso_purge`). A sessão não migra: cada pessoa loga uma vez de novo. Casa nova,
+sem SSO antigo: a VPS sem o banco vira instalação limpa (ou `local_server_sso_migrate_from_border_server: false` nos host_vars).
 
 A página `apps` (tasks/apps.yml) recebe o `apps.json` do render do catálogo, feito no controlador com os valores
-da casa e os argumentos do `redemoinho deploy nas` (`nas_apps_render_args`), e os ícones das extensões
-(`nas_apps_extra_icons`, só nome em slug).
+da casa e os argumentos do `redemoinho deploy nas` (`local_server_apps_render_args`), e os ícones das extensões
+(`local_server_apps_extra_icons`, só nome em slug).
 
 ## Bind no IP da tailnet no boot
 
 O publish da 8096 do Jellyfin no IP da tailnet e o Caddy (`network_mode: host`) abrem socket num IP que só
 existe depois que o `tailscaled` conecta. O Docker não tenta de novo o container cujo publish falhou no boot,
-então a instância instala `ansible/files/nas/etc/sysctl.d/60-ip-nonlocal-bind.conf`
+então a instância instala `ansible/files/local-server/etc/sysctl.d/60-ip-nonlocal-bind.conf`
 (`net.ipv4.ip_nonlocal_bind = 1`, `system_files`). Ordenar o Docker depois do `tailscaled` não basta: o
 serviço pronto não quer dizer IP atribuído, e sem internet no boot o Jellyfin nem subiria para a LAN. Vale no
 próximo boot (já: `sudo sysctl --system`). Voltar: tirar a entrada, apagar o arquivo e
@@ -685,20 +685,20 @@ aponta: nada de aplicação de mídia aqui.
 - O IP vem por DHCP: `<ip-nas-lan>` está reservado no <roteador-principal>. Detalhes, cliente novo e desfazer:
   `docs/services/cups.md`.
 - Valores da casa (rede da LAN, IP do NAS, link-local do DNS, dados da impressora) não ficam no repo:
-  o role gera `/etc/nftables-lan.nft` (`LAN_NET`, `NUT_CLIENT`, `VPS_TAILNET_IP`), `/etc/redemoinho/nas-dns-ll.env`
-  (`DNS_LL`) e `/etc/redemoinho/cups.env` (`PRINTER_*`, `NAS_LAN_IP`, `LAN_NET`) a partir do
-  `instance/redemoinho.yaml`; os modelos são `ansible/files/nas/examples/nftables-lan.example.nft`,
-  `ansible/files/nas/examples/nas-dns-ll.env.example` e `services/nas/cups/cups.env.example`. Placeholders `<...>`
+  o role gera `/etc/nftables-lan.nft` (`LAN_NET`, `NUT_CLIENT`, `BORDER_SERVER_TAILNET_IP`), `/etc/redemoinho/nas-dns-ll.env`
+  (`DNS_LL`) e `/etc/redemoinho/cups.env` (`PRINTER_*`, `LOCAL_SERVER_LAN_IP`, `LAN_NET`) a partir do
+  `instance/redemoinho.yaml`; os modelos são `ansible/files/local-server/examples/nftables-lan.example.nft`,
+  `ansible/files/local-server/examples/nas-dns-ll.env.example` e `services/local-server/cups/cups.env.example`. Placeholders `<...>`
   nos docs apontam para essas chaves.
 
 ## Dados sincronizados (não são código; instalados à mão)
 
 | No NAS | Fonte no repo | Como instalar | Espelho |
 |---|---|---|---|
-| `~/Apps/syncthing/Biblioteca/.stignore` (sem filtro: a pasta inteira) | `services/nas/syncthing/stignore` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/nas/syncthing/stignore ~/Apps/syncthing/Biblioteca/.stignore` (o `.stignore` não sincroniza: cada nó tem a sua cópia) | sim |
-| `~/Apps/syncthing/{Códigos,Config,Infra}/.stignore` (só cache) | `services/nas/syncthing/stignore-pastas` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/nas/syncthing/stignore-pastas ~/Apps/syncthing/<Nome>/.stignore` (um por pasta; não sincroniza) | sim |
+| `~/Apps/syncthing/Biblioteca/.stignore` (sem filtro: a pasta inteira) | `services/local-server/syncthing/stignore` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/local-server/syncthing/stignore ~/Apps/syncthing/Biblioteca/.stignore` (o `.stignore` não sincroniza: cada nó tem a sua cópia) | sim |
+| `~/Apps/syncthing/{Códigos,Config,Infra}/.stignore` (só cache) | `services/local-server/syncthing/stignore-pastas` | `sudo install -m 0644 -o 947 -g 944 /srv/redemoinho/services/local-server/syncthing/stignore-pastas ~/Apps/syncthing/<Nome>/.stignore` (um por pasta; não sincroniza) | sim |
 
-O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/desktop/services.yaml` e `scripts/render.py`) chega pelo Syncthing; o timer do NAS regera o `desktop-nas.caddy`. O domínio e os IPs da tailnet vêm de `/etc/redemoinho/caddy.env`, gerado pelo role `nas` a partir do `instance/redemoinho.yaml`; o catálogo público fica só com placeholders (`example.test`, `192.0.2.x`).
+O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/trusted-device/services.yaml` e `scripts/render.py`) chega pelo Syncthing; o timer do NAS regera o `desktop-nas.caddy`. O domínio e os IPs da tailnet vêm de `/etc/redemoinho/caddy.env`, gerado pelo role `nas` a partir do `instance/redemoinho.yaml`; o catálogo público fica só com placeholders (`example.test`, `192.0.2.x`).
 
 ## Segredos (só cito; nunca espelhado nem lido para este índice)
 
@@ -726,7 +726,7 @@ O catálogo que o `caddy-sync --node nas` lê (`/srv/redemoinho/ansible/files/de
 
 ## Derivados e restos (não são config; não espelhados)
 
-- `~admin/.local/state/caddy/access.log` (~8 MB): log de acesso do Caddy. `root:1000 0640`, aplicado pelo deploy (o Caddy roda com grupo 1000, `services/nas/caddy/compose.yaml`; o usuário `admin` lê sem sudo, rotação incluída; ver `docs/services/caddy.md`).
+- `~admin/.local/state/caddy/access.log` (~8 MB): log de acesso do Caddy. `root:1000 0640`, aplicado pelo deploy (o Caddy roda com grupo 1000, `services/local-server/caddy/compose.yaml`; o usuário `admin` lê sem sudo, rotação incluída; ver `docs/services/caddy.md`).
 - `~admin/dryrun2.log`, `~admin/dryrun3.log`, `~admin/send1.log`: logs de rodadas de teste do backup, fora do
   repo. Apagar é decisão da pessoa.
 - Volumes e redes Docker dos serviços extraídos (cache de modelos, `backup_default` etc.): estado do Docker, não config.

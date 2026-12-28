@@ -1,0 +1,11 @@
+# Gerado pelo role border_server_host. Religa o OIDC do Headscale quando o Authelia do NAS volta
+# (host/bin/headscale-oidc.sh); disparado pelo headscale-oidc.timer. Sem mudança, não faz nada.
+[Unit]
+Description=Religa o OIDC do Headscale quando o emissor (Authelia do NAS) responde
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+Environment=VPN_DOMAIN={{ border_server_domain }}
+ExecStart=/usr/bin/bash {{ border_server_host_src_dir }}/host/bin/headscale-oidc.sh

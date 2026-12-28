@@ -7,7 +7,7 @@ import java.util.List;
  * Sonda de teste (não entra no APK): projeção dimétrica, ordem, hit-test e estado para papel de cor.
  *
  * <p>Uso: {@code java stream.redemoinho.app.NetmapGeometryProbe}. Sai com erro quando a geometria
- * ou a tabela de estado divergem do protótipo em {@code services/nas/netmap/proto/}.
+ * ou a tabela de estado divergem do protótipo em {@code services/local-server/netmap/proto/}.
  */
 public final class NetmapGeometryProbe {
 

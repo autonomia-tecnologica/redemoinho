@@ -1,0 +1,7 @@
+- name: Variaveis obrigatorias de trusted_device_theme
+  ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: trusted_device_theme
+    preflight_required: "{{ trusted_device_theme_required_vars }}"

@@ -24,31 +24,31 @@ REPO="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../../../.." && pwd)"
 
 PAIRS=(
   # instalados no sistema (cópia, como o README diz)
-  "/etc/docker/daemon.json|ansible/files/nas/etc/docker/daemon.json"
-  # sudoers é template do role `nas` (nas_apps_root): não é cópia byte a byte, fica fora.
-  "/etc/nftables.conf|ansible/files/nas/etc/nftables.conf"
+  "/etc/docker/daemon.json|ansible/files/local-server/etc/docker/daemon.json"
+  # sudoers é template do role `nas` (local_server_apps_root): não é cópia byte a byte, fica fora.
+  "/etc/nftables.conf|ansible/files/local-server/etc/nftables.conf"
   "/etc/nftables-lan.nft|instance/hosts/nas/etc/nftables-lan.nft"
   "/etc/redemoinho/nas-dns-ll.env|instance/hosts/nas/etc/nas-dns-ll.env"
-  "/etc/resolv.conf.head|ansible/files/nas/etc/resolv.conf.head"
-  "/etc/systemd/system/nas-dns-ll.service|ansible/files/nas/etc/systemd/system/nas-dns-ll.service"
-  "/etc/systemd/system/nftables.service.d/nas.conf|ansible/files/nas/etc/systemd/system/nftables.service.d/nas.conf"
-  "/etc/ssh/sshd_config.d/10-sem-senha.conf|ansible/files/nas/etc/ssh/sshd_config.d/10-sem-senha.conf"
-  "/etc/systemd/system/nas-backup.service|services/nas/backup/systemd/nas-backup.service"
-  "/etc/systemd/system/nas-backup.timer|services/nas/backup/systemd/nas-backup.timer"
-  "/etc/systemd/system/ntfy-heartbeat.service|services/nas/ntfy/systemd/ntfy-heartbeat.service"
-  "/etc/systemd/system/ntfy-heartbeat.timer|services/nas/ntfy/systemd/ntfy-heartbeat.timer"
-  "/etc/systemd/system/watch-vps.service|ansible/files/nas/systemd/watch-vps.service"
-  "/etc/systemd/system/watch-vps.timer|ansible/files/nas/systemd/watch-vps.timer"
+  "/etc/resolv.conf.head|ansible/files/local-server/etc/resolv.conf.head"
+  "/etc/systemd/system/nas-dns-ll.service|ansible/files/local-server/etc/systemd/system/nas-dns-ll.service"
+  "/etc/systemd/system/nftables.service.d/nas.conf|ansible/files/local-server/etc/systemd/system/nftables.service.d/nas.conf"
+  "/etc/ssh/sshd_config.d/10-sem-senha.conf|ansible/files/local-server/etc/ssh/sshd_config.d/10-sem-senha.conf"
+  "/etc/systemd/system/nas-backup.service|services/local-server/backup/systemd/nas-backup.service"
+  "/etc/systemd/system/nas-backup.timer|services/local-server/backup/systemd/nas-backup.timer"
+  "/etc/systemd/system/ntfy-heartbeat.service|services/local-server/ntfy/systemd/ntfy-heartbeat.service"
+  "/etc/systemd/system/ntfy-heartbeat.timer|services/local-server/ntfy/systemd/ntfy-heartbeat.timer"
+  "/etc/systemd/system/watch-vps.service|ansible/files/local-server/systemd/watch-vps.service"
+  "/etc/systemd/system/watch-vps.timer|ansible/files/local-server/systemd/watch-vps.timer"
   # Os stacks de mídia saíram para o repo `redemoinho-extras` e não são espelhados aqui.
   # cupsd.conf é renderizado do .in pelo install.sh (IP e rede da instância): não é cópia, fica fora.
   # usuário nas (systemd --user)
-  "/home/admin/.config/systemd/user/caddy-sync.service|ansible/files/desktop/systemd/caddy-sync.service"
-  "/home/admin/.config/systemd/user/caddy-sync.timer|ansible/files/desktop/systemd/caddy-sync.timer"
-  "/home/admin/.config/systemd/user/caddy-sync.service.d/nas.conf|ansible/files/nas/systemd/user/caddy-sync.service.d/nas.conf"
-  "/home/admin/.config/systemd/user/uptime-kuma-watchdog.service|services/nas/uptime-kuma/systemd/uptime-kuma-watchdog.service"
-  "/home/admin/.config/systemd/user/uptime-kuma-watchdog.timer|services/nas/uptime-kuma/systemd/uptime-kuma-watchdog.timer"
+  "/home/admin/.config/systemd/user/caddy-sync.service|ansible/files/trusted-device/systemd/caddy-sync.service"
+  "/home/admin/.config/systemd/user/caddy-sync.timer|ansible/files/trusted-device/systemd/caddy-sync.timer"
+  "/home/admin/.config/systemd/user/caddy-sync.service.d/nas.conf|ansible/files/local-server/systemd/user/caddy-sync.service.d/nas.conf"
+  "/home/admin/.config/systemd/user/uptime-kuma-watchdog.service|services/local-server/uptime-kuma/systemd/uptime-kuma-watchdog.service"
+  "/home/admin/.config/systemd/user/uptime-kuma-watchdog.timer|services/local-server/uptime-kuma/systemd/uptime-kuma-watchdog.timer"
   # dado (não é código): o .stignore da pasta Biblioteca do Syncthing, instalado à mão
-  "${NAS_MEDIA_ROOT:?defina NAS_MEDIA_ROOT: raiz do disco de mídia no NAS (docs/ansible/nas.md)}/Apps/syncthing/Biblioteca/.stignore|services/nas/syncthing/stignore"
+  "${NAS_MEDIA_ROOT:?defina NAS_MEDIA_ROOT: raiz do disco de mídia no NAS (docs/ansible/nas.md)}/Apps/syncthing/Biblioteca/.stignore|services/local-server/syncthing/stignore"
 )
 
 ok=0; diff=0; erro=0

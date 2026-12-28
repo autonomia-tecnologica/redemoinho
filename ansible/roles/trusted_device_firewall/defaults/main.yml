@@ -1,0 +1,27 @@
+# Firewall do desktop (nftables) pelo Ansible. Role proprio, sem reusar `firewall` (molde da VPS, que
+# confirma por conexao ssh nova; numa maquina local nao ha essa conexao). ACAO PERIGOSA: entra no deploy inteiro quando a instância lista o role em `redemoinho_features`
+# + `firewall`, so roda com `--tags firewall`.
+#
+# Sequencia: valida (`nft -c -f`) antes de trocar; guarda a tabela atual; arma o reversor (systemd-run,
+# `trusted_device_firewall_revert_secs`); carrega; espera a confirmacao local (arquivo-sentinela, sem root);
+# so com a confirmacao desarma o reversor e grava o nftables para o boot. Sem confirmacao, o reversor
+# restaura a tabela anterior (ou remove a nova).
+trusted_device_firewall_enabled: false
+trusted_device_firewall_required_vars: [trusted_device_firewall_lan_net]
+# Valor da instancia (nunca no publico): a rede da LAN, gravada como `define lan_net` em
+# `trusted_device_firewall_lan_file`, incluido pelo nftables.conf do repo.
+trusted_device_firewall_lan_net: ""
+trusted_device_firewall_lan_file: /etc/nftables-lan.nft
+trusted_device_firewall_conf: /etc/nftables.conf
+trusted_device_firewall_table: inet desktop
+trusted_device_home: "{{ lookup('env', 'HOME') }}"
+trusted_device_checkout: "{{ trusted_device_home }}/Repos/redemoinho"
+trusted_device_firewall_src: "{{ trusted_device_checkout }}/ansible/files/trusted-device/etc/nftables.conf"
+trusted_device_firewall_state_dir: /var/lib/redemoinho-firewall
+trusted_device_firewall_prev: "{{ trusted_device_firewall_state_dir }}/anterior.nft"
+trusted_device_firewall_revert_unit: desktop-firewall-revert
+trusted_device_firewall_revert_secs: 120
+# Confirmacao local: a pessoa cria este arquivo (sem root) em outro terminal enquanto o playbook espera.
+trusted_device_firewall_confirm_file: "{{ trusted_device_home }}/.local/state/redemoinho/firewall-confirmar"
+# Tem de ser menor que `trusted_device_firewall_revert_secs` (conferido na primeira tarefa).
+trusted_device_firewall_confirm_timeout: 60

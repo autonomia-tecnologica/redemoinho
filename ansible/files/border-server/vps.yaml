@@ -1,0 +1,17 @@
+# Configuração da VPS (dono: ansible/files/border-server/). O que roda na própria VPS e o IP dela na tailnet.
+# Serviços do desktop estão em ansible/files/trusted-device/services.yaml (este render só LÊ aquele).
+#
+# border_server_tailnet_ip: IP da VPS na tailnet (policy e extra-records). A VPS é só gateway VPN (arch-328): a
+#   página apps. e o Authelia moram no NAS (`apps` e `authelia.upstream` no catálogo do desktop).
+# suite_apps: APKs da suíte Android que a página de aplicações (NAS) lista. `name` é o
+#   slug da pasta do app em apps/ e o `href` é gerado como `redemoinho://<name>`. `label` e
+#   `description` são opcionais; `groups` é subconjunto de admins/guest (padrão [admins]).
+#   O Redemoinho não entra no `apps.json`: a lista é dos APKs avulsos. Só admin: o gate do portal não
+#   muda. O Redemoinho é o único app da suíte; `apps.apk` e `alertas.apk` saíram.
+# API do Redemoinho: NÃO mora mais aqui. O registro arch-135 decidiu o NAS como principal; a API é
+#   o serviço `api` do catálogo do desktop (ansible/files/trusted-device/services.yaml), com o A
+#   de api.<dominio> apontando para o IP do NAS e o mTLS terminando no Caddy do NAS.
+
+border_server_tailnet_ip: 192.0.2.6
+
+suite_apps: []

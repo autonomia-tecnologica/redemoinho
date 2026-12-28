@@ -1,4 +1,4 @@
-"""Role `desktop_login` (root so por tarefa): estrutura estatica e execucao com systemctl e pacman de mentira."""
+"""Role `trusted_device_login` (root so por tarefa): estrutura estatica e execucao com systemctl e pacman de mentira."""
 
 from __future__ import annotations
 
@@ -26,13 +26,13 @@ class LoginStructure(unittest.TestCase):
 
     def test_defaults_and_required(self):
         data = self.defaults()
-        self.assertIs(data["desktop_login_enabled"], False)
-        self.assertIsInstance(data["desktop_login_required_vars"], list)
+        self.assertIs(data["trusted_device_login_enabled"], False)
+        self.assertIsInstance(data["trusted_device_login_required_vars"], list)
         self.assertTrue((ROLES / LOGIN / "tasks" / "required.yml").is_file())
         main = yaml.safe_load((ROLES / LOGIN / "tasks" / "main.yml").read_text(encoding="utf-8"))
         self.assertEqual(len(main), 1)
         self.assertEqual(sorted(main[0]["tags"]), ["login"])
-        self.assertIn("desktop_login_enabled", main[0]["when"])
+        self.assertIn("trusted_device_login_enabled", main[0]["when"])
 
     def test_become_only_per_task(self):
         text = (ROLES / LOGIN / "tasks" / "main.yml").read_text(encoding="utf-8")
@@ -48,37 +48,37 @@ class LoginStructure(unittest.TestCase):
 
     def test_defaults_point_to_repo_files(self):
         data = self.defaults()
-        self.assertEqual(data["desktop_login_manager"], "greetd.service")
-        self.assertIn("sddm.service", data["desktop_login_replaces"])
-        self.assertEqual(sorted(data["desktop_login_packages"]), ["cage", "gnome-keyring", "greetd", "greetd-regreet"])
-        dests = {f["dest"] for f in data["desktop_login_files"]}
+        self.assertEqual(data["trusted_device_login_manager"], "greetd.service")
+        self.assertIn("sddm.service", data["trusted_device_login_replaces"])
+        self.assertEqual(sorted(data["trusted_device_login_packages"]), ["cage", "gnome-keyring", "greetd", "greetd-regreet"])
+        dests = {f["dest"] for f in data["trusted_device_login_files"]}
         for dest in ("/etc/greetd/config.toml", "/etc/greetd/regreet.toml", "/etc/greetd/regreet.css",
                      "/etc/greetd/wallpaper.png", "/etc/pam.d/greetd", "/usr/local/bin/redemoinho-sway",
                      "/usr/share/wayland-sessions/redemoinho-sway.desktop"):
             self.assertIn(dest, dests)
-        for f in data["desktop_login_files"]:
+        for f in data["trusted_device_login_files"]:
             if not f["src"].startswith("brand/dist/"):  # dist e gerado pelo `redemoinho theme`
                 self.assertTrue((ROOT / f["src"]).is_file(), f["src"])
         base_pkgs = (ROOT / "dotfiles/pkg/arch-base.txt").read_text().split()
-        for pkg in data["desktop_login_packages"]:
+        for pkg in data["trusted_device_login_packages"]:
             self.assertIn(pkg, base_pkgs)
 
     def test_greetd_config_runs_regreet_in_cage_as_greeter(self):
-        text = (ROOT / "ansible/files/desktop/etc/greetd/config.toml").read_text(encoding="utf-8")
+        text = (ROOT / "ansible/files/trusted-device/etc/greetd/config.toml").read_text(encoding="utf-8")
         self.assertIn('user = "greeter"', text)
         self.assertIn("cage", text)
         self.assertIn("regreet", text)
 
     def test_pam_unlocks_the_keyring(self):
-        text = (ROOT / "ansible/files/desktop/etc/pam.d/greetd").read_text(encoding="utf-8")
+        text = (ROOT / "ansible/files/trusted-device/etc/pam.d/greetd").read_text(encoding="utf-8")
         self.assertRegex(text, r"(?m)^auth\s+optional\s+pam_gnome_keyring\.so$")
         self.assertRegex(text, r"(?m)^session\s+optional\s+pam_gnome_keyring\.so auto_start$")
 
     def test_session_wrapper_uses_login_shell(self):
-        path = ROOT / "ansible/files/desktop/bin/redemoinho-sway"
+        path = ROOT / "ansible/files/trusted-device/bin/redemoinho-sway"
         self.assertIn("zsh --login", path.read_text(encoding="utf-8"))
         self.assertTrue(os.access(path, os.X_OK))
-        desktop = (ROOT / "ansible/files/desktop/etc/wayland-sessions/redemoinho-sway.desktop").read_text(encoding="utf-8")
+        desktop = (ROOT / "ansible/files/trusted-device/etc/wayland-sessions/redemoinho-sway.desktop").read_text(encoding="utf-8")
         self.assertIn("Exec=/usr/local/bin/redemoinho-sway", desktop)
 
     def test_no_literal_home_no_pause(self):
@@ -117,9 +117,9 @@ class LoginRun(unittest.TestCase):
 
     def inventory(self) -> Path:
         return _inventory(self.tmp, [LOGIN], {
-            "desktop_login_enabled": True,
-            "desktop_login_files": [
-                {"src": "ansible/files/desktop/etc/greetd/config.toml", "dest": str(self.dest), "mode": "0644"},
+            "trusted_device_login_enabled": True,
+            "trusted_device_login_files": [
+                {"src": "ansible/files/trusted-device/etc/greetd/config.toml", "dest": str(self.dest), "mode": "0644"},
             ],
         })
 
@@ -168,7 +168,7 @@ class LoginRun(unittest.TestCase):
     def test_fails_when_a_source_file_is_missing(self):
         inv = self.inventory()
         data = yaml.safe_load(inv.read_text())
-        data["all"]["hosts"]["desktop"]["desktop_login_files"].append(
+        data["all"]["hosts"]["desktop"]["trusted_device_login_files"].append(
             {"src": "brand/dist/nao-gerado.css", "dest": str(self.tmp / "etc" / "x.css"), "mode": "0644"})
         inv.write_text(yaml.safe_dump(data), encoding="utf-8")
         result = self.run_play(inv, "--tags", "login")
@@ -182,7 +182,7 @@ class LoginRun(unittest.TestCase):
         out = result.stdout + result.stderr
         self.assertNotEqual(result.returncode, 0, out)
         self.assertIn("nenhum role", out)
-        self.assertIn("desktop_system", out)
+        self.assertIn("trusted_device_system", out)
 
     def test_unknown_tag_says_no_role_declares_it(self):
         result = self.run_play(self.inventory(), "--tags", "tag-que-ninguem-tem")

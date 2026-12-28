@@ -1,0 +1,24 @@
+# Dotfiles do desktop via `dotfiles/bin/link-configs.sh` (dono unico dos links em $HOME; os payloads
+# publico e da instancia concorrem, e a instancia vence no mesmo caminho quando existe).
+trusted_device_dotfiles_enabled: false
+trusted_device_dotfiles_required_vars: []
+trusted_device_home: "{{ lookup('env', 'HOME') }}"
+trusted_device_checkout: "{{ trusted_device_home }}/Repos/redemoinho"
+trusted_device_dotfiles_script: "{{ trusted_device_checkout }}/dotfiles/bin/link-configs.sh"
+# Tag `zshrc`: o shell. O .zshrc vem do home/ publico (dotfiles/home/.zshrc); a instancia so
+# sobrepoe quando a pessoa quer um arquivo pessoal no mesmo caminho.
+trusted_device_dotfiles_zshrc: [.zshrc, .zprofile]
+# Tag `ohmyzsh`: o clone de que o .zshrc depende. A rede fica aqui, nao no dotfiles/.
+trusted_device_dotfiles_ohmyzsh: true
+trusted_device_dotfiles_ohmyzsh_repo: https://github.com/ohmyzsh/ohmyzsh.git
+trusted_device_dotfiles_ohmyzsh_dir: "{{ trusted_device_home }}/.oh-my-zsh"
+# Tag `ui`: sway, waybar, dunst, gtk e afins. Prefixo sem arquivo no payload e ignorado.
+trusted_device_dotfiles_ui:
+  - .config/sway
+  - .config/waybar
+  - .config/dunst
+  - .config/gtk-3.0
+  - .config/gtk-4.0
+  - .config/rofi
+  - .config/i3blocks
+# Tudo (tag `dotfiles`): so o que ja e deles; nunca --force (nao troca arquivo divergente da pessoa).

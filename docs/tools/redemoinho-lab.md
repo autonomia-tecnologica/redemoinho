@@ -98,12 +98,12 @@ na tailnet real:
   produção (`arch-209`), para não esconder erro de DNS.
 - No `up` o lab gera uma CA interna (`lab/lab_pki.py`: ECDSA P-256, 30 dias, `nameConstraints`
   só para `lab.test`) e o certificado de servidor `lab.test` e `*.lab.test`, em `keys/pki/`.
-- Ponto de troca do TLS no Caddy da VPS: o `Caddyfile` importa `tls.caddy`, que o role `vps_host`
-  copia de `host/caddy/tls/<modo>.caddy` conforme `vps_host_caddy_tls`. `dns01` (padrão, produção)
+- Ponto de troca do TLS no Caddy da VPS: o `Caddyfile` importa `tls.caddy`, que o role `border_server_host`
+  copia de `host/caddy/tls/<modo>.caddy` conforme `border_server_host_caddy_tls`. `dns01` (padrão, produção)
   mantém o `acme_dns cloudflare`; `static` (lab) usa `tls /etc/caddy/tls/server.{crt,key}`, que vêm
   do cofre do lab pelo role `secrets`. Os sites gerados pelo render também importam `tls_site`. Com
   `static`, o stack `caddy` deixa de exigir o token da Cloudflare (`arch-300`).
-- Ponto de troca do TLS no Caddy do NAS (`arch-301`): `nas_caddy_tls` do role `nas` (`dns01` por padrão)
+- Ponto de troca do TLS no Caddy do NAS (`arch-301`): `local_server_caddy_tls` do role `nas` (`dns01` por padrão)
   vira `CADDY_TLS` no `/etc/redemoinho/caddy.env`, que o `render.py` do `caddy-sync` lê. Com `dns01` o
   `caddy.env` não ganha linha nenhuma e o Caddyfile sai byte a byte igual ao de antes (teste); com
   `static` (lab) o bloco global perde o `acme_dns cloudflare` e cada site serve
@@ -114,7 +114,7 @@ na tailnet real:
 - A CA do lab é instalada no repositório de confiança do sistema de cada VM (Debian
   `update-ca-certificates`, Arch `update-ca-trust`; o `tailscaled` é reiniciado quando ela muda) e,
   na fatia 5, do Android do Waydroid. O APK não embute CA nem pina certificado.
-- O Headscale da VPS confia na CA pelo override `services/vps/edge/compose.trust-host.yaml`
+- O Headscale da VPS confia na CA pelo override `services/border-server/edge/compose.trust-host.yaml`
   (`/etc/ssl/certs` do host, só leitura), que o role `stacks` recebe em `stacks_compose_overrides`:
   ele precisa validar o emissor OIDC `https://auth.lab.test`.
 - A CA de cliente da API (mTLS) é a mesma do `pki.py` e do `admin.py`, sempre com `--ca-dir` no
@@ -135,7 +135,7 @@ na tailnet real:
   fica em `keys/preauth/` (0600) e vai à VM por stdin, para um arquivo temporário que o
   `tailscale up --auth-key=file:` lê e que é apagado logo depois.
 - DNS: os nós entram com `--accept-dns=true` e usam o MagicDNS do Headscale (`extra_records` do
-  render). O AdGuard do NAS sobe pelo stack real (`services/nas/adguard`), com DNS no IP da LAN e no da
+  render). O AdGuard do NAS sobe pelo stack real (`services/local-server/adguard`), com DNS no IP da LAN e no da
   tailnet do NAS e a interface em `127.0.0.1:3000`. A configuração dele é estado do AdGuard na produção;
   no lab, o preparo da casa escreve uma mínima (upstream Quad9 por DoT, como o compose documenta) cujas
   reescritas fazem o papel do DNS público da Cloudflare (`arch-209`): `*.lab.test` para o NAS, `apps.`
@@ -195,16 +195,16 @@ das chaves da pessoa.
   `ProxyCommand` do controlador.
 - O manifesto do NAS do lab não leva `crypttab`, NUT, CUPS nem `smartctl`; a seção `sudoers` também fica
   de fora, porque o template do role traz a allowlist do `smartctl`.
-- Antes de a VPS entrar na tailnet, `VPS_TAILNET_IP` do lab é `127.0.0.1` (o deploy usa esse valor
+- Antes de a VPS entrar na tailnet, `BORDER_SERVER_TAILNET_IP` do lab é `127.0.0.1` (o deploy usa esse valor
   como `ansible_host`, então ele aponta para a gerência, e o Authelia escuta em `127.0.0.1:9091`).
   `TAILNET_IP_PC` e `TAILNET_IP_NAS` começam como marcadores em `100.64.0.0/10`. O `apply` grava os
   IPs reais no `lab.json` (`tailnet`) e reescreve a instância com eles; a segunda passada dos roles da
   VPS já usa o IP da tailnet.
-- A VPS do lab roda as features reais na ordem de produção: `bootstrap`, `vps_sync`, `base`, `secrets`,
-  `vps_host`, `firewall`, `stacks` (`redis`, `authelia`, `caddy`, `headscale`), `tailnet` e `ssh_lock`.
+- A VPS do lab roda as features reais na ordem de produção: `bootstrap`, `border_server_sync`, `base`, `secrets`,
+  `border_server_host`, `firewall`, `stacks` (`redis`, `authelia`, `caddy`, `headscale`), `tailnet` e `ssh_lock`.
   Os jails do fail2ban ficam de fora: todo o tráfego do lab chega do mesmo `10.0.2.2` do slirp.
 - O NAS do lab liga o role `api` (`api_enabled: true`, `api_src_dir` no artefato) e o TLS
-  `static` do Caddy (`nas_caddy_tls: static`); `APPS_ROOT` é `/srv/apps`.
+  `static` do Caddy (`local_server_caddy_tls: static`); `APPS_ROOT` é `/srv/apps`.
 
 ### `apply`
 
@@ -237,20 +237,20 @@ como processo filho, com o plano de controle do lab:
   AdGuard. O passo `casa`, depois da entrada, reescreve o AdGuard com o IP da tailnet e dispara o
   primeiro `caddy-sync.service` real (o timer faz os seguintes).
 - Desktop (fatia 5, `lab/lab_desktop.py` e `lab/lab_android.py`): `--tags bootstrap`; o checkout; os
-  roles reais `desktop_packages`, `desktop_dotfiles` e `desktop_theme`; preparo; entrada com
+  roles reais `trusted_device_packages`, `trusted_device_dotfiles` e `trusted_device_theme`; preparo; entrada com
   `tag:homedesktop`; a sessão Sway; e o celular.
   - Checkout: a produção clona o repo no desktop; o lab publica a árvore de trabalho do host em
-    `~/Repos/redemoinho` da VM (o `desktop_checkout` padrão), por tar no stdin do SSH, com os
-    `--exclude` lidos do `ansible/roles/nas/tasks/repo.yml` (uma lista só) e o selo
+    `~/Repos/redemoinho` da VM (o `trusted_device_checkout` padrão), por tar no stdin do SSH, com os
+    `--exclude` lidos do `ansible/roles/local_server/tasks/repo.yml` (uma lista só) e o selo
     `.redemoinho-artifact`. A republicação apaga a árvore e mantém `brand/dist/`, a saída do
     `redemoinho theme`, como um `git pull` manteria.
-  - Pacotes: `desktop_packages_base_files` aponta para o `dotfiles/pkg/arch-base.txt` deste checkout no
+  - Pacotes: `trusted_device_packages_base_files` aponta para o `dotfiles/pkg/arch-base.txt` deste checkout no
     host (o role lê a lista no controlador, que na produção é o próprio desktop) e a lista do lab soma
     `git`, `jq`, `rsync`, `tailscale` e `waydroid` (do repositório `extra` do Arch).
-  - Tema: `desktop_theme_command` é o `redemoinho` do checkout da VM (na produção, o link de
-    `~/.local/bin` vem do `redemoinho harness update`) e `desktop_theme_reload: false`, porque o apply
+  - Tema: `trusted_device_theme_command` é o `redemoinho` do checkout da VM (na produção, o link de
+    `~/.local/bin` vem do `redemoinho harness update`) e `trusted_device_theme_reload: false`, porque o apply
     roda fora da sessão.
-  - Sessão: a produção entra pelo greetd (`desktop_login`, fora do lab); o lab sobe o Sway como unit
+  - Sessão: a produção entra pelo greetd (`trusted_device_login`, fora do lab); o lab sobe o Sway como unit
     de usuário `lab-sway` (linger ligado), com `WLR_BACKENDS=headless` e o renderizador `pixman`, sem
     GPU, saída `HEADLESS-1` em 1920x1080. Se a config ligada mudou, o Sway é reiniciado (um `reload`
     não roda as linhas `exec` da barra e do papel de parede).
@@ -424,14 +424,14 @@ fatia 6.
   reais sem as duas linhas desse limite, escritas pelo preparo da VPS; o limite não é testado no lab.
 - O relay da borda abre um processo Python por conexão TCP à 443; serve ao lab, não a carga.
 - Achado do E2E da fatia 3 (vale para a produção): no boot da VPS há um ciclo. O Authelia escuta em
-  `VPS_TAILNET_IP:9091`, que só existe depois que o `tailscaled` fala com o Headscale; o Headscale só
+  `BORDER_SERVER_TAILNET_IP:9091`, que só existe depois que o `tailscaled` fala com o Headscale; o Headscale só
   sobe com o emissor OIDC (`auth.`, o Authelia) no ar (`only_start_if_oidc_is_available`). No lab,
   depois de `down`/`up`, os dois ficaram reiniciando até o IP ser posto à mão no `lo` da VPS.
 - Achado do E2E da fatia 3, em aberto: o controlador userspace (tailscale 1.104.7 do host) recebe o
   mapa e responde ao disco (`tailscale ping` dá pong), mas o WireGuard nunca fecha com as VMs
   (`rx 0`), por DERP só ou com caminho direto; entre as VMs (1.106.4) a tailnet funciona. Sem isso,
   C6 e C7 não passam e o `apply` recusa o `ssh_lock` (a trava confere a 22 pela tailnet antes).
-- Fatia 4, por causa do C6: o firewall do NAS (`nas_firewall_src`) não é aplicado no lab. Ele derruba a
+- Fatia 4, por causa do C6: o firewall do NAS (`local_server_firewall_src`) não é aplicado no lab. Ele derruba a
   22 da `wan0` (a gerência) e o controlador ainda não entra pela tailnet; aplicar trancaria o NAS. O C8
   prova o `bind` do Caddy no IP da tailnet, não o nftables. Entra quando o C6 passar.
 - Fatia 4: a aprovação do enrollment no lab é dividida (a CA assina no host, o desktop VM posta com o

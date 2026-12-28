@@ -2,7 +2,7 @@
 
 O deploy publica o artefato do que está commitado no checkout. `checkout` não pode estar
 nas features de VPS/NAS, e nenhum role de servidor pode chamar `ansible.builtin.git` ou um
-`argv` com git (clone, pull, fetch, reset, log). Os roles `desktop_*` ficam de fora: o
+`argv` com git (clone, pull, fetch, reset, log). Os roles `trusted_device_*` ficam de fora: o
 desktop clona ferramenta de terceiro (oh-my-zsh) e é a fonte. O teste lê a instância; no
 clone público sem `instance/`, a parte da instância é pulada.
 """
@@ -70,7 +70,7 @@ class ServersDoNotCloneRepos(unittest.TestCase):
         features = self.features("vps")
         if features is None:
             self.skipTest("features da vps ausentes")
-        self.assertIn("vps_sync", features)
+        self.assertIn("border_server_sync", features)
 
     def test_server_roles_never_run_git(self):
         """Role de servidor só copia artefato; git é do desktop e do backup.
@@ -79,7 +79,7 @@ class ServersDoNotCloneRepos(unittest.TestCase):
         (`delegate_to: localhost`), nunca na máquina de destino.
         """
         for role in sorted(ROLES.iterdir()):
-            if not role.is_dir() or role.name.startswith("desktop"):
+            if not role.is_dir() or role.name.startswith("trusted_device"):
                 continue
             for path in sorted(role.rglob("*.yml")):
                 tree = yaml.safe_load(path.read_text(encoding="utf-8"))

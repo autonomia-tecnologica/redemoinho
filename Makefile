@@ -41,10 +41,10 @@ SUITES := \
 	brand/ui \
 	dotfiles \
 	dotfiles/bin \
-	services/nas/backup \
-	services/nas/netmap \
-	services/nas/nut \
-	services/nas/uptime-kuma \
+	services/local-server/backup \
+	services/local-server/netmap \
+	services/local-server/nut \
+	services/local-server/uptime-kuma \
 	ansible \
 	tools/desktop/redemoinho-cli \
 	tools/desktop/redemoinho-cli/deploy \
@@ -74,10 +74,10 @@ SUITE_brand/theme := tests/brand/theme
 SUITE_brand/ui := tests/brand/ui
 SUITE_dotfiles := tests/dotfiles/home/.local/bin
 SUITE_dotfiles/bin := tests/dotfiles/bin
-SUITE_services/nas/backup := tests/services/nas/backup
-SUITE_services/nas/netmap := tests/services/nas/netmap
-SUITE_services/nas/nut := tests/services/nas/nut
-SUITE_services/nas/uptime-kuma := tests/services/nas/uptime-kuma
+SUITE_services/local-server/backup := tests/services/local-server/backup
+SUITE_services/local-server/netmap := tests/services/local-server/netmap
+SUITE_services/local-server/nut := tests/services/local-server/nut
+SUITE_services/local-server/uptime-kuma := tests/services/local-server/uptime-kuma
 SUITE_ansible := tests/ansible
 SUITE_tools/desktop/redemoinho-cli/deploy := tests/tools/desktop/redemoinho-cli/deploy
 SUITE_tools/desktop/redemoinho-cli := tests/tools/desktop/redemoinho-cli

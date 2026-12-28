@@ -8,7 +8,7 @@ Python com biblioteca padrão no modo direto; o modo atrás do Caddy usa
 `cryptography` para reconferir o certificado repassado.
 
 O deploy principal é `redemoinho deploy nas` com o role `api`; a VPS não é mais
-o alvo. O container da VPS em `ansible/files/vps/host/api/` fica como
+o alvo. O container da VPS em `ansible/files/border-server/host/api/` fica como
 alternativa histórica e não é mais copiado pelo deploy.
 
 ## Contrato
@@ -105,7 +105,7 @@ O diagnóstico do caminho completo, com a conferência de DNS, porta, TLS e apro
 | `ansible/roles/api/files/Dockerfile` | `python:3.13.5-slim-bookworm`, `cryptography` pinado, usuário 10002 |
 | `ansible/roles/api/templates/compose.yaml.j2` | container em loopback, `read_only`, `cap_drop: ALL`, `REDEMOINHO_API_TRUST_PROXY=1` |
 | `ansible/roles/api/templates/upstream.env.j2` | `upstream.env`, gerado a cada deploy |
-| `ansible/files/vps/host/api/` | alternativa histórica da VPS; não é mais copiada pelo deploy |
+| `ansible/files/border-server/host/api/` | alternativa histórica da VPS; não é mais copiada pelo deploy |
 | `apps/redemoinho/backend/api.py` | entrada do processo da API |
 | `apps/redemoinho/backend/http_api.py` | servidor, rotas, autorização, limites e os dois modos (TLS direto e proxy) |
 | `apps/redemoinho/backend/proxy.py` | confere o certificado repassado pelo Caddy (cadeia, validade, `clientAuth`) |
@@ -150,9 +150,9 @@ a CA para `~/.config/caddy/site/redemoinho-ca.pem`; o `caddy-sync` valida o Cadd
 antes de recarregar. O certificado do servidor é o curinga Let's Encrypt do Caddy.
 
 O DNS `api.<dominio>` aponta para o IP da tailnet do NAS, gerado no
-`extra-records.json` a partir de `nodes.nas` (`NAS_TAILNET_IP` na instância). O
+`extra-records.json` a partir de `nodes.nas` (`LOCAL_SERVER_TAILNET_IP` na instância). O
 curinga `*.<dominio>` já aponta para o NAS; se existir um A explícito de `api`
-no provedor de DNS apontando para a VPS, a pessoa o remove. Sem `NAS_TAILNET_IP` na
+no provedor de DNS apontando para a VPS, a pessoa o remove. Sem `LOCAL_SERVER_TAILNET_IP` na
 instância, o render não inventa valor: o registro fica como passo da pessoa.
 
 Conferir, do desktop e do celular:
@@ -182,7 +182,7 @@ o serviço relê quando o `mtime` muda, sem restart.
 
 ### Alternativa na VPS
 
-`ansible/files/vps/host/api/` continua no repo como alternativa histórica, mas
+`ansible/files/border-server/host/api/` continua no repo como alternativa histórica, mas
 O deploy não copia mais essa pasta para a VPS e o catálogo
 `stacks` não sobe o container. O modo direto (TLS no próprio serviço, porta 8710)
 continua testado em `tests/apps/redemoinho/backend/test_proxy.py` e pode ser usado em

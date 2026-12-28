@@ -13,7 +13,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[5]
 DEPLOY = ROOT / "tools" / "desktop" / "redemoinho-cli" / "deploy"
 SCRIPTS = DEPLOY / "desktop"
-DESKTOP_PC = ROOT / "ansible" / "files" / "desktop"
+DESKTOP_PC = ROOT / "ansible" / "files" / "trusted-device"
 REAL_CATALOG = DESKTOP_PC / "services.yaml"
 # Nomes do catálogo real: todo serviço declarado, que é o que a instância liga (`SERVICES_ENABLED`).
 REAL_ENABLED = ("vaultwarden", "adguard", "uptime-kuma", "metrics", "ntfy", "radicale",
@@ -21,8 +21,8 @@ REAL_ENABLED = ("vaultwarden", "adguard", "uptime-kuma", "metrics", "ntfy", "rad
 
 MINIMAL = """
 domain: example.test
-desktop_tailnet_ip: 192.0.2.8
-desktop_pc: desktop
+trusted_device_tailnet_ip: 192.0.2.8
+trusted_device_pc: desktop
 authelia:
   upstream: 192.0.2.6:9091
 services:
@@ -57,8 +57,8 @@ services:
 """
 
 TWO_NODES = MINIMAL.replace(
-    "desktop_pc: desktop\n",
-    "desktop_pc: desktop\nnodes:\n  desktop: 192.0.2.8\n  nas: 192.0.2.5\n",
+    "trusted_device_pc: desktop\n",
+    "trusted_device_pc: desktop\nnodes:\n  desktop: 192.0.2.8\n  nas: 192.0.2.5\n",
 ) + """  - name: testnas
     host: testnas
     port: 8100
