@@ -39,7 +39,7 @@ services:
   - name: api
     node: nas
     host: api
-    port: 8711
+    port: 8712
     exposure: guest
     login: none
     app: false

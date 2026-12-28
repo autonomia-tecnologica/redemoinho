@@ -29,7 +29,7 @@ VPS_YAML = ROOT / "ansible" / "files" / "border-server" / "vps.yaml"
 def test_role_is_off_by_default_and_loopback():
     assert DEFAULTS["api_enabled"] is False
     assert DEFAULTS["api_bind"] == "127.0.0.1"
-    assert DEFAULTS["api_port"] == 8711
+    assert DEFAULTS["api_port"] == 8712
     assert DEFAULTS["api_image"] == "infra/redemoinho-api:0.3.0"
 
 

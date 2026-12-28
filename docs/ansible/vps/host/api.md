@@ -137,7 +137,7 @@ tokens em `api_upstream_secrets`) e `netmap.json`. Editar o `upstream.env` no NA
 próximo deploy sobrescreve.
 
 No NAS, o role `api` instala `/srv/redemoinho-api/` e sobe o container em
-`127.0.0.1:8711` (proxy mode). O Caddy do NAS atende `api.<dominio>` na
+`127.0.0.1:8712` (proxy mode). O Caddy do NAS atende `api.<dominio>` na
 tailnet, termina o mTLS com a CA do Redemoinho e repassa o certificado à API:
 
 ```sh

@@ -8,7 +8,7 @@ api_required_vars: [api_src_dir, api_root, api_port, api_bind]
 api_src_dir: ""
 api_root: /srv/redemoinho-api
 api_bind: 127.0.0.1
-api_port: 8711
+api_port: 8712
 api_image: infra/redemoinho-api:0.3.0
 api_docker_cmd: docker
 # CA local do desktop (`admin.py init`). O deploy copia dali só o que é público:

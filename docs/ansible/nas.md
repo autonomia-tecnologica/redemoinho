@@ -91,7 +91,7 @@ role `api` (`ansible/roles/api`) instala em `/srv/redemoinho-api/`:
 | `/srv/redemoinho-api/data/` | SQLite do histórico e da fila de enrollment; `netmap.json` do dashboard |
 | `~/.config/caddy/site/redemoinho-ca.pem` | CA do `client_auth` do Caddy do NAS |
 
-O container escuta só em `127.0.0.1:8711` (`REDEMOINHO_API_TRUST_PROXY=1`). O Caddy do NAS atende
+O container escuta só em `127.0.0.1:8712` (`REDEMOINHO_API_TRUST_PROXY=1`). O Caddy do NAS atende
 `api.<dominio>` na tailnet com `tls { client_auth { mode verify_if_given ... } }`, valida o
 certificado quando o aparelho o apresenta, termina o mTLS e repassa o certificado do cliente em
 `X-Redemoinho-Client-Cert` (base64 DER) e o IP em `X-Redemoinho-Client-IP`. O placeholder é
@@ -563,7 +563,7 @@ Os containers e os projetos Compose em execução:
 | `authelia` | `services/local-server/authelia/compose.yaml`, `configuration.yml`, `redis.conf`, `assets/` | `~admin/.config/authelia/secrets/` (dono 954, `0700`; gerados no NAS) e `users.yml` do cofre | SSO da casa (arch-328): Authelia `4.39.28` em `<IP-tailnet-NAS>:9092` (o 9091 é do Transmission) e o Redis da sessão `redis:8.12.0-alpine` em `127.0.0.1:6379`. Dados em `~/Apps/authelia` (dono 954:944); backup em `services/local-server/backup/bin/backup-authelia.sh`. Ver "SSO no NAS". |
 | `apps` | `services/local-server/apps/compose.yaml`, `Dockerfile`, `app.py`, `static/` | nenhum | Página `apps.` (imagem local `infra/apps:0.5.0`, `127.0.0.1:8700`, uid 10001, só leitura). Login `authelia` (admins e guests); o app lê o `Remote-Groups`. `apps.json` e ícones das extensões em `~/Apps/apps`, postos pelo deploy. |
 | `caddy` | `services/local-server/caddy/compose.yaml`, `Dockerfile` | `~admin/.config/caddy/.env` | Site em `~admin/.config/caddy/site/`: `desktop-nas.caddy`, `admin-ips.caddy`, `redemoinho-ca.pem`. O Caddyfile é gerado por `tools/desktop/redemoinho-cli/deploy/desktop/render.py` (`caddy-sync --node nas`); a CA do Redemoinho vem do role `api` e não é espelhada; o certificado do servidor é o curinga do Caddy. |
-| `api` | `/srv/redemoinho-api/compose.yaml`, `Dockerfile` e `backend/` (do role `api`) | `/srv/redemoinho-api/etc/upstream.env` (`0440`) | API do Redemoinho no loopback `127.0.0.1:8711`; o Caddy do NAS termina o mTLS e repassa o certificado. Dados em `/srv/redemoinho-api/data`; CA e revogação em `/srv/redemoinho-api/certs`. |
+| `api` | `/srv/redemoinho-api/compose.yaml`, `Dockerfile` e `backend/` (do role `api`) | `/srv/redemoinho-api/etc/upstream.env` (`0440`) | API do Redemoinho no loopback `127.0.0.1:8712`; o Caddy do NAS termina o mTLS e repassa o certificado. Dados em `/srv/redemoinho-api/data`; CA e revogação em `/srv/redemoinho-api/certs`. |
 | `languagetool` (projeto Compose `infra-languagetool`) | `services/local-server/languagetool/compose.yaml`, `README.md` | nenhum | Corretor de textos (LanguageTool 6.8). Porta `127.0.0.1:8081`; o Caddy do NAS atende `languagetool.<dominio>` (`exposure: admin`, sem login, gate de IP). O projeto manteve o nome histórico no NAS; o manifesto preserva para não duplicar o container. |
 | `netmap` | `services/local-server/netmap/compose.yaml`, `app/index.html`, `README.md` | nenhum | Mapa textual da rede. `caddy:2.11.9-alpine` servindo só arquivo estático em `127.0.0.1:8094`, sem rota no Caddy desde o item 475; o mapa vira tela do Redemoinho. A página é gerada por `services/local-server/netmap/build.py` a partir dos YAMLs. |
 | `radicale` | `services/local-server/radicale/compose.yaml`, `Dockerfile`, `config` | nenhum | nenhuma |
