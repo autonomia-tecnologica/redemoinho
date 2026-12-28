@@ -7,6 +7,10 @@
 Defaults:{{ u }} timestamp_type=global
 
 {{ u }} ALL=(ALL) ALL
+{% if local_server_admin_nopasswd | default(false) | bool %}
+# Sem senha: a porta e o SSH com login (tailnet, check mode), nao a senha do sudo.
+{{ u }} ALL=(ALL) NOPASSWD: ALL
+{% endif %}
 
 # SMART dos discos pelo vigia do Uptime Kuma (sem tty).
 {{ u }} ALL=(root) NOPASSWD: /usr/sbin/smartctl -H /dev/sd[a-z], \

@@ -10,6 +10,9 @@
   "auth.no_url": "não achei api_url em {path}",
   "auth.error": "erro: {detail}",
   "auth.cancelled": "cancelado; nada foi concedido",
+  "auth.ssh": "abrindo o SSH de {target}; faça o login no endereço que aparecer",
+  "auth.ssh_done": "SSH de {target} liberado por 1 hora",
+  "auth.ssh_failed": "o SSH de {target} não abriu; a concessão da API vale mesmo assim",
   "auth.page": "Login recebido. Pode fechar esta aba.",
   "reminder.done": "lembrete criado em {list} para {due}",
   "reminder.when": "data inválida: use \"AAAA-MM-DD HH:MM\" ou \"HH:MM\""

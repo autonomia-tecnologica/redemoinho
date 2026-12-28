@@ -352,6 +352,15 @@ def _service_grants(catalog: dict) -> list[dict]:
     ]
 
 
+def _ssh_rules() -> list[dict]:
+    """SSH by login: an admin's own node enters the NAS only after Authelia, for one hour.
+
+    Tagged sources never match (Headscale does not allow check mode from them).
+    """
+    return [{"action": "check", "checkPeriod": "1h", "src": ["group:admins"],
+             "dst": ["tag:homenas"], "users": ["admin"]}]
+
+
 def render_grants(catalog: dict) -> str:
     """grants.hujson: fragmento para a policy do Headscale (grupos e grants sem admin)."""
     body = {"groups": _groups(catalog), "grants": _service_grants(catalog)}
@@ -431,6 +440,7 @@ def render_policy(catalog: dict) -> str:
             {"src": ["group:admins"], "dst": ["*"], "ip": ["*"]},
             *_service_grants(catalog),
         ],
+        "ssh": _ssh_rules(),
         "tests": _tests(catalog),
     }
     return json.dumps(body, indent=2, ensure_ascii=False) + "\n"

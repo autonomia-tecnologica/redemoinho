@@ -596,3 +596,9 @@ def test_node_tag_must_exist_in_tags(tmp_path):
     people = PEOPLE.replace('  desktop: "tag:homedesktop"', '  desktop: "tag:fantasma"')
     with pytest.raises(render.CatalogError, match="não está em `tags`"):
         load(tmp_path, people=people)
+
+
+def test_policy_ssh_needs_a_login(catalog):
+    rules = json.loads(render.render_policy(catalog))["ssh"]
+    assert rules == [{"action": "check", "checkPeriod": "1h", "src": ["group:admins"],
+                      "dst": ["tag:homenas"], "users": ["admin"]}]

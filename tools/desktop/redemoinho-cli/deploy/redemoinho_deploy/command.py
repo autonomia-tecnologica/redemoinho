@@ -56,6 +56,13 @@ DEFAULT_HOSTS = {
 SSH_ARGS = "-o ControlMaster=auto -o ControlPersist=10m"
 
 
+def session_socket():
+    """Socket of the session node `redemoinho auth login` starts, while it is up."""
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    path = Path(runtime) / "redemoinho" / "tailnet.sock" if runtime else None
+    return path if path and path.exists() else None
+
+
 def settings():
     """Hosts and root, defaults overridden by the `deploy:` section of the config."""
     section = api.config_section("deploy")
@@ -193,7 +200,11 @@ def run(ctx, host, check, tags, login_user=None, ask_become=True):
     if shutil.which("ansible-playbook") is None:
         warn(ctx, "deploy.no_ansible")
         return 1
-    if spec.get("ssh", True) and not agent_ready():
+    # Logado (`redemoinho auth login`): o NAS entra pelo nó de sessão, sem chave nem senha de sudo.
+    session = session_socket() if host == "nas" else None
+    if session:
+        ask_become = False
+    if spec.get("ssh", True) and not session and not agent_ready():
         warn(ctx, "deploy.no_agent")
         return 1
     # The VPS values live only in the conf; render them before touching the host.
@@ -265,6 +276,10 @@ def run(ctx, host, check, tags, login_user=None, ask_become=True):
         argv += ["-e", f"ansible_user={login_user}"]
     env = dict(os.environ)
     env.setdefault("ANSIBLE_SSH_ARGS", SSH_ARGS)
+    if session:
+        # Sem conexão persistente: nada sobrevive ao `auth logout`.
+        env["ANSIBLE_SSH_ARGS"] = ("-o ControlMaster=no -o ControlPath=none "
+                                   f'-o "ProxyCommand=tailscale --socket={session} nc %h %p"')
     config = workdir / "ansible.cfg"
     if config.is_file():
         env["ANSIBLE_CONFIG"] = str(config)

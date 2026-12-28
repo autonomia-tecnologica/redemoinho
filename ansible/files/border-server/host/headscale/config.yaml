@@ -88,6 +88,9 @@ oidc:
   client_id: headscale
   client_secret_path: /secrets/headscale_oidc_client_secret
   scope: ["openid", "profile", "email", "groups"]
+  # Cada login pede a senha, mesmo com o portal aberto: o check do SSH depende disso.
+  extra_params:
+    prompt: login
   # Só quem está no grupo vpn entra na tailnet.
   allowed_groups:
     - vpn

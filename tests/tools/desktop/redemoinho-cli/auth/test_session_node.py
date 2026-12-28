@@ -1,0 +1,41 @@
+"""The session node of `auth login`: what it runs, and that a failure leaves nothing up."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[5]
+sys.path.insert(0, str(ROOT / "tools" / "desktop" / "redemoinho-cli" / "auth"))
+
+from redemoinho_auth import session_node  # noqa: E402
+
+PREFS = '{"ControlURL": "https://vpn.example.test"}'
+
+
+def fake(tmp_path, monkeypatch, fail=""):
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    calls = []
+
+    def run(argv, **kw):
+        calls.append(argv)
+        if argv[0] == "systemd-run":
+            session_node.socket_path().touch()
+        return subprocess.CompletedProcess(argv, int(fail != "" and argv[0] == fail), PREFS, "")
+
+    return calls, run
+
+
+def test_node_is_unprivileged_in_memory_and_expires(tmp_path, monkeypatch):
+    calls, run = fake(tmp_path, monkeypatch)
+    assert session_node.start("admin@192.0.2.5", run=run)
+    daemon = next(c for c in calls if c[0] == "systemd-run")
+    assert "--property=RuntimeMaxSec=3600" in daemon
+    assert "--state=mem:" in daemon and "--tun=userspace-networking" in daemon
+    assert calls[-1][0] == "ssh" and calls[-1][-2:] == ["admin@192.0.2.5", "true"]
+
+
+def test_failed_ssh_leaves_nothing_up(tmp_path, monkeypatch):
+    calls, run = fake(tmp_path, monkeypatch, fail="ssh")
+    assert not session_node.start("admin@192.0.2.5", run=run)
+    assert not session_node.socket_path().exists()
+    assert any(c[:2] == ["systemctl", "--user"] and "stop" in c for c in calls)
