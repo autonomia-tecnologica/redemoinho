@@ -581,6 +581,54 @@ class SettingsSendTest(unittest.TestCase):
                              (False, "text.no_service"))
 
 
+class PortTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.dir = Path(folder.name)
+        self.pin = self.dir / "ext/crossing.port"
+        self.said = []
+        self.ctx = types.SimpleNamespace(t=lambda key, **details: key,
+                                         out=types.SimpleNamespace(say=self.said.append))
+
+    def board(self, name):
+        path = self.dir / name
+        path.touch()
+        return str(path)
+
+    def wait(self, found, chosen=None):
+        """The port picked, or None when it would keep waiting."""
+        with mock.patch.object(command, "find_ports", return_value=found), \
+                mock.patch.object(command.time, "sleep", side_effect=InterruptedError):
+            try:
+                return command.wait_for_port(self.ctx, chosen, self.pin)
+            except InterruptedError:
+                return None
+
+    def test_a_board_alone_is_pinned(self):
+        board = self.board("b")
+        self.assertEqual(self.wait([board]), board)
+        self.assertEqual(link.pinned_port(self.pin), board)
+
+    def test_another_board_never_takes_the_place_of_the_pinned_one(self):
+        other, board = self.board("a"), self.board("b")
+        link.pin_port(self.pin, board)
+        self.assertEqual(self.wait([other, board]), board)
+        os.remove(board)
+        self.assertIsNone(self.wait([other]))
+        self.assertEqual(link.pinned_port(self.pin), board)
+
+    def test_several_boards_and_none_pinned_picks_nothing(self):
+        self.assertIsNone(self.wait([self.board("a"), self.board("b")]))
+        self.assertEqual(self.said, ["crossing.several"])
+        self.assertFalse(self.pin.exists())
+
+    def test_the_port_argument_wins_and_is_not_pinned(self):
+        board = self.board("a")
+        self.assertEqual(self.wait([], chosen=board), board)
+        self.assertFalse(self.pin.exists())
+
+
 class WireTest(unittest.TestCase):
     def test_event_round_trip_and_partial_data(self):
         data = wire.message(7, 2, wire.uint(3), wire.string("wl_seat"), wire.fixed(-1.5))

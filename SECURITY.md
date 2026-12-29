@@ -380,7 +380,7 @@ dispositivo USB. Roda por padrão como serviço de usuário. Não há rádio, e 
 | Tudo o que é digitado no alvo por aqui, senha inclusive, passa em claro pelo cabo e pelo serviço | aceito no protótipo |
 | Texto colado no settings digita no alvo com o ponteiro no host (exceção a `layer-138`) | aceito no protótipo; só ação declarada, página local efêmera com token, canal unix `0600` do usuário e texto só em memória; risco residual é foco errado no alvo e colisão com o teclado físico durante o envio |
 | A porta COM permite regravar o firmware e, se o console estiver nela, executar código na placa | aceito no protótipo |
-| Outro adaptador serial com o mesmo nome no `by-id` receberia o que é enviado | aberto |
+| Outro adaptador serial do mesmo modelo receber o que é enviado | a porta fica fixada pelo número de série (`ext/crossing.port`); com várias e nenhuma fixada, nada é enviado. Aberto: a primeira placa vista sozinha é fixada sem confirmação |
 | A alimentação e o terra dos dois computadores se encontram na placa, sem isolador | aberto |
 
 Freios: o teclado físico só é capturado com o ponteiro na faixa do alvo; sem a placa a faixa não é
