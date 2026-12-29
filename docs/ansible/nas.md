@@ -14,7 +14,7 @@ NAS. Segredo não é espelhado: aparece só como caminho.
 ## Deploy por Ansible
 
 O padrão do repo é Ansible para as três máquinas. O NAS tem o playbook `ansible/playbooks/nas.yml` e os
-roles `nas` (`ansible/roles/local_server`), `local_server_nut` (`ansible/roles/local_server_nut`) e `api`
+roles `local_server` (`ansible/roles/local_server`), `local_server_nut` (`ansible/roles/local_server_nut`) e `api`
 (`ansible/roles/api`), todos públicos. A instância
 guarda **só valor**: o manifesto (`instance/hosts/nas/deploy.yaml`, modelo público
 `ansible/files/local-server/deploy.example.yaml`), o inventário e o `host_vars` em

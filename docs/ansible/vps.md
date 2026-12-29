@@ -88,4 +88,4 @@ sozinho: cada modo é um comando seu.
 - Deploy da VPS: `redemoinho deploy vps` (ou `--check` para simular). Ordem completa, segredos, firewall
   e o roteiro de volta pelo console VNC: [`deploy.md`](deploy.md) e [`vps/scripts.md`](vps/scripts.md).
 - `ansible/files/border-server/deploy.yaml` é a referência da máquina (repos, units, drop-ins, arquivos, stack e
-  pacotes); o role `vps_*` e o `bootstrap.sh` aplicam o que é declarado, e nenhum comando vem do manifesto.
+  pacotes); os roles da VPS e o `bootstrap.sh` aplicam o que é declarado, e nenhum comando vem do manifesto.

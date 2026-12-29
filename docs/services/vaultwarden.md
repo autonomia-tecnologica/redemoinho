@@ -57,7 +57,7 @@ Vaultwarden 1.37.5, nomes conferidos no `.env.template` e em `src/config.rs` da 
 ### Segredo do client
 
 Segredo efêmero, sem cofre e sem passo manual, nascido no NAS (sec-208). O `redemoinho deploy nas` o gera uma vez,
-só se faltar, em `~/.config/oidc-clients/vaultwarden` (role `nas`, `local_server_oidc_clients`), põe `SSO_CLIENT_SECRET`
+só se faltar, em `~/.config/oidc-clients/vaultwarden` (role `local_server`, `local_server_oidc_clients`), põe `SSO_CLIENT_SECRET`
 no `.env` do stack e deriva o digest pbkdf2 `vaultwarden_oidc_client_secret_digest` em
 `~/.config/authelia/secrets/` (o Authelia do NAS lê só o digest). O valor nunca passa pela VPS.
 
@@ -79,7 +79,7 @@ e-mail e senha mestra continua.
 
 - Desligar o SSO: `SSO_ENABLED: "false"` no `compose.yaml` e `redemoinho deploy nas`. O login próprio nunca saiu.
 - Tirar o client: apagar o bloco `vaultwarden` de `configuration.yml` e a entrada `vaultwarden` de
-  `local_server_oidc_clients_core` (role `nas`), e `redemoinho deploy nas`; `login: app` no catálogo.
+  `local_server_oidc_clients_core` (role `local_server`), e `redemoinho deploy nas`; `login: app` no catálogo.
 - Desfazer o vínculo de uma conta: a wiki manda apagar a linha em `sso_users` (com o container parado).
 
 ## Restaurar

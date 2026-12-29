@@ -1,5 +1,5 @@
 # A conta nova precisa de sudo na segunda rodada; a primeira ainda autentica pela conta antiga.
-# Copia as regras atuais trocando o nome, valida com `visudo -cf` e so entao grava. O role `nas`
+# Copia as regras atuais trocando o nome, valida com `visudo -cf` e so entao grava. O role `local_server`
 # substitui pelo template e o `obsolete` apaga o arquivo antigo na rodada completa.
 - name: Sudoers da conta antiga
   ansible.builtin.stat:

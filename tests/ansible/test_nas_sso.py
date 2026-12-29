@@ -1,4 +1,4 @@
-"""SSO e pagina apps no NAS (arch-328, sec-208): o role `nas` roda de verdade, local, com docker falso e uma
+"""SSO e pagina apps no NAS (arch-328, sec-208): o role `local_server` roda de verdade, local, com docker falso e uma
 'VPS' local no inventario (pastas em tmp, sem root). Confere a migracao unica do banco do Authelia (com os
 segredos que o banco precisa), os segredos gerados no NAS, o digest do Headscale lido da VPS (so o digest),
 a falha fechada sem a VPS e o apps.json com os icones das extensoes. Pula sem ansible e git."""

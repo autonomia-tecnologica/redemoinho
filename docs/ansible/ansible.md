@@ -10,22 +10,46 @@ task, template e a config/estado em `files/`. A lógica executável de deploy qu
 controlador mora em `tools/desktop/redemoinho-cli/deploy/`; os scripts de apoio de cada máquina ficam
 em `ansible/files/<máquina>/bin/`.
 
-## Layout
+## Camadas
+
+Do geral para o detalhe, cada camada só chama a de baixo:
+
+| camada | onde | o que decide |
+|---|---|---|
+| casa | `instance/ansible/inventory`, `instance/redemoinho.yaml` | quais máquinas existem e os valores delas |
+| máquina | `ansible/playbooks/` | o playbook que ela roda: `nas.yml` ou `site.yml` |
+| papel | `ansible/playbooks/group_vars/all.yml` (`role_features`) | a lista de roles do papel, na ordem |
+| função | `ansible/roles/<role>/` | um assunto (firewall, segredos, login) |
+| componente | `ansible/roles/<role>/tasks/<componente>.yml` | um passo do assunto |
+
+Para saber o que uma máquina recebe, leia a tabela abaixo; para saber o que um role faz, leia o
+`tasks/main.yml` dele. Nos roles maiores o `main.yml` é só o índice dos componentes.
+
+## Quem usa cada role
+
+| máquina | playbook | roles, na ordem |
+|---|---|---|
+| NAS (`local_server`) | `nas.yml` | `admin_user`, `local_server`, `api`, `local_server_nut` |
+| VPS (`border_server`) | `site.yml` | `bootstrap`, `border_server_sync`, `base`, `secrets`, `border_server_host`, `firewall`, `stacks`, `tailnet`, `ssh_lock` |
+| desktop (`trusted_device`) | `site.yml` | `trusted_device_packages`, `trusted_device_dotfiles`, `trusted_device_theme`, `trusted_device_services`, `trusted_device_login`, `trusted_device_secrets` |
+| todas | os dois | `preflight` (conferência, não altera nada) |
+
+`base`, `secrets`, `firewall`, `stacks`, `tailnet`, `ssh_lock` e `bootstrap` têm nome genérico, mas hoje só a
+VPS os usa. `trusted_device_system`, `trusted_device_firewall` e `trusted_device_stack` ficam fora da lista
+padrão: a instância os liga em `redemoinho_features`.
+
+## Pastas
 
 | pasta | o que é |
 |---|---|
-| `ansible/playbooks/` | os playbooks (`site.yml`, `nas.yml`) |
-| `ansible/roles/` | os roles genéricos, um por assunto, todos opt-in |
 | `ansible/files/<máquina>/` | a config estática da máquina (units, `/etc`, catálogo, cloud-init e scripts de apoio em `bin/`) |
+| `ansible/files/shared/bin/` | script que mais de um role usa |
+| `ansible/callback_plugins/` | mostra as tarefas mais lentas no fim do deploy |
 | `tools/desktop/redemoinho-cli/deploy/` | a lógica executável de deploy chamada no controlador (render, gates, guests, sonda do NAS) |
-| `tests/ansible/` | a suíte do próprio Ansible (espelho em `tests/` na raiz) |
+| `tests/ansible/` | a suíte do próprio Ansible |
 
-`ansible/files/` é o antigo `hosts/`: a config da máquina não é uma pasta à
-parte; ela é parte do `ansible/` e é aplicada pelos roles. A definição do serviço — `compose.yaml`,
-units e config do app, inclusive a variante que roda numa máquina — fica em
-`services/<local>/<stack>/` (`nas`, `desktop` ou `vps`);
-`ansible/files/<máquina>/` guarda só o que é da máquina (cloud-init, units do sistema, `/etc`,
-`services.yaml`, nftables e scripts de apoio).
+A definição do serviço (`compose.yaml`, units e config do app) fica em `services/<local>/<stack>/`;
+`ansible/files/<máquina>/` guarda só o que é da máquina.
 
 ## Como optar (opt-in)
 
@@ -33,6 +57,7 @@ O repo não roda nada sem a instância declarar:
 
 1. `redemoinho_instance_marker` em `group_vars/all.yml` da instância (identifica a instância).
 2. `redemoinho_features` em `host_vars/<papel>/features.yml`: a lista dos roles que aquele host usa.
+   Sem ela vale a lista do papel (`role_features`). O `nas.yml` não lê esta lista.
 3. As variáveis obrigatórias de cada feature (`<role>_required_vars`, nos defaults do role), em
    `host_vars/<papel>/vars.yml`.
 
@@ -72,7 +97,7 @@ do provedor, com a data do teste) antes de deixar o `ssh_lock` rodar.
 
 ## NAS
 
-O NAS usa o playbook próprio `ansible/playbooks/nas.yml` (hosts `nas`), com os roles `nas` (repos, units,
+O NAS usa o playbook próprio `ansible/playbooks/nas.yml` (hosts `nas`), com os roles `local_server` (repos, units,
 drop-ins, arquivos, `/etc`, sudoers, symlinks, stacks compose e `.env` por stack vindo de
 `instance/redemoinho.yaml`) e `local_server_nut` (nobreak; desligado por `local_server_nut_enabled: false`, sem tag `never`).
 O role `admin_user` roda antes (`--tags identity` na primeira vez) e converge o login para
@@ -109,7 +134,9 @@ sem tag exata: o compose do repo fixa as tags (freio `test_images_pinned`).
 1. `ansible/roles/<role>/` com `defaults/main.yml` (`<role>_enabled: false`, `<role>_required_vars`
    e os valores neutros), `tasks/required.yml` (inclui `preflight` com `check_required.yml`) e
    `tasks/main.yml` com **um bloco** guardado por `when: <role>_enabled | bool` e `become: true`
-   quando precisar de root.
+   quando precisar de root. Com mais de um assunto, cada um vai para `tasks/<componente>.yml` e o bloco só
+   importa (`import_tasks`), com a tag escrita no `main.yml` na forma `tags: [nome]`, que o preflight lê.
+   Arquivo de fora do role entra por uma variável nos defaults, nunca por caminho no meio da tarefa.
 2. Ação que pode tirar o acesso à máquina (bootstrap, tailnet, ssh_lock) leva `never` nas tags do bloco; as demais não. Tarefa com segredo leva `no_log: true`.
 3. Sem nome de provedor, IP, domínio ou usuário real: variável.
 4. Declare a feature na lista do host (instância) e rode `make test-ansible`.

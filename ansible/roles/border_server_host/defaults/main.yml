@@ -38,7 +38,7 @@ border_server_host_backup_command: >-
   --vpn-root {{ border_server_host_vpn_root }} --secrets {{ border_server_host_secrets_root }}
 # Segredo derivado (sec-208): o segredo em claro do cliente OIDC do Headscale nasce na VPS (se faltar) e
 # nunca sai dela; o digest pbkdf2 (formato do Authelia) deriva dele e e o unico arquivo que o deploy do
-# NAS le daqui (local_server_border_server_digests do role nas). Cada par: {src, dst}; relativos a border_server_host_secrets_root.
+# NAS le daqui (local_server_border_server_digests do role local_server). Cada par: {src, dst}; relativos a border_server_host_secrets_root.
 border_server_host_oidc_pairs:
   - {src: headscale/headscale_oidc_client_secret, dst: headscale/headscale_oidc_client_secret_digest}
 # Deriva o digest pbkdf2 de um segredo OIDC; o mesmo script do role local_server.

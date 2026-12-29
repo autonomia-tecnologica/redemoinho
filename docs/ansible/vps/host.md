@@ -112,7 +112,7 @@ mais simples e seguro é o segredo nascer e ficar na VPS:
 
 1. `redemoinho deploy vps` (role `border_server_host`, tag `border_server_derived`): gera `headscale/headscale_oidc_client_secret` se
    faltar e deriva o digest ao lado. O valor nunca vai em argv, ambiente ou saída.
-2. `redemoinho deploy nas` (role `nas`, tasks/sso.yml): lê da VPS **só** o digest (slurp pela conexão do próprio
+2. `redemoinho deploy nas` (role `local_server`, tasks/sso.yml): lê da VPS **só** o digest (slurp pela conexão do próprio
    deploy, com `become`), confere o formato `$pbkdf2-sha512$...` e o grava em `~/.config/authelia/secrets/` (dono
    954, 0400). O digest não serve para logar. Sem a VPS e com o digest já no NAS, segue com ele e avisa; sem o
    digest nos dois, só o stack `authelia` falha, dizendo o que rodar.

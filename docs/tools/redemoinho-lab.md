@@ -103,7 +103,7 @@ na tailnet real:
   mantém o `acme_dns cloudflare`; `static` (lab) usa `tls /etc/caddy/tls/server.{crt,key}`, que vêm
   do cofre do lab pelo role `secrets`. Os sites gerados pelo render também importam `tls_site`. Com
   `static`, o stack `caddy` deixa de exigir o token da Cloudflare (`arch-300`).
-- Ponto de troca do TLS no Caddy do NAS (`arch-301`): `local_server_caddy_tls` do role `nas` (`dns01` por padrão)
+- Ponto de troca do TLS no Caddy do NAS (`arch-301`): `local_server_caddy_tls` do role `local_server` (`dns01` por padrão)
   vira `CADDY_TLS` no `/etc/redemoinho/caddy.env`, que o `render.py` do `caddy-sync` lê. Com `dns01` o
   `caddy.env` não ganha linha nenhuma e o Caddyfile sai byte a byte igual ao de antes (teste); com
   `static` (lab) o bloco global perde o `acme_dns cloudflare` e cada site serve
@@ -229,7 +229,7 @@ como processo filho, com o plano de controle do lab:
   rota de kernel para a tailnet, então a prova antes da troca é uma conexão nova pelo inventário
   (`wait_for_connection`, com `ansible_host` igual ao IP da tailnet). O padrão `tcp` segue igual.
 - NAS: preparo (CA, `/etc/hosts`, `tailscale` do repositório oficial, que o manifesto do NAS ainda
-  não declara), preparo da casa, `nas.yml` com os roles `nas` (manifesto do lab) e `api`, entrada na
+  não declara), preparo da casa, `nas.yml` com os roles `local_server` (manifesto do lab) e `api`, entrada na
   tailnet com `tag:homenas` e o passo `casa`. O preparo da casa (`lab/lab_house.py`) faz, no host, a CA
   do Redemoinho e o certificado de admin; no NAS, o Docker do repositório oficial (a produção o
   instalou à mão), o usuário no grupo `docker`, o `linger` das units de usuário, o site do Caddy com o

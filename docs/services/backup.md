@@ -123,7 +123,7 @@ mandar comando; cobre a chave pública, o roundtrip, a falha sem arquivo, o HD d
 - `systemd/nas-backup.service` (oneshot, de sistema, `RequiresMountsFor=/mnt/Backup ~`) e
   `systemd/nas-backup.timer` (diário, 03:30, `Persistent=true`). Instalados em `/etc/systemd/system/` no NAS.
 - **Root nunca executa o checkout**: `/srv/redemoinho` é do `nas` e puxado do GitHub, então a unit
-  (`User=root`) roda só a cópia `root:root` instalada pelo role `nas` (`files` do `instance/hosts/nas/deploy.yaml`) em
+  (`User=root`) roda só a cópia `root:root` instalada pelo role `local_server` (`files` do `instance/hosts/nas/deploy.yaml`) em
   `/usr/local/lib/redemoinho/`: `backup/bin/*.sh` (`0755`), `backup/compose.yaml`, `backup/vps-age-recipient.txt`
   (a chave age de destino também é confiança do root) e `uptime-kuma/bin/push.sh`. Depois de editar um script
   no repo, o efeito no NAS só vem com `redemoinho deploy nas`. O token do Kuma do backup é do root, em

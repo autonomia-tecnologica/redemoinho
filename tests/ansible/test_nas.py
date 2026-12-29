@@ -1,4 +1,4 @@
-"""NAS por Ansible: o role `nas` roda de verdade, local, contra um manifesto temporario e arvores git
+"""NAS por Ansible: o role `local_server` roda de verdade, local, contra um manifesto temporario e arvores git
 reais (sem NAS, sem rede, sem root: tudo em tmp, escopo `user`, systemd desligado, docker falso).
 O host recebe o artefato da arvore de trabalho do desktop, nunca um clone. Pula sem ansible e git."""
 
