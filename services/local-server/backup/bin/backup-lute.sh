@@ -28,11 +28,12 @@ if [[ -s "$OUT/$name" ]]; then
   echo "já existe $OUT/$name; não refaço."
 else
   echo "==> tar do Lute -> $OUT/$name"
+  # O arquivo é gravado pelo host: o root do container, sem DAC_OVERRIDE, não escreve em pasta de outro dono.
   docker run --rm --network none \
-    -v "$APPS/lute:/data:ro" -v "$OUT:/out" \
+    -v "$APPS/lute:/data:ro" \
     --user 0:0 --cap-drop ALL --cap-add DAC_READ_SEARCH \
     --security-opt no-new-privileges:true \
-    --entrypoint tar infra/lute:3.10.3 -czf "/out/$name.partial" -C /data .
+    --entrypoint tar infra/lute:3.10.3 -czf - -C /data . > "$OUT/$name.partial"
   mv -f -- "$OUT/$name.partial" "$OUT/$name"
   echo "    $(stat -c %s "$OUT/$name") bytes"
 fi

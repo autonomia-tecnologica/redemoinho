@@ -11,4 +11,4 @@ class BackupLute(unittest.TestCase):
     def test_tar_replaces_the_image_entrypoint(self):
         self.assertIn("ENTRYPOINT", (SERVICES / "lute" / "Dockerfile").read_text(encoding="utf-8"))
         script = (SERVICES / "backup" / "bin" / "backup-lute.sh").read_text(encoding="utf-8")
-        self.assertIn('--entrypoint tar infra/lute:3.10.3 -czf', script)
+        self.assertIn('--entrypoint tar infra/lute:3.10.3 -czf - -C /data . > "$OUT/$name.partial"', script)
