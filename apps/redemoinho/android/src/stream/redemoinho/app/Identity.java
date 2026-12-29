@@ -61,8 +61,7 @@ final class Identity {
     }
 
     boolean enrolled() {
-        X509Certificate[] chain = chain();
-        return chain != null && chain.length > 0;
+        return chain() != null;
     }
 
     /** Certificado ausente ou a menos de 7 dias do fim: hora de inscrever (ou renovar). */
@@ -79,6 +78,7 @@ final class Identity {
         }
     }
 
+    /** A cadeia emitida pela CA; null enquanto a chave só tem o certificado autoassinado. */
     X509Certificate[] chain() {
         try {
             Certificate[] chain = store.getCertificateChain(DEVICE_ALIAS);
@@ -89,7 +89,7 @@ final class Identity {
             for (int i = 0; i < chain.length; i++) {
                 typed[i] = (X509Certificate) chain[i];
             }
-            return typed;
+            return EntryState.issued(typed) ? typed : null;
         } catch (Exception e) {
             return null;
         }

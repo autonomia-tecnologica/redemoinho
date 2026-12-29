@@ -1,5 +1,7 @@
 package stream.redemoinho.app;
 
+import java.security.cert.X509Certificate;
+
 /**
  * Máquina de estados da entrada do app, sem Android: decide o estado do onboarding a partir do
  * certificado, da biometria e do pedido de enrollment.
@@ -109,6 +111,15 @@ final class EntryState {
     }
 
     private EntryState() {}
+
+    /**
+     * Certificado emitido pela CA da casa. O AndroidKeyStore dá a toda chave nova um certificado
+     * autoassinado: ele existe desde o pedido e não é inscrição.
+     */
+    static boolean issued(X509Certificate[] chain) {
+        return chain != null && chain.length > 0
+                && !chain[0].getSubjectX500Principal().equals(chain[0].getIssuerX500Principal());
+    }
 
     static State state(Facts facts) {
         if (facts.checking) {

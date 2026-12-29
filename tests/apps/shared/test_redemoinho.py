@@ -353,6 +353,26 @@ class JavaProbeTests(unittest.TestCase):
         self.assertEqual(lines["READY"], "READY/OPEN_APP/true/false")
         self.assertEqual(lines["EXPIRING"], "EXPIRING/RENEW/true/false")
 
+    @unittest.skipIf(not OPENSSL, "openssl ausente")
+    def test_the_keystore_self_signed_certificate_is_not_enrollment(self):
+        work = Path(self.tmp.name) / "issued"
+        work.mkdir()
+
+        def openssl(*args):
+            subprocess.run([OPENSSL, *args], cwd=work, check=True, capture_output=True)
+
+        new_key = ("-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes")
+        openssl("req", "-x509", *new_key, "-keyout", "ca.key", "-out", "ca.pem", "-subj", "/CN=ca")
+        openssl("req", "-x509", *new_key, "-keyout", "self.key", "-out", "self.pem", "-subj", "/CN=fake")
+        openssl("req", *new_key, "-keyout", "leaf.key", "-out", "leaf.csr", "-subj", "/CN=celular")
+        openssl("x509", "-req", "-in", "leaf.csr", "-CA", "ca.pem", "-CAkey", "ca.key",
+                "-CAcreateserial", "-out", "leaf.pem", "-days", "1")
+        out = self.compile("issued-classes", [SOURCE / "EntryState.java",
+                                              PROBES / "IssuedProbe.java"])
+        lines = self.run_java(out, "IssuedProbe", str(work / "self.pem"),
+                              str(work / "leaf.pem")).split()
+        self.assertEqual(lines, ["false", "false", "true"])
+
     def test_alert_level_maps_severity_and_state_to_a_color_role(self):
         out = self.compile("level", [SOURCE / "AlertLevel.java",
                                      PROBES / "AlertLevelProbe.java"])
