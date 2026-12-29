@@ -62,23 +62,59 @@ def logs_command(args):
     return f"docker logs --tail {tail}{extra} {names[0]} 2>&1"
 
 
-def ssh(ctx, argv, run=subprocess.run):
-    """`ssh nas [command]`: only the SSH door. Reuses the session node, or opens one first."""
-    args = list(argv)
-    if args[:1] != ["nas"]:
-        return usage(ctx, args, "remote.ssh_help")
+def session(ctx):
+    """(target, ssh options) through the session node, opening one (SSH only) when none is up."""
     target = ssh_target()
     if target is None:
         ctx.out.err(ctx.t("remote.no_target"))
-        return 1
+        return None
     if not session_node.running():
         ctx.out.say(ctx.t("auth.ssh", target=target))
         if not session_node.start(target):
             ctx.out.err(ctx.t("remote.ssh_failed", target=target))
-            return 1
-    argv = ["ssh", "-o", session_node.proxy(session_node.socket_path()),
-            "-o", "ControlMaster=no", "-o", "ControlPath=none", target, *args[1:]]
-    return run(argv, check=False).returncode
+            return None
+    return target, ["-o", session_node.proxy(session_node.socket_path()),
+                    "-o", "ControlMaster=no", "-o", "ControlPath=none"]
+
+
+def ssh(ctx, argv, run=subprocess.run):
+    """`ssh nas [command]`: only the SSH door."""
+    args = list(argv)
+    if args[:1] != ["nas"]:
+        return usage(ctx, args, "remote.ssh_help")
+    opened = session(ctx)
+    if opened is None:
+        return 1
+    target, options = opened
+    return run(["ssh", *options, target, *args[1:]], check=False).returncode
+
+
+def scp_paths(args):
+    """(flags, paths) of `scp [-r] [-p] SOURCE... DEST`, or None. `nas:` marks the server side."""
+    flags = [a for a in args if a in ("-r", "-p")]
+    paths = [a for a in args if a not in flags]
+    remote_side = [p.startswith("nas:") for p in paths]
+    if len(paths) < 2 or not any(remote_side):
+        return None
+    for path, remote_path in zip(paths, remote_side):
+        # Nothing read as an option, and no other host: a colon in a local path needs `./` in front.
+        if not remote_path and (path.startswith("-") or ":" in path.split("/")[0]):
+            return None
+    return flags, paths
+
+
+def scp(ctx, argv, run=subprocess.run):
+    """`scp [-r] SOURCE... DEST`: copies to and from the server through the same door."""
+    parsed = scp_paths(list(argv))
+    if parsed is None:
+        return usage(ctx, list(argv), "remote.scp_help")
+    opened = session(ctx)
+    if opened is None:
+        return 1
+    target, options = opened
+    flags, paths = parsed
+    paths = [f"{target}:{p[4:]}" if p.startswith("nas:") else p for p in paths]
+    return run(["scp", *options, *flags, "--", *paths], check=False).returncode
 
 
 def status(ctx, argv):

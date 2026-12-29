@@ -45,6 +45,7 @@ APPROVED = {
     "logs",
     "ssh",
     "ssh nas",
+    "scp",
     "decisions",
     "decisions check",
     "decisions context",

@@ -22,5 +22,6 @@
   "remote.timeout": "o servidor não respondeu; a sessão pode ter vencido: {program} auth login",
   "remote.ssh_help": "SSH no NAS, com login no navegador. Reaproveita a sessão aberta; sem sessão, abre uma (só SSH).\n\n  {program} ssh nas              terminal no NAS\n  {program} ssh nas COMANDO...   roda o comando e volta\n\nVale 1 hora. `{program} auth logout` encerra antes. A VPS não é coberta.",
   "remote.no_target": "a instância não diz o destino do SSH (ssh_host em apps/redemoinho/config.json)",
-  "remote.ssh_failed": "o SSH de {target} não abriu"
+  "remote.ssh_failed": "o SSH de {target} não abriu",
+  "remote.scp_help": "Copia arquivos de e para o NAS, com o mesmo login do `ssh nas`. `nas:` marca o lado do servidor.\n\n  {program} scp arquivo.txt nas:/tmp/\n  {program} scp -r nas:/mnt/Media/pasta .\n\n`-r` copia pasta, `-p` mantém datas. A VPS não é coberta."
 }

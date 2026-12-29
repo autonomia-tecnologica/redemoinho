@@ -42,6 +42,11 @@
       },
       "entry": "redemoinho_auth.remote:ssh",
       "own_help": true
+    },
+    "scp": {
+      "description": "Copia arquivos de e para o NAS pelo login (nas:caminho)",
+      "entry": "redemoinho_auth.remote:scp",
+      "own_help": true
     }
   }
 }

@@ -82,3 +82,24 @@ def test_ssh_nas_opens_a_session_only_when_there_is_none(tmp_path, monkeypatch, 
 def test_ssh_refuses_another_host():
     said = []
     assert remote.ssh(context(said), ["vps"], run=None) == 2
+
+
+def test_scp_paths():
+    assert remote.scp_paths(["a.txt", "nas:/tmp/"]) == ([], ["a.txt", "nas:/tmp/"])
+    assert remote.scp_paths(["-r", "nas:/x", "."]) == (["-r"], ["nas:/x", "."])
+    for bad in (["a", "b"], ["nas:/x"], ["vps:/x", "nas:/y"], ["-oProxyCommand=id", "nas:/y"]):
+        assert remote.scp_paths(bad) is None, bad
+
+
+def test_scp_replaces_the_server_alias(tmp_path, monkeypatch):
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    monkeypatch.setattr(remote, "ssh_target", lambda: "admin@192.0.2.5")
+    monkeypatch.setattr(remote.session_node, "running", lambda: True)
+    calls = []
+
+    def run(argv, **kw):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 0)
+
+    assert remote.scp(context([]), ["a", "nas:/tmp/"], run=run) == 0
+    assert calls[0][-3:] == ["--", "a", "admin@192.0.2.5:/tmp/"]
