@@ -87,7 +87,8 @@ def test_ssh_refuses_another_host():
 def test_scp_paths():
     assert remote.scp_paths(["a.txt", "nas:/tmp/"]) == ([], ["a.txt", "nas:/tmp/"])
     assert remote.scp_paths(["-r", "nas:/x", "."]) == (["-r"], ["nas:/x", "."])
-    for bad in (["a", "b"], ["nas:/x"], ["vps:/x", "nas:/y"], ["-oProxyCommand=id", "nas:/y"]):
+    assert remote.scp_paths(["admin@nas:/x", "."]) == ([], ["admin@nas:/x", "."])
+    for bad in (["root@nas:/x", "."], ["a", "b"], ["nas:/x"], ["vps:/x", "nas:/y"], ["-oProxyCommand=id", "nas:/y"]):
         assert remote.scp_paths(bad) is None, bad
 
 

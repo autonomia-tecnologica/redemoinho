@@ -89,11 +89,15 @@ def ssh(ctx, argv, run=subprocess.run):
     return run(["ssh", *options, target, *args[1:]], check=False).returncode
 
 
+# The server side, written the short way or the way `scp` itself takes it.
+SERVER = re.compile(r"(?:admin@)?nas:")
+
+
 def scp_paths(args):
     """(flags, paths) of `scp [-r] [-p] SOURCE... DEST`, or None. `nas:` marks the server side."""
     flags = [a for a in args if a in ("-r", "-p")]
     paths = [a for a in args if a not in flags]
-    remote_side = [p.startswith("nas:") for p in paths]
+    remote_side = [bool(SERVER.match(p)) for p in paths]
     if len(paths) < 2 or not any(remote_side):
         return None
     for path, remote_path in zip(paths, remote_side):
@@ -113,7 +117,7 @@ def scp(ctx, argv, run=subprocess.run):
         return 1
     target, options = opened
     flags, paths = parsed
-    paths = [f"{target}:{p[4:]}" if p.startswith("nas:") else p for p in paths]
+    paths = [SERVER.sub(f"{target}:", p, count=1) if SERVER.match(p) else p for p in paths]
     return run(["scp", *options, *flags, "--", *paths], check=False).returncode
 
 
