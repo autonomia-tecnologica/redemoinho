@@ -274,6 +274,9 @@ def run(ctx, host, check, tags, login_user=None, ask_become=True):
     # sem editar valor pessoal e sem passo manual (`-e ansible_user=<old>`).
     if login_user:
         argv += ["-e", f"ansible_user={login_user}"]
+    # A sessão não cobre a VPS: o NAS não pede sudo lá. O digest que o NAS lê dela fica o que ele já tem.
+    if session:
+        argv += ["-e", "local_server_border_server_become=false"]
     env = dict(os.environ)
     env.setdefault("ANSIBLE_SSH_ARGS", SSH_ARGS)
     if session:

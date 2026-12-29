@@ -393,6 +393,7 @@ class DeployCommandTest(unittest.TestCase):
         self.assertIn("ControlMaster=no", env)
         self.assertNotIn("--ask-become-pass", self.ansible_argv())
         self.assertNotIn("ssh-add", self.calls())
+        self.assertIn("local_server_border_server_become=false", self.ansible_argv())
 
     def test_nas_does_not_need_the_vps_values(self):
         (self.checkout / "instance/redemoinho.yaml").unlink()

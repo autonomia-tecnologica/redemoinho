@@ -79,6 +79,8 @@ Com `local_server_ssh_login: true` na instância e `ssh_host` em `apps/redemoinh
 o SSH para o NAS por ele. A policy usa o *check mode* do Headscale: só um nó de pessoa do grupo
 `admins`, depois do Authelia, por 1h. `redemoinho deploy nas` usa esse nó, sem chave e sem senha de
 sudo. `auth logout` derruba o nó; o systemd derruba sozinho em 1h.
+O login não cobre a VPS: nesse deploy o NAS não usa sudo lá e segue com o digest do Headscale que já
+tem. Digest novo na VPS (segredo trocado) pede um `deploy nas` sem sessão.
 
 - O desktop continua com a tag dele; nada muda nas outras rotas.
 - Durante a hora, qualquer programa do usuário neste desktop (inclusive a IA) tem root no NAS.
