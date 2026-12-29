@@ -1,0 +1,70 @@
+# O coletor roda como root pelo systemd e grava `data/house.json`; a API so le o arquivo.
+# Copia root:root: root nao executa arquivo que o usuario do deploy edita no repo publicado.
+- name: "api: pasta do coletor"
+  become: true
+  ansible.builtin.file:
+    path: /usr/local/lib/redemoinho/api
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: "api: script do coletor"
+  become: true
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../apps/redemoinho/backend/house_status.py"
+    dest: /usr/local/lib/redemoinho/api/house_status.py
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: "api: units do coletor"
+  become: true
+  ansible.builtin.copy:
+    dest: "/etc/systemd/system/{{ item.name }}"
+    content: "{{ item.content }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - name: redemoinho-house-status.service
+      content: |
+        [Unit]
+        Description=Estado da casa para a API do Redemoinho
+
+        [Service]
+        Type=oneshot
+        ExecStart=/usr/bin/python3 -I /usr/local/lib/redemoinho/api/house_status.py {{ api_root }}/data/house.json
+        ProtectSystem=strict
+        ReadWritePaths={{ api_root }}/data
+        PrivateTmp=true
+        NoNewPrivileges=true
+    - name: redemoinho-house-status.timer
+      content: |
+        [Unit]
+        Description=Atualiza o estado da casa a cada 2 minutos
+
+        [Timer]
+        OnBootSec=1min
+        OnUnitActiveSec=2min
+
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: "api: timer do coletor ligado"
+  become: true
+  ansible.builtin.systemd_service:
+    name: redemoinho-house-status.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when: not ansible_check_mode
+
+- name: "api: primeira coleta"
+  become: true
+  ansible.builtin.systemd_service:
+    name: redemoinho-house-status.service
+    state: started
+  when: not ansible_check_mode

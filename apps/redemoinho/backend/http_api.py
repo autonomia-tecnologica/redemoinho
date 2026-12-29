@@ -54,6 +54,7 @@ from auth_routes import AuthRoutes
 from config import Config
 from csr import PEM_CSR_RE, csr_common_names
 from heartbeat import Publisher, Watcher, agent_host, clean_state, is_agent
+from house_status import house_items
 from limit import RateLimiter
 from log import log
 from netmap import Limits, Netmap, NetmapError, snapshot_with_sources
@@ -147,7 +148,8 @@ class App:
 
     def status(self) -> dict:
         services = [{"name": "api", "state": "up"}]
-        nas = "down"
+        # A API roda no proprio servidor da casa: se ela responde, ele esta no ar. O hub so detalha.
+        nas = "up"
         try:
             metrics = self.metrics.status()
         except UpstreamError as exc:
@@ -155,6 +157,7 @@ class App:
         else:
             nas = metrics["nas"]
             services.extend(metrics["services"])
+        services.extend(house_items(self.config.data_dir / "house.json", time.time()))
         return {
             "nas": nas,
             "services": services,
