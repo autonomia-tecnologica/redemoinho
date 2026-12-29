@@ -42,7 +42,7 @@
   ansible.builtin.assert:
     that:
       - d.var is defined
-      - vars[d.var] | default('') | string | length > 0
+      - lookup('ansible.builtin.vars', d.var, default='') | string | length > 0
     fail_msg: >-
       O drop-in {{ d.name }} usa `template: {{ d.template }}` e precisa de `var` apontando para
       uma variavel da instancia preenchida (o valor real nao mora no repo).

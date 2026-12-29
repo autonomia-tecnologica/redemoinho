@@ -1,10 +1,7 @@
-# Variaveis obrigatorias do role `api`. O preflight falha cedo e diz so o nome.
-- name: Variaveis obrigatorias do Redemoinho
-  ansible.builtin.assert:
-    that:
-      - vars[item] is defined
-      - vars[item] | string | length > 0
-    fail_msg: "Falta `{{ item }}` para a API do Redemoinho no NAS."
-    quiet: true
-  loop: "{{ api_required_vars }}"
-  tags: [always]
+- name: Variaveis obrigatorias de api
+  ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: api
+    preflight_required: "{{ api_required_vars }}"

@@ -8,9 +8,6 @@
   when: api_enabled | bool
   tags: [api]
   block:
-    - name: Variaveis obrigatorias
-      ansible.builtin.include_tasks: required.yml
-
     - name: "api: pastas"
       become: true
       ansible.builtin.file:
