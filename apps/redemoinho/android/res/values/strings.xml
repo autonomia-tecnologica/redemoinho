@@ -53,6 +53,7 @@
     <string name="entry_no_settings">Este aparelho não abriu as configurações de biometria. Cadastre a biometria pelo sistema e volte.</string>
     <string name="entry_no_hardware_title">Sem leitor biométrico</string>
     <string name="entry_no_hardware_body">Este aparelho não tem leitor biométrico. O Redemoinho não abre aqui; os alertas continuam chegando.</string>
+    <string name="layers_reach">Alcançado por %1$s</string>
     <string name="entry_alerts_only">Só receber alertas</string>
     <string name="entry_apps">Abrir Apps</string>
 
