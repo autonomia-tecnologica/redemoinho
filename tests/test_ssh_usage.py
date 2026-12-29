@@ -49,7 +49,7 @@ INVENTORY: dict[str, tuple[str, str]] = {
     "ansible/files/border-server/cloud-init/bootstrap.sh": ("sshd", "bootstrap da VPS: chave autorizada, porta 22"),
     "ansible/files/border-server/deploy.yaml": ("deploy", "transporte do deploy da VPS"),
     "ansible/files/border-server/host/bin/guest-revoke.sh": ("admin", "a pessoa revoga guest na VPS por SSH"),
-    "ansible/roles/admin_user/tasks/main.yml": ("sshd", "chave autorizada do admin"),
+    "ansible/roles/admin_user/tasks/ssh_key.yml": ("sshd", "chave autorizada do admin"),
     "ansible/roles/base/defaults/main.yml": ("sshd", "nome do serviço sshd"),
     "ansible/roles/base/tasks/main.yml": ("sshd", "trava de senha do sshd"),
     "ansible/roles/bootstrap/tasks/main.yml": ("sshd", "chave autorizada no bootstrap"),
@@ -58,7 +58,7 @@ INVENTORY: dict[str, tuple[str, str]] = {
     "ansible/roles/local_server/tasks/stack.yml": (
         "other", "ssh-keygen -y deriva a chave pública do hub do Beszel; não abre conexão"),
     "ansible/roles/ssh_lock/defaults/main.yml": ("sshd", "nome do serviço sshd"),
-    "ansible/roles/border_server_host/tasks/main.yml": ("sshd", "chave autorizada do admin na VPS"),
+    "ansible/roles/border_server_host/tasks/backup.yml": ("sshd", "chave autorizada do admin na VPS"),
     "deps/arch/lab.txt": ("deploy", LAB),
     "dotfiles/env/manifest.yaml": ("deploy", "socket do ssh-agent da pessoa para o deploy (arch-190)"),
     "dotfiles/pkg/pkglist.txt": ("other", "pacote sshfs da montagem do backup"),

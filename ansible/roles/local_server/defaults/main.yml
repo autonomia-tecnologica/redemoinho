@@ -71,6 +71,8 @@ local_server_sso_secrets_dir: "{{ local_server_home | default(ansible_facts['use
 local_server_sso_core_config: "{{ role_path }}/../../../services/local-server/authelia/configuration.yml"
 local_server_sso_merge_script: "{{ role_path }}/../../../tools/desktop/redemoinho-cli/deploy/vps/merge_extras.py"
 local_server_sso_authelia_fragments: []
+# Deriva o digest pbkdf2 de um segredo OIDC; o mesmo script do role border_server_host.
+local_server_sso_digest_script: "{{ role_path }}/../../files/shared/bin/authelia_digest.py"
 # users.yml do Authelia: chave do cofre sops (o mesmo `local_server_vault_file` dos stacks). Vazio = nao escreve.
 local_server_sso_users_key: vpn_authelia_users_yml
 # Unico segredo que o NAS le da VPS: o digest do cliente OIDC do Headscale (o segredo em claro fica na VPS,

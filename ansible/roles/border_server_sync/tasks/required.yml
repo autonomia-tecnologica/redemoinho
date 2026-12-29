@@ -1,6 +1,7 @@
-- name: Variaveis obrigatorias do border_server_sync
-  ansible.builtin.assert:
-    that:
-      - border_server_sync_dest | length > 0
-    fail_msg: "border_server_sync precisa de border_server_sync_dest"
-    quiet: true
+- name: Variaveis obrigatorias de border_server_sync
+  ansible.builtin.include_role:
+    name: preflight
+    tasks_from: check_required.yml
+  vars:
+    preflight_feature: border_server_sync
+    preflight_required: "{{ border_server_sync_required_vars }}"

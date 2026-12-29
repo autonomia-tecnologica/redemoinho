@@ -1,0 +1,70 @@
+# users.yml, dono e modo dos segredos e a configuration.yml fundida.
+- name: "SSO: users.yml do cofre"
+  ansible.builtin.copy:
+    content: "{{ lookup('community.sops.sops', local_server_vault_file, extract='[\"' ~ local_server_sso_users_key ~ '\"]') | trim }}\n"
+    dest: "{{ local_server_sso_data }}/users.yml"
+    owner: "{{ local_server_sso_uid | string }}"
+    group: "{{ local_server_sso_gid | string }}"
+    mode: "0600"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_users
+  when: local_server_sso_users_key | length > 0
+  no_log: true
+  diff: false
+
+- name: "SSO: dono e modo dos segredos (o Authelia le, ninguem mais)"
+  ansible.builtin.shell:
+    cmd: >-
+      cd {{ local_server_sso_secrets_dir | quote }} &&
+      out=$(find . -maxdepth 1 -type f ! -name redis_requirepass.conf
+      \( ! -user {{ local_server_sso_uid }} -o -perm /0377 \) -print) &&
+      [ -z "$out" ] || { chown {{ local_server_sso_uid }}:{{ local_server_sso_gid }} $out && chmod 0400 $out && echo changed; }
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_perms
+  changed_when: "'changed' in local_server_sso_perms.stdout"
+
+# A config do repo com os fragmentos das extensoes (regras de acesso e clientes OIDC) fundidos no controlador;
+# na maquina vai so o resultado. Nao tem segredo (o Authelia le os arquivos de /secrets).
+- name: "SSO: config fundida no controlador"
+  delegate_to: localhost
+  become: false
+  block:
+    - name: "SSO: copia de trabalho"
+      ansible.builtin.tempfile:
+        state: file
+        suffix: .authelia.yml
+      register: local_server_sso_tmp
+      check_mode: false
+      changed_when: false
+    - name: "SSO: config do repo"
+      ansible.builtin.copy:
+        src: "{{ local_server_sso_core_config }}"
+        dest: "{{ local_server_sso_tmp.path }}"
+        mode: "0600"
+      check_mode: false
+      changed_when: false
+    - name: "SSO: fragmentos das extensoes"
+      ansible.builtin.command:
+        argv: [python3, -I, "{{ local_server_sso_merge_script }}", "{{ local_server_sso_tmp.path }}", "{{ f.access }}", "{{ f.clients }}"]
+      loop: "{{ local_server_sso_authelia_fragments }}"
+      loop_control:
+        loop_var: f
+        label: "{{ f.access | dirname }}"
+      check_mode: false
+      changed_when: false
+
+- name: "SSO: configuration.yml no NAS"
+  ansible.builtin.copy:
+    src: "{{ local_server_sso_tmp.path }}"
+    dest: "{{ local_server_sso_conf }}"
+    mode: "0644"
+  register: local_server_sso_config
+
+- name: "SSO: copia de trabalho apagada"
+  ansible.builtin.file:
+    path: "{{ local_server_sso_tmp.path }}"
+    state: absent
+  delegate_to: localhost
+  become: false
+  check_mode: false
+  changed_when: false

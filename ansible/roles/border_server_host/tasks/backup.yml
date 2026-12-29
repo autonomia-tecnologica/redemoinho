@@ -1,0 +1,34 @@
+# Lado da VPS do backup que o NAS puxa: script, sudoers e a chave do NAS presa ao comando.
+- name: Pasta do script
+  ansible.builtin.file:
+    path: "{{ border_server_host_backup_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Script do backup (do controlador)
+  ansible.builtin.copy:
+    src: "{{ border_server_host_backup_script_src }}"
+    dest: "{{ border_server_host_backup_dir }}/backup-vps-remote.py"
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: sudoers do backup (validado com visudo antes de instalar)
+  ansible.builtin.template:
+    src: sudoers-backup.j2
+    dest: /etc/sudoers.d/91-backup-vps
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s
+
+- name: Chave do NAS no authorized_keys do admin (comando forcado, sem shell)
+  ansible.builtin.lineinfile:
+    path: "/home/{{ border_server_host_admin_user }}/.ssh/authorized_keys"
+    regexp: '^command="sudo -n /usr/bin/python3 -I {{ border_server_host_backup_dir }}/backup-vps-remote\.py'
+    line: >-
+      command="sudo -n {{ border_server_host_backup_command }}",from="{{ border_server_host_backup_from }}",restrict
+      {{ border_server_host_backup_pubkey }}
+    create: false
+    owner: "{{ border_server_host_admin_user }}"
+    mode: "0600"

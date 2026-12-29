@@ -1,0 +1,62 @@
+# Pastas, arquivos e units que a instancia lista (`base_dirs`, `base_files`, `base_units`), e o fail2ban que os le.
+- name: Pastas
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    mode: "{{ item.mode | default('0755') }}"
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+  loop: "{{ base_dirs }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Arquivos do clone
+  ansible.builtin.copy:
+    src: "{{ base_src_dir }}/{{ item.src }}"
+    dest: "{{ item.dest }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "{{ item.mode | default('0644') }}"
+  loop: "{{ base_files }}"
+  loop_control:
+    label: "{{ item.dest }}"
+  register: base_copied
+
+- name: Units
+  ansible.builtin.copy:
+    src: "{{ base_src_dir }}/{{ item.src }}"
+    dest: "{{ base_units_dir }}/{{ item.name }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ base_units }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: base_unit_files
+
+- name: systemd relido
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: base_unit_files is changed
+
+- name: Units habilitadas
+  ansible.builtin.systemd:
+    name: "{{ item.name }}"
+    enabled: true
+    state: started
+  loop: "{{ base_units | selectattr('enable', 'defined') | selectattr('enable') | list }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: fail2ban ativo
+  ansible.builtin.systemd:
+    name: fail2ban
+    enabled: true
+    state: started
+
+- name: fail2ban relê jails e filtros quando mudaram
+  ansible.builtin.command: fail2ban-client reload
+  when: base_copied is changed
+  changed_when: true

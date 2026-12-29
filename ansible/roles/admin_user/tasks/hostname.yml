@@ -1,0 +1,43 @@
+# Nome da maquina no sistema e na tailnet.
+- name: Hostname real da maquina
+  ansible.builtin.hostname:
+    name: "{{ admin_user_hostname }}"
+  become: true
+  when: admin_user_hostname | length > 0
+
+- name: Binario do Tailscale
+  ansible.builtin.stat:
+    path: /usr/bin/tailscale
+  register: admin_user_tailscale_bin
+  when: admin_user_tailscale_hostname | length > 0
+
+- name: Nome atual na tailnet
+  ansible.builtin.command:
+    argv: [tailscale, status, --json]
+  register: admin_user_tailscale_status
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when:
+    - admin_user_tailscale_hostname | length > 0
+    - admin_user_tailscale_bin.stat.exists | default(false)
+
+- name: Nome atual na tailnet (leitura)
+  ansible.builtin.set_fact:
+    admin_user_tailscale_current: >-
+      {{ ((admin_user_tailscale_status.stdout | default('{}') | from_json).Self | default({})).HostName
+         | default('') }}
+  when:
+    - admin_user_tailscale_hostname | length > 0
+    - admin_user_tailscale_status.rc | default(1) == 0
+
+# `tailscale set` troca so o hostname, sem refazer login nem derrubar a tailnet.
+- name: Nome da maquina na tailnet/MagicDNS
+  ansible.builtin.command:
+    argv: [tailscale, set, "--hostname={{ admin_user_tailscale_hostname }}"]
+  become: true
+  changed_when: true
+  when:
+    - admin_user_tailscale_hostname | length > 0
+    - admin_user_tailscale_bin.stat.exists | default(false)
+    - admin_user_tailscale_current | default('') != admin_user_tailscale_hostname

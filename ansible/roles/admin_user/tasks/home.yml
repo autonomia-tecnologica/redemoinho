@@ -1,0 +1,26 @@
+# Caminho normal: a conta nova ainda nao existe e a home antiga vira a home nova. `creates` faz a
+# segunda rodada pular sem tentar mover de novo.
+- name: Move a home para o usuario novo
+  ansible.builtin.command:
+    argv: [mv, "{{ admin_user_from_home_resolved }}", "{{ admin_user_home }}"]
+    creates: "{{ admin_user_home }}"
+  become: true
+  when:
+    - admin_user_from_home_resolved != admin_user_home
+    - admin_user_old_home.stat.exists
+    - not admin_user_new_home.stat.exists
+    - admin_user_manage_account | bool
+
+# Migracao interrompida com as duas homes: copia o que falta sem sobrescrever nada. `cp -an` e
+# idempotente; `changed_when: false` evita anunciar mudanca que pode ser so leitura.
+- name: Completa a home nova a partir da antiga
+  ansible.builtin.command:
+    argv: [cp, -a, --no-clobber, "{{ admin_user_from_home_resolved }}/.", "{{ admin_user_home }}/"]
+  become: true
+  changed_when: false
+  when:
+    - admin_user_merge_homes | bool
+    - admin_user_from_home_resolved != admin_user_home
+    - admin_user_old_home.stat.exists
+    - admin_user_new_home.stat.exists
+    - admin_user_manage_account | bool

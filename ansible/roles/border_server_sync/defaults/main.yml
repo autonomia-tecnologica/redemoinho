@@ -11,7 +11,7 @@ border_server_sync_kinds: [host, cloud-init]
 border_server_sync_services_src: ""
 border_server_sync_services_dest: "{{ border_server_sync_dest | dirname | dirname | dirname }}/services/border-server"
 # O Authelia (e o merge dos fragmentos das extensões) e a página apps moram no NAS (arch-328): o
-# role `nas` faz o merge e copia os ícones das extensões (tasks/sso.yml e tasks/apps.yml).
+# role `local_server` faz o merge e copia os ícones das extensões (tasks/sso.yml e tasks/apps.yml).
 # Caches de teste não viajam: não são artefato e mudam sem o conteúdo mudar.
 border_server_sync_excludes: [__pycache__, .pytest_cache, .mypy_cache, .ruff_cache, "*.pyc"]
 # O selo guarda o sha256 do conteúdo publicado; igual = pula a transferência.

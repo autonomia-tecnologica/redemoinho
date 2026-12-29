@@ -150,8 +150,10 @@ class OptIn(unittest.TestCase):
         self.assertNotIn("PROBE-B-RAN", out)
 
     def test_syntax_check(self):
-        result = run(SITE, FIXTURES / "inv_ok.yml", "--syntax-check")
-        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for playbook in (SITE, SITE.with_name("nas.yml")):
+            with self.subTest(playbook.name):
+                result = run(playbook, FIXTURES / "inv_ok.yml", "--syntax-check")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_list_tasks_of_declared_feature_only(self):
         features = yaml.safe_load((FIXTURES / "inv_ok.yml").read_text())["all"]["hosts"]["vps"]["redemoinho_features"]
@@ -178,6 +180,19 @@ class OptIn(unittest.TestCase):
 
 class Structure(unittest.TestCase):
     """Estatico: roda mesmo sem ansible instalado."""
+
+    def test_no_internal_vars_dictionary(self):
+        """O ansible-core 2.24 remove o dicionario interno `vars`; o preflight inteiro dependia dele."""
+        used = [str(path) for path in sorted(ANSIBLE.rglob("*.yml"))
+                if re.search(r"(?<![\w.])vars\[|\bin vars\b", path.read_text(encoding="utf-8"))]
+        self.assertEqual(used, [], "use lookup('ansible.builtin.vars', nome, default='')")
+
+    def test_every_role_declares_its_required_vars_the_same_way(self):
+        for role in sorted(p for p in ROLES.iterdir() if p.is_dir() and p.name != "preflight"):
+            task = yaml.safe_load((role / "tasks" / "required.yml").read_text(encoding="utf-8"))[0]
+            include = task["ansible.builtin.include_role"]
+            self.assertEqual((include["name"], include["tasks_from"]), ("preflight", "check_required.yml"), role.name)
+            self.assertIn(f"{role.name}_required_vars", task["vars"]["preflight_required"], role.name)
 
     def test_site_has_no_roles_key_and_loops_over_features(self):
         plays = yaml.safe_load(SITE.read_text(encoding="utf-8"))

@@ -3,9 +3,8 @@
 - name: "Variaveis obrigatorias de {{ preflight_feature }}"
   ansible.builtin.assert:
     that:
-      - item in vars
-      - vars[item] | default('') | string | length > 0
-      - preflight_placeholder not in (vars[item] | default('') | string)
+      - lookup('ansible.builtin.vars', item, default='') | string | length > 0
+      - preflight_placeholder not in (lookup('ansible.builtin.vars', item, default='') | string)
     fail_msg: >-
       Feature {{ preflight_feature }}: a variavel `{{ item }}` falta, esta vazia ou ainda e
       CHANGEME (host_vars da instancia).
@@ -13,3 +12,5 @@
   loop: "{{ preflight_required }}"
   loop_control:
     label: "{{ item }}"
+  # Vale com qualquer `--tags`: a variavel que falta para antes de tocar a maquina.
+  tags: [always]

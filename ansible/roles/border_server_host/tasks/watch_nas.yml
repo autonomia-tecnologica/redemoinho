@@ -1,0 +1,80 @@
+# Vigia do NAS: usuario sem privilegio, sudoers, units e timer.
+- name: Usuario do vigia
+  ansible.builtin.user:
+    name: "{{ border_server_host_watch_user }}"
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Pasta do topico
+  ansible.builtin.file:
+    path: "{{ border_server_host_secrets_root }}/alerts"
+    state: directory
+    mode: "0700"
+
+- name: Topico do ntfy do cofre (valor nao exibido)
+  when: border_server_host_watch_topic_key | length > 0
+  ansible.builtin.copy:
+    content: "{{ lookup('community.sops.sops', border_server_host_watch_topic_sops_file, extract='[\"' ~ border_server_host_watch_topic_key ~ '\"]') }}"
+    dest: "{{ border_server_host_secrets_root }}/alerts/public-topic"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
+- name: sudoers do vigia (validado com visudo antes de instalar)
+  ansible.builtin.template:
+    src: sudoers-watch.j2
+    dest: /etc/sudoers.d/90-watch-nas
+    owner: root
+    group: root
+    mode: "0440"
+    validate: visudo -cf %s
+
+- name: Units do vigia
+  ansible.builtin.copy:
+    src: "{{ border_server_host_src_dir }}/cloud-init/units/{{ item }}"
+    dest: "{{ border_server_host_units_dir }}/{{ item }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [watch-nas.service, watch-nas.timer]
+  register: border_server_host_watch_units
+
+- name: Pasta do drop-in
+  ansible.builtin.file:
+    path: "{{ border_server_host_units_dir }}/watch-nas.service.d"
+    state: directory
+    mode: "0755"
+
+- name: IP do NAS no ambiente da unit (drop-in)
+  ansible.builtin.template:
+    src: watch-nas-env.conf.j2
+    dest: "{{ border_server_host_units_dir }}/watch-nas.service.d/10-nas.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  register: border_server_host_watch_dropin
+
+- name: systemd relido
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: border_server_host_watch_units is changed or border_server_host_watch_dropin is changed
+
+- name: Topico presente (so liga o timer com ele)
+  ansible.builtin.stat:
+    path: "{{ border_server_host_secrets_root }}/alerts/public-topic"
+  register: border_server_host_topic
+
+- name: Timer do vigia ligado
+  ansible.builtin.systemd:
+    name: watch-nas.timer
+    enabled: true
+    state: started
+  when: border_server_host_topic.stat.exists
+
+- name: Sem topico, o timer nao liga
+  ansible.builtin.debug:
+    msg: "Sem {{ border_server_host_secrets_root }}/alerts/public-topic: watch-nas.timer nao ligado."
+  when: not border_server_host_topic.stat.exists
