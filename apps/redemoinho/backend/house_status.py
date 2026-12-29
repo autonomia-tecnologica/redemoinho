@@ -66,6 +66,18 @@ def containers(listing):
     return bad + [item(f"containers: {total - len(bad)} de {total} no ar", not bad)]
 
 
+def services_up(listing):
+    """Cada container em pé ou não, com o projeto dele: é o que o mapa agrupa."""
+    result = []
+    for line in (listing or "").splitlines():
+        name, state, status, service, project = (line.split("\t") + [""] * 5)[:5]
+        if not name or status.startswith("Exited (0)"):
+            continue
+        result.append({"name": label(name, service)[:64], "project": project or name,
+                       "state": "up" if state == "running" and "(unhealthy)" not in status else "down"})
+    return result
+
+
 def failed_units(listing):
     if listing is None:
         return [item("units: não consegui ler", False)]
@@ -106,13 +118,18 @@ def house_items(path, now):
     return items
 
 
-def collect(now):
+def docker_listing():
+    return output("docker", "ps", "-a", "--format", "{{.Names}}\t{{.State}}\t{{.Status}}\t"
+                  "{{.Label \"com.docker.compose.service\"}}\t{{.Label \"com.docker.compose.project\"}}")
+
+
+def collect(now, listing):
     with open("/proc/mounts", encoding="utf-8") as handle:
         mounts = handle.read()
     items = [backup(now, output("journalctl", "-u", BACKUP_UNIT, "_PID=1", "--grep=^Finished ",
                                 "-n", "1", "-o", "json", "--no-pager"))]
     items += failed_units(output("systemctl", "--failed", "--no-legend", "--plain"))
-    items += containers(output("docker", "ps", "-a", "--format", "{{.Names}}\t{{.State}}\t{{.Status}}\t{{.Label \"com.docker.compose.service\"}}"))
+    items += containers(listing)
     items += disks(mounts)
     # O que está com problema vem primeiro; dentro de cada grupo, a ordem de coleta.
     return sorted(items, key=lambda entry: entry["state"] == "up")
@@ -124,12 +141,13 @@ def main(argv):
         return 2
     now = time.time()
     target = argv[1]
-    items = collect(now)
+    listing = docker_listing()
+    items = collect(now, listing)
     down = [entry["name"] for entry in items if entry["state"] != "up"]
     # Vai para o journal: `redemoinho logs redemoinho-house-status.service --unit` mostra sem o celular.
     print(f"{len(items)} itens; com problema: {'; '.join(down) or 'nenhum'}")
     with open(f"{target}.tmp", "w", encoding="utf-8") as handle:
-        json.dump({"at": now, "items": items}, handle, ensure_ascii=False)
+        json.dump({"at": now, "items": items, "containers": services_up(listing)}, handle, ensure_ascii=False)
     os.chmod(f"{target}.tmp", 0o644)
     os.replace(f"{target}.tmp", target)
     return 0

@@ -23,11 +23,6 @@ final class HomeTab {
     private final Activity activity;
     private final LinearLayout root;
     private final LinearLayout mapSection;
-    private final NetmapView mapView;
-    private final TextView mapCaption;
-    private final LinearLayout detailCard;
-    private final LinearLayout detailBody;
-    private final TextView detailTitle;
     private final LinearLayout stateCard;
     private final TextView nasValue;
     private final LinearLayout services;
@@ -54,23 +49,6 @@ final class HomeTab {
         root.addView(error, Ui.block(activity, Luna.SPACE_8));
 
         mapSection = Ui.column(activity);
-        mapSection.addView(Ui.label(activity, activity.getString(R.string.netmap_title), pal.muted),
-                Ui.block(activity, Luna.SPACE_8));
-        mapView = new NetmapView(activity);
-        mapView.setListener(this::showDetail);
-        int mapHeight = Math.max(Ui.dp(activity, 240),
-                Math.round(activity.getResources().getDisplayMetrics().heightPixels * 0.55f));
-        mapSection.addView(mapView, new LinearLayout.LayoutParams(Ui.MATCH, mapHeight));
-        mapCaption = Ui.caption(activity, activity.getString(R.string.netmap_loading), pal.muted);
-        mapSection.addView(mapCaption, Ui.block(activity, Luna.SPACE_8));
-
-        detailCard = Ui.card(activity);
-        detailTitle = Ui.title(activity, "", pal.text);
-        detailCard.addView(detailTitle);
-        detailBody = Ui.column(activity);
-        detailCard.addView(detailBody, Ui.block(activity, Luna.SPACE_8));
-        detailCard.setVisibility(View.GONE);
-        mapSection.addView(detailCard, Ui.block(activity, Luna.SPACE_12));
         root.addView(mapSection, Ui.block(activity, Luna.SPACE_16));
 
         stateCard = Ui.card(activity);
@@ -155,90 +133,97 @@ final class HomeTab {
         servicesEmpty.setVisibility(count == 0 ? View.VISIBLE : View.GONE);
         updated.setText(activity.getString(R.string.home_updated,
                 time(status.optString("updated_at", ""))));
+        showLayers(status.optJSONObject("map"));
     }
 
-    void mapLoading() {
-        mapCaption.setText(activity.getString(R.string.netmap_loading));
-    }
-
-    void mapFail(String message) {
-        mapView.setGraph(NetmapGraph.empty());
-        detailCard.setVisibility(View.GONE);
-        mapCaption.setText(Ui.DOT + message);
-    }
-
-    void showMap(JSONObject document) {
-        NetmapGraph graph = NetmapGraph.parse(document);
-        mapView.setGraph(graph);
-        detailCard.setVisibility(View.GONE);
-        if (graph.nodes.isEmpty()) {
-            mapCaption.setText(activity.getString(R.string.netmap_empty));
-            return;
-        }
-        mapCaption.setText(activity.getString(R.string.netmap_updated,
-                time(graph.generatedAt == null ? "" : graph.generatedAt),
-                activity.getString(R.string.netmap_tap)));
-    }
-
-    private void showDetail(NetmapNode node) {
+    /** As camadas vêm prontas da API: aqui só se desenha. */
+    private void showLayers(JSONObject map) {
         Luna.Palette pal = Luna.PALETTE;
-        detailTitle.setText(node.label);
-        detailBody.removeAllViews();
-        String type = node.role.isEmpty() ? node.shape : node.role;
-        detailBody.addView(Ui.caption(activity,
-                activity.getString(R.string.netmap_detail_meta, type, stateWord(node.state)),
-                NetmapView.colorFor(node.state)), Ui.block(activity, Luna.SPACE_4));
-        detailBody.addView(Ui.body(activity, node.reason == null ? "" : node.reason, pal.text),
-                Ui.block(activity, Luna.SPACE_4));
-        detailBody.addView(Ui.caption(activity, since(node.since), pal.muted),
-                Ui.block(activity, Luna.SPACE_4));
-        detailBody.addView(Ui.caption(activity,
-                activity.getString(R.string.netmap_address,
-                        node.address == null ? activity.getString(R.string.netmap_unknown)
-                                : node.address),
-                pal.muted), Ui.block(activity, Luna.SPACE_4));
-        detailBody.addView(Ui.caption(activity,
-                activity.getString(R.string.netmap_source, node.source), pal.muted),
-                Ui.block(activity, Luna.SPACE_4));
-        if (node.summary != null) {
-            detailBody.addView(Ui.body(activity, node.summary, pal.text),
-                    Ui.block(activity, Luna.SPACE_8));
+        mapSection.removeAllViews();
+        JSONArray layers = map == null ? null : map.optJSONArray("layers");
+        stateCard.setVisibility(layers == null ? View.VISIBLE : View.GONE);
+        for (int i = 0; layers != null && i < layers.length(); i++) {
+            JSONObject layer = layers.optJSONObject(i);
+            JSONArray rows = layer == null ? null : layer.optJSONArray("rows");
+            if (rows == null) {
+                continue;
+            }
+            LinearLayout card = Ui.card(activity);
+            card.addView(Ui.label(activity, layer.optString("title"), pal.muted));
+            for (int j = 0; j < rows.length(); j++) {
+                JSONObject row = rows.optJSONObject(j);
+                if (row != null) {
+                    card.addView(layerRow(row), Ui.block(activity, Luna.SPACE_12));
+                }
+            }
+            mapSection.addView(card, Ui.block(activity, Luna.SPACE_12));
         }
-        if (node.docs != null) {
-            detailBody.addView(Ui.caption(activity,
-                    activity.getString(R.string.netmap_docs, node.docs), pal.muted),
-                    Ui.block(activity, Luna.SPACE_4));
-        }
-        if (node.threats != null) {
-            detailBody.addView(Ui.caption(activity,
-                    activity.getString(R.string.netmap_threats, node.threats), pal.muted),
-                    Ui.block(activity, Luna.SPACE_4));
-        }
-        detailCard.setVisibility(View.VISIBLE);
     }
 
-    private String stateWord(String state) {
-        switch (state == null ? "" : state) {
-            case "ok":
-                return activity.getString(R.string.netmap_state_ok);
+    private View layerRow(JSONObject row) {
+        Luna.Palette pal = Luna.PALETTE;
+        LinearLayout box = Ui.column(activity);
+        if (row.optBoolean("sub")) {
+            box.setPadding(Ui.dp(activity, Luna.SPACE_16), 0, 0, 0);
+        }
+        String state = row.optString("state");
+        LinearLayout line = Ui.line(activity);
+        line.addView(Ui.body(activity, row.optString("name"), pal.text),
+                new LinearLayout.LayoutParams(0, Ui.WRAP, 1f));
+        line.addView(Ui.state(activity, mark(state), color(state)));
+        box.addView(line);
+        if (!row.optString("detail").isEmpty()) {
+            box.addView(Ui.caption(activity, row.optString("detail"), pal.muted));
+        }
+        LinearLayout more = Ui.column(activity);
+        more.setPadding(Ui.dp(activity, Luna.SPACE_12), 0, 0, 0);
+        JSONArray children = row.optJSONArray("children");
+        for (int i = 0; children != null && i < children.length(); i++) {
+            JSONObject child = children.optJSONObject(i);
+            if (child != null) {
+                more.addView(service(child), Ui.block(activity, Luna.SPACE_4));
+            }
+        }
+        JSONArray reach = row.optJSONArray("reach");
+        for (int i = 0; reach != null && i < reach.length(); i++) {
+            more.addView(Ui.caption(activity,
+                    activity.getString(R.string.layers_reach, reach.optString(i)), pal.muted),
+                    Ui.block(activity, Luna.SPACE_4));
+        }
+        if (more.getChildCount() > 0) {
+            more.setVisibility(View.GONE);
+            box.addView(more);
+            box.setOnClickListener(view -> more.setVisibility(
+                    more.getVisibility() == View.GONE ? View.VISIBLE : View.GONE));
+        }
+        return box;
+    }
+
+    private static String mark(String state) {
+        switch (state) {
+            case "up":
+                return "●";
             case "warn":
-                return activity.getString(R.string.netmap_state_warn);
-            case "bad":
-                return activity.getString(R.string.netmap_state_bad);
-            case "off":
-                return activity.getString(R.string.netmap_state_off);
-            case "maintenance":
-                return activity.getString(R.string.netmap_state_maintenance);
+                return "▲";
+            case "down":
+                return "■";
             default:
-                return activity.getString(R.string.netmap_state_unknown);
+                return "○";
         }
     }
 
-    private String since(String iso) {
-        if (iso == null || iso.isEmpty()) {
-            return activity.getString(R.string.netmap_since_none);
+    private static int color(String state) {
+        Luna.Palette pal = Luna.PALETTE;
+        switch (state) {
+            case "up":
+                return pal.ok;
+            case "warn":
+                return pal.warn;
+            case "down":
+                return pal.bad;
+            default:
+                return pal.muted;
         }
-        return activity.getString(R.string.netmap_since, time(iso));
     }
 
     void enrolling() {
@@ -253,7 +238,6 @@ final class HomeTab {
 
     void enrolled() {
         mapSection.setVisibility(View.VISIBLE);
-        stateCard.setVisibility(View.VISIBLE);
         refresh.setVisibility(View.VISIBLE);
         updated.setVisibility(View.VISIBLE);
         enrollCard.setVisibility(View.GONE);

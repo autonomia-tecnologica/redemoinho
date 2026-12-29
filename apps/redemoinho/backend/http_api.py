@@ -57,6 +57,7 @@ from heartbeat import Publisher, Watcher, agent_host, clean_state, is_agent
 from house_status import house_items
 from limit import RateLimiter
 from log import log
+from map_layers import build as build_map, read as read_json
 from netmap import Limits, Netmap, NetmapError, snapshot_with_sources
 from proxy import ProxyCertificateError, load_proxy_certificate, loopback
 from revocation import RevocationError, Revocations
@@ -157,11 +158,14 @@ class App:
         else:
             nas = metrics["nas"]
             services.extend(metrics["services"])
-        services.extend(house_items(self.config.data_dir / "house.json", time.time()))
+        data, now = self.config.data_dir, time.time()
+        services.extend(house_items(data / "house.json", now))
+        hosts = self.watcher.snapshot()
         return {
+            "map": build_map(read_json(data / "house.json"), hosts, read_json(data / "model.json"), now),
             "nas": nas,
             "services": services,
-            "hosts": self.watcher.snapshot(),
+            "hosts": hosts,
             "updated_at": utc_now(),
         }
 

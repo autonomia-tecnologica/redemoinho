@@ -71,7 +71,6 @@ public class MainActivity extends Activity {
     private boolean unlocked;
     private boolean prompting;
     private boolean statusBusy;
-    private boolean netmapBusy;
     private boolean alertsBusy;
 
     @Override
@@ -150,7 +149,6 @@ public class MainActivity extends Activity {
         home = new HomeTab(this, this::openEnroll);
         home.onRefresh(view -> {
             loadStatus(identity.enrolled());
-            loadNetmap();
         });
         alertas = new AlertsTab(this);
         return shell;
@@ -530,7 +528,6 @@ public class MainActivity extends Activity {
                     home.offerEnrollment();
                 }
                 loadStatus(true);
-                loadNetmap();
             } else {
                 home.enrolling();
             }
@@ -652,40 +649,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    private void loadNetmap() {
-        if (!identity.enrolled() || netmapBusy) {
-            return;
-        }
-        netmapBusy = true;
-        home.mapLoading();
-        worker.execute(() -> {
-            try {
-                Api.Reply reply = api().netmap();
-                if (reply.code != 200) {
-                    throw new Api.Error("/api/netmap", reply.code);
-                }
-                clearRevoked();
-                runOnUiThread(() -> {
-                    netmapBusy = false;
-                    home.showMap(reply.body);
-                });
-            } catch (Exception e) {
-                Log.e("Redemoinho", "netmap: falha em " + Config.API_BASE, e);
-                if (revokedBy(e)) {
-                    markRevoked();
-                }
-                runOnUiThread(() -> {
-                    netmapBusy = false;
-                    home.mapFail(message(e));
-                    if (revokedBy(e)) {
-                        unlocked = false;
-                        entryState = null;
-                        applyEntryState(false);
-                    }
-                });
-            }
-        });
-    }
 
     private void loadAlerts() {
         if (alertsBusy) {            return;

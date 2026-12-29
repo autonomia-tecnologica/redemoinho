@@ -62,6 +62,17 @@
     daemon_reload: true
   when: not ansible_check_mode
 
+# Quem alcança o quê, do controle de segurança da instância: o mapa do app mostra ao tocar.
+- name: "api: caminhos do modelo de segurança"
+  become: true
+  ansible.builtin.copy:
+    content: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../instance/security/modelo.yaml') | from_yaml | to_json }}"
+    dest: "{{ api_root }}/data/model.json"
+    owner: "10002"
+    group: "10002"
+    mode: "0440"
+  when: (playbook_dir ~ '/../../instance/security/modelo.yaml') is file
+
 - name: "api: primeira coleta"
   become: true
   ansible.builtin.systemd_service:
