@@ -175,7 +175,7 @@ services:
     host: api
     label: API do Redemoinho
     description: API do Redemoinho
-    port: 8711
+    port: 8712
     exposure: guest
     login: none
     app: false
@@ -184,4 +184,4 @@ services:
     header_up:
       X-Redemoinho-Client-Cert: "{http.request.tls.client.certificate_der_base64}"
       X-Redemoinho-Client-IP: "{remote_host}"
-    note: 'API do Redemoinho no NAS (arch-135; ansible/roles/api). O Caddy do NAS termina o mTLS de aparelho com a CA do Redemoinho (verify_if_given, para o enrollment passar sem certificado) e repassa à API em 127.0.0.1:8711 o certificado (base64 DER) e o IP do cliente. A API só confia nos cabeçalhos vindos do loopback e reconfere cadeia, validade e revogação. Sem Authelia e sem gate de IP: o certificado é a credencial; a ACL da tailnet restringe quem chega ao 443. Fora do apps.json (`app: false`) porque quem consome é o APK.'
+    note: 'API do Redemoinho no NAS (arch-135; ansible/roles/api). O Caddy do NAS termina o mTLS de aparelho com a CA do Redemoinho (verify_if_given, para o enrollment passar sem certificado) e repassa à API em 127.0.0.1:8712 o certificado (base64 DER) e o IP do cliente. A API só confia nos cabeçalhos vindos do loopback e reconfere cadeia, validade e revogação. Sem Authelia e sem gate de IP: o certificado é a credencial; a ACL da tailnet restringe quem chega ao 443. Fora do apps.json (`app: false`) porque quem consome é o APK.'

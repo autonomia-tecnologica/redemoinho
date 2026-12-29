@@ -596,3 +596,16 @@ def test_node_tag_must_exist_in_tags(tmp_path):
     people = PEOPLE.replace('  desktop: "tag:homedesktop"', '  desktop: "tag:fantasma"')
     with pytest.raises(render.CatalogError, match="não está em `tags`"):
         load(tmp_path, people=people)
+
+
+def test_policy_ssh_needs_a_login(catalog):
+    rules = json.loads(render.render_policy(catalog))["ssh"]
+    assert rules == [{"action": "check", "checkPeriod": "1h", "src": ["group:admins"],
+                      "dst": ["tag:homenas"], "users": ["admin"]}]
+
+
+def test_vps_caddy_passes_the_ssh_check_address():
+    """Without `/auth/*` nobody can approve the SSH check and the session hangs."""
+    text = (ROOT / "ansible" / "files" / "border-server" / "host" / "caddy" / "Caddyfile").read_text(encoding="utf-8")
+    matcher = next(line for line in text.splitlines() if "@headscale path" in line).split()
+    assert {"/auth/*", "/register/*", "/oidc/*", "/machine/*", "/ts2021"} <= set(matcher)

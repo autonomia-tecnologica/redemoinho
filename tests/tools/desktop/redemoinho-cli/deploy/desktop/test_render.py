@@ -592,7 +592,7 @@ def test_real_nas_caddy_api_terminates_mtls():
     assert "client_auth {" in block
     assert "mode verify_if_given" in block
     assert "trust_pool file /etc/caddy/redemoinho-ca.pem" in block
-    assert "reverse_proxy 127.0.0.1:8711" in block
+    assert "reverse_proxy 127.0.0.1:8712" in block
     assert "header_up X-Redemoinho-Client-Cert {http.request.tls.client.certificate_der_base64}" in block
     assert "forward_auth" not in block
     assert "admin-ips.caddy" not in block

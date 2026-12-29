@@ -82,3 +82,14 @@
       ansible.builtin.include_role:
         name: local_server_nut
       tags: [nut]
+
+  # Por último: daqui em diante a porta 22 da tailnet é do Tailscale SSH, com login.
+  post_tasks:
+    - name: SSH com login (Tailscale SSH) ligado ou desligado
+      become: true
+      ansible.builtin.command:
+        argv: [tailscale, set, "--ssh={{ (local_server_ssh_login | default(false) | bool) | string | lower }}", "--accept-risk=lose-ssh"]
+      register: ssh_login_set
+      changed_when: false
+      when: local_server_ssh_login is defined
+      tags: [ssh_login]

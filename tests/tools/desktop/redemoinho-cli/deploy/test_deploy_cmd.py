@@ -105,6 +105,8 @@ class DeployCommandTest(unittest.TestCase):
         self.env = dict(os.environ, HOME=str(tmp), REDEMOINHO_ROOT=str(self.checkout),
                         AT_WS_CONFIG=str(self.config), NO_COLOR="1", LOG=str(self.log),
                         PATH=f"{self.bin}:{os.environ['PATH']}")
+        # A login open on this machine (`auth login`) must not change what a test sees.
+        self.env["XDG_RUNTIME_DIR"] = str(tmp / "run")
         self.env.pop("ANSIBLE_SSH_ARGS", None)
         self.env.pop("ANSIBLE_CONFIG", None)
 
@@ -379,6 +381,19 @@ class DeployCommandTest(unittest.TestCase):
         self.assertEqual(result.returncode, 1)
         self.assertIn("redemoinho.yaml", result.stderr)
         self.assertNotIn("ansible-playbook", self.calls())
+
+    def test_nas_uses_the_login_session_without_a_password_prompt(self):
+        runtime = Path(self.env["XDG_RUNTIME_DIR"]) / "redemoinho"
+        runtime.mkdir(parents=True)
+        (runtime / "tailnet.sock").touch()
+        result = self.deploy("nas")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        env = (self.log / "ansible_env").read_text()
+        self.assertIn("ProxyCommand=tailscale --socket=", env)
+        self.assertIn("ControlMaster=no", env)
+        self.assertNotIn("--ask-become-pass", self.ansible_argv())
+        self.assertNotIn("ssh-add", self.calls())
+        self.assertIn("local_server_border_server_become=false", self.ansible_argv())
 
     def test_nas_does_not_need_the_vps_values(self):
         (self.checkout / "instance/redemoinho.yaml").unlink()

@@ -71,3 +71,20 @@ para os caminhos antigos até o deploy.
    pasta antiga (`stack_keep_env`) antes de aplicar.
 
 Voltar: `git revert` do merge e do commit da instância, e o mesmo deploy.
+
+## SSH com login
+
+Com `local_server_ssh_login: true` na instância e `ssh_host` em `apps/redemoinho/config.json`,
+`redemoinho auth login` sobe um **nó de sessão** (um segundo Tailscale, sem root, em memória) e faz
+o SSH para o NAS por ele. A policy usa o *check mode* do Headscale: só um nó de pessoa do grupo
+`admins`, depois do Authelia, por 1h. `redemoinho deploy nas` usa esse nó, sem chave e sem senha de
+sudo. `auth logout` derruba o nó; o systemd derruba sozinho em 1h.
+O login não cobre a VPS: nesse deploy o NAS não usa sudo lá e segue com o digest do Headscale que já
+tem. Digest novo na VPS (segredo trocado) pede um `deploy nas` sem sessão.
+
+- O desktop continua com a tag dele; nada muda nas outras rotas.
+- Durante a hora, qualquer programa do usuário neste desktop (inclusive a IA) tem root no NAS.
+- O NOPASSWD vale para a conta `admin` por qualquer porta. O `sshd` da rede local ainda aceita a
+  chave fixa: é a entrada de emergência e, enquanto existir, o login não é a única porta.
+- SSH comum do desktop para o NAS pela tailnet (git da instância, sshfs) passa a ser negado.
+- Instalar, uma vez: `redemoinho deploy vps && redemoinho deploy nas`.

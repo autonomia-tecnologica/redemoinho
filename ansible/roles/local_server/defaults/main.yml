@@ -140,3 +140,7 @@ local_server_credentials_bytes: 16
 
 # Prazo do `up -d --wait` (o Docker espera ate ~60s entre as tentativas de um container em laco).
 local_server_stack_wait_timeout: 120
+# SSH com login: liga o Tailscale SSH (a policy exige o Authelia, ver render_border_server.py) e
+# tira a senha do sudo, porque a porta passa a ser o login. Desligado por padrão.
+local_server_ssh_login: false
+local_server_admin_nopasswd: "{{ local_server_ssh_login }}"

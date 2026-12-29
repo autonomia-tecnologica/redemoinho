@@ -128,6 +128,21 @@
       ]
     }
   ],
+  "ssh": [
+    {
+      "action": "check",
+      "checkPeriod": "1h",
+      "src": [
+        "group:admins"
+      ],
+      "dst": [
+        "tag:homenas"
+      ],
+      "users": [
+        "admin"
+      ]
+    }
+  ],
   "tests": [
     {
       "src": "Fulano@",
@@ -157,7 +172,7 @@
         "tag:homenas:80",
         "tag:homenas:8222",
         "tag:homenas:8700",
-        "tag:homenas:8711",
+        "tag:homenas:8712",
         "tag:homenas:3000",
         "tag:homenas:8081",
         "tag:homenas:5001",
@@ -187,7 +202,7 @@
         "tag:homenas:443",
         "tag:homenas:8222",
         "tag:homenas:8700",
-        "tag:homenas:8711",
+        "tag:homenas:8712",
         "tag:homenas:3000",
         "tag:homenas:8081",
         "tag:homenas:5001",

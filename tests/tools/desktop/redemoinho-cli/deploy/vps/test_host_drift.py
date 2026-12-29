@@ -224,7 +224,8 @@ def test_caddy_vpn_site_allows_only_plan_paths():
     line = next(line for line in text.splitlines() if line.startswith("\t@headscale path"))
     allowed = set(line.split("path", 1)[1].split())
     assert allowed == {
-        "/ts2021", "/key", "/machine/*", "/register/*", "/oidc/*", "/derp*",
+        "/ts2021", "/key", "/machine/*", "/register/*", "/auth/*", "/oidc/*",
+        "/derp*",
         "/bootstrap-dns", "/health", "/apple*", "/windows*", "/generate_204",
     }
 

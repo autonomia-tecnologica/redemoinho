@@ -93,7 +93,7 @@ outra CA ou vencido não passa no Caddy, então o app vê falha de TLS, não 401
 | certificado de admin | CN `redemoinho-admin`, `clientAuth`, na mesma CA | a aprovação responde 403 |
 | `revoked.txt` | lista da CA, mesmo que vazia com cabeçalho | a API trata como lista ausente, não como erro |
 | `upstream.env` | URLs de Beszel/ntfy no loopback e tokens, fora do repo | a API sobe, mas `nas` fica `down` e o histórico fica vazio |
-| container `redemoinho-api` | escutando em `127.0.0.1:8711` no NAS | o Caddy responde 502 e o app não completa o enrollment |
+| container `redemoinho-api` | escutando em `127.0.0.1:8712` no NAS | o Caddy responde 502 e o app não completa o enrollment |
 | Caddy do NAS | `api.<dominio>` na 443 com `client_auth` | o app não alcança a API |
 | DNS | A de `api.<dominio>` para o IP da tailnet do NAS | o pedido vai para o host errado |
 
@@ -102,7 +102,7 @@ outra CA ou vencido não passa no Caddy, então o app vê falha de TLS, não 401
 Causa provável, medida no ambiente:
 
 - o role `api` ainda não foi aplicado no NAS (`redemoinho deploy nas --tags api`), então não há
-  container em `127.0.0.1:8711`;
+  container em `127.0.0.1:8712`;
 - o Caddy do NAS ainda não regerou `desktop-nas.caddy` com a rota `api.<dominio>` e o
   `client_auth` (`systemctl --user start caddy-sync.service`);
 - o A de `api.<dominio>` ainda aponta para a VPS, não para o IP da tailnet do NAS;

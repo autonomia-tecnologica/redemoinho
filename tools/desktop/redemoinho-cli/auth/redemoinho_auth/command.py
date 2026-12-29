@@ -8,6 +8,7 @@ the stored grant.
 import datetime as dt
 import json
 import os
+import re
 import secrets
 import sys
 import time
@@ -16,6 +17,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
+from redemoinho_auth import session_node
 from redemoinho_cli.ext import api
 
 PROGRAM = "redemoinho"
@@ -39,6 +41,16 @@ def api_url():
     except (OSError, ValueError, AttributeError):
         url = None
     return url.rstrip("/") if isinstance(url, str) and url.startswith("https://") else None, path
+
+
+def ssh_target():
+    """`user@host` of the server this login opens SSH to, when the instance declares one."""
+    path = api.house_values.instance_root() / "apps" / "redemoinho" / "config.json"
+    try:
+        target = json.loads(path.read_text(encoding="utf-8")).get("ssh_host")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return target if isinstance(target, str) and re.fullmatch(r"[a-z_][\w-]*@[\w.:-]+", target) else None
 
 
 def grant_file(ctx):
@@ -122,10 +134,24 @@ def login(ctx, pki, session, url, opener=webbrowser.open):
     if code is None:
         ctx.out.err(ctx.t("auth.timeout"))
         return 1
-    grant = call(pki, url, "/api/auth/token", body={"code": code, "verifier": verifier})
-    save(ctx, grant)
-    ctx.out.say(ctx.t("auth.done", user=grant["user"], until=until(grant["expires_at"])))
-    return 0
+    failed = 0
+    try:
+        grant = call(pki, url, "/api/auth/token", body={"code": code, "verifier": verifier})
+        save(ctx, grant)
+        ctx.out.say(ctx.t("auth.done", user=grant["user"], until=until(grant["expires_at"])))
+    except pki.EnrollError as exc:
+        # The SSH login is a separate door: a refused API grant does not close it.
+        ctx.out.err(ctx.t("auth.error", detail=str(exc)))
+        failed = 1
+    target = ssh_target()
+    if target is None:
+        return failed
+    ctx.out.say(ctx.t("auth.ssh", target=target))
+    if not session_node.start(target):
+        ctx.out.err(ctx.t("auth.ssh_failed", target=target))
+        return 1
+    ctx.out.say(ctx.t("auth.ssh_done", target=target))
+    return failed
 
 
 def status(ctx, pki, url):
@@ -139,6 +165,7 @@ def status(ctx, pki, url):
 
 
 def logout(ctx, pki, url):
+    session_node.stop()
     grant = load(ctx)
     try:
         if grant is not None:
