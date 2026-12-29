@@ -43,18 +43,26 @@ def backup(now, journal):
     return item(f"backup: completo há {age(now - done)}", now - done < BACKUP_MAX_AGE)
 
 
+def label(container, service):
+    """Nome que a pessoa reconhece. O `*-state` ao lado de um app só confere usuários: não é o app."""
+    name = service or container
+    if name.endswith("-state"):
+        return f"verificação de usuários do {name[:-6]}"
+    return name
+
+
 def containers(listing):
-    """`nome\testado\tstatus` por linha: um resumo e, além dele, só o que está com problema."""
+    """`nome\testado\tstatus\tserviço` por linha: um resumo e, além dele, só o que está com problema."""
     if listing is None:
         return [item("containers: não consegui ler", False)]
     total, bad = 0, []
     for line in listing.splitlines():
-        name, state, status = (line.split("\t") + ["", ""])[:3]
+        name, state, status, service = (line.split("\t") + ["", "", ""])[:4]
         if not name or status.startswith("Exited (0)"):
             continue
         total += 1
         if state != "running" or "(unhealthy)" in status:
-            bad.append(item(f"container {name}", False))
+            bad.append(item(label(name, service), False))
     return bad + [item(f"containers: {total - len(bad)} de {total} no ar", not bad)]
 
 
@@ -104,7 +112,7 @@ def collect(now):
     items = [backup(now, output("journalctl", "-u", BACKUP_UNIT, "_PID=1", "--grep=^Finished ",
                                 "-n", "1", "-o", "json", "--no-pager"))]
     items += failed_units(output("systemctl", "--failed", "--no-legend", "--plain"))
-    items += containers(output("docker", "ps", "-a", "--format", "{{.Names}}\t{{.State}}\t{{.Status}}"))
+    items += containers(output("docker", "ps", "-a", "--format", "{{.Names}}\t{{.State}}\t{{.Status}}\t{{.Label \"com.docker.compose.service\"}}"))
     items += disks(mounts)
     # O que está com problema vem primeiro; dentro de cada grupo, a ordem de coleta.
     return sorted(items, key=lambda entry: entry["state"] == "up")

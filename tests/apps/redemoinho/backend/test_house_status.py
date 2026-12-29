@@ -22,11 +22,13 @@ def test_backup_age_decides_the_state():
 
 def test_containers_are_summarised_and_only_problems_are_named():
     listing = ("a\trunning\tUp 3 days (healthy)\nb\trunning\tUp 1 hour (unhealthy)\n"
+               "m-radarr-state-1\trunning\tUp (unhealthy)\tradarr-state\n"
                "c\texited\tExited (1) 2 days ago\nd\texited\tExited (0) 2 days ago\n")
     assert house_status.containers(listing) == [
-        {"name": "container b", "state": "down"},
-        {"name": "container c", "state": "down"},
-        {"name": "containers: 1 de 3 no ar", "state": "down"},
+        {"name": "b", "state": "down"},
+        {"name": "verificação de usuários do radarr", "state": "down"},
+        {"name": "c", "state": "down"},
+        {"name": "containers: 1 de 4 no ar", "state": "down"},
     ]
     assert house_status.containers(None)[0]["state"] == "down"
 
