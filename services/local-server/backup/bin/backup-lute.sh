@@ -32,7 +32,7 @@ else
     -v "$APPS/lute:/data:ro" -v "$OUT:/out" \
     --user 0:0 --cap-drop ALL --cap-add DAC_READ_SEARCH \
     --security-opt no-new-privileges:true \
-    infra/lute:3.10.3 tar -czf "/out/$name.partial" -C /data .
+    --entrypoint tar infra/lute:3.10.3 -czf "/out/$name.partial" -C /data .
   mv -f -- "$OUT/$name.partial" "$OUT/$name"
   echo "    $(stat -c %s "$OUT/$name") bytes"
 fi
