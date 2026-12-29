@@ -34,6 +34,19 @@
       "description": "Log de um container ou unit do servidor da casa (exige auth login)",
       "entry": "redemoinho_auth.remote:logs",
       "own_help": true
+    },
+    "ssh": {
+      "description": "SSH no NAS pelo login: abre a sessão se precisar (só SSH, sem a API)",
+      "subcommands": {
+        "nas": "abre um terminal no NAS, ou roda o comando informado"
+      },
+      "entry": "redemoinho_auth.remote:ssh",
+      "own_help": true
+    },
+    "scp": {
+      "description": "Copia arquivos de e para o NAS pelo login (nas:caminho)",
+      "entry": "redemoinho_auth.remote:scp",
+      "own_help": true
     }
   }
 }

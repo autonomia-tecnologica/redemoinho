@@ -53,6 +53,14 @@ def follow(argv, opener=webbrowser.open):
     return process.returncode
 
 
+def running(run=subprocess.run):
+    """True while the node of a previous login is still up."""
+    sock = socket_path()
+    if sock is None or not sock.exists():
+        return False
+    return run(["systemctl", "--user", "is-active", "--quiet", UNIT], check=False).returncode == 0
+
+
 def stop(run=subprocess.run):
     sock = socket_path()
     if sock is None or not sock.exists():

@@ -19,5 +19,9 @@
   "remote.status_help": "Mostra o estado do servidor da casa (só leitura): tempo ligado, discos, units com falha e containers.\n\n  {program} status\n\nExige `{program} auth login`. A VPS não é coberta.",
   "remote.logs_help": "Mostra o log de um container ou de uma unit do servidor da casa (só leitura).\n\n  {program} logs NOME [--tail 100] [--since 10m]\n  {program} logs NOME --unit [--tail 100] [--since 1h]\n\nOs nomes aparecem em `{program} status`. Exige `{program} auth login`. A VPS não é coberta.",
   "remote.no_session": "sem sessão de SSH; rode: {program} auth login",
-  "remote.timeout": "o servidor não respondeu; a sessão pode ter vencido: {program} auth login"
+  "remote.timeout": "o servidor não respondeu; a sessão pode ter vencido: {program} auth login",
+  "remote.ssh_help": "SSH no NAS, com login no navegador. Reaproveita a sessão aberta; sem sessão, abre uma (só SSH).\n\n  {program} ssh nas              terminal no NAS\n  {program} ssh nas COMANDO...   roda o comando e volta\n\nVale 1 hora. `{program} auth logout` encerra antes. A VPS não é coberta.",
+  "remote.no_target": "a instância não diz o destino do SSH (ssh_host em apps/redemoinho/config.json)",
+  "remote.ssh_failed": "o SSH de {target} não abriu",
+  "remote.scp_help": "Copia arquivos de e para o NAS, com o mesmo login do `ssh nas`. `nas:` (ou `admin@nas:`) marca o lado do servidor.\n\n  {program} scp arquivo.txt nas:/tmp/\n  {program} scp -r nas:/mnt/Media/pasta .\n\n`-r` copia pasta, `-p` mantém datas. A VPS não é coberta."
 }
