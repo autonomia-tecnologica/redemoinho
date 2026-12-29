@@ -1,0 +1,80 @@
+# Grupo primario (com o GID antigo), grupos suplementares e a conta nova.
+- name: Grupo primario da conta de origem
+  ansible.builtin.command:
+    argv: [getent, group, "{{ admin_user_from }}"]
+  register: admin_user_old_group
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Grupo primario da conta nova
+  ansible.builtin.command:
+    argv: [getent, group, "{{ admin_user_name }}"]
+  register: admin_user_new_group
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# Renomear o grupo primario preserva o GID (no NAS, 1000). O Caddy escreve log `root:1000` e
+# varios dados usam esse GID; criar um grupo novo com outro GID quebraria a leitura sem root.
+- name: Grupo primario novo herda o GID do antigo
+  ansible.builtin.command:
+    argv: [groupmod, --new-name, "{{ admin_user_name }}", "{{ admin_user_from }}"]
+  become: true
+  when:
+    - admin_user_manage_account | bool
+    - admin_user_new_group.rc != 0
+    - admin_user_old_group.rc == 0
+    - admin_user_from != admin_user_name
+
+- name: Grupo primario novo (quando nao havia grupo antigo)
+  ansible.builtin.group:
+    name: "{{ admin_user_name }}"
+    state: present
+  become: true
+  when:
+    - admin_user_manage_account | bool
+    - admin_user_new_group.rc != 0
+    - admin_user_old_group.rc != 0
+
+# Se o grupo `admin` ja existia com outro GID, o antigo continua como grupo suplementar, para o
+# GID 1000 (log do Caddy, dados) seguir acessivel.
+- name: Grupos suplementares resolvidos
+  ansible.builtin.set_fact:
+    admin_user_groups_final: >-
+      {{ admin_user_groups_resolved
+         + ([admin_user_from]
+            if (admin_user_new_group.rc == 0 and admin_user_from != admin_user_name
+                and admin_user_from not in admin_user_groups_resolved)
+            else []) }}
+
+# Grupo que sumiu (por exemplo o antigo grupo primario renomeado) nao pode derrubar a rodada:
+# o `user` so recebe nomes que existem no banco de grupos desta rodada.
+- name: Banco de grupos da maquina
+  ansible.builtin.command:
+    argv: [getent, group]
+  register: admin_user_group_db
+  changed_when: false
+  check_mode: false
+  failed_when: false
+
+- name: Grupos finais que existem de fato
+  ansible.builtin.set_fact:
+    admin_user_groups_present: >-
+      {{ admin_user_groups_final
+         | select('in', admin_user_group_db.stdout_lines | map('regex_replace', ':.*$', '') | list)
+         | list }}
+
+- name: Conta nova com os grupos herdados
+  ansible.builtin.user:
+    name: "{{ admin_user_name }}"
+    group: "{{ admin_user_name }}"
+    groups: "{{ admin_user_groups_present }}"
+    append: true
+    shell: "{{ admin_user_from_shell_resolved }}"
+    home: "{{ admin_user_home }}"
+    create_home: false
+    move_home: false
+    state: present
+  become: true
+  when: admin_user_manage_account | bool

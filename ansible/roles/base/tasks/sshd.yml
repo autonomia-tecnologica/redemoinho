@@ -1,0 +1,18 @@
+# sshd so com chave.
+- name: sshd so com chave (drop-in 10- vem antes do 50-cloud-init)
+  ansible.builtin.copy:
+    content: |
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+      PermitRootLogin prohibit-password
+      PubkeyAuthentication yes
+    dest: "{{ base_sshd_dropin }}"
+    mode: "0644"
+    validate: sshd -t -f %s
+  register: base_sshd
+
+- name: sshd recarregado
+  ansible.builtin.systemd:
+    name: "{{ base_sshd_service }}"
+    state: reloaded
+  when: base_sshd is changed

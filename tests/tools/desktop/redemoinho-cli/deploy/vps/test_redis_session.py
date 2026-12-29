@@ -6,7 +6,7 @@
 - `services/local-server/authelia/redis.conf`: só loopback, AOF com `everysec`, `noeviction`, `include` do snippet
   (nenhum valor de senha no arquivo).
 - `services/local-server/authelia/configuration.yml`: `session.redis` em `127.0.0.1:6379`, senha por `secret`.
-- role `nas` (tasks/sso.yml): gera a senha (só se faltar) e o snippet 0444; mudança reinicia o stack.
+- role `nas` (tasks/sso*.yml): gera a senha (só se faltar) e o snippet 0444; mudança reinicia o stack.
 - A VPS não tem mais Redis nem Authelia.
 - Nenhum valor de senha no repo: `requirepass` seguido de hex não aparece em arquivo nenhum.
 
@@ -31,7 +31,7 @@ SSO = REPO / "services" / "local-server" / "authelia"
 COMPOSE = SSO / "compose.yaml"
 REDIS_CONF = SSO / "redis.conf"
 AUTHELIA_CONFIG = SSO / "configuration.yml"
-SSO_TASKS = REPO / "ansible" / "roles" / "local_server" / "tasks" / "sso.yml"
+ROLE_TASKS = REPO / "ansible" / "roles" / "local_server" / "tasks"
 BOOTSTRAP = VPS / "cloud-init" / "bootstrap.sh"
 EDGE = REPO / "services" / "border-server" / "edge" / "compose.yaml"
 
@@ -154,7 +154,7 @@ def test_authelia_session_uses_redis_with_secret_password():
 
 
 def test_deploy_generates_the_password_once_and_derives_the_snippet():
-    tasks = yaml.safe_load(SSO_TASKS.read_text(encoding="utf-8"))
+    tasks = yaml.safe_load((ROLE_TASKS / "sso_secrets.yml").read_text(encoding="utf-8"))
     gen = next(t for t in tasks if t["name"].startswith("SSO: segredos do Authelia"))
     assert "authelia_redis_password" in gen["loop"]
     assert "openssl rand -hex 32" in gen["ansible.builtin.shell"]["cmd"]
@@ -165,7 +165,8 @@ def test_deploy_generates_the_password_once_and_derives_the_snippet():
     assert copy["content"].startswith("requirepass {{ local_server_sso_redis_pw.content | b64decode | trim }}")
     # 0444: o redis-server roda como `redis` na imagem e o arquivo é montado sozinho.
     assert copy["mode"] == "0444" and snippet["no_log"] is True
-    restart = next(t for t in tasks if t["name"] == "SSO: reinicia o Authelia se algo mudou")
+    index = yaml.safe_load((ROLE_TASKS / "sso.yml").read_text(encoding="utf-8"))
+    restart = next(t for t in index if t["name"] == "SSO: reinicia o Authelia se algo mudou")
     assert "local_server_sso_redis_snippet is changed" in restart["when"]
 
 

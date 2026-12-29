@@ -1,0 +1,39 @@
+# Ultimo passo e opt-in: a conta antiga fica como volta enquanto a nova nao provou login, chave e
+# sudo. `remove: false` preserva a home antiga, que pode ser a copia de seguranca da migracao.
+- name: Remove a conta antiga (opt-in)
+  ansible.builtin.user:
+    name: "{{ admin_user_from }}"
+    state: absent
+    remove: false
+  become: true
+  when:
+    - admin_user_manage_account | bool
+    - admin_user_remove_old | bool
+    - admin_user_from != admin_user_name
+    - admin_user_from_entry.rc == 0
+    - admin_user_new_entry.rc == 0
+
+- name: Linger da conta antiga
+  ansible.builtin.command:
+    argv: [loginctl, show-user, "{{ admin_user_from }}", -p, Linger, --value]
+  register: admin_user_old_linger_state
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when:
+    - admin_user_manage_account | bool
+    - admin_user_from != admin_user_name
+    - admin_user_from_entry.rc == 0
+
+# Sem isto o systemd --user antigo continua subindo timers (caddy-sync, backup) em paralelo ao
+# `admin`, escrevendo os mesmos arquivos. Nao encerra a sessao da primeira rodada.
+- name: Desliga o linger da conta antiga
+  ansible.builtin.command:
+    argv: [loginctl, disable-linger, "{{ admin_user_from }}"]
+  become: true
+  changed_when: true
+  when:
+    - admin_user_manage_account | bool
+    - admin_user_from != admin_user_name
+    - admin_user_from_entry.rc == 0
+    - (admin_user_old_linger_state.stdout | default('') | trim) == 'yes'

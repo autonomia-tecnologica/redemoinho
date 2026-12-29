@@ -1,0 +1,74 @@
+# Digests que o Authelia le: os dos clientes OIDC do NAS e o do Headscale, que vem da VPS.
+# Digest de cada cliente OIDC nascido no NAS (tasks/oidc_clients.yml): reescrito so se faltar ou nao conferir.
+- name: "SSO: digest de cada cliente OIDC (so se faltar ou nao conferir)"
+  ansible.builtin.script:
+    cmd: >-
+      {{ local_server_sso_digest_script }}
+      {{ (local_server_oidc_dir ~ '/' ~ c.name) | quote }} {{ (local_server_sso_secrets_dir ~ '/' ~ c.digest) | quote }}
+    executable: python3
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_digests
+  changed_when: "'changed' in local_server_sso_digests.stdout"
+  loop: "{{ local_server_oidc_clients }}"
+  loop_control:
+    loop_var: c
+    label: "{{ c.digest }}"
+  no_log: true
+
+# O unico arquivo que vem da VPS: o digest do Headscale (o segredo em claro fica la, sec-208).
+- name: "SSO: digest do Headscale na VPS (so o digest)"
+  ansible.builtin.slurp:
+    src: "{{ local_server_border_server_secrets_root }}/{{ item }}"
+  delegate_to: "{{ local_server_border_server_host }}"
+  become: "{{ local_server_border_server_become | bool }}"
+  vars:
+    ansible_host: "{{ local_server_border_server_address }}"
+  register: local_server_sso_border_server_digest
+  loop: "{{ local_server_border_server_digests }}"
+  ignore_unreachable: true
+  failed_when: false
+  no_log: true
+
+- name: "SSO: digest do Headscale no NAS (so no formato pbkdf2 do Authelia)"
+  ansible.builtin.copy:
+    content: "{{ r.content | b64decode | trim }}\n"
+    dest: "{{ local_server_sso_secrets_dir }}/{{ r.item | basename }}"
+    owner: "{{ local_server_sso_uid | string }}"
+    group: "{{ local_server_sso_gid | string }}"
+    mode: "0400"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_digest_copy
+  loop: "{{ local_server_sso_border_server_digest.results | default([]) }}"
+  loop_control:
+    loop_var: r
+    label: "{{ r.item }}"
+  when: >-
+    r.content is defined and
+    (r.content | b64decode | trim) is match('^\$pbkdf2-sha512\$[0-9]+\$[A-Za-z0-9./]+\$[A-Za-z0-9./]+$')
+  no_log: true
+  diff: false
+
+- name: "SSO: digests da VPS no NAS"
+  ansible.builtin.stat:
+    path: "{{ local_server_sso_secrets_dir }}/{{ item | basename }}"
+  become: "{{ local_server_values_become | bool }}"
+  register: local_server_sso_digest_local
+  loop: "{{ local_server_border_server_digests }}"
+
+- name: "SSO: sem o digest do Headscale o Authelia nao sobe"
+  ansible.builtin.assert:
+    that: local_server_sso_digest_local.results | rejectattr('stat.exists') | list | length == 0
+    fail_msg: >-
+      authelia: sem {{ local_server_sso_digest_local.results | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}
+      no NAS e a VPS nao entregou (fora do ar ou ainda nao gerado). Rode `redemoinho deploy vps --tags border_server_derived`
+      e depois `redemoinho deploy nas`.
+    quiet: true
+  when: not ansible_check_mode
+
+- name: "SSO: VPS fora do ar, segue com o digest que o NAS ja tem"
+  ansible.builtin.debug:
+    msg: "authelia: a VPS nao entregou o digest do Headscale; o NAS segue com o que ja tinha"
+  # Inacessivel, o loop pode nem ter `results` (o Ansible para no primeiro item).
+  when: >-
+    (local_server_sso_border_server_digest.unreachable | default(false))
+    or (local_server_sso_border_server_digest.results | default([]) | rejectattr('content', 'defined') | list | length > 0)

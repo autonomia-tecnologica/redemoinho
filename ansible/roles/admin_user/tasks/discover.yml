@@ -1,0 +1,80 @@
+# So leitura: as contas, os grupos e as homes de origem e de destino.
+- name: Nome antigo do login declarado
+  ansible.builtin.assert:
+    that: admin_user_from | default('') | length > 0
+    fail_msg: >-
+      `admin_user` foi ligado sem `admin_user_from` (o nome antigo do login) no host_vars da
+      instancia; sem ele nao ha de onde migrar.
+    quiet: true
+
+- name: Conta de origem no passwd
+  ansible.builtin.command:
+    argv: [getent, passwd, "{{ admin_user_from }}"]
+  register: admin_user_from_entry
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Conta de destino no passwd
+  ansible.builtin.command:
+    argv: [getent, passwd, "{{ admin_user_name }}"]
+  register: admin_user_new_entry
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Ha conta de origem ou de destino
+  ansible.builtin.assert:
+    that: admin_user_from_entry.rc == 0 or admin_user_new_entry.rc == 0
+    fail_msg: >-
+      Nenhuma das contas existe ({{ admin_user_from }} nem {{ admin_user_name }}); confira
+      `admin_user_from` no host_vars da instancia. Sem uma das duas nao ha de onde migrar.
+    quiet: true
+
+# A migracao "aconteceu nesta rodada" quando a origem existe e o destino ainda nao. O playbook
+# usa isso para encerrar a primeira rodada (a sessao SSH ainda e a antiga; a proxima e a nova).
+- name: Marcador da primeira rodada
+  ansible.builtin.set_fact:
+    admin_user_migrated: "{{ admin_user_from_entry.rc == 0 and admin_user_new_entry.rc != 0 }}"
+
+- name: Home e shell da conta de origem
+  ansible.builtin.set_fact:
+    admin_user_from_home_resolved: >-
+      {{ (admin_user_from_entry.stdout.split(':')[5] if admin_user_from_entry.rc == 0 else '')
+         or admin_user_from_home
+         or ('/home/' ~ admin_user_from) }}
+    admin_user_from_shell_resolved: >-
+      {{ (admin_user_from_entry.stdout.split(':')[6] if admin_user_from_entry.rc == 0 else '')
+         or admin_user_shell }}
+
+- name: Grupos suplementares da conta de origem
+  ansible.builtin.command:
+    argv: [id, -Gn, "{{ admin_user_from }}"]
+  register: admin_user_from_groups
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: admin_user_from_entry.rc == 0
+
+# O grupo primario antigo (normalmente o mesmo nome da conta) nao entra em `groups`: o usuario
+# novo tem grupo primario proprio (`admin`). Os demais (wheel, docker, media...) sao preservados.
+- name: Grupos que o usuario novo herda
+  ansible.builtin.set_fact:
+    admin_user_groups_resolved: >-
+      {{ (((admin_user_from_groups.stdout | default('')).split()
+           if admin_user_from_entry.rc == 0 else [])
+          | reject('equalto', admin_user_from)
+          | reject('equalto', admin_user_name)
+          | list)
+         + (admin_user_extra_groups | default([]))
+         | unique }}
+
+- name: Home de origem
+  ansible.builtin.stat:
+    path: "{{ admin_user_from_home_resolved }}"
+  register: admin_user_old_home
+
+- name: Home de destino
+  ansible.builtin.stat:
+    path: "{{ admin_user_home }}"
+  register: admin_user_new_home
