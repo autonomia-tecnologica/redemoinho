@@ -30,6 +30,11 @@ border_server_host_backup_required_vars: [border_server_host_backup_pubkey, bord
 border_server_host_backup_pubkey: ""
 border_server_host_backup_from: ""
 border_server_host_backup_dir: /srv/infra/backup
+# O comando do backup, igual no sudoers e no `command=` da chave do NAS: o sudo so libera sem senha se os
+# dois forem identicos, argumento por argumento.
+border_server_host_backup_command: >-
+  /usr/bin/python3 -I {{ border_server_host_backup_dir }}/backup-vps-remote.py
+  --vpn-root {{ border_server_host_vpn_root }} --secrets {{ border_server_host_secrets_root }}
 # Segredo derivado (sec-208): o segredo em claro do cliente OIDC do Headscale nasce na VPS (se faltar) e
 # nunca sai dela; o digest pbkdf2 (formato do Authelia) deriva dele e e o unico arquivo que o deploy do
 # NAS le daqui (local_server_border_server_digests do role nas). Cada par: {src, dst}; relativos a border_server_host_secrets_root.

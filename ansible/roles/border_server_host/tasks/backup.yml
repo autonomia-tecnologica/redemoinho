@@ -27,8 +27,7 @@
     path: "/home/{{ border_server_host_admin_user }}/.ssh/authorized_keys"
     regexp: '^command="sudo -n /usr/bin/python3 -I {{ border_server_host_backup_dir }}/backup-vps-remote\.py'
     line: >-
-      command="sudo -n /usr/bin/python3 -I {{ border_server_host_backup_dir }}/backup-vps-remote.py
-      --vpn-root {{ border_server_host_vpn_root }} --secrets {{ border_server_host_secrets_root }}",from="{{ border_server_host_backup_from }}",restrict
+      command="sudo -n {{ border_server_host_backup_command }}",from="{{ border_server_host_backup_from }}",restrict
       {{ border_server_host_backup_pubkey }}
     create: false
     owner: "{{ border_server_host_admin_user }}"

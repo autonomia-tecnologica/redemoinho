@@ -49,6 +49,25 @@ class Structure(unittest.TestCase):
         text = _all_tasks_text()
         self.assertEqual(text.count("validate: visudo -cf %s"), 2)
 
+    def test_backup_sudoers_and_forced_command_are_the_same_command(self):
+        """Diferiu um argumento, o `sudo -n` pede senha e o backup da VPS para."""
+        import jinja2
+
+        data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
+        values = {**data, "border_server_host_admin_user": "admin", "border_server_host_backup_from": "192.0.2.5",
+                  "border_server_host_backup_pubkey": "ssh-ed25519 AAAA nas"}
+        env = jinja2.Environment(undefined=jinja2.StrictUndefined)
+        command = values["border_server_host_backup_command"] = env.from_string(
+            data["border_server_host_backup_command"]).render(values)
+        self.assertEqual(command, "/usr/bin/python3 -I /srv/infra/backup/backup-vps-remote.py "
+                                  "--vpn-root /srv/vpn --secrets /etc/infra/secrets")
+        sudoers = env.from_string((ROLE / "templates" / "sudoers-backup.j2").read_text(encoding="utf-8")).render(values)
+        self.assertEqual(sudoers.splitlines()[-1], f"admin ALL=(root) NOPASSWD: {command}")
+        key = next(t["ansible.builtin.lineinfile"] for t in _load("backup.yml") if "ansible.builtin.lineinfile" in t)
+        line = env.from_string(key["line"]).render(values)
+        self.assertEqual(line, f'command="sudo -n {command}",from="192.0.2.5",restrict ssh-ed25519 AAAA nas')
+        self.assertRegex(line, env.from_string(key["regexp"]).render(values))
+
     def test_static_tls_is_refused_outside_the_test_domain(self):
         """Freio do ponto de troca do TLS: producao (padrao dns01) nunca usa `static`."""
         import jinja2
