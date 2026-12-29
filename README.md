@@ -44,6 +44,8 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
    `ssh` e `ansible-playbook` direto são barrados nas sessões deste repositório (`.claude/settings.json`).
 5. Com `redemoinho auth login` feito pela pessoa, o deploy e o acesso ao NAS são seus.
 6. Só pare no que é da pessoa: merge, o login, `sudo` neste desktop e tudo na VPS (o login não a cobre).
+7. Mudança em acesso, rede, segredo, backup, deploy ou aparelho atualiza o controle de segurança da
+   instância (`instance/security/`, privado). Ele nunca vem para este repositório.
 
 ## Pastas
 
