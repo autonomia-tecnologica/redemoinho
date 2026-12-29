@@ -1,0 +1,33 @@
+# Tailscale pelo repo oficial, so se faltar.
+- name: Tailscale presente
+  ansible.builtin.command: tailscale version
+  register: base_ts_probe
+  changed_when: false
+  failed_when: false
+  when: base_tailscale | bool
+
+- name: Tailscale (repo oficial)
+  when: base_tailscale | bool and base_ts_probe.rc != 0
+  block:
+    - name: Chave do repo do tailscale
+      ansible.builtin.get_url:
+        url: "https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }}/{{ ansible_distribution_release }}.noarmor.gpg"
+        dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+        mode: "0644"
+    - name: Lista do repo do tailscale
+      ansible.builtin.get_url:
+        url: "https://pkgs.tailscale.com/stable/{{ ansible_distribution | lower }}/{{ ansible_distribution_release }}.tailscale-keyring.list"
+        dest: /etc/apt/sources.list.d/tailscale.list
+        mode: "0644"
+    - name: Pacote do tailscale
+      ansible.builtin.apt:
+        name: tailscale
+        state: present
+        update_cache: true
+
+- name: Tailscale habilitado
+  ansible.builtin.systemd:
+    name: tailscaled
+    enabled: true
+    state: started
+  when: base_tailscale | bool

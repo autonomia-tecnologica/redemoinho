@@ -1,0 +1,10 @@
+# Containers do SSO que saiu da VPS.
+# arch-328: o SSO mora no NAS. Os containers antigos (orfaos do compose) saem; o dado fica no disco
+# ate o `border_server_sso_purge`, entao a volta e subir o compose antigo.
+- name: Containers do SSO antigo removidos (dado preservado)
+  ansible.builtin.command:
+    argv: "{{ ['docker', 'rm', '-f'] + border_server_host_legacy_containers }}"
+  register: border_server_host_legacy_rm
+  changed_when: border_server_host_legacy_rm.stdout | length > 0
+  failed_when: false
+  when: not ansible_check_mode

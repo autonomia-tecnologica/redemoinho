@@ -1,4 +1,4 @@
-"""NAS por Ansible: o role `nas` roda de verdade, local, contra um manifesto temporario e arvores git
+"""NAS por Ansible: o role `local_server` roda de verdade, local, contra um manifesto temporario e arvores git
 reais (sem NAS, sem rede, sem root: tudo em tmp, escopo `user`, systemd desligado, docker falso).
 O host recebe o artefato da arvore de trabalho do desktop, nunca um clone. Pula sem ansible e git."""
 
@@ -308,6 +308,14 @@ class NasRole(unittest.TestCase):
         result = self.lab.run()
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("local_server_manifest_file", result.stdout + result.stderr)
+
+    def test_missing_var_is_refused_even_with_a_tag(self):
+        """`--tags` estreita o que aplica, nunca a conferencia: sem isto a falha viria no meio do deploy."""
+        for var, extra in (("local_server_manifest_file", ()), ("api_src_dir", ("-e", "api_enabled=true"))):
+            with self.subTest(var):
+                result = self.lab.run("--tags", "units", *extra, "-e", f"{var}=CHANGEME")
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn(f"a variavel `{var}` falta", result.stdout + result.stderr)
 
     def test_tags_narrow_the_run(self):
         # O artefato ja existe de um deploy anterior; a tag so estreita o que roda agora.

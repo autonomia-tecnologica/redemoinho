@@ -1,4 +1,4 @@
-"""Dono de cada entrada do ansible/files/trusted-device/deploy.yaml: estrutura do manifesto contra os roles `desktop_*`.
+"""Dono de cada entrada do ansible/files/trusted-device/deploy.yaml: estrutura do manifesto contra os roles `trusted_device_*`.
 
 Mantem o nome `test_trusted_device.py` de proposito: o doc do desktop e o proprio deploy.yaml apontam para ele.
 """

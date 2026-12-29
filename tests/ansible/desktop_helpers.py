@@ -1,4 +1,4 @@
-"""Helpers compartilhados dos testes dos roles `desktop_*`: inventario, play e caminhos.
+"""Helpers compartilhados dos testes dos roles `trusted_device_*`: inventario, play e caminhos.
 
 Nao casa com `test_*.py`, entao o discover nao o trata como suite (nao duplica teste).
 """

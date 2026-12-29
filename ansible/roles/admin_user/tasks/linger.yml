@@ -1,0 +1,19 @@
+# systemd --user da conta nova sem login aberto.
+- name: Linger da conta nova
+  ansible.builtin.command:
+    argv: [loginctl, show-user, "{{ admin_user_name }}", -p, Linger, --value]
+  register: admin_user_linger_state
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: admin_user_manage_account | bool and admin_user_linger | bool
+
+- name: Liga o systemd --user sem login aberto
+  ansible.builtin.command:
+    argv: [loginctl, enable-linger, "{{ admin_user_name }}"]
+  become: true
+  changed_when: true
+  when:
+    - admin_user_manage_account | bool
+    - admin_user_linger | bool
+    - admin_user_linger_state.stdout | default('') | trim != 'yes'

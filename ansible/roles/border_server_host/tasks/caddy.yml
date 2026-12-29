@@ -1,0 +1,35 @@
+# Caddyfile, ponto de troca do TLS e recarga do Caddy.
+- name: Caddyfile do repo na pasta montada pelo Caddy
+  ansible.builtin.copy:
+    src: "{{ border_server_host_src_dir }}/host/caddy/Caddyfile"
+    dest: "{{ border_server_host_vpn_root }}/caddy/Caddyfile"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  register: border_server_host_caddyfile
+
+- name: Modo de TLS conhecido
+  ansible.builtin.assert:
+    that:
+      - border_server_host_caddy_tls in ['dns01', 'static']
+      # Freio: producao nunca usa `static`; so o dominio `.test` (reservado) do lab passa.
+      - border_server_host_caddy_tls == 'dns01' or (border_server_domain | default('') | string).endswith('.test')
+    fail_msg: "border_server_host_caddy_tls precisa ser dns01 ou static; static so vale com dominio .test (lab)"
+    quiet: true
+
+- name: Ponto de troca do TLS (tls.caddy do modo escolhido)
+  ansible.builtin.copy:
+    src: "{{ border_server_host_src_dir }}/host/caddy/tls/{{ border_server_host_caddy_tls }}.caddy"
+    dest: "{{ border_server_host_vpn_root }}/caddy/tls.caddy"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+
+# Copiar nao basta: o Caddy so le o arquivo de novo quando mandado.
+- name: Caddy rele o Caddyfile que mudou
+  ansible.builtin.command:
+    argv: [docker, exec, caddy, caddy, reload, --config, /etc/caddy/Caddyfile]
+  changed_when: true
+  when: border_server_host_caddyfile is changed and not ansible_check_mode

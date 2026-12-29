@@ -1,0 +1,33 @@
+# Dono da home nova e dos caminhos do login.
+- name: Dono da home nova
+  ansible.builtin.file:
+    path: "{{ admin_user_home }}"
+    state: directory
+    recurse: true
+    follow: false
+    owner: "{{ admin_user_name }}"
+    group: "{{ admin_user_name }}"
+  become: true
+  when: admin_user_new_home.stat.exists or admin_user_migrated | bool
+
+# So arvores do login. Dado de container (media/transmission) fica no UID numerico de proposito.
+- name: Caminhos que pertencem ao login
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  register: admin_user_path_stat
+  loop: "{{ admin_user_paths }}"
+  loop_control:
+    label: "{{ item }}"
+
+- name: Dono dos caminhos do login
+  ansible.builtin.file:
+    path: "{{ item.item }}"
+    state: "{{ 'directory' if item.stat.isdir else 'file' }}"
+    recurse: "{{ item.stat.isdir }}"
+    follow: false
+    owner: "{{ admin_user_name }}"
+    group: "{{ admin_user_name }}"
+  become: true
+  loop: "{{ admin_user_path_stat.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"

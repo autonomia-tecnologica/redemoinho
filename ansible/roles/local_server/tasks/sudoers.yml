@@ -5,7 +5,7 @@
   ansible.builtin.assert:
     that:
       - s.var is defined
-      - vars[s.var] | default('') | string | length > 0
+      - lookup('ansible.builtin.vars', s.var, default='') | string | length > 0
     fail_msg: >-
       O sudoers {{ s.name }} usa `template: {{ s.template }}` e precisa de `var` apontando para
       uma variavel da instancia preenchida.

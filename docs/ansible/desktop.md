@@ -152,7 +152,7 @@ Primeiro uso (já feito, registrado aqui para refazer numa máquina nova):
     docker compose --env-file ~/.config/caddy/site.env --env-file ~/.config/caddy/.env \
       -f ~/Repos/redemoinho/services/local-server/caddy/compose.yaml up -d          # 4. sobe o Caddy
 
-O `site.env` (provedor e versão do módulo) é gravado pelo role `nas`. Sem a imagem (passo 2), a
+O `site.env` (provedor e versão do módulo) é gravado pelo role `local_server`. Sem a imagem (passo 2), a
 rodada do `caddy-sync.sh` falha na validação e não troca nada. Sem o `desktop-nas.caddy` no `site/` (passo 3b), o Caddy não sobe.
 
 Validação do Caddy (sem subir nada; é o que o `caddy-sync.sh` faz antes de trocar a config):
@@ -496,7 +496,7 @@ Enquanto a policy com esse grant não for deployada na VPS, o hub mostra o deskt
 ## Deploy do desktop por Ansible
 
 O desktop (papel `desktop`, conexão `local`, sem ssh) é aplicado pelo mesmo `ansible/playbooks/site.yml`
-da VPS, com os roles `desktop_*` (opt-in: a instância lista as features em
+da VPS, com os roles `trusted_device_*` (opt-in: a instância lista as features em
 `instance/hosts/desktop/ansible/inventory/host_vars/desktop/features.yml`). Nada roda sozinho e a sessão
 não executa nada privilegiado: as tarefas com root são o `pacman -S` (tag `packages`) e as do firewall (tag
 `firewall`; só roda se a instância lista o role).

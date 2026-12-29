@@ -1,0 +1,39 @@
+# Chave autorizada da conta nova.
+- name: Pasta .ssh da conta nova
+  ansible.builtin.file:
+    path: "{{ admin_user_home }}/.ssh"
+    state: directory
+    owner: "{{ admin_user_name }}"
+    group: "{{ admin_user_name }}"
+    mode: "0700"
+  become: true
+  when: admin_user_new_home.stat.exists or admin_user_migrated | bool
+
+- name: Chave autorizada da conta nova
+  ansible.builtin.stat:
+    path: "{{ admin_user_home }}/.ssh/authorized_keys"
+  register: admin_user_new_key
+  when: admin_user_new_home.stat.exists or admin_user_migrated | bool
+
+- name: Chave autorizada da conta antiga
+  ansible.builtin.stat:
+    path: "{{ admin_user_from_home_resolved }}/.ssh/authorized_keys"
+  register: admin_user_old_key
+  when: admin_user_from_home_resolved != admin_user_home
+
+# A home movida ja leva a chave; isto cobre o caso de as duas homes existirem ao mesmo tempo.
+- name: Copia a chave autorizada que faltava
+  ansible.builtin.copy:
+    src: "{{ admin_user_from_home_resolved }}/.ssh/authorized_keys"
+    dest: "{{ admin_user_home }}/.ssh/authorized_keys"
+    remote_src: true
+    owner: "{{ admin_user_name }}"
+    group: "{{ admin_user_name }}"
+    mode: "0600"
+  become: true
+  ignore_errors: "{{ ansible_check_mode }}"
+  when:
+    - admin_user_new_home.stat.exists or admin_user_migrated | bool
+    - admin_user_old_key.stat is defined
+    - admin_user_old_key.stat.exists | default(false)
+    - admin_user_new_key.stat is not defined or not (admin_user_new_key.stat.exists | default(false))

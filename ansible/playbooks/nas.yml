@@ -42,13 +42,26 @@
       ansible.builtin.include_role:
         name: local_server
         tasks_from: required.yml
+        apply:
+          tags: [always]
       tags: [always]
 
     - name: Variaveis obrigatorias do NUT (so se ligado)
       ansible.builtin.include_role:
         name: local_server_nut
         tasks_from: required.yml
+        apply:
+          tags: [always]
       when: local_server_nut_enabled | default(false) | bool
+      tags: [always]
+
+    - name: Variaveis obrigatorias da API (so se ligada)
+      ansible.builtin.include_role:
+        name: api
+        tasks_from: required.yml
+        apply:
+          tags: [always]
+      when: api_enabled | default(false) | bool
       tags: [always]
 
     # Primeiro a conta de login: o resto do deploy escreve na home e nas units do usuario novo.
@@ -56,6 +69,8 @@
       ansible.builtin.include_role:
         name: admin_user
         tasks_from: required.yml
+        apply:
+          tags: [always]
       tags: [always]
 
     - name: Usuario de login (migracao para admin)

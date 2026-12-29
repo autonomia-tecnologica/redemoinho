@@ -28,7 +28,7 @@ MAIN = ROLE / "tasks" / "main.yml"
 class Structure(unittest.TestCase):
     def setUp(self):
         self.data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
-        self.text = MAIN.read_text(encoding="utf-8")
+        self.text = "\n".join(p.read_text(encoding="utf-8") for p in sorted(MAIN.parent.glob("*.yml")))
 
     def test_opt_in_and_required(self):
         self.assertIs(self.data["admin_user_enabled"], False)
@@ -36,7 +36,7 @@ class Structure(unittest.TestCase):
         self.assertTrue((ROLE / "tasks" / "required.yml").is_file())
 
     def test_block_is_identity_and_always(self):
-        main = yaml.safe_load(self.text)
+        main = yaml.safe_load(MAIN.read_text(encoding="utf-8"))
         self.assertEqual(len(main), 1)
         self.assertIn("identity", main[0]["tags"])
         self.assertIn("always", main[0]["tags"])

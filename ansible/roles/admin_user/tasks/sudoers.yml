@@ -1,0 +1,33 @@
+# A conta nova precisa de sudo na segunda rodada; a primeira ainda autentica pela conta antiga.
+# Copia as regras atuais trocando o nome, valida com `visudo -cf` e so entao grava. O role `local_server`
+# substitui pelo template e o `obsolete` apaga o arquivo antigo na rodada completa.
+- name: Sudoers da conta antiga
+  ansible.builtin.stat:
+    path: "{{ admin_user_sudoers_source }}"
+  register: admin_user_sudoers_stat
+  when: admin_user_sudoers_source | length > 0
+
+- name: Conteudo do sudoers da conta antiga
+  ansible.builtin.slurp:
+    src: "{{ admin_user_sudoers_source }}"
+  register: admin_user_sudoers_b64
+  become: true
+  when:
+    - admin_user_sudoers_source | length > 0
+    - admin_user_sudoers_stat.stat.exists | default(false)
+
+- name: Sudoers da conta nova
+  ansible.builtin.copy:
+    content: >-
+      {{ (admin_user_sudoers_b64.content | b64decode)
+         | regex_replace('(?m)^' ~ (admin_user_from | regex_escape) ~ ' ', admin_user_name ~ ' ') }}
+    dest: "{{ admin_user_sudoers_dest }}"
+    owner: root
+    group: root
+    mode: "0440"
+    validate: /usr/sbin/visudo -cf %s
+  become: true
+  ignore_errors: "{{ ansible_check_mode }}"
+  when:
+    - admin_user_sudoers_source | length > 0
+    - admin_user_sudoers_b64.content is defined

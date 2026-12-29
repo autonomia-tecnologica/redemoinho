@@ -1,0 +1,45 @@
+# O Headscale sobe sem o OIDC quando o Authelia do NAS ainda nao responde (boot da VPS); a guarda o religa.
+- name: Unit da guarda
+  ansible.builtin.template:
+    src: headscale-oidc.service.j2
+    dest: "{{ border_server_host_units_dir }}/headscale-oidc.service"
+    owner: root
+    group: root
+    mode: "0644"
+  register: border_server_host_guard_service
+
+- name: Timer da guarda
+  ansible.builtin.copy:
+    src: "{{ border_server_host_src_dir }}/cloud-init/units/headscale-oidc.timer"
+    dest: "{{ border_server_host_units_dir }}/headscale-oidc.timer"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  register: border_server_host_guard_timer
+
+- name: Units abandonadas paradas (node-map da pagina apps)
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ border_server_host_obsolete_units }}"
+  failed_when: false
+
+- name: Units abandonadas removidas
+  ansible.builtin.file:
+    path: "{{ border_server_host_units_dir }}/{{ item }}"
+    state: absent
+  loop: "{{ border_server_host_obsolete_units }}"
+  register: border_server_host_obsolete_removed
+
+- name: systemd relido (guarda do OIDC)
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: border_server_host_guard_service is changed or border_server_host_guard_timer is changed or border_server_host_obsolete_removed is changed
+
+- name: Timer da guarda ligado
+  ansible.builtin.systemd:
+    name: headscale-oidc.timer
+    enabled: true
+    state: started

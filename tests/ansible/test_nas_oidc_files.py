@@ -1,4 +1,4 @@
-"""Arquivo de config de cliente OIDC (sec-208; `file` em `oidc_clients`, tasks/oidc_files.yml): o role `nas`
+"""Arquivo de config de cliente OIDC (sec-208; `file` em `oidc_clients`, tasks/oidc_files.yml): o role `local_server`
 roda de verdade, local, com docker falso. O template do repo vira o arquivo do stack (0600, pasta 0700) antes do
 `up -d`, com o segredo nascido no NAS; repetir nao escreve nem reinicia; mudou, reinicia so o servico declarado;
 sem segredo valido, falha fechado e o arquivo fica. E o caminho do immich.json do Immich. Pula sem ansible e git."""
