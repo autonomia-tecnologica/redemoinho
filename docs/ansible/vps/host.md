@@ -102,7 +102,7 @@ role `border_server_host` (ou pelo `cloud-init/bootstrap.sh gen`, no primeiro bo
 - `caddy/`: `dns01_token` (DNS-01, do cofre).
 - `headscale/`: `headscale_oidc_client_secret` (valor em claro, gerado na VPS só se faltar; o Headscale o lê) e
   `headscale_oidc_client_secret_digest` (pbkdf2-sha512 no formato do Authelia, derivado só se faltar ou não conferir,
-  `ansible/roles/secrets/files/authelia_digest.py`).
+  `ansible/files/shared/bin/authelia_digest.py`).
 - `beszel/`: `agent.env` (uma linha `KEY=<linha pública do hub>`).
 
 ### Fluxo do segredo do Headscale (a exceção do sec-208)

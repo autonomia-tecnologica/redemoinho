@@ -7,7 +7,7 @@
 
 - name: Script do backup (do controlador)
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../../services/local-server/backup/bin/backup-vps-remote.py"
+    src: "{{ border_server_host_backup_script_src }}"
     dest: "{{ border_server_host_backup_dir }}/backup-vps-remote.py"
     owner: root
     group: root

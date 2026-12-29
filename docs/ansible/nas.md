@@ -600,7 +600,7 @@ Segredo efêmero de um app que loga pelo OIDC do Authelia (Vaultwarden, Radarr, 
 aqui (sec-208). O role (`tasks/oidc_clients.yml`, antes das stacks) gera `~admin/.config/oidc-clients/<name>`
 (pasta `0700`, arquivo `0600`, 32 bytes em hex), só se faltar, e escreve `<env>=<valor>` no `.env` do `stack`
 declarado. O stack `authelia` (tasks/sso.yml) deriva o digest pbkdf2-sha512 para `~/.config/authelia/secrets/<digest>`
-(só se faltar ou não conferir, `ansible/roles/secrets/files/authelia_digest.py`); o Authelia lê só o digest.
+(só se faltar ou não conferir, `ansible/files/shared/bin/authelia_digest.py`); o Authelia lê só o digest.
 Declaração: `local_server_oidc_clients_core` no role (`vaultwarden`) somado à seção `oidc_clients` do manifesto (o
 fragmento `extras/media/deploy/nas.yaml` traz `radarr` e `immich`): `{name, digest, stack, env}` ou, para o app
 que lê a config de um arquivo, `{name, digest, stack, file: {repo, template, dest, restart}}`. Com `file`, o

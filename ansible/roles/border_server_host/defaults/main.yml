@@ -30,6 +30,7 @@ border_server_host_backup_required_vars: [border_server_host_backup_pubkey, bord
 border_server_host_backup_pubkey: ""
 border_server_host_backup_from: ""
 border_server_host_backup_dir: /srv/infra/backup
+border_server_host_backup_script_src: "{{ role_path }}/../../../services/local-server/backup/bin/backup-vps-remote.py"
 # O comando do backup, igual no sudoers e no `command=` da chave do NAS: o sudo so libera sem senha se os
 # dois forem identicos, argumento por argumento.
 border_server_host_backup_command: >-
@@ -40,6 +41,8 @@ border_server_host_backup_command: >-
 # NAS le daqui (local_server_border_server_digests do role nas). Cada par: {src, dst}; relativos a border_server_host_secrets_root.
 border_server_host_oidc_pairs:
   - {src: headscale/headscale_oidc_client_secret, dst: headscale/headscale_oidc_client_secret_digest}
+# Deriva o digest pbkdf2 de um segredo OIDC; o mesmo script do role local_server.
+border_server_host_digest_script: "{{ role_path }}/../../files/shared/bin/authelia_digest.py"
 # Limpeza do SSO antigo (tag `border_server_sso_purge`, com `never`): so roda pedida e so com o auth. respondendo
 # pelo repasse (o Authelia do NAS de pe). Caminhos que a migracao deixou para tras; a instancia soma os dela.
 border_server_host_sso_purge_paths:

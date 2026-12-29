@@ -21,7 +21,7 @@
 - name: Digest pbkdf2-sha512 (formato do Authelia; so se faltar ou nao conferir)
   ansible.builtin.script:
     cmd: >-
-      {{ role_path }}/../secrets/files/authelia_digest.py
+      {{ border_server_host_digest_script }}
       {{ (border_server_host_secrets_root ~ '/' ~ item.src) | quote }} {{ (border_server_host_secrets_root ~ '/' ~ item.dst) | quote }}
     executable: python3
   loop: "{{ border_server_host_oidc_pairs }}"

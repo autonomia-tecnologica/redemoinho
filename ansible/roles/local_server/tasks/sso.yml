@@ -212,7 +212,7 @@
 - name: "SSO: digest de cada cliente OIDC (so se faltar ou nao conferir)"
   ansible.builtin.script:
     cmd: >-
-      {{ role_path }}/../secrets/files/authelia_digest.py
+      {{ local_server_sso_digest_script }}
       {{ (local_server_oidc_dir ~ '/' ~ c.name) | quote }} {{ (local_server_sso_secrets_dir ~ '/' ~ c.digest) | quote }}
     executable: python3
   become: "{{ local_server_values_become | bool }}"
