@@ -62,6 +62,25 @@ def logs_command(args):
     return f"docker logs --tail {tail}{extra} {names[0]} 2>&1"
 
 
+def ssh(ctx, argv, run=subprocess.run):
+    """`ssh nas [command]`: only the SSH door. Reuses the session node, or opens one first."""
+    args = list(argv)
+    if args[:1] != ["nas"]:
+        return usage(ctx, args, "remote.ssh_help")
+    target = ssh_target()
+    if target is None:
+        ctx.out.err(ctx.t("remote.no_target"))
+        return 1
+    if not session_node.running():
+        ctx.out.say(ctx.t("auth.ssh", target=target))
+        if not session_node.start(target):
+            ctx.out.err(ctx.t("remote.ssh_failed", target=target))
+            return 1
+    argv = ["ssh", "-o", session_node.proxy(session_node.socket_path()),
+            "-o", "ControlMaster=no", "-o", "ControlPath=none", target, *args[1:]]
+    return run(argv, check=False).returncode
+
+
 def status(ctx, argv):
     args = list(argv)
     if args:

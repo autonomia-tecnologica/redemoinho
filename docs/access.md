@@ -83,6 +83,7 @@ O login não cobre a VPS: nesse deploy o NAS não usa sudo lá e segue com o dig
 tem. Digest novo na VPS (segredo trocado) pede um `deploy nas` sem sessão.
 
 - `redemoinho status` e `redemoinho logs NOME [--unit]` leem o NAS por esse nó (só leitura).
+- `redemoinho ssh nas` abre o terminal no NAS; sem sessão, faz só o login do SSH (sem a API).
 - O desktop continua com a tag dele; nada muda nas outras rotas.
 - Durante a hora, qualquer programa do usuário neste desktop (inclusive a IA) tem root no NAS.
 - O NOPASSWD vale para a conta `admin` por qualquer porta. O `sshd` da rede local ainda aceita a

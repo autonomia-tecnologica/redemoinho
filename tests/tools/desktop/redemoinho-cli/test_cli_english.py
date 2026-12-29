@@ -43,6 +43,8 @@ APPROVED = {
     "auth status",
     "status",
     "logs",
+    "ssh",
+    "ssh nas",
     "decisions",
     "decisions check",
     "decisions context",

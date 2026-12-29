@@ -60,3 +60,25 @@ def test_goes_through_the_session_node(tmp_path, monkeypatch):
     assert remote.run_remote(context([]), "uptime", run=run) == 0
     assert remote.session_node.proxy(sock) in calls[0]
     assert calls[0][-2:] == ["admin@192.0.2.5", "uptime"]
+
+
+@pytest.mark.parametrize("up, logins", [(True, 0), (False, 1)])
+def test_ssh_nas_opens_a_session_only_when_there_is_none(tmp_path, monkeypatch, up, logins):
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(tmp_path))
+    monkeypatch.setattr(remote, "ssh_target", lambda: "admin@192.0.2.5")
+    started, calls = [], []
+    monkeypatch.setattr(remote.session_node, "running", lambda: up)
+    monkeypatch.setattr(remote.session_node, "start", lambda target: started.append(target) or True)
+
+    def run(argv, **kw):
+        calls.append(argv)
+        return subprocess.CompletedProcess(argv, 0)
+
+    assert remote.ssh(context([]), ["nas", "uptime"], run=run) == 0
+    assert len(started) == logins
+    assert calls[0][-2:] == ["admin@192.0.2.5", "uptime"]
+
+
+def test_ssh_refuses_another_host():
+    said = []
+    assert remote.ssh(context(said), ["vps"], run=None) == 2

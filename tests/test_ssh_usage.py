@@ -70,6 +70,8 @@ INVENTORY: dict[str, tuple[str, str]] = {
     "services/local-server/nut/bin/install.sh": ("admin", "instrução manual: copiar a senha do NUT secundário"),
     "services/local-server/nut/bin/ntfy-token.sh": ("admin", "instrução manual: criar o token do NUT no NAS"),
     "tools/desktop/redemoinho-cli/commands.json": ("deploy", LAB),
+    "tools/desktop/redemoinho-cli/auth/i18n/pt-BR.json": ("admin", "texto do comando `redemoinho ssh nas`"),
+    "tools/desktop/redemoinho-cli/auth/redemoinho-extension.json": ("admin", "texto do comando `redemoinho ssh nas`"),
     "tools/desktop/redemoinho-cli/auth/redemoinho_auth/remote.py": (
         "admin", "status e logs do NAS: leitura pela sessão do auth login, quando alguém pede"),
     "tools/desktop/redemoinho-cli/auth/redemoinho_auth/session_node.py": (
