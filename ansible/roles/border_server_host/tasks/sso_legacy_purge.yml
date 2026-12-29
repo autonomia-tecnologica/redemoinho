@@ -1,0 +1,26 @@
+# Irreversivel (arch-328): apaga da VPS o dado de login que a migracao deixou (users.yml, banco e
+# segredos do Authelia antigo, sessoes do Redis, segredos de cliente OIDC que nasciam aqui). So com a
+# tag pedida (`redemoinho deploy vps --tags border_server_sso_purge`) e so com o Authelia do NAS respondendo pelo
+# repasse do auth.; sem isso, nada e apagado.
+- name: O Authelia do NAS responde pelo auth. (repasse do Caddy desta VPS)
+  ansible.builtin.uri:
+    url: "https://auth.{{ border_server_domain }}/api/health"
+    status_code: 200
+    timeout: 10
+  register: border_server_host_relay_health
+  failed_when: false
+  check_mode: false
+
+- name: Sem o NAS de pe, nada e apagado
+  ansible.builtin.assert:
+    that: border_server_host_relay_health.status | default(0) == 200
+    fail_msg: >-
+      auth.{{ border_server_domain }}/api/health nao respondeu 200 ({{ border_server_host_relay_health.status | default('sem resposta') }}):
+      o Authelia do NAS nao esta de pe pelo repasse. Rode `redemoinho deploy nas` e confira o login antes da limpeza.
+    quiet: true
+
+- name: Caminhos do SSO antigo apagados
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ border_server_host_sso_purge_paths + border_server_host_sso_purge_extra_paths }}"

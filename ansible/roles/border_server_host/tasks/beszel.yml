@@ -1,0 +1,15 @@
+# Agente do Beszel: agent.env a partir de um arquivo do controlador.
+- name: Pasta do agente
+  ansible.builtin.file:
+    path: "{{ border_server_host_secrets_root }}/beszel"
+    state: directory
+    mode: "0700"
+
+- name: agent.env com KEY= (a linha BESZEL_KEY do arquivo local)
+  ansible.builtin.copy:
+    content: "KEY={{ lookup('ansible.builtin.file', border_server_host_beszel_env_file) | regex_search('(?m)^BESZEL_KEY=(.+)$', '\\1') | first }}\n"
+    dest: "{{ border_server_host_secrets_root }}/beszel/agent.env"
+    owner: root
+    group: root
+    mode: "0400"
+  no_log: true

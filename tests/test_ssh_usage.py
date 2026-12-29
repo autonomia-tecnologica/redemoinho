@@ -58,7 +58,7 @@ INVENTORY: dict[str, tuple[str, str]] = {
     "ansible/roles/local_server/tasks/stack.yml": (
         "other", "ssh-keygen -y deriva a chave pública do hub do Beszel; não abre conexão"),
     "ansible/roles/ssh_lock/defaults/main.yml": ("sshd", "nome do serviço sshd"),
-    "ansible/roles/border_server_host/tasks/main.yml": ("sshd", "chave autorizada do admin na VPS"),
+    "ansible/roles/border_server_host/tasks/backup.yml": ("sshd", "chave autorizada do admin na VPS"),
     "deps/arch/lab.txt": ("deploy", LAB),
     "dotfiles/env/manifest.yaml": ("deploy", "socket do ssh-agent da pessoa para o deploy (arch-190)"),
     "dotfiles/pkg/pkglist.txt": ("other", "pacote sshfs da montagem do backup"),

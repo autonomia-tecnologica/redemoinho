@@ -1,0 +1,32 @@
+# Segredo do cliente OIDC do Headscale e o digest dele.
+# sec-208: o segredo fica so aqui; o digest e o que o deploy do NAS le para o Authelia.
+- name: Pastas dos segredos
+  ansible.builtin.file:
+    path: "{{ border_server_host_secrets_root }}/{{ item }}"
+    state: directory
+    mode: "0700"
+  loop: "{{ ((border_server_host_oidc_pairs | map(attribute='src') | map('dirname') | list)
+             + (border_server_host_oidc_pairs | map(attribute='dst') | map('dirname') | list)) | unique }}"
+
+- name: Segredo em claro de cada cliente OIDC (gerado so se faltar)
+  ansible.builtin.shell:
+    cmd: umask 077 && openssl rand -hex 32 | tr -d '\n' > {{ (border_server_host_secrets_root ~ '/' ~ item.src) | quote }}
+    creates: "{{ border_server_host_secrets_root }}/{{ item.src }}"
+  loop: "{{ border_server_host_oidc_pairs }}"
+  loop_control:
+    label: "{{ item.src }}"
+  no_log: true
+
+# O script so reescreve o digest que falta ou que nao confere com o segredo (idempotente).
+- name: Digest pbkdf2-sha512 (formato do Authelia; so se faltar ou nao conferir)
+  ansible.builtin.script:
+    cmd: >-
+      {{ role_path }}/../secrets/files/authelia_digest.py
+      {{ (border_server_host_secrets_root ~ '/' ~ item.src) | quote }} {{ (border_server_host_secrets_root ~ '/' ~ item.dst) | quote }}
+    executable: python3
+  loop: "{{ border_server_host_oidc_pairs }}"
+  loop_control:
+    label: "{{ item.dst }}"
+  register: border_server_host_digest
+  changed_when: "'changed' in border_server_host_digest.stdout"
+  no_log: true

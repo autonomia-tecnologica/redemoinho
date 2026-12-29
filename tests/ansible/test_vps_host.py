@@ -14,6 +14,14 @@ ROLE = base.ROLES / "border_server_host"
 TAGS = ("border_server_config", "border_server_derived", "border_server_oidc_guard", "border_server_beszel", "border_server_watch", "border_server_backup")
 
 
+def _load(name: str):
+    return yaml.safe_load((ROLE / "tasks" / name).read_text(encoding="utf-8"))
+
+
+def _all_tasks_text() -> str:
+    return "\n".join(p.read_text(encoding="utf-8") for p in sorted((ROLE / "tasks").glob("*.yml")))
+
+
 class Structure(unittest.TestCase):
     def test_disabled_by_default_with_required_vars(self):
         data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
@@ -31,14 +39,14 @@ class Structure(unittest.TestCase):
         self.assertNotIn("never", main[0]["tags"], "firewall e sshd nao sao deste role")
 
     def test_secret_tasks_use_no_log_and_no_real_values(self):
-        text = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
+        text = _all_tasks_text()
         # Segredo, digest, Beszel e topico do vigia (o Authelia e o Redis sairam da VPS, arch-328).
         self.assertGreaterEqual(text.count("no_log: true"), 4)
         self.assertIn("community.sops.sops", text)
         self.assertNotIn("ansible-vault", text)
 
     def test_validates_sudoers_before_install(self):
-        text = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
+        text = _all_tasks_text()
         self.assertEqual(text.count("validate: visudo -cf %s"), 2)
 
     def test_static_tls_is_refused_outside_the_test_domain(self):
@@ -47,7 +55,7 @@ class Structure(unittest.TestCase):
 
         data = yaml.safe_load((ROLE / "defaults" / "main.yml").read_text(encoding="utf-8"))
         self.assertEqual(data["border_server_host_caddy_tls"], "dns01")
-        tasks = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))[0]["block"]
+        tasks = _load("caddy.yml")
         guard = next(t for t in tasks if t["name"] == "Modo de TLS conhecido")
         known, brake = guard["ansible.builtin.assert"]["that"]
         env = jinja2.Environment()
@@ -68,16 +76,23 @@ class Structure(unittest.TestCase):
 
     def test_sso_purge_runs_only_when_asked_and_after_the_relay_answers(self):
         """arch-328: apagar o SSO antigo e irreversivel: tag `never` e o health do auth. antes de apagar."""
-        block = yaml.safe_load((ROLE / "tasks" / "main.yml").read_text(encoding="utf-8"))[0]["block"]
+        block = _load("main.yml")[0]["block"]
         purge = next(t for t in block if "border_server_sso_purge" in t.get("tags", []))
         self.assertIn("never", purge["tags"])
-        names = [t["name"] for t in purge["block"]]
-        delete = next(i for i, t in enumerate(purge["block"]) if t.get("ansible.builtin.file", {}).get("state") == "absent")
-        health = next(i for i, t in enumerate(purge["block"]) if "ansible.builtin.uri" in t)
-        guard = next(i for i, t in enumerate(purge["block"]) if "ansible.builtin.assert" in t)
+        tasks = _load(purge["ansible.builtin.import_tasks"])
+        names = [t["name"] for t in tasks]
+        delete = next(i for i, t in enumerate(tasks) if t.get("ansible.builtin.file", {}).get("state") == "absent")
+        health = next(i for i, t in enumerate(tasks) if "ansible.builtin.uri" in t)
+        guard = next(i for i, t in enumerate(tasks) if "ansible.builtin.assert" in t)
         self.assertLess(health, guard, names)
         self.assertLess(guard, delete, names)
-        self.assertIn("/api/health", purge["block"][health]["ansible.builtin.uri"]["url"])
+        self.assertIn("/api/health", tasks[health]["ansible.builtin.uri"]["url"])
+
+    def test_every_component_file_is_imported_once(self):
+        """Componente esquecido fora do main.yml nao rodaria e ninguem avisaria."""
+        imported = [t["ansible.builtin.import_tasks"] for t in _load("main.yml")[0]["block"]]
+        files = {p.name for p in (ROLE / "tasks").glob("*.yml")} - {"main.yml", "required.yml"}
+        self.assertEqual(sorted(imported), sorted(files))
 
     def test_every_tag_is_used(self):
         text = (ROLE / "tasks" / "main.yml").read_text(encoding="utf-8")
