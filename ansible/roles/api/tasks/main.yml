@@ -132,6 +132,10 @@
       failed_when: false
       no_log: true
 
+    - name: "api: token de leitura do ntfy (cria uma vez, se a instancia nao trouxer um)"
+      ansible.builtin.include_tasks: ntfy_token.yml
+      when: api_upstream_secrets.REDEMOINHO_API_NTFY_TOKEN is not defined and not ansible_check_mode
+
     - name: "api: upstream.env (Beszel e ntfy no loopback)"
       become: true
       ansible.builtin.template:
@@ -139,6 +143,9 @@
         dest: "{{ api_root }}/etc/upstream.env"
         mode: "0440"
       no_log: true
+
+    - name: "api: coletor do estado da casa (backup, containers, units, discos)"
+      ansible.builtin.include_tasks: house_status.yml
 
     - name: "api: mapa estatico do dashboard"
       become: true

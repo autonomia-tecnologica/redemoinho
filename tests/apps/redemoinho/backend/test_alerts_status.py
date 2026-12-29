@@ -79,7 +79,7 @@ def test_status_with_beszel_down_keeps_the_api_up(api):
     state["status"] = 500
     status, document = client.get("/api/status")
     assert status == 200
-    assert document["nas"] == "down"
+    assert document["nas"] == "up"  # a API roda no NAS: se respondeu, ele esta no ar
     assert document["services"] == [{"name": "api", "state": "up"}]
 
 

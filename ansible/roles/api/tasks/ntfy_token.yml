@@ -1,0 +1,45 @@
+# Usuario so de leitura (`alerts*`) no ntfy do NAS e o token dele, guardado so para root.
+# A senha e descartavel: a API usa o token.
+- name: "api: token do ntfy ja existe?"
+  become: true
+  ansible.builtin.stat:
+    path: "{{ api_root }}/etc/ntfy.token"
+  register: api_ntfy_token_file
+
+- name: "api: cria o usuario e o token no ntfy"
+  when: not api_ntfy_token_file.stat.exists
+  become: true
+  block:
+    - name: "api: usuario de leitura no ntfy"
+      ansible.builtin.command:
+        argv: [docker, exec, -e, NTFY_PASSWORD, "{{ api_ntfy_container }}", ntfy, user, add, --ignore-exists, "{{ api_ntfy_user }}"]
+      environment:
+        NTFY_PASSWORD: "{{ lookup('ansible.builtin.password', '/dev/null', length=48, chars=['ascii_letters', 'digits']) }}"
+      changed_when: true
+      no_log: true
+
+    - name: "api: o usuario so le os topicos de alerta"
+      ansible.builtin.command:
+        argv: [docker, exec, "{{ api_ntfy_container }}", ntfy, access, "{{ api_ntfy_user }}", "alerts*", ro]
+      changed_when: true
+
+    - name: "api: token do usuario"
+      ansible.builtin.command:
+        argv: [docker, exec, "{{ api_ntfy_container }}", ntfy, token, add, --label, "{{ api_ntfy_user }}", "{{ api_ntfy_user }}"]
+      register: api_ntfy_token_new
+      changed_when: true
+      no_log: true
+
+    - name: "api: guarda o token"
+      ansible.builtin.copy:
+        content: "{{ (api_ntfy_token_new.stdout ~ api_ntfy_token_new.stderr) | regex_search('tk_[A-Za-z0-9]+') }}\n"
+        dest: "{{ api_root }}/etc/ntfy.token"
+        mode: "0400"
+      no_log: true
+
+- name: "api: le o token do ntfy"
+  become: true
+  ansible.builtin.slurp:
+    src: "{{ api_root }}/etc/ntfy.token"
+  register: api_ntfy_token
+  no_log: true
