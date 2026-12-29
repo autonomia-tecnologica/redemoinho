@@ -116,8 +116,12 @@ def main(argv):
         return 2
     now = time.time()
     target = argv[1]
+    items = collect(now)
+    down = [entry["name"] for entry in items if entry["state"] != "up"]
+    # Vai para o journal: `redemoinho logs redemoinho-house-status.service --unit` mostra sem o celular.
+    print(f"{len(items)} itens; com problema: {'; '.join(down) or 'nenhum'}")
     with open(f"{target}.tmp", "w", encoding="utf-8") as handle:
-        json.dump({"at": now, "items": collect(now)}, handle, ensure_ascii=False)
+        json.dump({"at": now, "items": items}, handle, ensure_ascii=False)
     os.chmod(f"{target}.tmp", 0o644)
     os.replace(f"{target}.tmp", target)
     return 0
