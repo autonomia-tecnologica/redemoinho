@@ -1,5 +1,8 @@
 {
   "crossing.waiting": "Aguardando a placa na porta COM.",
+  "crossing.waiting_port": "Aguardando a placa em {port}.",
+  "crossing.change_board": "Para trocar de placa, apague {file}.",
+  "crossing.several": "Há mais de uma placa possível e nenhuma fixada: {ports}. Deixe só a do crossing conectada, ou grave o caminho dela em {file}.",
   "crossing.ready": "Pronto: empurre o mouse contra a faixa do alvo.",
   "crossing.strip": "faixa",
   "crossing.strip_value": "borda {edge}, de {start} a {end} px",

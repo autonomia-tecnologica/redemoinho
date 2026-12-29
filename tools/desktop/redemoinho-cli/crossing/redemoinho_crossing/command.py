@@ -11,7 +11,7 @@ from . import channel, config, flash, text as text_input
 from .edge import Edge
 from .geometry import BUTTON_BITS, Layout, Pointer
 from .keys import Keyboard
-from .link import Link, LinkError, find_port
+from .link import Link, LinkError, find_ports, pin_port, pinned_port
 from .outputs import Session
 from .wire import WaylandError
 
@@ -155,16 +155,32 @@ class Crossing:
         raise LinkError("crossing.board_gone")
 
 
-def wait_for_port(ctx, chosen):
-    """The service stays idle, and the host untouched, until the board is there."""
-    told = False
+def wait_for_port(ctx, chosen, pin):
+    """The service stays idle, and the host untouched, until its board is there.
+
+    Every adapter of this model has the same name but for the serial number, so the first board
+    seen alone is pinned and, with several and none pinned, nothing is written to any of them.
+    """
+    told = None
     while True:
-        port = chosen if chosen and os.path.exists(chosen) else None if chosen else find_port()
-        if port:
-            return port
-        if not told:
-            ctx.out.say(ctx.t("crossing.waiting"))
-            told = True
+        pinned = None if chosen else pinned_port(pin)
+        wanted = chosen or pinned
+        if wanted:
+            if os.path.exists(wanted):
+                return wanted
+            message = ctx.t("crossing.waiting_port", port=wanted)
+            if pinned:
+                message += " " + ctx.t("crossing.change_board", file=pin)
+        else:
+            found = find_ports()
+            if len(found) == 1:
+                pin_port(pin, found[0])
+                return found[0]
+            message = (ctx.t("crossing.several", ports=", ".join(found), file=pin) if found
+                       else ctx.t("crossing.waiting"))
+        if message != told:
+            ctx.out.say(message)
+            told = message
         time.sleep(CHECK_SECONDS)
 
 
@@ -203,7 +219,8 @@ def handle_text(crossing, request, ctx):
 
 
 def serve(ctx, port):
-    link = Link(wait_for_port(ctx, port))
+    pin = api.settings_file("crossing").with_name("crossing.port")
+    link = Link(wait_for_port(ctx, port, pin))
     stored = Stored(ctx, api.settings_file("crossing"))
     path = channel.socket_path()
     inbox = channel.Inbox(path) if path else None

@@ -23,9 +23,21 @@ def keyboard_frame(report):
     return f"K {' '.join(str(value) for value in report)}\n".encode("ascii")
 
 
-def find_port():
-    ports = sorted(glob.glob(PORT_PATTERN))
-    return ports[0] if ports else None
+def find_ports():
+    return sorted(glob.glob(PORT_PATTERN))
+
+
+def pinned_port(path):
+    """The board this machine writes to, by its by-id name (it carries the serial number)."""
+    try:
+        return path.read_text(encoding="utf-8").strip() or None
+    except FileNotFoundError:
+        return None
+
+
+def pin_port(path, port):
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    path.write_text(f"{port}\n", encoding="utf-8")
 
 
 class Link:
