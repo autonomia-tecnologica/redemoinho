@@ -39,6 +39,7 @@ LAB = ("redemoinho lab: VM de teste por SSH na gerência em 127.0.0.1 ou pela ta
 
 # path -> (class, reason). Monitor never appears here.
 INVENTORY: dict[str, tuple[str, str]] = {
+    ".claude/hooks/cli_first.py": ("other", "hook que barra ssh direto nas sessões de IA; não abre conexão"),
     "access/model.yaml": ("other", "o modelo de acesso nomeia a ação ssh; não abre conexão"),
     "ansible/files/trusted-device/deploy.yaml": ("other", "pacote sshfs da montagem do backup (backup-mount)"),
     "ansible/files/trusted-device/systemd/backup-mount.service": (
@@ -69,6 +70,8 @@ INVENTORY: dict[str, tuple[str, str]] = {
     "services/local-server/nut/bin/install.sh": ("admin", "instrução manual: copiar a senha do NUT secundário"),
     "services/local-server/nut/bin/ntfy-token.sh": ("admin", "instrução manual: criar o token do NUT no NAS"),
     "tools/desktop/redemoinho-cli/commands.json": ("deploy", LAB),
+    "tools/desktop/redemoinho-cli/auth/redemoinho_auth/remote.py": (
+        "admin", "status e logs do NAS: leitura pela sessão do auth login, quando alguém pede"),
     "tools/desktop/redemoinho-cli/auth/redemoinho_auth/session_node.py": (
         "deploy", "SSH com login: o check do Tailscale SSH pelo nó de sessão (docs/access.md)"),
     "tools/desktop/redemoinho-cli/deploy/nas/test-mirror.sh": (

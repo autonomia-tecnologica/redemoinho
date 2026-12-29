@@ -24,6 +24,16 @@
       },
       "entry": "redemoinho_auth.command:reminder",
       "own_help": true
+    },
+    "status": {
+      "description": "Estado do servidor da casa: discos, units e containers (exige auth login)",
+      "entry": "redemoinho_auth.remote:status",
+      "own_help": true
+    },
+    "logs": {
+      "description": "Log de um container ou unit do servidor da casa (exige auth login)",
+      "entry": "redemoinho_auth.remote:logs",
+      "own_help": true
     }
   }
 }

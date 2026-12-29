@@ -40,7 +40,10 @@ descrita no [`MANIFESTO.md`](MANIFESTO.md).
 2. Faça o pedido até o fim, sem pedir confirmação: código, teste, commit, envio do branch e pull request
    com `redemoinho publish`.
 3. Branch e worktree são responsabilidade da sessão.
-4. Só pare no que é da pessoa: merge, `sudo`, deploy e acesso remoto.
+4. Use a CLI sempre que houver comando: `redemoinho status`, `redemoinho logs`, `redemoinho deploy`.
+   `ssh` e `ansible-playbook` direto são barrados nas sessões deste repositório (`.claude/settings.json`).
+5. Com `redemoinho auth login` feito pela pessoa, o deploy e o acesso ao NAS são seus.
+6. Só pare no que é da pessoa: merge, o login, `sudo` neste desktop e tudo na VPS (o login não a cobre).
 
 ## Pastas
 

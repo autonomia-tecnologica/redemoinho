@@ -41,6 +41,8 @@ APPROVED = {
     "auth login",
     "auth logout",
     "auth status",
+    "status",
+    "logs",
     "decisions",
     "decisions check",
     "decisions context",

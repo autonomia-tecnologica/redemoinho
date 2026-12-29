@@ -15,5 +15,9 @@
   "auth.ssh_failed": "o SSH de {target} não abriu; a concessão da API vale mesmo assim",
   "auth.page": "Login recebido. Pode fechar esta aba.",
   "reminder.done": "lembrete criado em {list} para {due}",
-  "reminder.when": "data inválida: use \"AAAA-MM-DD HH:MM\" ou \"HH:MM\""
+  "reminder.when": "data inválida: use \"AAAA-MM-DD HH:MM\" ou \"HH:MM\"",
+  "remote.status_help": "Mostra o estado do servidor da casa (só leitura): tempo ligado, discos, units com falha e containers.\n\n  {program} status\n\nExige `{program} auth login`. A VPS não é coberta.",
+  "remote.logs_help": "Mostra o log de um container ou de uma unit do servidor da casa (só leitura).\n\n  {program} logs NOME [--tail 100] [--since 10m]\n  {program} logs NOME --unit [--tail 100] [--since 1h]\n\nOs nomes aparecem em `{program} status`. Exige `{program} auth login`. A VPS não é coberta.",
+  "remote.no_session": "sem sessão de SSH; rode: {program} auth login",
+  "remote.timeout": "o servidor não respondeu; a sessão pode ter vencido: {program} auth login"
 }
